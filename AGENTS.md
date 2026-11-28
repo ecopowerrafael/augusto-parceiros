@@ -1,5 +1,11 @@
 # Doc Motor — instruções para futuras sessões
 
+## Fase 3.20
+
+O serviço `MODIFICATIONS_V1` usa `src/modifications/ModificationsForm.tsx`, `src/suspension/ModificationList.tsx` e `server/modifications-flow.js`. O catálogo persistido em `vehicle_modifications` continua sendo a fonte das opções; não criar listas comerciais fixas no frontend. Itens `A_CONFIRMAR`, respostas negativas/desconhecidas e Outros estados devem permanecer em análise manual. Não criar migration sem comprovar alteração de schema ou necessidade de dados persistentes.
+
+O `MOTOR_V1`, o `SUSPENSION_V1` e o simulador declarativo legado devem continuar regressáveis. Toda validação nova deve cobrir administrador, parceiro e construtor quando o fluxo for consumido nesses pontos de entrada. Não utilizar chamadas à Simples API.
+
 ## Fase 3.19
 
 O fluxo `SUSPENSION_V1` é a implementação híbrida da suspensão: formulário e regras técnicas ficam em `src/suspension/SuspensionForm.tsx` e `server/suspension-flow.js`; catálogo, preços, disponibilidade e comissão continuam persistidos e validados no backend. Não criar migration para perguntas ou condições da suspensão sem comprovar mudança de schema. O `MOTOR_V1` e o simulador declarativo legado devem permanecer regressáveis. Toda validação nova deve cobrir os três pontos de entrada (admin, parceiro e construtor) e nunca depender de chamadas à Simples API.

@@ -11,6 +11,7 @@ import { ModificationCatalogAdminPage } from './ModificationCatalogAdminPage'
 import { DeclarativeSimulationPage } from './DeclarativeSimulationPage'
 import { MotorForm } from '../motor/MotorForm'
 import { SuspensionForm } from '../suspension/SuspensionForm'
+import { ModificationsForm } from '../modifications/ModificationsForm'
 import { BriefcaseBusiness, CarFront, ClipboardList, Cog, FileText, KeyRound, LayoutDashboard, LogOut, Search, Settings2, UserRound, Users, Wrench, type LucideIcon } from 'lucide-react'
 
 type User = { id: string; role: string; status: string; name: string; email: string }
@@ -198,6 +199,10 @@ function SuspensionOperationalPage({ user, apiBase = '/api/admin/suspension' }: 
   return <DashboardFrame user={user} title="REGULARIZAÇÃO DE SUSPENSÃO"><SuspensionForm apiBase={apiBase} /></DashboardFrame>
 }
 
+function ModificationsOperationalPage({ user, apiBase = '/api/admin/modifications' }: { user: User; apiBase?: '/api/admin/modifications' | '/api/partner/modifications' }) {
+  return <DashboardFrame user={user} title="OUTRAS MODIFICAÇÕES"><ModificationsForm apiBase={apiBase} /></DashboardFrame>
+}
+
 export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'CLIENT' }) {
   const [user, setUser] = useState<User | null>(null); const [error, setError] = useState('')
   useEffect(() => { api('/api/auth/me').then((result) => { if (!result.user || result.user.role !== role) window.location.assign('/acesso-nao-autorizado'); else setUser(result.user) }).catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível carregar seu acesso.')) }, [role])
@@ -211,7 +216,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/admin/simulador-declarativo') return <DashboardFrame user={user} title="CONFIGURAÇÃO DE SERVIÇOS"><ServiceBuilder /></DashboardFrame>
     if (path === '/admin/servicos/regularizacao-motor') return <MotorOperationalPage user={user} />
     if (path === '/admin/servicos/suspensao') return <SuspensionOperationalPage user={user} />
-    if (path === '/admin/servicos/outras-modificacoes') return <OperationalServicePage user={user} title="Outras modificações" description="O catálogo central será utilizado nesta operação após a configuração e homologação do serviço." available={false} />
+    if (path === '/admin/servicos/outras-modificacoes') return <ModificationsOperationalPage user={user} />
     if (path === '/admin/servicos/emissor-crlv') return <OperationalServicePage user={user} title="Emissor de CRLV" description="A emissão de CRLV está em desenvolvimento. Nenhum documento oficial é gerado nesta fase." available={false} />
     if (path === '/admin/servicos/consultas') return <OperationalServicePage user={user} title="Consultas" description="As modalidades de consulta serão adicionadas futuramente, sem chamadas externas nesta fase." available={false} />
     if (path === '/admin/catalogo-modificacoes') return <DashboardFrame user={user} title="CATÁLOGO DE MODIFICAÇÕES"><ModificationCatalogAdminPage /></DashboardFrame>
@@ -224,10 +229,11 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
   if (role === 'PARTNER') {
     const path = window.location.pathname
     if (path === '/parceiro/minha-conta') return <AccountPage user={user} />
-    const servicePages: Record<string, { title: string; description: string; code?: string }> = { '/parceiro/servicos/regularizacao-motor': { title: 'Regularização de motor', code: 'ENGINE_REGISTRATION', description: 'A operação de cadastro de motor será liberada após a configuração comercial do serviço.' }, '/parceiro/servicos/suspensao': { title: 'Regularizar suspensão', code: 'LOWERED_SUSPENSION', description: 'A operação de suspensão será liberada após a homologação comercial.' }, '/parceiro/servicos/outras-modificacoes': { title: 'Outras modificações', description: 'O serviço será liberado após configuração e homologação do catálogo.' }, '/parceiro/servicos/emissor-crlv': { title: 'Emissor de CRLV', description: 'A emissão de CRLV está em desenvolvimento e não gera documentos oficiais.' }, '/parceiro/servicos/consultas': { title: 'Consultas', description: 'As consultas externas ainda não estão disponíveis.' } }
+    const servicePages: Record<string, { title: string; description: string; code?: string }> = { '/parceiro/servicos/regularizacao-motor': { title: 'Regularização de motor', code: 'ENGINE_REGISTRATION', description: 'A operação de cadastro de motor será liberada após a configuração comercial do serviço.' }, '/parceiro/servicos/suspensao': { title: 'Regularizar suspensão', code: 'LOWERED_SUSPENSION', description: 'A operação de suspensão será liberada após a homologação comercial.' }, '/parceiro/servicos/outras-modificacoes': { title: 'Outras modificações', description: 'O catálogo central será utilizado nesta operação.' }, '/parceiro/servicos/emissor-crlv': { title: 'Emissor de CRLV', description: 'A emissão de CRLV está em desenvolvimento e não gera documentos oficiais.' }, '/parceiro/servicos/consultas': { title: 'Consultas', description: 'As modalidades de consulta serão adicionadas futuramente, sem chamadas externas nesta fase.' } }
     const page = servicePages[path]
     if (path === '/parceiro/servicos/regularizacao-motor') return <MotorOperationalPage user={user} apiBase="/api/partner/motor" />
     if (path === '/parceiro/servicos/suspensao') return <SuspensionOperationalPage user={user} apiBase="/api/partner/suspension" />
+    if (path === '/parceiro/servicos/outras-modificacoes') return <ModificationsOperationalPage user={user} apiBase="/api/partner/modifications" />
     return page ? <OperationalServicePage user={user} title={page.title} serviceCode={page.code} apiBase="/api/partner" description={page.description} available={Boolean(page.code)} /> : <PartnerDashboard user={user} />
   }
   return <ClientDashboard user={user} />

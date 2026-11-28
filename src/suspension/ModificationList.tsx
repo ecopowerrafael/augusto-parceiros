@@ -1,0 +1,64 @@
+import { Plus, Trash2, Wrench } from 'lucide-react'
+
+export type ModificationCatalogItem = {
+  code: string
+  name: string
+  category?: string
+  description?: string
+  status?: string
+  vehicle_category_codes?: string[]
+  ufs?: string[]
+}
+
+export type ModificationEntry = { id: string; code: string; description?: string; compliance?: string }
+export type ModificationIssue = { field?: string; entryIndex?: number; message?: string }
+
+type Props = {
+  catalog: ModificationCatalogItem[]
+  selected: ModificationEntry[]
+  category: string
+  state: string
+  issues?: ModificationIssue[]
+  onChange: (entries: ModificationEntry[]) => void
+  excludedCodes?: string[]
+  emptyMessage?: string
+}
+
+const labels: Record<string, string> = {
+  YES: 'Sim',
+  NO: 'Não',
+  UNKNOWN: 'Não sei informar',
+}
+
+const scoped = (values: string[] | undefined, selected: string) => !values?.length || !selected || values.map((value) => value.toUpperCase()).includes(selected.toUpperCase())
+
+export function filterModificationCatalog(catalog: ModificationCatalogItem[], category: string, state: string, excludedCodes: string[] = []) {
+  const excluded = new Set(excludedCodes.map((code) => code.toUpperCase()))
+  return catalog.filter((item) => !excluded.has(item.code.toUpperCase()) && item.status !== 'INACTIVE' && scoped(item.vehicle_category_codes, category) && scoped(item.ufs, state))
+}
+
+export function ModificationList({ catalog, selected, category, state, issues = [], onChange, excludedCodes = [], emptyMessage = 'Nenhuma modificação está disponível para os dados informados.' }: Props) {
+  const visibleCatalog = filterModificationCatalog(catalog, category, state, excludedCodes)
+  const fieldIssue = issues.find((issue) => issue.field === 'modifications.additional')
+  const itemIssue = (index: number) => issues.find((issue) => issue.field === 'modifications.additional' && issue.entryIndex === index) || fieldIssue
+  const add = () => { if (selected.length < 10) onChange([...selected, { id: crypto.randomUUID(), code: '', description: '', compliance: '' }]) }
+  const update = (index: number, value: Partial<ModificationEntry>) => onChange(selected.map((entry, entryIndex) => entryIndex === index ? { ...entry, ...value } : entry))
+  const remove = (index: number) => onChange(selected.filter((_, entryIndex) => entryIndex !== index))
+  const grouped = visibleCatalog.reduce<Record<string, ModificationCatalogItem[]>>((groups, item) => { const key = item.category || 'Outras alterações'; (groups[key] ||= []).push(item); return groups }, {})
+
+  return <div className="modification-list">
+    {selected.map((entry, index) => {
+      const issue = itemIssue(index)
+      const options = visibleCatalog.filter((item) => item.code === entry.code || !selected.some((other, otherIndex) => otherIndex !== index && other.code === item.code) || item.code === 'OTHER_MODIFICATION')
+      return <article className={`modification-card${issue ? ' has-error' : ''}`} key={entry.id}>
+        <header className="modification-card-header"><div className="modification-card-title"><Wrench aria-hidden="true" size={18} /><strong>Modificação {index + 1}</strong></div><button type="button" className="modification-remove" onClick={() => remove(index)}><Trash2 aria-hidden="true" size={16} /> Remover</button></header>
+        <label className="builder-field"><span>Tipo de modificação *</span><select aria-label={`Tipo de modificação ${index + 1}`} aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} value={entry.code} onChange={(event) => update(index, { code: event.target.value })}><option value="">Selecione uma modificação</option>{Object.entries(grouped).map(([group, items]) => <optgroup label={group} key={group}>{items.filter((item) => options.some((option) => option.code === item.code)).map((item) => <option value={item.code} key={item.code}>{item.name}</option>)}</optgroup>)}</select></label>
+        <label className="builder-field"><span>Descreva a modificação *</span><textarea aria-label={`Descrição da modificação ${index + 1}`} aria-invalid={Boolean(issue?.message?.includes('Descreva'))} placeholder="Descreva como a modificação foi realizada ou o que deseja regularizar." rows={3} value={entry.description || ''} onChange={(event) => update(index, { description: event.target.value })} /></label>
+        <label className="builder-field"><span>Essa modificação respeita as regras do Detran? *</span><select aria-label={`Conformidade da modificação ${index + 1}`} aria-invalid={Boolean(issue?.message?.includes('conformidade'))} value={entry.compliance || ''} onChange={(event) => update(index, { compliance: event.target.value })}><option value="">Selecione</option>{Object.entries(labels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+        {issue && <small className="builder-field-error" role="alert">{issue.message}</small>}
+      </article>
+    })}
+    <button type="button" className="modification-add" onClick={add} disabled={selected.length >= 10}><Plus aria-hidden="true" size={18} /> Adicionar outra modificação</button>
+    {!visibleCatalog.length && <p className="auth-muted modification-empty" role="status">{emptyMessage}</p>}
+  </div>
+}

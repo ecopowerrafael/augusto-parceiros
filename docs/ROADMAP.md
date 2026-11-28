@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fase 3.20 — branch `feature/fase-3-20-outras-modificacoes` — versão proposta 0.5.6
+
+Em desenvolvimento: correção da lista de catálogo da suspensão, componente compartilhado `ModificationList`, fluxo independente `MODIFICATIONS_V1` e matriz preliminar de exigências. A publicação na `main` e a homologação visual ainda não foram concluídas.
+
 ## Publicação 0.5.5
 
 A versão `0.5.5` integra o acabamento de modificações adicionais e os textos finais de motocicletas na `main`. Não altera banco, migrations, preços, comissões ou integrações externas. A homologação visual pelo proprietário permanece pendente.

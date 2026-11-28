@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.6] — Fase 3.20 em desenvolvimento
+
+- Corrigido o filtro do catálogo de modificações da suspensão para não eliminar opções persistidas antes da seleção de categoria e UF.
+- Criado `ModificationList` compartilhado e preparado o fluxo independente `MODIFICATIONS_V1` para administrador e parceiro.
+- Catálogo, preços e permissões continuam sob autoridade do backend; itens sem confirmação jurídica seguem para análise manual.
+- Criada a matriz preliminar `docs/MATRIZ-EXIGENCIAS-MODIFICACOES-SP.md` com fontes oficiais e itens `A_CONFIRMAR`.
+- Nenhuma migration, operação SQL remota, alteração de preço/comissão ou chamada à Simples API foi realizada.
+
 # [0.5.5] — Publicação do acabamento de modificações adicionais
 
 - Publicação da branch `fix/0-5-4-modificacoes-moto-textos` na `main`, preservando a lógica comercial da versão 0.5.4.

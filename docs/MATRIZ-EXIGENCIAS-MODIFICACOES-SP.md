@@ -1,0 +1,62 @@
+# Matriz preliminar de exigências — modificações em São Paulo
+
+Status: levantamento inicial da Fase 3.20. Esta matriz não é parecer jurídico, não libera contratação automática e não substitui a confirmação do Detran-SP, ITL, ECV, Senatran ou Inmetro para o caso concreto. Itens não comprovados permanecem `A_CONFIRMAR` e devem resultar em análise manual.
+
+Data da consulta das fontes: 28/11/2026. A Resolução CONTRAN nº 916/2022 possui alterações posteriores listadas no portal oficial; a matriz deve ser revisada antes de transformar qualquer requisito em regra automática.
+
+## Fontes oficiais consultadas
+
+- [Poupatempo/Detran-SP — Alterar Características do Veículo](https://www.poupatempo.sp.gov.br/carta/3C5B0216-DF40-4427-BAB4-A6E5FF55B353): autorização prévia, sequência do procedimento, CSV quando aplicável, ECV e exemplos sem CSV específico.
+- [Poupatempo/Detran-SP — Solicitar Autorização Prévia para Modificações no Veículo](https://www.poupatempo.sp.gov.br/carta/164A8FA3-1786-4544-981D-30E0C543EAF4): autorização prévia para transformação e documentação inicial.
+- [Poupatempo — Documentos adicionais](https://www.poupatempo.sp.gov.br/carta/2084B43C-E42C-49EB-9607-495E24315996): notas fiscais, CSV/CAT quando necessários e laudo ECV quando o escopo não exigir CSV.
+- [Portal oficial das Resoluções CONTRAN](https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/resolucoes-contran): situação normativa e alterações posteriores.
+- [Resolução CONTRAN nº 916/2022](https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-contran/resolucoes/resolucao-contran-no-916-de-28-de-marco-de-2022): regras gerais e referência aos Anexos IV e V.
+- [Anexo IV da Resolução 916/2022](https://www.gov.br/transportes/pt-br/pt-br/assuntos/transito/conteudo-contran/resolucoes/Resolucao9162022ANEXO.pdf): transformações sujeitas a homologação compulsória; exige conferência da redação vigente.
+
+## Critérios usados
+
+- `Obrigatório`: consta expressamente na fonte para o escopo indicado.
+- `Condicional`: depende do tipo exato da alteração, veículo, etapa ou enquadramento.
+- `A_CONFIRMAR`: a consulta inicial não foi suficiente para uma regra segura por item.
+- `Dispensado`: somente quando a fonte consultada afirma a dispensa para aquele escopo; não significa dispensa de autorização, vistoria ou outros documentos.
+- A carta do Poupatempo informa que a autorização prévia deve preceder a alteração e que, quando não houver CSV, o procedimento ainda pode exigir vistoria ECV. Não se deve confundir ausência de CSV com dispensa de todo o processo.
+
+## Itens do catálogo
+
+| Código / nome comercial | Modificação ou transformação / categorias | Autorização / CSV / ECV | CAT / CCT / documentos / limites | Perguntas e combinação | Situação |
+|---|---|---|---|---|---|
+| `SUSPENSION_LOWERING` — Rebaixamento de suspensão | Modificação; categorias e escopo exatos a confirmar | Autorização: Condicional; CSV: Condicional; ECV: Condicional | NF peças/serviço e limites técnicos: A confirmar | Altura, contato, instalação, rodas/pneus e conjunto do processo; combinação: A confirmar | A_CONFIRMAR; manter no fluxo de suspensão |
+| `SUSPENSION_LIFT` — Elevação / Kit Lift | Modificação ou transformação: A confirmar; categorias: A confirmar | Autorização/CSV/ECV: A confirmar | PBT, limites físicos e documentação: A confirmar | Tipo, altura, contato, PBT e alteração conjunta: A confirmar | A_CONFIRMAR |
+| `SUSPENSION_OTHER` — Outras alterações de suspensão | Modificação; enquadramento: A confirmar | Autorização/CSV/ECV: A confirmar | Descrição, NF e limites: A confirmar | Descrição obrigatória e análise individual | A_CONFIRMAR |
+| `WHEELS_TIRES` — Rodas e pneus | Modificação; aplicação exata por categoria: A confirmar | Autorização: Obrigatório antes da alteração; CSV: Dispensado no exemplo geral da carta; ECV: Condicional/normalmente necessário | NF, medidas e limites: Condicional; CAT/CCT: A confirmar | Medidas, contato, para-lamas e diâmetro; pode ser solicitado sem suspensão | A_CONFIRMAR; fonte indica ausência de CSV específico em certos escopos |
+| `GNV_INSTALLATION` — Instalação de GNV | Modificação/transformação: A confirmar; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, certificado do sistema, NF e inspeção: A confirmar | Combustível, sistema, instalação e documentos; combinação: A confirmar | A_CONFIRMAR |
+| `GNV_REMOVAL` — Retirada de GNV | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Comprovação da retirada e documentos: A confirmar | Combustível anterior, retirada e vistoria | A_CONFIRMAR |
+| `FUEL_CHANGE` — Alteração de combustível | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, NF e limites: A confirmar | Combustível original/novo e sistema instalado | A_CONFIRMAR |
+| `SECURITY_ARMOR_INSTALLATION` — Instalação de blindagem | Modificação/transformação: A confirmar; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT, certificado/empresa, NF e documentos: A confirmar | Blindagem de fábrica ou posterior, nível e origem | A_CONFIRMAR |
+| `SECURITY_ARMOR_REMOVAL` — Retirada de blindagem | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Documentos da retirada e inspeção: A confirmar | Situação original, retirada e atualização cadastral | A_CONFIRMAR |
+| `POWER_CHANGE` — Alteração de potência | Modificação ou transformação: A confirmar; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Anexo IV/V, CAT/CCT e limites: A confirmar | Potência original/pretendida, combustível e motor; combinação: A confirmar | A_CONFIRMAR; não confundir com cadastro de motor |
+| `CYLINDER_CHANGE` — Alteração de cilindrada | Modificação ou transformação: A confirmar; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, NF e limites: A confirmar | Cilindrada original/pretendida e conjunto mecânico | A_CONFIRMAR |
+| `BODY_CHANGE` — Alteração de carroceria | Transformação: provável, confirmar no Anexo IV/V; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Carroceria original/nova, PBT, lotação e processo separado | A_CONFIRMAR |
+| `MOTORHOME_CONVERSION` — Conversão para motorcasa | Transformação; categoria e classificação: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Estrutura, lotação, PBT e transformação simultânea | A_CONFIRMAR |
+| `CHASSIS_LENGTHENING` — Alongamento de chassi | Transformação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Medidas, PBT/CMT, eixos e processo separado | A_CONFIRMAR |
+| `CHASSIS_SHORTENING` — Encurtamento de chassi | Transformação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Medidas, PBT/CMT, eixos e processo separado | A_CONFIRMAR |
+| `AXLE_ADDITION` — Inclusão de eixo | Transformação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Quantidade, posicionamento, PBT/CMT e processo separado | A_CONFIRMAR |
+| `PCD_ADAPTATION` — Adaptação para PCD | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Projeto, NF, laudo e documentos: A confirmar | Adaptação, condutor, equipamento e compatibilidade | A_CONFIRMAR |
+| `DRIVING_SCHOOL_CONTROLS_INSTALLATION` — Comandos de autoescola | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | NF, laudo e documentos: A confirmar | Equipamento, instalação e finalidade | A_CONFIRMAR |
+| `DRIVING_SCHOOL_CONTROLS_REMOVAL` — Retirada de comandos de autoescola | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Comprovação da retirada: A confirmar | Situação anterior e atualização cadastral | A_CONFIRMAR |
+| `PASSENGER_CAPACITY_CHANGE` — Alteração da capacidade de passageiros | Modificação ou transformação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Lotação e limites da Resolução aplicável: A confirmar | Número de assentos, PBT e classificação; pode exigir processo separado | A_CONFIRMAR |
+| `COLOR_CHANGE` — Mudança de cor | Modificação; aplicação geral sujeita ao escopo oficial | Autorização: Obrigatório antes da alteração; CSV: Dispensado no exemplo geral; ECV: Condicional | NF/declaração e atualização cadastral: Condicional; CAT/CCT: A confirmar | Cor original/nova, envelopamento e combinação: A confirmar | Parcialmente confirmado; não automatizar além da fonte |
+| `WRAPPING` — Envelopamento | Modificação; aplicação e limites: A confirmar | Autorização: Obrigatório antes da alteração; CSV: Dispensado no exemplo geral; ECV: Condicional | Material, cor predominante e comprovação: A confirmar | Cor declarada, área coberta e combinação com mudança de cor | Parcialmente confirmado |
+| `LOAD_DEVICE_CHANGE` — Dispositivo de carga | Modificação/transformação: A confirmar; categorias: A confirmar | Autorização: Condicional; CSV: Dispensado no exemplo citado para dispositivo de carga em transporte remunerado; ECV: Condicional | NF, finalidade, CMT/PBT e CAT/CCT: A confirmar | Tipo, capacidade, finalidade remunerada e combinação | Parcialmente confirmado |
+| `SPECIES_COLLECTION` — Alteração para coleção | Modificação; categorias e requisitos: A confirmar | Autorização: Condicional; CSV: Dispensado no exemplo geral; ECV: Condicional | Certificação de coleção, documentos e critérios: A confirmar | Espécie, finalidade e elegibilidade | Parcialmente confirmado |
+| `SPECIES_COMPETITION` — Alteração para competição | Modificação; categorias e requisitos: A confirmar | Autorização: Condicional; CSV: Dispensado no exemplo geral; ECV: Condicional | Documentos e critérios de competição: A confirmar | Espécie, finalidade e uso | Parcialmente confirmado |
+| `SPECIES_OTHER` — Outras alterações de espécie | Modificação ou transformação: A confirmar | Autorização/CSV/ECV: A confirmar | Documentação, CAT/CCT e limites: A confirmar | Espécie atual/nova e processo separado | A_CONFIRMAR |
+| `OTHER_MODIFICATION` — Outra modificação | Enquadramento por descrição; não presumir | Autorização/CSV/ECV/CAT/CCT: A confirmar | Descrição e documentos conforme análise | Descrição distinta e incompatibilidades; sempre análise manual | A_CONFIRMAR |
+
+## Transformação e modificação no mesmo processo
+
+A carta de serviços do Detran-SP/Poupatempo e o enquadramento normativo precisam ser confrontados individualmente antes de combinar itens. O sistema pode registrar várias intenções, mas esta fase não presume que possam ser protocoladas juntas. Quando houver possibilidade de processos distintos, o resultado deve indicar análise manual e não somar automaticamente taxas únicas como se houvesse um único processo.
+
+## Decisão de implementação da Fase 3.20
+
+Esta matriz é informativa e não é consumida pelo avaliador como regra legal. A interface permite registrar as informações e o backend preserva os itens; enquanto `legal_status` não for `CONFIRMED`, o resultado é encaminhado para análise manual. Nenhuma Migration 013 foi importada ou criada nesta fase.

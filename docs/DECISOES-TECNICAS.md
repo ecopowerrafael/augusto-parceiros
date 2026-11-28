@@ -50,3 +50,7 @@ Modificações adicionais são entidades persistidas em catálogo próprio, com 
 ## 2026-11-27 — páginas operacionais reutilizam o motor declarativo
 
 A operação não terá um formulário fixo por serviço. `DeclarativeSimulationPage` recebe o código persistido do serviço e reaproveita o renderer, avaliador, resultado e PDF já existentes. Isso evita divergência entre simulador administrativo e páginas futuras. Não foi criada Migration 013 porque a Fase 3.15 não comprovou alteração necessária no schema.
+
+## 2026-11-28 — catálogo compartilhado e fluxo independente de modificações
+
+O catálogo de modificações continua persistido e é filtrado somente quando categoria/UF foram informadas; campos vazios não devem eliminar opções antes da seleção. `ModificationList` concentra a interação visual compartilhada entre suspensão e `MODIFICATIONS_V1`. O novo fluxo não exige serviço ou migration adicional para carregar o catálogo; cobranças só aparecem quando houver configuração persistida, e itens sem confirmação jurídica seguem para análise manual.
