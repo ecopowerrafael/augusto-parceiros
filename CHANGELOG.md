@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.5.6] — Fase 3.20 em desenvolvimento
+## [0.5.6] — Fase 3.20 publicada para homologação
 
 - Corrigido o filtro do catálogo de modificações da suspensão para não eliminar opções persistidas antes da seleção de categoria e UF.
 - Criado `ModificationList` compartilhado e preparado o fluxo independente `MODIFICATIONS_V1` para administrador e parceiro.

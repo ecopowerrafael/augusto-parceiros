@@ -1,17 +1,18 @@
 # Status do projeto
 
-## Fase 3.20 — branch em desenvolvimento
+## Fase 3.20 — publicada para homologação
 
-- Branch: `feature/fase-3-20-outras-modificacoes`, derivada da `main` `eef6d6b` / versão publicada `0.5.5`.
+- Branch: `feature/fase-3-20-outras-modificacoes`, integrada na `main` pelo merge `7665cab`; versão `0.5.6`.
 - Causa da regressão do catálogo: o filtro React aplicava escopos de categoria/UF com valores vazios, removendo itens persistidos antes da seleção do veículo.
 - Correção: filtro compartilhado tolera campos ainda não selecionados, mantém o catálogo persistido e informa quando não há opções para a combinação escolhida.
 - Implementação: `ModificationList` compartilhado entre suspensão e o novo `ModificationsForm`; backend `MODIFICATIONS_V1` para administrador e parceiro.
 - Itens com `legal_status` não confirmado, respostas `Não`/`Não sei informar` e Outros estados são encaminhados para análise manual.
 - Matriz oficial preliminar criada em `docs/MATRIZ-EXIGENCIAS-MODIFICACOES-SP.md`; exigências não comprovadas permanecem `A_CONFIRMAR`.
 - Nenhuma migration, SQL remoto, alteração de preços/comissões ou chamada à Simples API foi realizada.
-- Testes direcionados iniciais: 20 aprovados. Suíte completa, build, publicação e homologação visual ainda pendentes.
+- Testes direcionados: 7 aprovados nesta fase. Suíte completa, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados; homologação visual e avaliação da matriz ainda pendentes.
+- Rollback: tag `rollback-before-0-5-6-20261128`, apontando para `eef6d6b6e96a5ea7a3439ac22e1b14115019452e`.
 
-## Versão 0.5.5 — publicada na main
+## Versão 0.5.6 — publicada na main
 
 - A branch `fix/0-5-4-modificacoes-moto-textos` foi integrada na `main` com descrição e conformidade obrigatórias por modificação adicional.
 - Cada item exige resposta individual (`Sim`, `Não` ou `Não sei informar`); respostas negativas ou desconhecidas resultam em análise manual no backend.

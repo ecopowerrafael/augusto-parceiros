@@ -1,8 +1,12 @@
 # Deploy na Hostinger
 
-## Fase 3.20 — branch não publicada
+## Fase 3.20 — versão 0.5.6 publicada para homologação
 
-A branch `feature/fase-3-20-outras-modificacoes` prepara a correção do catálogo e o fluxo `MODIFICATIONS_V1`. Não executar SQL, não importar a Migration 013 e não esperar alterações de banco para esta fase. A `main` publicada permanece na versão 0.5.5 até autorização explícita.
+A branch `feature/fase-3-20-outras-modificacoes` foi integrada na `main` pelo merge `7665cab`. O fluxo `MODIFICATIONS_V1` e o catálogo compartilhado não exigem SQL, migration ou importação pelo phpMyAdmin. Não importar a Migration 013. A homologação visual permanece pendente de conferência do proprietário.
+
+Rollback: `rollback-before-0-5-6-20261128` aponta para `eef6d6b6e96a5ea7a3439ac22e1b14115019452e`.
+
+O ambiente permanece staging, com indexação bloqueada. O PWA usa a versão `0.5.6`; se a interface antiga persistir, atualizar os assets/cache da Hostinger e recarregar o navegador.
 
 ## Versão 0.5.5 — publicada na main
 

@@ -1,8 +1,8 @@
 # Roadmap
 
-## Fase 3.20 — branch `feature/fase-3-20-outras-modificacoes` — versão proposta 0.5.6
+## Fase 3.20 — branch `feature/fase-3-20-outras-modificacoes` — versão 0.5.6 publicada
 
-Em desenvolvimento: correção da lista de catálogo da suspensão, componente compartilhado `ModificationList`, fluxo independente `MODIFICATIONS_V1` e matriz preliminar de exigências. A publicação na `main` e a homologação visual ainda não foram concluídas.
+Publicada na `main` pelo merge `7665cab`: correção da lista de catálogo da suspensão, componente compartilhado `ModificationList`, fluxo independente `MODIFICATIONS_V1` e matriz preliminar de exigências. A homologação visual e a avaliação da matriz pelo proprietário permanecem pendentes.
 
 ## Publicação 0.5.5
 
