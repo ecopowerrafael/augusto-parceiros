@@ -16,7 +16,7 @@ describe('ModificationList', () => {
   })
 
   it('renderiza agrupamento, cartão e ação azul de adição', () => {
-    render(<ModificationList catalog={catalog} selected={[{ id: '1', code: 'COLOR_CHANGE', description: '', compliance: '' }]} category="AUTOMOBILE" state="SP" onChange={() => undefined} />)
+    render(<ModificationList catalog={catalog} selected={[{ id: '1', code: 'GNV_INSTALLATION', description: '', compliance: '' }]} category="AUTOMOBILE" state="SP" onChange={() => undefined} />)
     expect(screen.getByText('Modificação 1')).toBeTruthy()
     expect(screen.getByText('Adicionar outra modificação')).toBeTruthy()
     expect(screen.getByLabelText('Conformidade da modificação 1')).toBeTruthy()

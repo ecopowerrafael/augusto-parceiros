@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fase 3.20 C.1 — versão 0.5.7
+
+Em implementação na branch `feature/fase-3-20-c1-checklists-modificacoes`: padronização comercial, checklists específicos de cor/envelopamento e rodas/pneus, validação backend e preservação dos fluxos `MOTOR_V1` e `SUSPENSION_V1`. Não criar migration; homologação visual será feita pelo proprietário.
+
 ## Fase 3.20 — branch `feature/fase-3-20-outras-modificacoes` — versão 0.5.6 publicada
 
 Publicada na `main` pelo merge `7665cab`: correção da lista de catálogo da suspensão, componente compartilhado `ModificationList`, fluxo independente `MODIFICATIONS_V1` e matriz preliminar de exigências. A homologação visual e a avaliação da matriz pelo proprietário permanecem pendentes.

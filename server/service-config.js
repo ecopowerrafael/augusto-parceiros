@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { normalizePlate as normalizePlateInput, normalizeSimulationAnswers } from './simulator-normalizers.js'
+import { chargeableAdditionalEntries, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
 
 export const FIELD_TYPES = ['TEXT', 'LONG_TEXT', 'INTEGER', 'DECIMAL', 'MONEY', 'PERCENT', 'DATE', 'PHONE', 'EMAIL', 'CPF_CNPJ', 'VEHICLE_PLATE', 'SINGLE_SELECT', 'MULTI_SELECT', 'REPEATABLE_MODIFICATIONS', 'RADIO', 'CHECKBOX', 'YES_NO', 'CALCULATED', 'API_FIELD', 'INFO', 'DOCUMENT_REQUIREMENT']
 export const DATA_ORIGINS = ['MANUAL', 'EXTERNAL', 'CALCULATED', 'ADMIN_CONFIRMED', 'UNAVAILABLE']
@@ -167,7 +168,7 @@ function quantityFor(item, values) {
   if (!expression) return Number(item.quantity || 1)
   if (expression.operator === 'COUNT_FILLED') {
     const value = values[expression.field]
-    return Array.isArray(value) ? value.filter((entry) => entry && typeof entry === 'object' && String(entry.code || '').trim()).length : 0
+    return expression.field === 'modifications.additional' ? chargeableAdditionalEntries(value).length : Array.isArray(value) ? value.filter((entry) => entry && typeof entry === 'object' && String(entry.code || '').trim()).length : 0
   }
   return Number(item.quantity || 1)
 }
@@ -225,7 +226,8 @@ function validateModificationAnswers(values, catalog = []) {
     const ufScopes = Array.isArray(item?.ufs) ? item.ufs.map((value) => String(value).toUpperCase()) : []
     if (item && ufScopes.length && !ufScopes.includes(String(values['vehicle_target.state'] || '').toUpperCase())) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_UF_NOT_ALLOWED', message: 'A modificação selecionada não está configurada para a UF informada.' })
     if (!description) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_DESCRIPTION_REQUIRED', message: 'Descreva a alteração para análise.' })
-    if (!['YES', 'NO', 'UNKNOWN'].includes(compliance)) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_COMPLIANCE_REQUIRED', message: 'Informe se a modificação respeita as regras do Detran.' })
+    if (!['COLOR_CHANGE', 'WRAPPING', 'WHEELS_TIRES'].includes(code) && !['YES', 'NO', 'UNKNOWN'].includes(compliance)) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_COMPLIANCE_REQUIRED', message: 'Informe se a modificação respeita as regras do Detran.' })
+    errors.push(...validateModificationSpecificDetails(entry, entryIndex))
   }
   const otherDescriptions = entries.filter((entry) => String(entry?.code || '').trim().toUpperCase() === 'OTHER_MODIFICATION').map((entry) => String(entry?.description || '').trim().toLocaleLowerCase()).filter(Boolean)
   const otherCount = entries.filter((entry) => String(entry?.code || '').trim().toUpperCase() === 'OTHER_MODIFICATION').length
@@ -249,14 +251,23 @@ function presentationMetadata(fields, options, catalog) {
 }
 
 function displayItems(items, values, catalog) {
-  const additional = Array.isArray(values['modifications.additional']) ? values['modifications.additional'].filter((entry) => entry && typeof entry === 'object' && String(entry.code || '').trim()) : []
-  if (!additional.length) return items
+  const rawAdditional = Array.isArray(values['modifications.additional']) ? values['modifications.additional'].filter((entry) => entry && typeof entry === 'object' && String(entry.code || '').trim() && isChargeableModification(entry)) : []
+  const additional = []
+  let colorPair = []
+  for (const entry of rawAdditional) {
+    const code = String(entry.code || '').toUpperCase()
+    if (['COLOR_CHANGE', 'WRAPPING'].includes(code)) { colorPair.push(entry); continue }
+    additional.push(entry)
+  }
+  if (colorPair.length) additional.push({ ...colorPair[0], code: 'COLOR_CHANGE_WRAPPING', description: colorPair.map((entry) => String(entry.description || '').trim()).filter(Boolean).join(' / ') })
+  if (!additional.length) return items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION')
   const base = items.find((item) => item.code === 'ADDITIONAL_MODIFICATION')
   if (!base) return items
   const unit = base.amount_override_cents ?? base.default_amount_cents
   const expanded = additional.map((entry) => {
     const item = catalog.find((candidate) => candidate.code === entry.code)
-    return { ...base, code: `${base.code}:${entry.code}`, source_billing_code: base.code, modification_code: String(entry.code), name: `Regularização de ${item?.name || entry.code}`, description: entry.description || null, quantity: 1, amount_cents: unit, unit_amount_cents: unit, total_cents: unit === null || unit === undefined ? null : Number(unit) }
+    const color = entry.code === 'COLOR_CHANGE_WRAPPING'
+    return { ...base, code: `${base.code}:${entry.code}`, source_billing_code: base.code, modification_code: String(entry.code), name: color ? 'Mudança de cor / Envelopamento' : `Regularização de ${item?.name || entry.code}`, description: entry.description || null, quantity: 1, amount_cents: unit, unit_amount_cents: unit, total_cents: unit === null || unit === undefined ? null : Number(unit) }
   })
   return [...items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION'), ...expanded]
 }
@@ -286,6 +297,7 @@ function motorChangeLabel(values) {
 
 export function presentCommercialItems(items, values) {
   return items.map((item) => {
+    if (item.code === 'TRANSFER_FEE') return { ...item, name: 'Taxa de modificação', description: null }
     if (item.code === 'MODIFICATION_REQUEST') return { ...item, ...motorChangeLabel(values) }
     if (item.code?.includes(':')) return item
     return { ...item, description: null }
@@ -322,13 +334,13 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
   const selectedModificationCodes = new Set(Array.isArray(values['modifications.additional']) ? values['modifications.additional'].map((entry) => String(entry?.code || '').trim().toUpperCase()).filter(Boolean) : [])
   const manualCatalogItems = modificationCatalog.filter((item) => selectedModificationCodes.has(String(item.code || '').trim().toUpperCase()) && item.requires_manual_review)
   if (manualCatalogItems.length) { manualReview = true; trace.push({ rule: 'Modificação adicional exige análise manual', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'Uma das modificações adicionais selecionadas exige análise manual.' }) }
-  const nonCompliantAdditional = Array.isArray(values['modifications.additional']) && values['modifications.additional'].some((entry) => ['NO', 'UNKNOWN'].includes(String(entry?.compliance || '').trim().toUpperCase()))
+  const nonCompliantAdditional = Array.isArray(values['modifications.additional']) && values['modifications.additional'].some((entry) => requiresModificationManualReview(entry))
   if (nonCompliantAdditional) { manualReview = true; trace.push({ rule: 'Conformidade da modificação adicional não confirmada', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'Uma modificação adicional foi informada como não conforme ou sem confirmação.' }) }
   for (const item of modificationCatalog) for (const document of item.documents || []) if (selectedModificationCodes.has(String(item.code)) && document.requirement_type !== 'DISPENSED') { const condition = document.condition_expression ? (typeof document.condition_expression === 'string' ? JSON.parse(document.condition_expression) : document.condition_expression) : null; if (!condition || evaluateCondition(condition, values)) documentsResult.push(document) }
   const uniqueDocuments = [...new Map(documentsResult.map((document) => [String(document.document_code || document.name), document])).values()]
   const items = [...appliedItems.values()].map((item) => { const quantity = quantityFor(item, values); return { ...item, quantity, amount_cents: item.amount_override_cents ?? item.default_amount_cents, total_cents: item.amount_override_cents !== null && item.amount_override_cents !== undefined ? Number(item.amount_override_cents) * quantity : (item.default_amount_cents === null ? null : Number(item.default_amount_cents) * quantity) } })
   const commercialAvailable = !blocked && !manualReview && (viability === 'VIABLE' || viability === 'VIABLE_WITH_REQUIREMENTS')
-  const commercialItems = commercialAvailable ? items : []
+  const commercialItems = commercialAvailable ? items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION' || Number(item.quantity || 0) > 0) : []
   const finalViability = blocked ? 'OUT_OF_CRITERIA' : manualReview ? 'MANUAL_REVIEW' : viability || 'UNCLASSIFIED'
   const messagesResult = messages.filter((message) => { const condition = message.condition_expression ? (typeof message.condition_expression === 'string' ? JSON.parse(message.condition_expression) : message.condition_expression) : null; if (condition && !evaluateCondition(condition, values)) return false; const key = String(message.message_key || ''); if (key.startsWith('MANUAL_REVIEW_')) return !commercialAvailable; return commercialAvailable || !key.startsWith('OUT_OF_CRITERIA_') })
   const commercialDisplayItems = commercialAvailable ? presentCommercialItems(displayItems(commercialItems, values, modificationCatalog), values) : []

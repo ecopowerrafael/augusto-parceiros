@@ -29,7 +29,7 @@ export const MOTOR_FIELDS = [
 export const MOTOR_OPTIONS = {
   'vehicle_target.category': [{ value: 'MOTORCYCLE', label: 'Motocicleta' }, { value: 'AUTOMOBILE', label: 'Automóvel' }, { value: 'TRUCK', label: 'Caminhão' }, { value: 'BUS', label: 'Ônibus' }, { value: 'OTHER', label: 'Outra categoria' }],
   'vehicle_target.state': [{ value: 'SP', label: 'São Paulo' }, { value: 'OTHER_STATE', label: 'Outros estados' }],
-  'engine.has_invoice': [{ value: 'YES', label: 'Sim' }, { value: 'NO', label: 'Não' }],
+  'engine.has_invoice': [{ value: 'YES', label: 'Sim' }, { value: 'NO', label: 'Não' }, { value: 'NOT_PURCHASED', label: 'Ainda não comprei o motor' }],
   'engine.identification_mode': [{ value: 'PLATE', label: 'Consultar pela placa' }, { value: 'MANUAL', label: 'Informar dados manualmente' }, { value: 'UNKNOWN', label: 'Não sei informar' }],
   'vehicle_target.fuel': [{ value: 'ALCOHOL', label: 'Álcool' }, { value: 'GASOLINE', label: 'Gasolina' }, { value: 'DIESEL', label: 'Diesel' }, { value: 'FLEX', label: 'Flex' }],
   'vehicle_donor.fuel': [{ value: 'ALCOHOL', label: 'Álcool' }, { value: 'GASOLINE', label: 'Gasolina' }, { value: 'DIESEL', label: 'Diesel' }, { value: 'FLEX', label: 'Flex' }],
@@ -52,7 +52,6 @@ const MOTOR_RULES = [
 const MOTOR_DOCUMENTS = [
   { document_code: 'VEHICLE_REGISTRATION', name: 'CRLV (Documento do veículo)', requirement_type: 'REQUIRED' },
   { document_code: 'OWNER_IDENTIFICATION', name: 'Documento de identificação do proprietário', requirement_type: 'REQUIRED' },
-  { document_code: 'INSPECTION_REPORT', name: 'Laudo de vistoria', requirement_type: 'REQUIRED' },
   { document_code: 'ENGINE_INVOICE', name: 'Nota fiscal do motor', requirement_type: 'CONDITIONAL', condition_expression: condition('engine.has_invoice', 'EQUALS', 'YES') },
 ]
 const MOTOR_MESSAGES = [{ message_key: 'DISCLAIMER', severity: 'INFO', content: 'Este resultado é orientativo e não representa garantia de aprovação pelo Detran.' }]

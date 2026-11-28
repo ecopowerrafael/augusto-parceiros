@@ -4,6 +4,20 @@ Status: levantamento inicial da Fase 3.20. Esta matriz não é parecer jurídico
 
 Data da consulta das fontes: 28/11/2026. A Resolução CONTRAN nº 916/2022 possui alterações posteriores listadas no portal oficial; a matriz deve ser revisada antes de transformar qualquer requisito em regra automática.
 
+## Complemento da Fase 3.20 C.1
+
+### Mudança de cor e envelopamento
+
+`COLOR_CHANGE` e `WRAPPING` permanecem códigos internos distintos por compatibilidade, mas são apresentados no mesmo escopo comercial: **Mudança de cor / Envelopamento**. O formulário solicita tipo de alteração, nova cor em texto livre, abrangência superior a 50% da superfície sem considerar os vidros, realização da alteração e descrição complementar quando necessária. A resposta `UNKNOWN` permanece `A_CONFIRMAR` e encaminha para análise manual. A resposta `NO` indica, em princípio, que a alteração não caracteriza mudança de cor para fins de registro; não gera cobrança específica automaticamente.
+
+### Rodas e pneus
+
+`WHEELS_TIRES` utiliza o mesmo sentido semântico nos dois serviços: `CONTACT_PRESENT` significa contato confirmado e `NO_CONTACT` significa ausência de contato. O checklist complementar pergunta limites externos dos para-lamas, contato durante o funcionamento e tolerância do diâmetro externo. Um checklist totalmente favorável permite análise preliminar; resposta negativa ou desconhecida não resolvida permanece em análise manual. A referência geral de 3% para mais ou para menos é orientação preliminar e não substitui as exceções regulamentares nem a conferência da especificação do fabricante.
+
+### Modalidades ainda não implementadas nesta fase
+
+GNV, alteração de combustível, blindagem, coleção, competição, potência, cilindrada, PCD, comandos de autoescola, lotação, carroceria, chassi, eixos, motorcasa, dispositivos de carga e iluminação futura continuam `A_CONFIRMAR` ou em análise manual. Esta matriz não transforma esses itens em checklists executáveis nem em garantia de aprovação.
+
 ## Fontes oficiais consultadas
 
 - [Poupatempo/Detran-SP — Alterar Características do Veículo](https://www.poupatempo.sp.gov.br/carta/3C5B0216-DF40-4427-BAB4-A6E5FF55B353): autorização prévia, sequência do procedimento, CSV quando aplicável, ECV e exemplos sem CSV específico.

@@ -48,6 +48,7 @@ const json = (value) => parseJsonValue(value, { requestId: null, stage: 'data_so
 const bodyError = (response, parsed) => response.status(400).json(validationError(parsed.error))
 const id = () => randomUUID()
 const actor = (request) => request.auth.user.id
+const publicBillingName = (item) => item?.code === 'TRANSFER_FEE' ? 'Taxa de modificação' : item?.name
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 async function timedQuery(pool, operation, sql, params, requestId = null) { const startedAt = Date.now(); try { const result = await pool.query(sql, params); console.log(JSON.stringify({ event: 'service_editor_query', requestId, operation, durationMs: Date.now() - startedAt })); return result } catch (error) { console.error(JSON.stringify({ event: 'service_editor_query_failed', requestId, operation, durationMs: Date.now() - startedAt, code: error.code || 'UNKNOWN', errno: error.errno || null, sqlState: error.sqlState || null })); throw error } }
 async function updateRow(table, rowId, values, mapping) { const entries = Object.entries(mapping).filter(([key]) => values[key] !== undefined); if (!entries.length) return 0; const set = entries.map(([, column]) => `${column} = ?`).join(', '); const params = entries.map(([key]) => values[key]); params.push(rowId); const [result] = await getDatabasePool().execute(`UPDATE ${table} SET ${set}, updated_at = UTC_TIMESTAMP() WHERE id = ?`, params); return result.affectedRows }
@@ -72,7 +73,7 @@ export async function loadEditor(versionId, requestId = null, pool = getDatabase
   const parsedOptionsAll = runEditorStage('editor.options_mapped', requestId, () => parseConfigRows(options, 'editor.options_mapped', requestId)); logEditorStage('editor.options_mapped', requestId, { count: parsedOptionsAll.length })
   const parsedRuleActions = runEditorStage('editor.rule_actions_mapped', requestId, () => parseConfigRows(ruleActions, 'editor.rule_actions_mapped', requestId)); logEditorStage('editor.rule_actions_mapped', requestId, { count: parsedRuleActions.length })
   const parsedRules = runEditorStage('editor.rules_mapped', requestId, () => parseConfigRows(rules, 'editor.rules_mapped', requestId).map((rule) => ({ ...rule, actions: parsedRuleActions.filter((action) => action.technical_rule_id === rule.id) }))); logEditorStage('editor.rules_mapped', requestId, { count: parsedRules.length })
-  const parsedBilling = runEditorStage('editor.billing_items_mapped', requestId, () => parseConfigRows(billingItems, 'editor.billing_items_mapped', requestId)); logEditorStage('editor.billing_items_mapped', requestId, { count: parsedBilling.length })
+  const parsedBilling = runEditorStage('editor.billing_items_mapped', requestId, () => parseConfigRows(billingItems, 'editor.billing_items_mapped', requestId).map((item) => ({ ...item, name: publicBillingName(item) }))); logEditorStage('editor.billing_items_mapped', requestId, { count: parsedBilling.length })
   const parsedDocuments = runEditorStage('editor.documents_mapped', requestId, () => parseConfigRows(documents, 'editor.documents_mapped', requestId)); logEditorStage('editor.documents_mapped', requestId, { count: parsedDocuments.length })
   const parsedMessages = runEditorStage('editor.messages_mapped', requestId, () => parseConfigRows(messages, 'editor.messages_mapped', requestId)); logEditorStage('editor.messages_mapped', requestId, { count: parsedMessages.length })
   const parsedQueries = runEditorStage('editor.external_queries_mapped', requestId, () => parseConfigRows(queries, 'editor.external_queries_mapped', requestId)); logEditorStage('editor.external_queries_mapped', requestId, { count: parsedQueries.length })
@@ -195,7 +196,7 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
   router.delete('/fields/:fieldId', requireCsrf, async (request, response) => { const [result] = await getDatabasePool().execute('DELETE FROM service_form_fields WHERE id = ?', [request.params.fieldId]); if (!result.affectedRows) return response.status(404).json({ error: 'FIELD_NOT_FOUND' }); await writeAudit(actor(request), 'SERVICE_FIELD_DELETED', 'service_field', request.params.fieldId, {}); response.status(204).send() })
   router.delete('/sections/:sectionId', requireCsrf, async (request, response) => { const [result] = await getDatabasePool().execute('DELETE FROM service_form_sections WHERE id = ?', [request.params.sectionId]); if (!result.affectedRows) return response.status(404).json({ error: 'SECTION_NOT_FOUND' }); await writeAudit(actor(request), 'SERVICE_SECTION_DELETED', 'service_section', request.params.sectionId, {}); response.status(204).send() })
 
-  router.get('/billing-items', async (_request, response) => { const [items] = await getDatabasePool().query('SELECT * FROM billing_items ORDER BY name'); response.json({ items }) })
+  router.get('/billing-items', async (_request, response) => { const [items] = await getDatabasePool().query('SELECT * FROM billing_items ORDER BY name'); response.json({ items: items.map((item) => ({ ...item, name: publicBillingName(item) })) }) })
 
   router.get('/modification-catalog', async (_request, response) => {
     const [items] = await getDatabasePool().execute(`SELECT vm.*, bi.code AS billing_code, bi.name AS billing_name, bi.default_amount_cents AS billing_amount_cents FROM vehicle_modifications vm LEFT JOIN billing_items bi ON bi.id = vm.billing_item_id ORDER BY vm.category, vm.display_order, vm.name`)
@@ -206,7 +207,7 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     const categoriesByModification = new Map(); const ufsByModification = new Map()
     for (const scope of categoryScopes) { const values = categoriesByModification.get(scope.modification_id) || []; values.push(scope.code); categoriesByModification.set(scope.modification_id, values) }
     for (const scope of ufScopes) { const values = ufsByModification.get(scope.modification_id) || []; values.push(scope.uf); ufsByModification.set(scope.modification_id, values) }
-    response.json({ items: items.map((item) => ({ ...item, vehicle_category_codes: categoriesByModification.get(item.id) || [], ufs: ufsByModification.get(item.id) || [] })) })
+    response.json({ items: items.map((item) => ({ ...item, billing_name: publicBillingName({ code: item.billing_code, name: item.billing_name }), vehicle_category_codes: categoriesByModification.get(item.id) || [], ufs: ufsByModification.get(item.id) || [] })) })
   })
   router.get('/modification-catalog-reference-data', async (_request, response) => {
     const [[categories], [states], [billingItems]] = await Promise.all([
@@ -214,7 +215,7 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
       getDatabasePool().execute('SELECT uf, name FROM brazilian_states ORDER BY uf'),
       getDatabasePool().execute("SELECT id, code, name, default_amount_cents FROM billing_items WHERE status <> 'ARCHIVED' ORDER BY name"),
     ])
-    response.json({ categories, states, billingItems })
+    response.json({ categories, states, billingItems: billingItems.map((item) => ({ ...item, name: publicBillingName(item) })) })
   })
   router.post('/modification-catalog', requireCsrf, async (request, response) => {
     const parsed = vehicleModificationSchema.safeParse(request.body); if (!parsed.success) return bodyError(response, parsed)

@@ -1,5 +1,17 @@
 # Status do projeto
 
+## Fase 3.20 C.1 — implementação local da versão 0.5.7
+
+- Branch: `feature/fase-3-20-c1-checklists-modificacoes`, derivada da `main` em `271dd1f`.
+- Implementados `ColorChangeFields` e `WheelsTiresFields` dentro do `ModificationList`, para suspensão e Outras Modificações.
+- Mudança de cor/envelopamento usa os códigos existentes, nova cor livre, abrangência de 50%, realização e análise manual quando desconhecida.
+- Rodas e pneus usam `CONTACT_PRESENT`/`NO_CONTACT`, checklist condicional e tolerância orientativa de 3%; não há calculadora nem homologação automática de exceções.
+- Validação backend reproduz os campos específicos; mudança até 50% não gera cobrança específica automaticamente e cor/envelopamento não duplica cobrança.
+- A nomenclatura pública `Taxa de transferência` foi substituída por `Taxa de modificação`, sem alterar o código interno ou o valor configurado.
+- O resultado inicial não lista CSV, ECV ou autorização prévia; informa apenas que valores de vistorias e inspeções não estão inclusos.
+- Testes direcionados adicionados; suíte completa e publicação ainda pendentes nesta branch.
+- Não houve migration, SQL remoto, alteração de preços/comissões ou chamada à Simples API.
+
 ## Fase 3.20 — publicada para homologação
 
 - Branch: `feature/fase-3-20-outras-modificacoes`, integrada na `main` pelo merge `7665cab`; versão `0.5.6`.
