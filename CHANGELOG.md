@@ -1,11 +1,19 @@
 # Changelog
 
+# [0.5.5] — Publicação do acabamento de modificações adicionais
+
+- Publicação da branch `fix/0-5-4-modificacoes-moto-textos` na `main`, preservando a lógica comercial da versão 0.5.4.
+- Descrição e conformidade individual obrigatórias para modificações adicionais; respostas `Não` e `Não sei informar` encaminham para análise manual sem alterar preços ou comissões.
+- Aviso de motocicletas atualizado com a redação aprovada e exemplos de compatibilidade de cilindrada.
+- Nenhuma migration, operação SQL remota ou chamada à Simples API foi realizada.
+
 ## [0.5.4] — Hotfix — apresentação comercial e aviso de compatibilidade
 
 - Descrições administrativas de `billing_items` deixaram de ser expostas como texto comercial na tela e no PDF; descrições complementares digitadas em modificações adicionais continuam preservadas.
 - A cobrança `MODIFICATION_REQUEST` recebe nome comercial contextual para potência, cilindrada e combustível, sem alterar código, valor, regras ou comissões.
 - A composição de serviços e valores passou a usar lista comercial com valores alinhados e sem quebra monetária.
 - O aviso de compatibilidade de motocicletas ganhou destaque visual, exemplos explícitos e checkbox não selecionado automaticamente.
+- No acabamento da branch `fix/0-5-4-modificacoes-moto-textos`, os cards de modificações adicionais passaram a exigir descrição e confirmação de conformidade; respostas `Não` ou `Não sei informar` encaminham para análise manual. Os textos de motocicleta foram ajustados para a redação aprovada.
 - Nenhuma migration, operação SQL remota, alteração de banco ou chamada à Simples API foi realizada.
 
 ## [0.5.3] — Hotfix — normalização e revisão do formulário de motor

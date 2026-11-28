@@ -1,5 +1,11 @@
 # Roadmap
 
+## Publicação 0.5.5
+
+A versão `0.5.5` integra o acabamento de modificações adicionais e os textos finais de motocicletas na `main`. Não altera banco, migrations, preços, comissões ou integrações externas. A homologação visual pelo proprietário permanece pendente.
+
+Acabamento 0.5.4 — `fix/0-5-4-modificacoes-moto-textos`: conformidade obrigatória por modificação adicional e textos finais de motocicleta. Integrado na `main` como versão `0.5.5`.
+
 Hotfix 0.5.4 — apresentação comercial e aviso de compatibilidade publicado na `main` pelo merge `264e7f7`; não altera banco, preços, comissões ou regras técnicas. Homologação visual pelo proprietário permanece pendente.
 
 Hotfix 0.5.3 — normalização do cadastro de motor e correção do modal de análise manual publicado na `main` pelo merge `25cb106`. Sem migration adicional; homologação visual pelo proprietário permanece pendente.

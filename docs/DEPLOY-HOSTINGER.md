@@ -1,5 +1,17 @@
 # Deploy na Hostinger
 
+## Versão 0.5.5 — publicada na main
+
+A versão `0.5.5` foi integrada na `main` a partir da branch `fix/0-5-4-modificacoes-moto-textos`. Não exige migration ou importação pelo phpMyAdmin. Preços, comissões, banco existente e chamadas à Simples API permanecem inalterados.
+
+Após o deploy, atualizar o navegador e, se necessário, limpar o cache da aplicação para confirmar os assets da nova versão. A homologação visual permanece sob responsabilidade do proprietário.
+
+## Acabamento 0.5.4 — histórico da branch publicada em 0.5.5
+
+A branch `fix/0-5-4-modificacoes-moto-textos` continha somente ajustes de formulário e validação de resposta e foi integrada na publicação 0.5.5. Não importar SQL nem executar migration.
+
+Antes de eventual publicação, homologar uma modificação adicional com conformidade Sim, Não e Não sei informar; verificar descrição no resultado/PDF/WhatsApp e os quatro exemplos do aviso de motocicleta.
+
 ## Hotfix 0.5.4 — apresentação comercial — publicado
 
 A versão `0.5.4` foi integrada na `main` pelo merge `264e7f7`. A alteração atualiza somente transformação/apresentação de resultados, PDF, impressão e aviso do formulário de motor. Não exige migration, importação phpMyAdmin ou alteração do banco. Preços, regras, comissões e chamadas externas permanecem inalterados.

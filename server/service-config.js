@@ -209,9 +209,10 @@ function validateModificationAnswers(values, catalog = []) {
   const nonEmptyEntries = entries.filter((entry) => String(entry?.code || '').trim())
   if (values['modifications.include'] === 'YES' && nonEmptyEntries.length === 0) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_REQUIRED', message: 'Adicione pelo menos uma modificação válida ou selecione Não.' })
   if (nonEmptyEntries.length > 10) errors.push({ field: 'modifications.additional', code: 'TOO_MANY_MODIFICATIONS', message: 'Adicione no máximo 10 modificações por análise.' })
-  for (const entry of entries) {
+  for (const [entryIndex, entry] of entries.entries()) {
     const code = String(entry?.code || '').trim().toUpperCase()
     const description = String(entry?.description || '').trim()
+    const compliance = String(entry?.compliance || '').trim().toUpperCase()
     if (!code) continue
     if (seen.has(code) && code !== 'OTHER_MODIFICATION') errors.push({ field: 'modifications.additional', code: 'DUPLICATE_MODIFICATION', message: 'Não repita a mesma modificação adicional.' })
     seen.add(code)
@@ -223,7 +224,8 @@ function validateModificationAnswers(values, catalog = []) {
     if (item && categoryScopes.length && !categoryScopes.includes(String(values['vehicle_target.category'] || '').toUpperCase())) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_CATEGORY_NOT_ALLOWED', message: 'A modificação selecionada não está configurada para a categoria do veículo.' })
     const ufScopes = Array.isArray(item?.ufs) ? item.ufs.map((value) => String(value).toUpperCase()) : []
     if (item && ufScopes.length && !ufScopes.includes(String(values['vehicle_target.state'] || '').toUpperCase())) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_UF_NOT_ALLOWED', message: 'A modificação selecionada não está configurada para a UF informada.' })
-    if (item?.requires_description && !description) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_DESCRIPTION_REQUIRED', message: 'Descreva a alteração realizada.' })
+    if (!description) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_DESCRIPTION_REQUIRED', message: 'Descreva a alteração para análise.' })
+    if (!['YES', 'NO', 'UNKNOWN'].includes(compliance)) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_COMPLIANCE_REQUIRED', message: 'Informe se a modificação respeita as regras do Detran.' })
   }
   const otherDescriptions = entries.filter((entry) => String(entry?.code || '').trim().toUpperCase() === 'OTHER_MODIFICATION').map((entry) => String(entry?.description || '').trim().toLocaleLowerCase()).filter(Boolean)
   const otherCount = entries.filter((entry) => String(entry?.code || '').trim().toUpperCase() === 'OTHER_MODIFICATION').length
@@ -320,6 +322,8 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
   const selectedModificationCodes = new Set(Array.isArray(values['modifications.additional']) ? values['modifications.additional'].map((entry) => String(entry?.code || '').trim().toUpperCase()).filter(Boolean) : [])
   const manualCatalogItems = modificationCatalog.filter((item) => selectedModificationCodes.has(String(item.code || '').trim().toUpperCase()) && item.requires_manual_review)
   if (manualCatalogItems.length) { manualReview = true; trace.push({ rule: 'Modificação adicional exige análise manual', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'Uma das modificações adicionais selecionadas exige análise manual.' }) }
+  const nonCompliantAdditional = Array.isArray(values['modifications.additional']) && values['modifications.additional'].some((entry) => ['NO', 'UNKNOWN'].includes(String(entry?.compliance || '').trim().toUpperCase()))
+  if (nonCompliantAdditional) { manualReview = true; trace.push({ rule: 'Conformidade da modificação adicional não confirmada', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'Uma modificação adicional foi informada como não conforme ou sem confirmação.' }) }
   for (const item of modificationCatalog) for (const document of item.documents || []) if (selectedModificationCodes.has(String(item.code)) && document.requirement_type !== 'DISPENSED') { const condition = document.condition_expression ? (typeof document.condition_expression === 'string' ? JSON.parse(document.condition_expression) : document.condition_expression) : null; if (!condition || evaluateCondition(condition, values)) documentsResult.push(document) }
   const uniqueDocuments = [...new Map(documentsResult.map((document) => [String(document.document_code || document.name), document])).values()]
   const items = [...appliedItems.values()].map((item) => { const quantity = quantityFor(item, values); return { ...item, quantity, amount_cents: item.amount_override_cents ?? item.default_amount_cents, total_cents: item.amount_override_cents !== null && item.amount_override_cents !== undefined ? Number(item.amount_override_cents) * quantity : (item.default_amount_cents === null ? null : Number(item.default_amount_cents) * quantity) } })

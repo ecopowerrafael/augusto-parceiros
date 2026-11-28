@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateSuspension, SUSPENSION_FIELDS, suspensionFormDefinition } from './suspension-flow.js'
+import { evaluateSuspension as evaluateSuspensionRaw, SUSPENSION_FIELDS, suspensionFormDefinition } from './suspension-flow.js'
 
 const billing = [
   { code: 'TRANSFER_FEE', billing_mode: 'REQUIRED', default_amount_cents: 29580, quantity: 1, include_in_total: 1 },
@@ -11,8 +11,23 @@ const billing = [
 ]
 const catalog = [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] }, { code: 'OTHER_MODIFICATION', name: 'Outra modificação', status: 'ACTIVE', requires_description: 1, vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] }]
 const base = { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'suspension.change_type': 'LOWERING', 'suspension.type': 'FIXED', 'suspension.already_done': 'YES', 'suspension.prior_authorization': 'NO', 'suspension.compliance': 'YES', 'wheels.include': 'NO', 'modifications.include': 'NO', 'suspension.parts_invoice': 'YES', 'suspension.installation_invoice': 'YES' }
+const evaluateSuspension = (args) => {
+  const entries = args.answers?.['modifications.additional']
+  const answers = Array.isArray(entries) ? { ...args.answers, 'modifications.additional': entries.map((entry) => ({ description: 'Descrição de teste', compliance: 'YES', ...entry })) } : args.answers
+  return evaluateSuspensionRaw({ ...args, answers })
+}
 
 describe('SUSPENSION_V1', () => {
+  it('exige confirmação mínima por modificação adicional', () => {
+    expect(() => evaluateSuspensionRaw({ answers: { ...base, 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Mudança de cor' }] }, billingItems: billing, modificationCatalog: catalog })).toThrow('INVALID_SIMULATION_INPUT')
+  })
+  it('encaminha conformidade Não ou Não sei informar para análise manual', () => {
+    for (const compliance of ['NO', 'UNKNOWN']) {
+      const result = evaluateSuspensionRaw({ answers: { ...base, 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Mudança de cor', compliance }] }, billingItems: billing, modificationCatalog: catalog })
+      expect(result.viability).toBe('MANUAL_REVIEW')
+      expect(result.total_cents).toBeNull()
+    }
+  })
   it('mantém definição própria, somente SP e outros estados, sem PBT', () => {
     const definition = suspensionFormDefinition(catalog)
     expect(definition.fields).toBe(SUSPENSION_FIELDS)

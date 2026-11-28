@@ -1,5 +1,23 @@
 # Status do projeto
 
+## Versão 0.5.5 — publicada na main
+
+- A branch `fix/0-5-4-modificacoes-moto-textos` foi integrada na `main` com descrição e conformidade obrigatórias por modificação adicional.
+- Cada item exige resposta individual (`Sim`, `Não` ou `Não sei informar`); respostas negativas ou desconhecidas resultam em análise manual no backend.
+- Descrições e respostas permanecem no resultado, PDF e WhatsApp, sem alteração da lógica de preços ou comissões da versão 0.5.4.
+- O aviso de motocicletas usa a redação aprovada, com exemplos de 125 cc e 160 cc.
+- Nenhuma migration, SQL remoto ou chamada à Simples API foi realizada.
+- Homologação visual na Hostinger: pendente de conferência do proprietário.
+
+## Acabamento da versão 0.5.4 — integrado na publicação 0.5.5
+
+- Branch: `fix/0-5-4-modificacoes-moto-textos`, derivada da `main` publicada em `0.5.4`.
+- Modificações adicionais: cada item exige descrição e confirmação de conformidade (`Sim`, `Não` ou `Não sei informar`). `Não` e `Não sei informar` geram análise manual no backend; a cobrança por item permanece inalterada.
+- A descrição continua sendo apresentada no resultado, PDF e WhatsApp. O card agora possui hierarquia visual, erro por item, foco/rolagem e botão secundário de adição/remoção.
+- Aviso de motocicletas atualizado sem a expressão “automaticamente” e com os quatro exemplos aprovados, incluindo “não é possível cadastrar”.
+- Validações direcionadas concluídas: 52 testes aprovados nos fluxos de serviço, motor e suspensão; a suíte completa da publicação 0.5.5 também foi executada.
+- Não há migration adicional, alteração de banco, SQL remoto, alteração de preço/comissão ou chamada à Simples API.
+
 ## Hotfix 0.5.4 — publicado na main
 
 - Branch: `fix/0-5-4-apresentacao-comercial`; implementação `05b509f` e integração na `main` pelo merge `264e7f7`.
