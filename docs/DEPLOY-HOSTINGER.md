@@ -1,8 +1,8 @@
 # Deploy na Hostinger
 
-## Hotfix 0.5.4 — apresentação comercial — publicação pendente
+## Hotfix 0.5.4 — apresentação comercial — publicado
 
-A branch `fix/0-5-4-apresentacao-comercial` atualiza a versão para `0.5.4` e altera somente transformação/apresentação de resultados, PDF, impressão e aviso do formulário de motor. Não exige migration, importação phpMyAdmin ou alteração do banco. Preços, regras, comissões e chamadas externas permanecem inalterados.
+A versão `0.5.4` foi integrada na `main` pelo merge `264e7f7`. A alteração atualiza somente transformação/apresentação de resultados, PDF, impressão e aviso do formulário de motor. Não exige migration, importação phpMyAdmin ou alteração do banco. Preços, regras, comissões e chamadas externas permanecem inalterados.
 
 Após a publicação autorizada, conferir em `docmotor.online` o cadastro de motor com potência igual, redução, aumento até o limite, alterações de cilindrada e combinações de potência/cilindrada. Verificar também suspensão, PDF e WhatsApp. A homologação visual não é comprovada pelo build local.
 
