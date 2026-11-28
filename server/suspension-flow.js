@@ -35,8 +35,8 @@ export const SUSPENSION_FIELDS = [
 export const SUSPENSION_OPTIONS = {
   'vehicle_target.category': [{ value: 'AUTOMOBILE', label: 'Automóvel' }, { value: 'PICKUP', label: 'Picape' }, { value: 'MOTORCYCLE', label: 'Motocicleta' }, { value: 'TRUCK', label: 'Caminhão' }, { value: 'BUS', label: 'Ônibus' }],
   'vehicle_target.state': [{ value: 'SP', label: 'São Paulo' }, { value: 'OTHER_STATE', label: 'Outros estados' }],
-  'suspension.change_type': [{ value: 'LOWERING', label: 'Rebaixamento' }, { value: 'LIFTING', label: 'Elevação / Kit Lift' }, { value: 'OTHER', label: 'Outra alteração' }],
-  'suspension.type': [{ value: 'FIXED', label: 'Fixa' }, { value: 'AIR', label: 'Ar' }, { value: 'COILOVER', label: 'Coilover' }, { value: 'OTHER', label: 'Outra' }],
+  'suspension.change_type': [{ value: 'LOWERING', label: 'Rebaixamento' }, { value: 'LIFTING', label: 'Elevação / Kit Lift' }, { value: 'OTHER', label: 'Outra alteração' }, { value: 'UNKNOWN', label: 'Não sei informar' }],
+  'suspension.type': [{ value: 'FIXED', label: 'Fixa' }, { value: 'THREADOVER', label: 'Rosca' }, { value: 'AIR', label: 'A ar' }, { value: 'LIFT', label: 'Kit Lift' }, { value: 'OTHER', label: 'Outra' }, { value: 'UNKNOWN', label: 'Não sei informar' }],
   'suspension.already_done': [{ value: 'YES', label: 'Sim' }, { value: 'NO', label: 'Não' }],
   'suspension.prior_authorization': [{ value: 'YES', label: 'Sim' }, { value: 'NO', label: 'Não' }, { value: 'UNKNOWN', label: 'Não sei informar' }],
   'suspension.compliance': [{ value: 'YES', label: 'Sim, respeita as regras.' }, { value: 'NO', label: 'Não, não respeita as regras.' }, { value: 'UNKNOWN', label: 'Não sei informar.' }],
