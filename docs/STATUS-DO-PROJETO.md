@@ -1,15 +1,16 @@
 # Status do projeto
 
-## Hotfix 0.5.2 — regressões nos formulários híbridos — em validação
+## Hotfix 0.5.2 — regressões nos formulários híbridos — publicado na main
 
-- Branch: `fix/0-5-2-regressoes-formularios`, derivada da `main` `6698565`.
+- Branch: `fix/0-5-2-regressoes-formularios`, derivada da `main` `6698565`; implementação `23d1384`; integração na `main` pelo merge `4f528ed`.
 - Causas corrigidas: `MotorForm` tratava `NOT_EQUALS` como igualdade e o contrato `MOTOR_V1` não expunha as opções de nota fiscal; o modo por placa também não mostrava os dados técnicos do motor instalado.
 - O formulário de motor foi reorganizado em seções explícitas, com mensagens amigáveis, foco no primeiro erro e limpeza de valores ocultos delegada ao backend.
 - Suspensão recebeu Rosca, Kit Lift e Não sei informar, além de botão/layout padronizados para modificações adicionais.
 - Não há necessidade de migration adicional: as alterações são de contrato/renderização e usam o schema existente. Nenhum SQL remoto foi executado e nenhuma chamada à Simples API foi realizada.
-- Validação focada: 19 testes aprovados; typecheck, lint, build, sintaxe Node e `git diff --check` aprovados. A suíte completa e a homologação visual online ainda estão pendentes.
+- Validação focada: 19 testes aprovados; suíte completa com 178 testes em 23 arquivos; typecheck, lint, build, sintaxe Node e `git diff --check` aprovados. A homologação visual online permanece pendente.
+- Rollback: `rollback-before-0-5-2-20261128`, apontando para `6698565722d21afa8f7134a9623d6f59c57c3a28`.
 
-Próximo passo: concluir a suíte completa, criar a referência de rollback e publicar na `main` somente após os testes locais desta branch.
+Próximo passo: o proprietário deve atualizar/testar o deploy em `docmotor.online` com dados fictícios; não considerar a homologação visual concluída automaticamente.
 
 ## Fase 3.19 — arquitetura híbrida da suspensão — publicada na main — versão 0.5.1
 

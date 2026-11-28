@@ -1,8 +1,8 @@
 # Deploy na Hostinger
 
-## Hotfix 0.5.2 — regressões nos formulários híbridos
+## Hotfix 0.5.2 — regressões nos formulários híbridos — publicado
 
-A branch `fix/0-5-2-regressoes-formularios` atualiza somente frontend e contratos de código da suspensão/motor; não exige migration, importação phpMyAdmin ou alteração do banco. A versão do package, lockfile e manifest PWA foi atualizada para `0.5.2`.
+A branch `fix/0-5-2-regressoes-formularios` foi integrada na `main` pelo merge `4f528ed`. Atualiza somente frontend e contratos de código da suspensão/motor; não exige migration, importação phpMyAdmin ou alteração do banco. A versão do package, lockfile e manifest PWA está em `0.5.2`. Rollback: `rollback-before-0-5-2-20261128` (`6698565722d21afa8f7134a9623d6f59c57c3a28`).
 
 Após o push da `main`, o proprietário deve conferir o deploy em `docmotor.online` usando dados fictícios. A homologação visual não é considerada concluída pelo build local. O PWA atual não possui service worker registrado; portanto a atualização depende do deploy dos assets e da invalidação/cache HTTP da Hostinger, não de uma migration de cache.
 
