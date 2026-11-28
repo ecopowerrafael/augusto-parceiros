@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.4] — Hotfix — apresentação comercial e aviso de compatibilidade
+
+- Descrições administrativas de `billing_items` deixaram de ser expostas como texto comercial na tela e no PDF; descrições complementares digitadas em modificações adicionais continuam preservadas.
+- A cobrança `MODIFICATION_REQUEST` recebe nome comercial contextual para potência, cilindrada e combustível, sem alterar código, valor, regras ou comissões.
+- A composição de serviços e valores passou a usar lista comercial com valores alinhados e sem quebra monetária.
+- O aviso de compatibilidade de motocicletas ganhou destaque visual, exemplos explícitos e checkbox não selecionado automaticamente.
+- Nenhuma migration, operação SQL remota, alteração de banco ou chamada à Simples API foi realizada.
+
 ## [0.5.3] — Hotfix — normalização e revisão do formulário de motor
 
 - Removida a duplicidade do texto de ajuda no modal de inviabilidade/análise manual, preservando motivos, WhatsApp e revisão das informações.
