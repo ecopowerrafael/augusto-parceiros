@@ -3,6 +3,7 @@ import { getDatabasePool } from './database.js'
 import { requireCsrf, requireRole } from './auth.js'
 import { evaluateService, normalizePlate } from './service-config.js'
 import { loadActiveModificationCatalog } from './services.js'
+import { requiresModificationManualReview } from './modification-details.js'
 
 export const MODIFICATIONS_IMPLEMENTATION = 'MODIFICATIONS_V1'
 export const MODIFICATIONS_RULES_VERSION = '2026-11-28'
@@ -33,7 +34,7 @@ export function evaluateModifications({ answers, billingItems = [], modification
   const selectedCodes = new Set((Array.isArray(input['modifications.additional']) ? input['modifications.additional'] : []).map((entry) => String(entry?.code || '').toUpperCase()).filter(Boolean))
   const pendingCatalogItems = modificationCatalog.filter((item) => selectedCodes.has(String(item.code || '').toUpperCase()) && (item.legal_status !== 'CONFIRMED' || item.requires_manual_review))
   const additionalEntries = Array.isArray(input['modifications.additional']) ? input['modifications.additional'] : []
-  const nonCompliant = additionalEntries.some((entry) => ['NO', 'UNKNOWN'].includes(String(entry?.compliance || '').toUpperCase()))
+  const nonCompliant = additionalEntries.some((entry) => requiresModificationManualReview(entry))
   const manualReasons = [...(pendingCatalogItems.length ? ['A modificação ainda depende de confirmação técnica e documental.'] : []), ...(nonCompliant ? ['A conformidade declarada exige análise manual.'] : []), ...(input['vehicle_target.state'] === 'OTHER_STATE' ? ['Veículos de outros estados seguem para análise manual.'] : [])]
   if (manualReasons.length) { result.viability = 'MANUAL_REVIEW'; result.manual_review = true; result.commercial_available = false; result.total_cents = null; result.reasons = [...result.reasons, ...manualReasons] }
   else if (result.viability === 'UNCLASSIFIED') result.viability = 'VIABLE'

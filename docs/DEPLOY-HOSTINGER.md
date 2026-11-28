@@ -1,5 +1,9 @@
 # Deploy na Hostinger
 
+## Fase 3.20 C.1 — versão 0.5.7
+
+As alterações são exclusivamente de código e apresentação; não executar SQL, não importar migrations e não reativar a Migration 013. Após a publicação, conferir a nomenclatura `Taxa de modificação`, os checklists de cor/envelopamento e rodas/pneus nos dois serviços e a atualização do bundle PWA.
+
 ## Fase 3.20 — versão 0.5.6 publicada para homologação
 
 A branch `feature/fase-3-20-outras-modificacoes` foi integrada na `main` pelo merge `7665cab`. O fluxo `MODIFICATIONS_V1` e o catálogo compartilhado não exigem SQL, migration ou importação pelo phpMyAdmin. Não importar a Migration 013. A homologação visual permanece pendente de conferência do proprietário.

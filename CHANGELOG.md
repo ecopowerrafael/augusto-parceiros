@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.7] — Fase 3.20 C.1 — checklists específicos
+
+- Padronizada a nomenclatura pública para `Taxa de modificação`, preservando `TRANSFER_FEE`, preços e comissões.
+- Criados checklists React para mudança de cor/envelopamento e rodas/pneus, reutilizados nos cartões dos serviços de suspensão e Outras Modificações.
+- Adicionadas validações backend para campos específicos, contato semântico, cobertura de cor, duplicidade de cobrança e respostas desconhecidas.
+- Documentos iniciais não exibem CSV, ECV ou autorização prévia; o orçamento informa somente que os valores de vistorias e inspeções não estão inclusos.
+- Nenhuma migration, alteração de preço/comissão, SQL remoto ou chamada à Simples API foi realizada.
+
 ## [0.5.6] — Fase 3.20 publicada para homologação
 
 - Corrigido o filtro do catálogo de modificações da suspensão para não eliminar opções persistidas antes da seleção de categoria e UF.

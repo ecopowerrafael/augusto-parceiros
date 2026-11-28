@@ -24,16 +24,33 @@ const optionLabels: Record<string, string> = {
   AUTOMOBILE: 'Automóvel', MOTORCYCLE: 'Motocicleta', TRUCK: 'Caminhão', BUS: 'Ônibus', OTHER: 'Outra categoria',
   SP: 'São Paulo', OTHER_STATE: 'Outros estados', YES: 'Sim', NO: 'Não', ALCOHOL: 'Álcool', GASOLINE: 'Gasolina', DIESEL: 'Diesel', FLEX: 'Flex',
   PLATE: 'Consulta por placa', MANUAL: 'Informação manual', UNKNOWN: 'Não sei informar',
-  NOT_PURCHASED: 'Ainda não comprei as peças.', NOT_PERFORMED: 'Ainda não realizei o serviço.',
+  NOT_PURCHASED: 'Ainda não comprei', NOT_PERFORMED: 'Ainda não realizei o serviço.',
 }
 
 const present = (value: unknown) => value !== undefined && value !== null && String(value).trim() !== ''
+
+export const friendlyModificationEntry = (entry: Record<string, unknown>, presentation?: PresentationContext) => {
+  const code = String(entry.code || '')
+  const name = code === 'COLOR_CHANGE' || code === 'WRAPPING' ? 'Mudança de cor / Envelopamento' : presentation?.modifications?.[code]?.name || code
+  const details = entry.details && typeof entry.details === 'object' ? entry.details as Record<string, unknown> : {}
+  const detailLabels: string[] = []
+  if (details.change_type) detailLabels.push(`Tipo: ${details.change_type === 'PAINTING' ? 'Pintura' : details.change_type === 'WRAPPING' ? 'Envelopamento' : String(details.change_type)}`)
+  if (details.new_color) detailLabels.push(`Nova cor: ${String(details.new_color)}`)
+  if (details.coverage) detailLabels.push(`Mais de 50%: ${String(details.coverage) === 'YES' ? 'Sim' : String(details.coverage) === 'NO' ? 'Não' : 'Não sei informar'}`)
+  if (details.already_done) detailLabels.push(`Já realizada: ${String(details.already_done) === 'YES' ? 'Sim' : 'Não'}`)
+  if (details.compliance) detailLabels.push(`Conformidade: ${String(details.compliance) === 'YES' ? 'Sim' : String(details.compliance) === 'NO' ? 'Não' : 'Não sei informar'}`)
+  if (details.fender_check) detailLabels.push(`Para-lamas: ${String(details.fender_check) === 'YES' ? 'Sim' : String(details.fender_check) === 'NO' ? 'Não' : 'Não sei informar'}`)
+  if (details.contact_check) detailLabels.push(`Contato: ${String(details.contact_check) === 'NO_CONTACT' ? 'Não, não encostam' : String(details.contact_check) === 'CONTACT_PRESENT' ? 'Sim, encostam' : 'Não sei informar'}`)
+  if (details.diameter_check) detailLabels.push(`Diâmetro: ${String(details.diameter_check) === 'YES' ? 'Sim' : String(details.diameter_check) === 'NO' ? 'Não' : 'Não sei informar'}`)
+  const description = String(entry.description || '').trim()
+  return [name, description, ...detailLabels].filter(Boolean).join(' — ')
+}
 
 export const friendlyLabel = (field: Field) => labels[String(field.field_key || '')] || String(field.label || 'Informação')
 
 export const friendlyValue = (value: unknown, fieldKey = '', presentation?: PresentationContext) => {
   if (typeof value === 'boolean') return value ? 'Sim' : 'Não'
-  if (Array.isArray(value)) return value.map((entry) => { const code = String((entry as Record<string, unknown>)?.code || ''); const name = presentation?.modifications?.[code]?.name || code; const description = String((entry as Record<string, unknown>)?.description || '').trim(); return description ? `${name} — ${description}` : name }).join('; ')
+  if (Array.isArray(value)) return value.map((entry) => friendlyModificationEntry(entry as Record<string, unknown>, presentation)).join('; ')
   const configured = presentation?.options?.[fieldKey]?.[String(value)]
   if (configured) return configured
   const text = optionLabels[String(value)] || String(value)
