@@ -2,7 +2,7 @@
 
 ## Fase 3.20 C.2 — versão 0.5.8
 
-Implementação em branch `feature/fase-3-20-c2-gnv-combustivel-blindagem`: checklists específicos compartilhados para GNV, alteração de combustível e blindagem, correções de descrição e semântica de rodas e validação backend. Não criar migration, não alterar preços/comissões e manter itens `A_CONFIRMAR` em análise manual.
+Publicada na `main` pelo commit `4debc8e`: checklists específicos compartilhados para GNV, alteração de combustível e blindagem, correções de descrição e semântica de rodas e validação backend. Não criar migration, não alterar preços/comissões e manter itens `A_CONFIRMAR` em análise manual; homologação online permanece pendente.
 
 ## Fase 3.20 C.1 — versão 0.5.7
 

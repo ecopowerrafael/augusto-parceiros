@@ -1,8 +1,8 @@
 # Deploy na Hostinger
 
-## Fase 3.20 C.2 — versão 0.5.8
+## Fase 3.20 C.2 — versão 0.5.8 publicada
 
-Alterações exclusivamente de código e apresentação. Não executar SQL, não importar migrations e não reativar a Migration 013. Após o deploy, conferir os componentes de GNV, combustível e blindagem nos serviços de suspensão e Outras Modificações, mantendo o ambiente staging e o bloqueio de indexação.
+Commit da `main`: `4debc8e`. Rollback: `rollback-before-0-5-8-20261128` aponta para `e72787e9797a45d89a33476d18ffce0c17a2b058`. Alterações exclusivamente de código e apresentação. Não executar SQL, não importar migrations e não reativar a Migration 013. Após o deploy, conferir os componentes de GNV, combustível e blindagem nos serviços de suspensão e Outras Modificações, mantendo o ambiente staging e o bloqueio de indexação.
 
 ## Fase 3.20 C.1 — versão 0.5.7 publicada
 

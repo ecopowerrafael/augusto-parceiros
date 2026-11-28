@@ -1,12 +1,15 @@
 # Status do projeto
 
-## Fase 3.20 C.2 — implementação em validação — versão 0.5.8
+## Fase 3.20 C.2 — versão 0.5.8 publicada para homologação
 
 - Branch: `feature/fase-3-20-c2-gnv-combustivel-blindagem`, derivada da `main` `e72787e`.
 - Componentes compartilhados adicionados para GNV, alteração de combustível e blindagem; suspensão e Outras Modificações reutilizam o mesmo `ModificationList`.
 - Backend reconstrói descrições, valida detalhes específicos, impede combinações contraditórias, bloqueia instalação de GNV em categorias não permitidas para orçamento automático e preserva `legal_status`/configuração comercial do catálogo.
 - Não houve migration, SQL remoto, alteração de preços/comissões ou chamada à Simples API.
-- Suíte completa e publicação ainda pendentes nesta branch.
+- Commit de implementação: `750798a`; integração na `main`: `4debc8e`.
+- Suíte completa: 32 arquivos e 210 testes aprovados; lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- Rollback: tag `rollback-before-0-5-8-20261128`, apontando para `e72787e9797a45d89a33476d18ffce0c17a2b058`.
+- Homologação online e visual permanecem pendentes de conferência do proprietário.
 
 ## Fase 3.20 C.1 — versão 0.5.7 publicada para homologação
 
