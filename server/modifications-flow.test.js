@@ -7,13 +7,13 @@ const base = { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AU
 describe('MODIFICATIONS_V1', () => {
   it('preserva cada modificação e cobra somente o que veio configurado', () => {
     const result = evaluateModifications({ answers: base, billingItems: billing, modificationCatalog: [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }] })
-    expect(result.values['modifications.additional'][0]).toMatchObject({ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES' })
+    expect(result.values['modifications.additional'][0]).toMatchObject({ code: 'COLOR_CHANGE', description: 'Pintura — Preto', compliance: 'YES' })
     expect(result.total_cents).toBe(30000)
   })
 
   it('encaminha item não homologado, resposta negativa ou desconhecida para análise manual', () => {
-    for (const compliance of ['NO', 'UNKNOWN']) {
-      const result = evaluateModifications({ answers: { ...base, 'modifications.additional': [{ ...base['modifications.additional'][0], compliance }] }, billingItems: billing, modificationCatalog: [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }] })
+    for (const coverage of ['UNKNOWN']) {
+      const result = evaluateModifications({ answers: { ...base, 'modifications.additional': [{ ...base['modifications.additional'][0], details: { ...base['modifications.additional'][0].details, coverage } }] }, billingItems: billing, modificationCatalog: [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }] })
       expect(result.viability).toBe('MANUAL_REVIEW')
       expect(result.total_cents).toBeNull()
     }

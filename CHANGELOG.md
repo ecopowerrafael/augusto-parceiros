@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.8] — Fase 3.20 C.2 — GNV, combustível e blindagem
+
+- Adicionados componentes compartilhados para GNV, alteração de combustível e blindagem dentro do `ModificationList`.
+- Validadas notas fiscais, registro no Inmetro, declaração substitutiva, alteração estrutural, combinações contraditórias e instalação de GNV em categorias não permitidas para orçamento automático.
+- Descrições de mudança de cor são reconstruídas no backend; respostas específicas de rodas não podem ser sobrepostas por conformidade genérica.
+- Itens `A_CONFIRMAR` continuam em análise manual; preços, comissões, migrations e configurações comerciais persistidas não foram alterados.
+- Nenhuma chamada à Simples API ou SQL remoto foi executada.
+
 ## [0.5.7] — Fase 3.20 C.1 — checklists específicos
 
 - Padronizada a nomenclatura pública para `Taxa de modificação`, preservando `TRANSFER_FEE`, preços e comissões.
