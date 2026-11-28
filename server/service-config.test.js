@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateService, normalizePlate, simulationRequestSchema, validateConfiguration } from './service-config.js'
+import { evaluateService, normalizePlate, presentCommercialItems, simulationRequestSchema, validateConfiguration } from './service-config.js'
 
 const fields = [
   { field_key: 'vehicle_target.plate_pattern', field_type: 'TEXT' },
@@ -23,6 +23,22 @@ const rules = [
 const evaluate = (answers) => evaluateService({ fields, billingItems, rules, answers })
 
 describe('configuração no-code de serviços', () => {
+  it('remove observações administrativas e contextualiza a cobrança de motor', () => {
+    const items = presentCommercialItems([
+      { code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor', description: 'Serviço próprio informado pelo proprietário.' },
+      { code: 'MODIFICATION_REQUEST', name: 'Solicitação de modificação', description: 'Aplicabilidade depende da regra técnica publicada.' },
+    ], { 'vehicle_target.power_cv': 100, 'vehicle_donor.power_cv': 110, 'vehicle_target.engine_cc': 1600, 'vehicle_donor.engine_cc': 1600 })
+    expect(items[0]).toMatchObject({ name: 'Cadastro de motor', description: null })
+    expect(items[1]).toMatchObject({ name: 'Solicitação de alteração de potência do veículo', description: '100 CV para 110 CV' })
+    expect(items[1].name).not.toContain('Solicitação de modificação')
+  })
+
+  it('identifica alteração exclusiva de cilindrada sem afirmar alteração de potência', () => {
+    const [item] = presentCommercialItems([{ code: 'MODIFICATION_REQUEST', name: 'Solicitação de modificação', description: 'interno' }], { 'vehicle_target.power_cv': 100, 'vehicle_donor.power_cv': 100, 'vehicle_target.engine_cc': 1600, 'vehicle_donor.engine_cc': 1800 })
+    expect(item.name).toBe('Solicitação de alteração de cilindrada do veículo')
+    expect(item.name).not.toContain('potência')
+  })
+
   it('normaliza placas antiga e Mercosul sem confundir padrões', () => { expect(normalizePlate('abc-1234')).toEqual({ value: 'ABC1234', pattern: 'OLD' }); expect(normalizePlate('abc1d23')).toEqual({ value: 'ABC1D23', pattern: 'MERCOSUR' }); expect(normalizePlate('abc123')).toMatchObject({ pattern: 'UNKNOWN' }) })
   it('calcula o cenário A com nota e placa Mercosul', () => { expect(evaluate({ 'engine.has_invoice': 'YES', 'vehicle_target.plate_pattern': 'MERCOSUR', 'engine.power_variation_percent': 0 }).total_cents).toBe(75580) })
   it('calcula o cenário B sem nota', () => { expect(evaluate({ 'engine.has_invoice': 'NO', 'vehicle_target.plate_pattern': 'MERCOSUR', 'engine.power_variation_percent': 0 }).total_cents).toBe(105580) })

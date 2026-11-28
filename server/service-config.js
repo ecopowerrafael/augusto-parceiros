@@ -259,6 +259,37 @@ function displayItems(items, values, catalog) {
   return [...items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION'), ...expanded]
 }
 
+const finiteNumber = (value) => {
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+function motorChangeLabel(values) {
+  const targetPower = finiteNumber(values['vehicle_target.power_cv'])
+  const donorPower = finiteNumber(values['vehicle_donor.power_cv'])
+  const targetCylinder = finiteNumber(values['vehicle_target.engine_cc'])
+  const donorCylinder = finiteNumber(values['vehicle_donor.engine_cc'])
+  const changes = []
+  if (targetPower !== null && donorPower !== null && targetPower !== donorPower) changes.push('potência')
+  if (targetCylinder !== null && donorCylinder !== null && targetCylinder !== donorCylinder) changes.push('cilindrada')
+  if (String(values['vehicle_target.fuel'] || '') && String(values['vehicle_donor.fuel'] || '') && values['vehicle_target.fuel'] !== values['vehicle_donor.fuel']) changes.push('combustível')
+  if (!changes.length) return { name: 'Solicitação de modificação', description: null }
+  const last = changes.pop()
+  const characteristics = changes.length ? `${changes.join(', ')} e ${last}` : last
+  const technical = []
+  if (targetPower !== null && donorPower !== null && targetPower !== donorPower) technical.push(`${targetPower} CV para ${donorPower} CV`)
+  if (targetCylinder !== null && donorCylinder !== null && targetCylinder !== donorCylinder) technical.push(`${targetCylinder} cm³ para ${donorCylinder} cm³`)
+  return { name: `Solicitação de alteração de ${characteristics} do veículo`, description: technical.length ? technical.join(' · ') : null }
+}
+
+export function presentCommercialItems(items, values) {
+  return items.map((item) => {
+    if (item.code === 'MODIFICATION_REQUEST') return { ...item, ...motorChangeLabel(values) }
+    if (item.code?.includes(':')) return item
+    return { ...item, description: null }
+  })
+}
+
 export function evaluateService({ fields, options = [], billingItems = [], rules = [], documents = [], messages = [], answers = {}, context = {}, modificationCatalog = [] }) {
   const input = { ...context, ...answers }
   const category = String(input['vehicle_target.category'] || '').toUpperCase()
@@ -296,5 +327,7 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
   const commercialItems = commercialAvailable ? items : []
   const finalViability = blocked ? 'OUT_OF_CRITERIA' : manualReview ? 'MANUAL_REVIEW' : viability || 'UNCLASSIFIED'
   const messagesResult = messages.filter((message) => { const condition = message.condition_expression ? (typeof message.condition_expression === 'string' ? JSON.parse(message.condition_expression) : message.condition_expression) : null; if (condition && !evaluateCondition(condition, values)) return false; const key = String(message.message_key || ''); if (key.startsWith('MANUAL_REVIEW_')) return !commercialAvailable; return commercialAvailable || !key.startsWith('OUT_OF_CRITERIA_') })
-  return { values, items: commercialItems, display_items: commercialAvailable ? displayItems(commercialItems, values, modificationCatalog) : [], total_cents: commercialAvailable ? commercialItems.reduce((sum, item) => sum + (item.include_in_total && item.total_cents !== null ? item.total_cents : 0), 0) : null, missing_amount_items: commercialAvailable ? items.filter((item) => item.total_cents === null).map((item) => item.code) : [], documents: uniqueDocuments, messages: messagesResult, presentation: presentationMetadata(fields, options, modificationCatalog), actions, trace, reasons: trace.filter((item) => item.matched && item.description).map((item) => item.description), blocked, manual_review: manualReview, commercial_available: commercialAvailable, viability: finalViability }
+  const commercialDisplayItems = commercialAvailable ? presentCommercialItems(displayItems(commercialItems, values, modificationCatalog), values) : []
+  const publicItems = commercialAvailable ? presentCommercialItems(commercialItems, values) : []
+  return { values, items: publicItems, display_items: commercialDisplayItems, total_cents: commercialAvailable ? commercialItems.reduce((sum, item) => sum + (item.include_in_total && item.total_cents !== null ? item.total_cents : 0), 0) : null, missing_amount_items: commercialAvailable ? items.filter((item) => item.total_cents === null).map((item) => item.code) : [], documents: uniqueDocuments, messages: messagesResult, presentation: presentationMetadata(fields, options, modificationCatalog), actions, trace, reasons: trace.filter((item) => item.matched && item.description).map((item) => item.description), blocked, manual_review: manualReview, commercial_available: commercialAvailable, viability: finalViability }
 }

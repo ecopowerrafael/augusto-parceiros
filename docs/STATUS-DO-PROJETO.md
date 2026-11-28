@@ -1,5 +1,15 @@
 # Status do projeto
 
+## Hotfix 0.5.4 — branch de desenvolvimento
+
+- Branch: `fix/0-5-4-apresentacao-comercial`, derivada da `main` publicada em 0.5.3.
+- Apresentação comercial centralizada no backend: descrições administrativas dos itens de cobrança não são mais expostas; descrições complementares informadas pelo usuário permanecem disponíveis.
+- `MODIFICATION_REQUEST` recebe nomenclatura contextual a partir dos dados normalizados do motor, sem alteração de preço, regra, comissão ou identificador interno.
+- Resultado comercial, PDF e impressão usam a mesma lista pública de itens; WhatsApp continua baseado nos dados apresentados e não recebe descrições administrativas de cobrança.
+- Aviso de motocicleta reformulado com exemplos de compatibilidade e incompatibilidade, mantendo a declaração manual não selecionada por padrão.
+- Não há necessidade de migration adicional: a alteração é exclusivamente de apresentação e transformação de resposta. Nenhum SQL remoto, alteração de banco ou chamada à Simples API foi realizada.
+- Validação direcionada concluída: 44 testes em 4 arquivos aprovados. Suíte completa, lint, typecheck, build e homologação online ainda pendentes nesta branch.
+
 ## Hotfix 0.5.3 — publicado na main
 
 - Branch: `fix/0-5-2-motor-layout-normalizacao`; implementação `aa12ec4`, ajuste final `7fc332b` e integração na `main` pelo merge `25cb106`.
