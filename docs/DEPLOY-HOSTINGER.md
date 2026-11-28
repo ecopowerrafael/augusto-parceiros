@@ -1,8 +1,8 @@
 # Deploy na Hostinger
 
-## Fase 3.20 C.1 — versão 0.5.7
+## Fase 3.20 C.1 — versão 0.5.7 publicada
 
-As alterações são exclusivamente de código e apresentação; não executar SQL, não importar migrations e não reativar a Migration 013. Após a publicação, conferir a nomenclatura `Taxa de modificação`, os checklists de cor/envelopamento e rodas/pneus nos dois serviços e a atualização do bundle PWA.
+Commit da `main`: `fd10815`. Rollback: `rollback-before-0-5-7-20261128` aponta para `271dd1f1dcde742c9602974b5921f1653c8f3c42`. As alterações são exclusivamente de código e apresentação; não executar SQL, não importar migrations e não reativar a Migration 013. Após o deploy, conferir a nomenclatura `Taxa de modificação`, os checklists de cor/envelopamento e rodas/pneus nos dois serviços e a atualização do bundle PWA.
 
 ## Fase 3.20 — versão 0.5.6 publicada para homologação
 
