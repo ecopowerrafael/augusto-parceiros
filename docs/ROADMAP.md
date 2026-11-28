@@ -1,5 +1,7 @@
 # Roadmap
 
+Hotfix 0.5.3 — normalização do cadastro de motor e correção do modal de análise manual em preparação para publicação. Sem migration adicional; homologação visual pelo proprietário permanece pendente.
+
 3.16. Acabamento visual e gestão de parceiros — versão histórica `0.4.12` em `feature/fase-3-16-acabamento-documentacao`; a Migration 013 foi suspensa e não deve ser importada.
 
 3.14. Correções de usabilidade do serviço de suspensão — versão `0.4.10` em `feature/fase-3-14-usabilidade-suspensao`; renderização compartilhada, UF SP/Outros estados, PBT condicional e modificações repetíveis em validação local. Não publicar na `main` sem autorização.

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3] — Hotfix — normalização e revisão do formulário de motor
+
+- Removida a duplicidade do texto de ajuda no modal de inviabilidade/análise manual, preservando motivos, WhatsApp e revisão das informações.
+- A entrada do motor agora é normalizada no backend antes dos cálculos técnicos; campos derivados enviados pelo frontend não são aceitos como autoridade.
+- Preços, regras técnicas e comissões continuam sendo obtidos pelas configurações existentes; nenhuma migration, SQL remoto ou chamada à Simples API foi realizada.
+- Versão sincronizada no package, lockfile e manifest PWA. Homologação visual online permanece pendente do proprietário.
+
 ## [0.5.2] — Hotfix — regressões nos formulários híbridos
 
 - Corrigida a interpretação de condições `NOT_EQUALS` no formulário `MOTOR_V1`; automóveis, caminhões e ônibus voltam a exibir os campos técnicos esperados.
