@@ -63,3 +63,7 @@
 .suspension-form .button-secondary { border: 1px solid #c52b35; background: #fff; color: #a51f28; padding: .7rem 1rem; font: inherit; font-size: .75rem; font-weight: 800; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
 .suspension-form .button-secondary:hover:not(:disabled), .suspension-form .button-secondary:focus-visible:not(:disabled) { background: #c52b35; color: #fff; transform: translateY(-1px); }
 .suspension-form .button-secondary:disabled { opacity: .5; cursor: not-allowed; }
+.motor-form .suspension-section { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.motor-form .suspension-section h3, .motor-form .suspension-section .builder-info { grid-column: 1 / -1; }
+.motor-form .builder-checkbox { grid-column: 1 / -1; }
+@media(max-width:720px){.motor-form .suspension-section{grid-template-columns:1fr}}

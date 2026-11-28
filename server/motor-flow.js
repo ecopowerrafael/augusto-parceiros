@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getDatabasePool } from './database.js'
 import { requireCsrf, requireRole } from './auth.js'
 import { evaluateService, normalizePlate } from './service-config.js'
+import { normalizeSimulationAnswers } from './simulator-normalizers.js'
 
 export const MOTOR_IMPLEMENTATION = 'MOTOR_V1'
 export const MOTOR_RULES_VERSION = 'motor-v1'
@@ -60,6 +61,33 @@ const motorRequestSchema = z.object({ answers: z.record(z.unknown()).default({})
 
 export function motorFormDefinition() { return { implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, version: 1, service: { code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor' }, fields: MOTOR_FIELDS, options: MOTOR_OPTIONS, externalCalls: 0 } }
 
+function invalidMotorInput(details) { const error = new Error('INVALID_SIMULATION_INPUT'); error.code = 'INVALID_SIMULATION_INPUT'; error.details = details; return error }
+function normalizePower(value, field) {
+  if (value === undefined || value === null || String(value).trim() === '') return value
+  const normalized = Number(String(value).replace(',', '.').trim())
+  if (!Number.isFinite(normalized) || normalized <= 0) throw invalidMotorInput([{ field, code: 'INVALID_POWER', message: 'Informe uma potência positiva em CV.' }])
+  return normalized
+}
+
+export function normalizeMotorAnswers(answers) {
+  const input = { ...answers }
+  delete input['engine.power_variation_percent']; delete input['engine.cylinder_variation_percent']; delete input['vehicle_target.plate_pattern']; delete input['vehicle_donor.plate_pattern']
+  const category = String(input['vehicle_target.category'] || '').toUpperCase()
+  const mode = String(input['engine.identification_mode'] || '').toUpperCase()
+  if (category === 'MOTORCYCLE') {
+    delete input['vehicle_target.power_cv']; delete input['vehicle_target.engine_cc']; delete input['vehicle_target.fuel']; delete input['engine.identification_mode']
+    for (const key of Object.keys(input)) if (key.startsWith('vehicle_donor.')) delete input[key]
+  } else if (mode === 'UNKNOWN') {
+    for (const key of Object.keys(input)) if (key.startsWith('vehicle_donor.')) delete input[key]
+  } else if (mode === 'MANUAL') delete input['vehicle_donor.plate']
+  input['vehicle_target.power_cv'] = normalizePower(input['vehicle_target.power_cv'], 'vehicle_target.power_cv')
+  input['vehicle_donor.power_cv'] = normalizePower(input['vehicle_donor.power_cv'], 'vehicle_donor.power_cv')
+  const options = Object.entries(MOTOR_OPTIONS).flatMap(([fieldKey, values]) => values.map((option, index) => ({ id: `${fieldKey}-${index}`, field_id: fieldKey, field_key: fieldKey, option_value: option.value, option_label: option.label })))
+  const normalized = normalizeSimulationAnswers(MOTOR_FIELDS, options, input)
+  if (normalized.errors.length) throw invalidMotorInput(normalized.errors)
+  return normalized.values
+}
+
 export async function loadMotorCommercialConfig(pool = getDatabasePool(), role = 'ADMINISTRATOR') {
   const mainVersionFilter = role === 'PARTNER' ? "AND v.status = 'PUBLISHED'" : ''; const latestVersionFilter = role === 'PARTNER' ? "AND latest.status = 'PUBLISHED'" : ''
   const [rows] = await pool.execute(`SELECT sbi.*, bi.code, bi.name, bi.description, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.status AS item_status FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id WHERE s.code = 'ENGINE_REGISTRATION' AND sbi.visible_to_client = 1 AND bi.status NOT IN ('INACTIVE', 'ARCHIVED') ${mainVersionFilter} AND v.version_number = (SELECT MAX(latest.version_number) FROM service_versions latest WHERE latest.service_id = s.id ${latestVersionFilter}) ORDER BY sbi.display_order, bi.name`)
@@ -67,10 +95,9 @@ export async function loadMotorCommercialConfig(pool = getDatabasePool(), role =
 }
 
 export function evaluateMotor({ answers, billingItems = [] }) {
-  const input = { ...answers }
+  const input = normalizeMotorAnswers(answers)
   const category = String(input['vehicle_target.category'] || '').toUpperCase()
-  if (category === 'MOTORCYCLE') { input['motorcycle.compatibility_declaration'] = input['motorcycle.compatibility_declaration'] === true; delete input['engine.identification_mode'] } else if (String(input['engine.identification_mode'] || '').toUpperCase() === 'UNKNOWN') { for (const key of Object.keys(input)) if (key.startsWith('vehicle_donor.')) delete input[key] }
-  if (String(input['engine.identification_mode'] || '').toUpperCase() === 'MANUAL') delete input['vehicle_donor.plate']
+  if (category === 'MOTORCYCLE') input['motorcycle.compatibility_declaration'] = input['motorcycle.compatibility_declaration'] === true
   const normalized = normalizePlate(input['vehicle_target.plate'])
   if (normalized.pattern !== 'UNKNOWN') input['vehicle_target.plate_pattern'] = normalized.pattern
   const targetPower = Number(input['vehicle_target.power_cv']); const donorPower = Number(input['vehicle_donor.power_cv']); const targetCc = Number(input['vehicle_target.engine_cc']); const donorCc = Number(input['vehicle_donor.engine_cc'])
