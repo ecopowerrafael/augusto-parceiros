@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2] — Hotfix — regressões nos formulários híbridos
+
+- Corrigida a interpretação de condições `NOT_EQUALS` no formulário `MOTOR_V1`; automóveis, caminhões e ônibus voltam a exibir os campos técnicos esperados.
+- Restauradas as opções `Sim` e `Não` para nota fiscal do motor e os dados técnicos no modo de consulta por placa, mantendo o modo manual e a análise manual quando a origem é desconhecida.
+- Restauradas as opções de suspensão em português, incluindo Rosca, Kit Lift e Não sei informar; o valor `COILOVER` deixou de ser apresentado como opção.
+- Melhorado o layout do grupo de modificações adicionais e o tratamento visual de erros do formulário de motor.
+- Nenhuma migration, operação SQL remota ou chamada à Simples API foi realizada. Homologação visual/online permanece pendente.
+
 ## [0.5.1] — Fase 3.19 — arquitetura híbrida da suspensão
 
 - Publicada na `main` pelo merge `432bcf2`; commit final da implementação `21b2081`.

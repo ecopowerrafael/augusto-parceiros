@@ -1,21 +1,62 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { friendlyApiDetails, friendlyApiMessage } from '../error-messages'
 import { ServiceResultView } from '../simulator/ServiceResultView'
 import { normalizePlateInput } from '../simulator/normalizers'
 
-type Field = { field_key: string; label: string; description?: string; field_type: string; is_required?: boolean; visibility_condition?: Record<string, unknown> }
-type Definition = { fields: Field[]; options: Record<string, Array<{ value: string; label: string }>>; service: { name: string }; implementation: string }
+export type MotorField = { field_key: string; label: string; description?: string; field_type: string; is_required?: boolean; visibility_condition?: Record<string, unknown> }
+type Option = { value: string; label: string }
+type Definition = { fields: MotorField[]; options: Record<string, Option[]>; service: { name: string }; implementation: string }
+type Issue = { field?: string; message?: string }
 type Props = { apiBase: '/api/admin/motor' | '/api/partner/motor'; title?: string }
+
 const csrf = () => sessionStorage.getItem('doc_motor_csrf') || ''
-const request = async <T,>(path: string, options: RequestInit = {}) => { const response = await fetch(path, { ...options, credentials: 'include', headers: { 'Content-Type': 'application/json', ...(csrf() ? { 'X-CSRF-Token': csrf() } : {}) } }); const body = await response.json().catch(() => ({})) as T & { error?: string; details?: unknown }; if (!response.ok) { const error = new Error(body.error || 'Não foi possível executar a simulação.') as Error & { details?: unknown }; error.details = body.details; throw error } return body }
-const visible = (field: Field, values: Record<string, unknown>): boolean => { const condition = field.visibility_condition; if (!condition) return true; if (typeof condition.field === 'string') return String(values[condition.field]) === String(condition.value); if (Array.isArray(condition.all)) return condition.all.every((item) => visible({ field_key: '', label: '', field_type: '', visibility_condition: item as Record<string, unknown> }, values)); return false }
-const options = (definition: Definition, field: Field) => definition.options[field.field_key] || []
+const request = async <T,>(path: string, options: RequestInit = {}) => {
+  const response = await fetch(path, { ...options, credentials: 'include', headers: { 'Content-Type': 'application/json', ...(csrf() ? { 'X-CSRF-Token': csrf() } : {}) } })
+  const body = await response.json().catch(() => ({})) as T & { error?: string; details?: unknown }
+  if (!response.ok) {
+    const error = new Error(friendlyApiMessage(body.error, response.status)) as Error & { details?: unknown; code?: string }
+    error.code = body.error
+    error.details = body.details
+    throw error
+  }
+  return body
+}
+
+export const fieldIsVisible = (field: MotorField, values: Record<string, unknown>): boolean => {
+  const condition = field.visibility_condition
+  if (!condition) return true
+  if (typeof condition.field === 'string') {
+    const actual = String(values[condition.field] ?? '')
+    const expected = String(condition.value ?? '')
+    return condition.operator === 'NOT_EQUALS' ? actual !== expected : actual === expected
+  }
+  if (Array.isArray(condition.all)) return condition.all.every((item) => fieldIsVisible({ field_key: '', label: '', field_type: '', visibility_condition: item as Record<string, unknown> }, values))
+  if (Array.isArray(condition.any)) return condition.any.some((item) => fieldIsVisible({ field_key: '', label: '', field_type: '', visibility_condition: item as Record<string, unknown> }, values))
+  return false
+}
 
 export function MotorForm({ apiBase, title = 'Regularização de motor' }: Props) {
-  const [definition, setDefinition] = useState<Definition | null>(null); const [answers, setAnswers] = useState<Record<string, unknown>>({}); const [result, setResult] = useState<Record<string, unknown> | null>(null); const [error, setError] = useState(''); const [issues, setIssues] = useState<Array<{ field?: string; message?: string }>>([])
+  const [definition, setDefinition] = useState<Definition | null>(null)
+  const [answers, setAnswers] = useState<Record<string, unknown>>({})
+  const [result, setResult] = useState<Record<string, unknown> | null>(null)
+  const [error, setError] = useState('')
+  const [issues, setIssues] = useState<Issue[]>([])
   useEffect(() => { void request<Definition>(`${apiBase}/definition`).then(setDefinition).catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível carregar o formulário.')) }, [apiBase])
-  const fields = useMemo(() => definition?.fields.filter((field) => visible(field, answers)) || [], [definition, answers])
+  const fields = useMemo(() => new Map((definition?.fields || []).map((field) => [field.field_key, field])), [definition])
   const update = (key: string, value: unknown) => { setAnswers((current) => ({ ...current, [key]: value })); setResult(null); setIssues((current) => current.filter((issue) => issue.field !== key)) }
-  const submit = async (event: FormEvent) => { event.preventDefault(); setError(''); setIssues([]); try { const response = await request<{ result: Record<string, unknown> }>(`${apiBase}/simulate`, { method: 'POST', body: JSON.stringify({ answers }) }); setResult(response.result) } catch (err) { const details = (err as Error & { details?: unknown }).details; setIssues(Array.isArray(details) ? details as Array<{ field?: string; message?: string }> : []); setError(err instanceof Error ? err.message : 'Não foi possível simular.') } }
+  const visible = (key: string) => { const field = fields.get(key); return Boolean(field && fieldIsVisible(field, answers)) }
+  const issueFor = (key: string) => issues.find((issue) => issue.field === key)
+  const renderField = (key: string) => {
+    const field = fields.get(key)
+    if (!field || !visible(key)) return null
+    const issue = issueFor(key)
+    const value = answers[key]
+    const fieldOptions = definition?.options[key] || []
+    const select = ['SINGLE_SELECT', 'YES_NO'].includes(field.field_type)
+    return <label className={`builder-field${issue ? ' has-error' : ''}`} data-field-key={key} key={key}><span>{field.label}{field.is_required ? ' *' : ''}</span>{field.field_type === 'CHECKBOX' ? <input aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} type="checkbox" checked={value === true} onChange={(event) => update(key, event.target.checked)} /> : select ? <select aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} value={String(value ?? '')} onChange={(event) => update(key, event.target.value)}><option value="">Selecione</option>{fieldOptions.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}</select> : <input aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} type="text" inputMode={['INTEGER', 'DECIMAL'].includes(field.field_type) ? 'decimal' : undefined} maxLength={field.field_type === 'VEHICLE_PLATE' ? 7 : undefined} value={String(value ?? '')} onChange={(event) => update(key, field.field_type === 'VEHICLE_PLATE' ? normalizePlateInput(event.target.value) : event.target.value)} />}{field.description && <small>{field.description}</small>}{issue && <small className="builder-field-error" role="alert">{issue.message}</small>}</label>
+  }
+  useEffect(() => { if (!issues.length) return; const first = document.querySelector<HTMLElement>('[data-field-error="true"]'); first?.scrollIntoView({ behavior: 'smooth', block: 'center' }); first?.focus() }, [issues])
+  const submit = async (event: FormEvent) => { event.preventDefault(); setError(''); setIssues([]); try { const response = await request<{ result: Record<string, unknown> }>(`${apiBase}/simulate`, { method: 'POST', body: JSON.stringify({ answers }) }); setResult(response.result) } catch (err) { const typed = err as Error & { details?: unknown; code?: string }; setIssues(Array.isArray(typed.details) ? typed.details as Issue[] : []); setError(friendlyApiDetails(typed.code, typed.details) || typed.message || 'Não foi possível simular.') } }
   if (!definition) return <section className="service-builder"><p className="auth-muted" role="status">{error || 'Carregando formulário…'}</p></section>
-  return <section className="service-builder"><div className="builder-heading"><div><p className="auth-kicker">FORMULÁRIO OPERACIONAL</p><h2>{title}</h2><p className="auth-muted">Campos e regras deste serviço são mantidos no código; preços e permissões continuam sob autoridade do backend.</p></div></div>{error && <p className="builder-error-summary" role="alert">{error}</p>}<form className="builder-simulator" onSubmit={submit}>{fields.map((field) => { const value = answers[field.field_key]; const issue = issues.find((item) => item.field === field.field_key); const select = ['SINGLE_SELECT', 'YES_NO'].includes(field.field_type); const fieldOptions = options(definition, field); return <label className={`builder-field${issue ? ' has-error' : ''}`} data-field-key={field.field_key} key={field.field_key}><span>{field.label}{field.is_required ? ' *' : ''}</span>{field.field_type === 'CHECKBOX' ? <input type="checkbox" checked={value === true} onChange={(event) => update(field.field_key, event.target.checked)} /> : select ? <select required={Boolean(field.is_required)} value={String(value ?? '')} onChange={(event) => update(field.field_key, event.target.value)}><option value="">Selecione</option>{fieldOptions.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}</select> : <input required={Boolean(field.is_required)} type="text" inputMode={['INTEGER', 'DECIMAL'].includes(field.field_type) ? 'decimal' : undefined} maxLength={field.field_type === 'VEHICLE_PLATE' ? 7 : undefined} value={String(value ?? '')} onChange={(event) => update(field.field_key, field.field_type === 'VEHICLE_PLATE' ? normalizePlateInput(event.target.value) : event.target.value)} />}{field.description && <small>{field.description}</small>}{issue && <small className="builder-field-error" role="alert">{issue.message}</small>}</label>})}<button className="auth-button" type="submit">Executar análise</button></form>{result && <ServiceResultView serviceName={definition.service.name} simulation={result} fields={definition.fields as Array<Record<string, unknown>>} />}</section>
+  return <section className="service-builder motor-form"><div className="builder-heading"><div><p className="auth-kicker">FORMULÁRIO OPERACIONAL</p><h2>{title}</h2><p className="auth-muted">Informe os dados disponíveis. A análise é orientativa e os valores são calculados pelo servidor.</p></div></div>{error && <p className="builder-error-summary" role="alert">{error}</p>}<form className="builder-simulator" noValidate onSubmit={submit}><section className="suspension-section"><h3>1. Identificação do veículo</h3>{renderField('vehicle_target.plate')}{renderField('vehicle_target.category')}{renderField('vehicle_target.state')}{renderField('engine.has_invoice')}</section>{answers['vehicle_target.category'] === 'MOTORCYCLE' ? <section className="suspension-section"><h3>2. Compatibilidade da motocicleta</h3><p className="builder-info"><strong>Atenção:</strong> motocicletas somente podem ser cadastradas automaticamente quando a cilindrada do motor instalado for igual à do motor original. Exemplos: 125 cc para 125 cc é compatível; 125 cc para 150 cc ou 160 cc para 125 cc exige análise manual.</p>{renderField('motorcycle.compatibility_declaration')}</section> : <section className="suspension-section"><h3>2. Dados técnicos do motor</h3>{renderField('vehicle_target.power_cv')}{renderField('vehicle_target.engine_cc')}{renderField('vehicle_target.fuel')}{renderField('engine.identification_mode')}{renderField('vehicle_donor.plate')}{renderField('vehicle_donor.power_cv')}{renderField('vehicle_donor.engine_cc')}{renderField('vehicle_donor.fuel')}</section>}<button className="auth-button" type="submit">Executar análise</button></form>{result && <ServiceResultView serviceName={definition.service.name} simulation={result} fields={definition.fields as Array<Record<string, unknown>>} />}</section>
 }

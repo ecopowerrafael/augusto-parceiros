@@ -15,6 +15,8 @@ describe('fluxo híbrido de regularização de motor', () => {
     expect(definition.implementation).toBe('MOTOR_V1')
     expect(definition.fields.some((field) => field.field_key === 'motorcycle.compatibility_declaration')).toBe(true)
     expect(definition.options['vehicle_target.state']).toEqual([{ value: 'SP', label: 'São Paulo' }, { value: 'OTHER_STATE', label: 'Outros estados' }])
+    expect(definition.options['engine.has_invoice']).toEqual([{ value: 'YES', label: 'Sim' }, { value: 'NO', label: 'Não' }])
+    for (const field of definition.fields.filter((item) => ['SINGLE_SELECT', 'YES_NO'].includes(item.field_type))) expect(definition.options[field.field_key]?.length).toBeGreaterThan(0)
   })
 
   it('mantém motocicleta com declaração como viável sem potência/cilindrada', () => {

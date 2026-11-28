@@ -18,6 +18,8 @@ describe('SUSPENSION_V1', () => {
     expect(definition.fields).toBe(SUSPENSION_FIELDS)
     expect(definition.options['vehicle_target.state']).toEqual([{ value: 'SP', label: 'São Paulo' }, { value: 'OTHER_STATE', label: 'Outros estados' }])
     expect(definition.fields.some((field) => field.field_key === 'vehicle_target.pbt_kg')).toBe(false)
+    expect(definition.options['suspension.type'].map((item) => item.label)).toEqual(['Fixa', 'Rosca', 'A ar', 'Kit Lift', 'Outra', 'Não sei informar'])
+    expect(definition.options['suspension.change_type'].at(-1)).toEqual({ value: 'UNKNOWN', label: 'Não sei informar' })
   })
   it('calcula suspensão + Mercosul com honorário único', () => {
     expect(evaluateSuspension({ answers: base, billingItems: billing, modificationCatalog: catalog }).total_cents).toBe(75580)
