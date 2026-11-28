@@ -1,5 +1,11 @@
 # Deploy na Hostinger
 
+## Acabamento 0.5.4 — branch não publicada
+
+A branch `fix/0-5-4-modificacoes-moto-textos` contém somente ajustes de formulário e validação de resposta. Não importar SQL nem executar migration. A `main` continua na publicação anterior de 0.5.4 até autorização explícita.
+
+Antes de eventual publicação, homologar uma modificação adicional com conformidade Sim, Não e Não sei informar; verificar descrição no resultado/PDF/WhatsApp e os quatro exemplos do aviso de motocicleta.
+
 ## Hotfix 0.5.4 — apresentação comercial — publicado
 
 A versão `0.5.4` foi integrada na `main` pelo merge `264e7f7`. A alteração atualiza somente transformação/apresentação de resultados, PDF, impressão e aviso do formulário de motor. Não exige migration, importação phpMyAdmin ou alteração do banco. Preços, regras, comissões e chamadas externas permanecem inalterados.

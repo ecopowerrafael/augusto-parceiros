@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateService, normalizePlate, presentCommercialItems, simulationRequestSchema, validateConfiguration } from './service-config.js'
+import { evaluateService as evaluateServiceRaw, normalizePlate, presentCommercialItems, simulationRequestSchema, validateConfiguration } from './service-config.js'
 
 const fields = [
   { field_key: 'vehicle_target.plate_pattern', field_type: 'TEXT' },
@@ -20,9 +20,17 @@ const rules = [
   { name: 'acréscimo acima de 10%', priority: 20, expected_result: 'OUT_OF_CRITERIA', conditions: { all: [{ field: 'engine.power_variation_percent', operator: 'GREATER_THAN', value: 10 }] }, actions: [{ action_type: 'BLOCK_AUTOMATED_QUOTE' }] },
   { name: 'potência ausente', priority: 30, expected_result: 'MANUAL_REVIEW', conditions: { all: [{ field: 'engine.power_variation_percent', operator: 'EMPTY' }] }, actions: [{ action_type: 'MANUAL_REVIEW' }] },
 ]
+const evaluateService = (args) => {
+  const entries = args.answers?.['modifications.additional']
+  const answers = Array.isArray(entries) ? { ...args.answers, 'modifications.additional': entries.map((entry) => ({ description: 'Descrição de teste', compliance: 'YES', ...entry })) } : args.answers
+  return evaluateServiceRaw({ ...args, answers })
+}
 const evaluate = (answers) => evaluateService({ fields, billingItems, rules, answers })
 
 describe('configuração no-code de serviços', () => {
+  it('exige descrição e confirmação de conformidade para qualquer modificação adicional', () => {
+    expect(() => evaluateServiceRaw({ fields: [{ field_key: 'modifications.additional', field_type: 'REPEATABLE_MODIFICATIONS' }], answers: { 'modifications.additional': [{ code: 'COLOR_CHANGE' }] }, modificationCatalog: [{ code: 'COLOR_CHANGE', status: 'ACTIVE' }] })).toThrow('INVALID_SIMULATION_INPUT')
+  })
   it('remove observações administrativas e contextualiza a cobrança de motor', () => {
     const items = presentCommercialItems([
       { code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor', description: 'Serviço próprio informado pelo proprietário.' },

@@ -6,6 +6,7 @@
 - A cobrança `MODIFICATION_REQUEST` recebe nome comercial contextual para potência, cilindrada e combustível, sem alterar código, valor, regras ou comissões.
 - A composição de serviços e valores passou a usar lista comercial com valores alinhados e sem quebra monetária.
 - O aviso de compatibilidade de motocicletas ganhou destaque visual, exemplos explícitos e checkbox não selecionado automaticamente.
+- No acabamento da branch `fix/0-5-4-modificacoes-moto-textos`, os cards de modificações adicionais passaram a exigir descrição e confirmação de conformidade; respostas `Não` ou `Não sei informar` encaminham para análise manual. Os textos de motocicleta foram ajustados para a redação aprovada.
 - Nenhuma migration, operação SQL remota, alteração de banco ou chamada à Simples API foi realizada.
 
 ## [0.5.3] — Hotfix — normalização e revisão do formulário de motor
