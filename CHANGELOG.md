@@ -1,5 +1,12 @@
 # Changelog
 
+# [0.5.5] — Publicação do acabamento de modificações adicionais
+
+- Publicação da branch `fix/0-5-4-modificacoes-moto-textos` na `main`, preservando a lógica comercial da versão 0.5.4.
+- Descrição e conformidade individual obrigatórias para modificações adicionais; respostas `Não` e `Não sei informar` encaminham para análise manual sem alterar preços ou comissões.
+- Aviso de motocicletas atualizado com a redação aprovada e exemplos de compatibilidade de cilindrada.
+- Nenhuma migration, operação SQL remota ou chamada à Simples API foi realizada.
+
 ## [0.5.4] — Hotfix — apresentação comercial e aviso de compatibilidade
 
 - Descrições administrativas de `billing_items` deixaram de ser expostas como texto comercial na tela e no PDF; descrições complementares digitadas em modificações adicionais continuam preservadas.
