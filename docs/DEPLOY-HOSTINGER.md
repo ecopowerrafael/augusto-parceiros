@@ -1,5 +1,9 @@
 # Deploy na Hostinger
 
+## Fase 3.20 — branch não publicada
+
+A branch `feature/fase-3-20-outras-modificacoes` prepara a correção do catálogo e o fluxo `MODIFICATIONS_V1`. Não executar SQL, não importar a Migration 013 e não esperar alterações de banco para esta fase. A `main` publicada permanece na versão 0.5.5 até autorização explícita.
+
 ## Versão 0.5.5 — publicada na main
 
 A versão `0.5.5` foi integrada na `main` a partir da branch `fix/0-5-4-modificacoes-moto-textos`. Não exige migration ou importação pelo phpMyAdmin. Preços, comissões, banco existente e chamadas à Simples API permanecem inalterados.

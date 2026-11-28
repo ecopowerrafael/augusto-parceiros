@@ -1,5 +1,11 @@
 # Arquitetura
 
+## Fase 3.20 — fluxo independente de modificações
+
+O serviço `MODIFICATIONS_V1` é um fluxo operacional React/Express independente que consulta o catálogo persistido em `vehicle_modifications`. `src/suspension/ModificationList.tsx` é o componente compartilhado de cartões, seleção, descrição, conformidade, adição e remoção; ele não contém catálogo comercial fixo. `server/modifications-flow.js` reutiliza normalização de placa, avaliação, catálogo e resultado existentes. Se não houver cobrança persistida para o serviço, o resultado não inventa valores; itens sem confirmação técnica permanecem em análise manual.
+
+O fluxo de suspensão continua usando `SUSPENSION_V1` e o motor continua usando `MOTOR_V1`. O novo serviço não exige migration: ele usa estruturas já existentes. Uma alteração futura de exigências legais deve primeiro atualizar a matriz e só depois, se houver configuração persistente necessária, ser avaliada como mudança de schema.
+
 ## Estado atual — Fase 3.2
 
 Monorepo simples, um único deploy Node.js. O build do Vite gera o frontend estático e o Express serve `dist` no mesmo domínio, com fallback para SPA. A API REST da Fase 2 está no mesmo processo e usa MySQL via `mysql2`.

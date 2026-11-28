@@ -1,6 +1,6 @@
 # Doc Motor — Documentação Veicular
 
-Plataforma comercial e operacional da Doc Motor. A Fase 1 entrega o site comercial; a Fase 2 adiciona autenticação, perfis, permissões e persistência MySQL. A Fase 3 usa o construtor no-code, o catálogo central de modificações, páginas operacionais e o simulador administrativo. A versão 0.5.4 melhora a apresentação comercial dos resultados e do formulário de motor; Simples API real, documentos de clientes e financeiro permanecem fora do escopo atual.
+Plataforma comercial e operacional da Doc Motor. A Fase 1 entrega o site comercial; a Fase 2 adiciona autenticação, perfis, permissões e persistência MySQL. A Fase 3 usa o construtor no-code, o catálogo central de modificações, páginas operacionais e simuladores administrativos. A versão 0.5.5 está publicada; a branch da Fase 3.20 prepara `MODIFICATIONS_V1` e a correção do catálogo da suspensão. Simples API real, documentos de clientes e financeiro permanecem fora do escopo atual.
 
 ## Stack
 
@@ -38,6 +38,7 @@ O formulário da Fase 1 não grava dados. Não utilize dados reais de clientes d
 - `docs/ESTRUTURA-OPERACIONAL.md`: separação entre configuração administrativa e operação.
 - `docs/HOMOLOGACAO-FASE-3.15.md`: roteiro da estrutura operacional e da navegação.
 - `docs/REGULARIZACAO-SUSPENSAO.md`: regras e fluxo declarativo do serviço de suspensão.
+- `docs/MATRIZ-EXIGENCIAS-MODIFICACOES-SP.md`: levantamento preliminar das exigências oficiais por modificação.
 - `docs/HOMOLOGACAO-FASE-3.13.md`: roteiro e pendências de homologação.
 
 ## Fase 3 — construtor no-code e homologação

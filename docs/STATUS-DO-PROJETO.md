@@ -1,5 +1,16 @@
 # Status do projeto
 
+## Fase 3.20 — branch em desenvolvimento
+
+- Branch: `feature/fase-3-20-outras-modificacoes`, derivada da `main` `eef6d6b` / versão publicada `0.5.5`.
+- Causa da regressão do catálogo: o filtro React aplicava escopos de categoria/UF com valores vazios, removendo itens persistidos antes da seleção do veículo.
+- Correção: filtro compartilhado tolera campos ainda não selecionados, mantém o catálogo persistido e informa quando não há opções para a combinação escolhida.
+- Implementação: `ModificationList` compartilhado entre suspensão e o novo `ModificationsForm`; backend `MODIFICATIONS_V1` para administrador e parceiro.
+- Itens com `legal_status` não confirmado, respostas `Não`/`Não sei informar` e Outros estados são encaminhados para análise manual.
+- Matriz oficial preliminar criada em `docs/MATRIZ-EXIGENCIAS-MODIFICACOES-SP.md`; exigências não comprovadas permanecem `A_CONFIRMAR`.
+- Nenhuma migration, SQL remoto, alteração de preços/comissões ou chamada à Simples API foi realizada.
+- Testes direcionados iniciais: 20 aprovados. Suíte completa, build, publicação e homologação visual ainda pendentes.
+
 ## Versão 0.5.5 — publicada na main
 
 - A branch `fix/0-5-4-modificacoes-moto-textos` foi integrada na `main` com descrição e conformidade obrigatórias por modificação adicional.
