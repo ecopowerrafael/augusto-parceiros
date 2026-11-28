@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateMotor, motorFormDefinition } from './motor-flow.js'
+import { evaluateMotor, motorFormDefinition, normalizeMotorAnswers } from './motor-flow.js'
 
 const charges = [
   { code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor', billing_mode: 'REQUIRED', default_amount_cents: 30000, quantity: 1, include_in_total: 1 },
@@ -37,6 +37,21 @@ describe('fluxo híbrido de regularização de motor', () => {
     expect(within.viability).toBe('VIABLE_WITH_REQUIREMENTS')
     expect(above.viability).toBe('OUT_OF_CRITERIA')
     expect(above.total_cents).toBeNull()
+  })
+
+  it('normaliza 1.6/1,6 para 1600 cm³ antes do cálculo', () => {
+    const normalized = normalizeMotorAnswers({ ...base, 'vehicle_target.engine_cc': '1,6', 'vehicle_donor.engine_cc': '1600' })
+    expect(normalized['vehicle_target.engine_cc']).toBe(1600)
+    expect(normalized['vehicle_donor.engine_cc']).toBe(1600)
+    expect(evaluateMotor({ answers: { ...base, 'vehicle_target.engine_cc': '2.0', 'vehicle_donor.engine_cc': '2000' }, billingItems: charges }).viability).toBe('VIABLE')
+  })
+
+  it('rejeita potência negativa e não aceita percentuais derivados do navegador', () => {
+    expect(() => normalizeMotorAnswers({ ...base, 'vehicle_target.power_cv': '-10' })).toThrow('INVALID_SIMULATION_INPUT')
+    expect(() => normalizeMotorAnswers({ ...base, 'vehicle_target.engine_cc': '0' })).toThrow('INVALID_SIMULATION_INPUT')
+    const result = evaluateMotor({ answers: { ...base, 'engine.power_variation_percent': 999, 'vehicle_donor.power_cv': 100 }, billingItems: charges })
+    expect(result.viability).toBe('VIABLE')
+    expect(result.values['engine.power_variation_percent']).toBe(0)
   })
 
   it('encaminha estado diferente de SP e origem desconhecida para análise manual', () => {
