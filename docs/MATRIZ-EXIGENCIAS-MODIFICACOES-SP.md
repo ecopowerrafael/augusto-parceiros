@@ -14,9 +14,25 @@ Data da consulta das fontes: 28/11/2026. A Resolução CONTRAN nº 916/2022 poss
 
 `WHEELS_TIRES` utiliza o mesmo sentido semântico nos dois serviços: `CONTACT_PRESENT` significa contato confirmado e `NO_CONTACT` significa ausência de contato. O checklist complementar pergunta limites externos dos para-lamas, contato durante o funcionamento e tolerância do diâmetro externo. Um checklist totalmente favorável permite análise preliminar; resposta negativa ou desconhecida não resolvida permanece em análise manual. A referência geral de 3% para mais ou para menos é orientação preliminar e não substitui as exceções regulamentares nem a conferência da especificação do fabricante.
 
-### Modalidades ainda não implementadas nesta fase
+## Complemento da Fase 3.20 C.2
 
-GNV, alteração de combustível, blindagem, coleção, competição, potência, cilindrada, PCD, comandos de autoescola, lotação, carroceria, chassi, eixos, motorcasa, dispositivos de carga e iluminação futura continuam `A_CONFIRMAR` ou em análise manual. Esta matriz não transforma esses itens em checklists executáveis nem em garantia de aprovação.
+### GNV
+
+`GNV_INSTALLATION` e `GNV_REMOVAL` usam o catálogo persistido para definir a operação. O formulário diferencia nota fiscal do serviço, registro da empresa no Inmetro e, somente na instalação, nota fiscal dos componentes. A ausência da nota fiscal do serviço, empresa sem registro ou resposta desconhecida encaminha para análise manual; a falta da nota fiscal dos componentes não é tratada como dispensa da nota fiscal do serviço. A instalação em motocicleta, motoneta, ciclomotor ou triciclo não recebe orçamento automático. Retirada não é bloqueada por categoria apenas por ser retirada. CSV/ECV permanecem requisitos internos condicionais, não documentos iniciais.
+
+### Alteração de combustível
+
+`FUEL_CHANGE` solicita combustível atual e novo, substituição do motor, nota fiscal do serviço, eventual declaração do responsável e nota fiscal das peças. O mesmo combustível é rejeitado como serviço automaticamente cobrável; diesel, combustível desconhecido/outro e substituição do motor seguem para análise especializada. O formulário não inclui GNV.
+
+### Blindagem
+
+`SECURITY_ARMOR_INSTALLATION` e `SECURITY_ARMOR_REMOVAL` solicitam notas fiscais aplicáveis e se houve alteração estrutural. Alteração estrutural ou resposta desconhecida encaminha para análise especializada. A retirada sem alteração estrutural é registrada como análise inicial, sem transformar o formulário em garantia de aprovação. A Resolução 916/2022 e seu Anexo V permanecem referências a conferir no caso concreto; não foi criada exigência de autorização do Exército no fluxo.
+
+Esses componentes foram implementados para coleta e classificação preliminar, mas os itens continuam sujeitos a `legal_status` e configuração comercial persistidos. Nenhum item `A_CONFIRMAR` é liberado automaticamente.
+
+### Modalidades ainda sem checklist específico nesta fase
+
+Coleção, competição, potência, cilindrada, PCD, comandos de autoescola, lotação, carroceria, chassi, eixos, motorcasa, dispositivos de carga e iluminação futura continuam `A_CONFIRMAR` ou em análise manual. Esta matriz não transforma esses itens em checklists executáveis nem em garantia de aprovação.
 
 ## Fontes oficiais consultadas
 

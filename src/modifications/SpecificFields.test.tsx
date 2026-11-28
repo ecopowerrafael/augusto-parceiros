@@ -3,6 +3,9 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ColorChangeFields } from './ColorChangeFields'
 import { WheelsTiresFields } from './WheelsTiresFields'
+import { GnvFields } from './GnvFields'
+import { FuelChangeFields } from './FuelChangeFields'
+import { ArmorFields } from './ArmorFields'
 
 describe('checklists específicos de modificações', () => {
   afterEach(() => { document.body.innerHTML = '' })
@@ -19,5 +22,13 @@ describe('checklists específicos de modificações', () => {
     expect(screen.getByText(/rodas ou pneus encostam na carroceria/)).toBeTruthy()
     expect(screen.getByText('Sim, os pneus encostam.')).toBeTruthy()
     expect(screen.getByText('Não, os pneus não encostam.')).toBeTruthy()
+  })
+
+  it('renderiza os campos específicos de GNV, combustível e blindagem', () => {
+    const onChange = vi.fn()
+    render(<><GnvFields entry={{ id: '1', code: 'GNV_INSTALLATION' }} onChange={onChange} /><FuelChangeFields entry={{ id: '2', code: 'FUEL_CHANGE' }} onChange={onChange} /><ArmorFields entry={{ id: '3', code: 'SECURITY_ARMOR_REMOVAL' }} onChange={onChange} /></>)
+    expect(screen.getAllByText('Possui nota fiscal do serviço? *')).toHaveLength(3)
+    expect(screen.getByText('Combustível atual *')).toBeTruthy()
+    expect(screen.getByText(/alteração na estrutura original/)).toBeTruthy()
   })
 })

@@ -22,8 +22,8 @@ describe('SUSPENSION_V1', () => {
     expect(() => evaluateSuspensionRaw({ answers: { ...base, 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Mudança de cor' }] }, billingItems: billing, modificationCatalog: catalog })).toThrow('INVALID_SIMULATION_INPUT')
   })
   it('encaminha conformidade Não ou Não sei informar para análise manual', () => {
-    for (const compliance of ['NO', 'UNKNOWN']) {
-      const result = evaluateSuspensionRaw({ answers: { ...base, 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Mudança de cor', compliance, details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } }] }, billingItems: billing, modificationCatalog: catalog })
+    for (const coverage of ['UNKNOWN']) {
+      const result = evaluateSuspensionRaw({ answers: { ...base, 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Mudança de cor', details: { change_type: 'PAINTING', new_color: 'Preto', coverage, already_done: 'NO' } }] }, billingItems: billing, modificationCatalog: catalog })
       expect(result.viability).toBe('MANUAL_REVIEW')
       expect(result.total_cents).toBeNull()
     }

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { normalizePlate as normalizePlateInput, normalizeSimulationAnswers } from './simulator-normalizers.js'
-import { chargeableAdditionalEntries, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
+import { blocksModificationAutomatically, buildModificationDescription, chargeableAdditionalEntries, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
 
 export const FIELD_TYPES = ['TEXT', 'LONG_TEXT', 'INTEGER', 'DECIMAL', 'MONEY', 'PERCENT', 'DATE', 'PHONE', 'EMAIL', 'CPF_CNPJ', 'VEHICLE_PLATE', 'SINGLE_SELECT', 'MULTI_SELECT', 'REPEATABLE_MODIFICATIONS', 'RADIO', 'CHECKBOX', 'YES_NO', 'CALCULATED', 'API_FIELD', 'INFO', 'DOCUMENT_REQUIREMENT']
 export const DATA_ORIGINS = ['MANUAL', 'EXTERNAL', 'CALCULATED', 'ADMIN_CONFIRMED', 'UNAVAILABLE']
@@ -210,6 +210,9 @@ function validateModificationAnswers(values, catalog = []) {
   const nonEmptyEntries = entries.filter((entry) => String(entry?.code || '').trim())
   if (values['modifications.include'] === 'YES' && nonEmptyEntries.length === 0) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_REQUIRED', message: 'Adicione pelo menos uma modificação válida ou selecione Não.' })
   if (nonEmptyEntries.length > 10) errors.push({ field: 'modifications.additional', code: 'TOO_MANY_MODIFICATIONS', message: 'Adicione no máximo 10 modificações por análise.' })
+  const selectedCodes = new Set(nonEmptyEntries.map((entry) => String(entry.code).trim().toUpperCase()))
+  if (selectedCodes.has('GNV_INSTALLATION') && selectedCodes.has('GNV_REMOVAL')) errors.push({ field: 'modifications.additional', code: 'CONTRADICTORY_GNV_OPERATIONS', message: 'Não selecione instalação e retirada de GNV na mesma análise.' })
+  if (selectedCodes.has('SECURITY_ARMOR_INSTALLATION') && selectedCodes.has('SECURITY_ARMOR_REMOVAL')) errors.push({ field: 'modifications.additional', code: 'CONTRADICTORY_ARMOR_OPERATIONS', message: 'Não selecione instalação e retirada de blindagem na mesma análise.' })
   for (const [entryIndex, entry] of entries.entries()) {
     const code = String(entry?.code || '').trim().toUpperCase()
     const description = String(entry?.description || '').trim()
@@ -225,8 +228,10 @@ function validateModificationAnswers(values, catalog = []) {
     if (item && categoryScopes.length && !categoryScopes.includes(String(values['vehicle_target.category'] || '').toUpperCase())) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_CATEGORY_NOT_ALLOWED', message: 'A modificação selecionada não está configurada para a categoria do veículo.' })
     const ufScopes = Array.isArray(item?.ufs) ? item.ufs.map((value) => String(value).toUpperCase()) : []
     if (item && ufScopes.length && !ufScopes.includes(String(values['vehicle_target.state'] || '').toUpperCase())) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_UF_NOT_ALLOWED', message: 'A modificação selecionada não está configurada para a UF informada.' })
-    if (!description) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_DESCRIPTION_REQUIRED', message: 'Descreva a alteração para análise.' })
-    if (!['COLOR_CHANGE', 'WRAPPING', 'WHEELS_TIRES'].includes(code) && !['YES', 'NO', 'UNKNOWN'].includes(compliance)) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_COMPLIANCE_REQUIRED', message: 'Informe se a modificação respeita as regras do Detran.' })
+    const generatedDescription = buildModificationDescription(code, entry?.details, description)
+    if (!generatedDescription) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_DESCRIPTION_REQUIRED', message: 'Descreva a alteração para análise.' })
+    if (!['COLOR_CHANGE', 'WRAPPING', 'WHEELS_TIRES', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE', 'SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL'].includes(code) && !['YES', 'NO', 'UNKNOWN'].includes(compliance)) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_COMPLIANCE_REQUIRED', message: 'Informe se a modificação respeita as regras do Detran.' })
+    if (blocksModificationAutomatically(entry, values['vehicle_target.category'])) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_OUT_OF_CRITERIA', message: 'Esta combinação não pode receber orçamento automático.' })
     errors.push(...validateModificationSpecificDetails(entry, entryIndex))
   }
   const otherDescriptions = entries.filter((entry) => String(entry?.code || '').trim().toUpperCase() === 'OTHER_MODIFICATION').map((entry) => String(entry?.description || '').trim().toLocaleLowerCase()).filter(Boolean)
@@ -323,6 +328,7 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
     const value = normalized.values[field.field_key]
     if (applies && (field.is_required || requiredCondition) && (value === undefined || value === null || value === '')) normalized.errors.push({ field: field.field_key, label: field.label, code: 'REQUIRED_FIELD', message: 'Preencha este campo para continuar.' })
   }
+  if (Array.isArray(normalized.values['modifications.additional'])) normalized.values['modifications.additional'] = normalized.values['modifications.additional'].map((entry) => ({ ...entry, description: buildModificationDescription(entry?.code, entry?.details, entry?.description) }))
   normalized.errors.push(...validateModificationAnswers(normalized.values, modificationCatalog))
   if (normalized.errors.length) { const error = new Error('INVALID_SIMULATION_INPUT'); error.code = 'INVALID_SIMULATION_INPUT'; error.details = normalized.errors; throw error }
   const values = calculateFields(fields, normalized.values); for (const field of fields) if (!visibleFields.has(field.field_key)) delete values[field.field_key]; const targetPlate = normalizePlate(values['vehicle_target.plate']); if (targetPlate.pattern !== 'UNKNOWN') values['vehicle_target.plate_pattern'] = targetPlate.pattern; const donorPlate = normalizePlate(values['vehicle_donor.plate']); if (donorPlate.pattern !== 'UNKNOWN') values['vehicle_donor.plate_pattern'] = donorPlate.pattern; const trace = []; const appliedItems = new Map(); const documentsResult = []; const actions = []; let blocked = false; let manualReview = false; let viability = null
@@ -334,10 +340,15 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
   const selectedModificationCodes = new Set(Array.isArray(values['modifications.additional']) ? values['modifications.additional'].map((entry) => String(entry?.code || '').trim().toUpperCase()).filter(Boolean) : [])
   const manualCatalogItems = modificationCatalog.filter((item) => selectedModificationCodes.has(String(item.code || '').trim().toUpperCase()) && item.requires_manual_review)
   if (manualCatalogItems.length) { manualReview = true; trace.push({ rule: 'Modificação adicional exige análise manual', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'Uma das modificações adicionais selecionadas exige análise manual.' }) }
+  const selectedCatalogItems = modificationCatalog.filter((item) => selectedModificationCodes.has(String(item.code || '').trim().toUpperCase()))
+  const legalStatusPending = selectedCatalogItems.some((item) => item.legal_status && !['CONFIRMED', 'NOT_APPLICABLE'].includes(String(item.legal_status).toUpperCase()))
+  if (legalStatusPending) { manualReview = true; trace.push({ rule: 'Status jurídico da modificação ainda não confirmado', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'A modificação selecionada possui requisitos documentais ou jurídicos ainda pendentes de confirmação.' }) }
   const nonCompliantAdditional = Array.isArray(values['modifications.additional']) && values['modifications.additional'].some((entry) => requiresModificationManualReview(entry))
   if (nonCompliantAdditional) { manualReview = true; trace.push({ rule: 'Conformidade da modificação adicional não confirmada', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'Uma modificação adicional foi informada como não conforme ou sem confirmação.' }) }
   for (const item of modificationCatalog) for (const document of item.documents || []) if (selectedModificationCodes.has(String(item.code)) && document.requirement_type !== 'DISPENSED') { const condition = document.condition_expression ? (typeof document.condition_expression === 'string' ? JSON.parse(document.condition_expression) : document.condition_expression) : null; if (!condition || evaluateCondition(condition, values)) documentsResult.push(document) }
   const uniqueDocuments = [...new Map(documentsResult.map((document) => [String(document.document_code || document.name), document])).values()]
+  const onlyNonChargeableColor = Array.isArray(values['modifications.additional']) && values['modifications.additional'].length > 0 && chargeableAdditionalEntries(values['modifications.additional']).length === 0 && values['modifications.additional'].every((entry) => ['COLOR_CHANGE', 'WRAPPING'].includes(String(entry?.code || '').toUpperCase())) && !values['suspension.change_type'] && !values['wheels.include']
+  if (onlyNonChargeableColor) { appliedItems.delete('TRANSFER_FEE'); appliedItems.delete('SERVICE_FEE') }
   const items = [...appliedItems.values()].map((item) => { const quantity = quantityFor(item, values); return { ...item, quantity, amount_cents: item.amount_override_cents ?? item.default_amount_cents, total_cents: item.amount_override_cents !== null && item.amount_override_cents !== undefined ? Number(item.amount_override_cents) * quantity : (item.default_amount_cents === null ? null : Number(item.default_amount_cents) * quantity) } })
   const commercialAvailable = !blocked && !manualReview && (viability === 'VIABLE' || viability === 'VIABLE_WITH_REQUIREMENTS')
   const commercialItems = commercialAvailable ? items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION' || Number(item.quantity || 0) > 0) : []
