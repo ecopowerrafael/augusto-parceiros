@@ -1,12 +1,14 @@
 # Status do projeto
 
-## Hotfix 0.5.3 — pronto para publicação após validação local
+## Hotfix 0.5.3 — publicado na main
 
-- Branch: `fix/0-5-2-motor-layout-normalizacao`, baseada na `main` `a8c2798`; implementação anterior `aa12ec4` e ajuste final do modal/versionamento em validação.
+- Branch: `fix/0-5-2-motor-layout-normalizacao`; implementação `aa12ec4`, ajuste final `7fc332b` e integração na `main` pelo merge `25cb106`.
 - Corrigida a duplicidade de “Ainda podemos ajudar você!” no modal de inviabilidade/análise manual, mantendo motivos identificados, solicitação pelo WhatsApp e retorno para revisão.
 - A normalização de placa, combustível, cilindrada e potência ocorre no backend antes da avaliação técnica; valores derivados enviados pelo cliente são descartados e recalculados.
 - Preços, regras e comissões permanecem no fluxo/configuração existente. Não há necessidade de migration adicional, SQL remoto ou chamada à Simples API.
-- A publicação e a homologação visual online ainda dependem da conclusão das validações e da conferência do proprietário em `docmotor.online`.
+- Validações locais concluídas: 182 testes em 24 arquivos, lint, typecheck, build, sintaxe Node e `git diff --check`. A homologação visual online permanece pendente do proprietário.
+- A verificação HTTP de `docmotor.online`, `/api/health` e `/manifest.json` foi tentada, mas o ambiente do Codex não resolveu o domínio (`curl: (6) Could not resolve host`).
+- Rollback: `rollback-before-0-5-3-20261128`, apontando para `a8c279852bfc15f7a0f8c2d487d5e4d45cba8600`.
 
 ## Hotfix 0.5.2 — regressões nos formulários híbridos — publicado na main
 

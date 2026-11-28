@@ -1,6 +1,6 @@
 # Roadmap
 
-Hotfix 0.5.3 — normalização do cadastro de motor e correção do modal de análise manual em preparação para publicação. Sem migration adicional; homologação visual pelo proprietário permanece pendente.
+Hotfix 0.5.3 — normalização do cadastro de motor e correção do modal de análise manual publicado na `main` pelo merge `25cb106`. Sem migration adicional; homologação visual pelo proprietário permanece pendente.
 
 3.16. Acabamento visual e gestão de parceiros — versão histórica `0.4.12` em `feature/fase-3-16-acabamento-documentacao`; a Migration 013 foi suspensa e não deve ser importada.
 

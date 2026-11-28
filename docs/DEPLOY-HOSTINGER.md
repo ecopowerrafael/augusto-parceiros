@@ -1,10 +1,10 @@
 # Deploy na Hostinger
 
-## Hotfix 0.5.3 — publicação autorizada após validação local
+## Hotfix 0.5.3 — publicado na main
 
-A versão `0.5.3` sincroniza package, lockfile e manifest PWA. O ajuste remove a duplicidade do modal de análise manual e normaliza os dados do motor no backend antes dos cálculos. Não há migration, alteração de banco, SQL remoto ou chamada à Simples API.
+A versão `0.5.3` foi publicada na `main` pelo merge `25cb106`; sincroniza package, lockfile e manifest PWA. O ajuste remove a duplicidade do modal de análise manual e normaliza os dados do motor no backend antes dos cálculos. Não há migration, alteração de banco, SQL remoto ou chamada à Simples API.
 
-Após o push da `main`, o proprietário deve conferir o deploy em `docmotor.online` com dados fictícios. A homologação visual não é considerada concluída pelo build local. O PWA atual não possui service worker registrado; portanto a atualização depende do deploy dos assets e da invalidação/cache HTTP da Hostinger.
+O proprietário deve conferir o deploy em `docmotor.online` com dados fictícios. A homologação visual não é considerada concluída pelo build local. O PWA atual não possui service worker registrado; portanto a atualização depende do deploy dos assets e da invalidação/cache HTTP da Hostinger. A verificação HTTP pelo ambiente do Codex ficou pendente por falha de resolução DNS local.
 
 ## Hotfix 0.5.2 — regressões nos formulários híbridos — publicado
 
