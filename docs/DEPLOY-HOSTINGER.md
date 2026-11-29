@@ -252,4 +252,4 @@ A versão 0.5.0 não inclui a Migration 013. Ela permanece suspensa e fora do fl
 O precheck e o verify são somente leitura. Não executar SQL remotamente pelo agente, não reimportar migrations anteriores e não integrar a branch na `main` antes de confirmar que o verify retornou os dois campos, seis opções e o registro da migration.
 ## Versão 0.5.9 — Fase 3.20 C.3
 
-Publicação preparada para homologação na Hostinger. A alteração é somente de aplicação: não exige importação SQL, não cria migration e não executa chamadas à Simples API. Após o deploy, limpar/invalidar o cache do PWA e conferir o `manifest.json` com versão `0.5.9`; a homologação visual deve ser feita diretamente em `docmotor.online`.
+Publicação realizada na `main` pelo merge `40903cb`, preparada para homologação na Hostinger. A alteração é somente de aplicação: não exige importação SQL, não cria migration e não executa chamadas à Simples API. Após o deploy, limpar/invalidar o cache do PWA e conferir o `manifest.json` com versão `0.5.9`; a homologação visual deve ser feita diretamente em `docmotor.online`.

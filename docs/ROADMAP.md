@@ -2,7 +2,7 @@
 
 ## Fase 3.20 C.3 — versão 0.5.9
 
-Publicação autorizada na `main`: campos específicos compartilhados para potência, cilindrada, coleção e competição, com validação backend e apresentação preservada em resultado/PDF/WhatsApp. Não criar migration nem alterar preços/comissões; homologação visual e configuração comercial permanecem pendentes.
+Publicada na `main` pelo merge `40903cb` (implementação `ca4c0c2`): campos específicos compartilhados para potência, cilindrada, coleção e competição, com validação backend e apresentação preservada em resultado/PDF/WhatsApp. Não criar migration nem alterar preços/comissões; homologação visual e configuração comercial permanecem pendentes.
 
 ## Fase 3.20 C.2 — versão 0.5.8
 
