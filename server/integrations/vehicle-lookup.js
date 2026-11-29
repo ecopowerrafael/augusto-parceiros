@@ -12,20 +12,61 @@ const positiveNumber = (value) => { const number = typeof value === 'number' ? v
 
 export function normalizeVehiclePlate(plate) { return normalizePlate(plate) }
 
+const MERCOSUR_TO_OLD = new Map([['A', '0'], ['B', '1'], ['C', '2'], ['D', '3'], ['E', '4'], ['F', '5'], ['G', '6'], ['H', '7'], ['I', '8'], ['J', '9']])
+
+export function canonicalPlateKey(plate) {
+  const normalized = normalizeVehiclePlate(plate)
+  if (!normalized.valid || !normalized.value || normalized.pattern === 'UNKNOWN') return null
+  if (normalized.pattern === 'OLD') return normalized.value
+  const replacement = MERCOSUR_TO_OLD.get(normalized.value[4])
+  return replacement ? `${normalized.value.slice(0, 4)}${replacement}${normalized.value.slice(5)}` : normalized.value
+}
+
+export function areEquivalentPlates(first, second) {
+  const firstNormalized = normalizeVehiclePlate(first)
+  const secondNormalized = normalizeVehiclePlate(second)
+  return Boolean(firstNormalized.valid && secondNormalized.valid && canonicalPlateKey(firstNormalized.value) === canonicalPlateKey(secondNormalized.value))
+}
+
+function powerFromFipe(payload, fuel) {
+  if (String(payload?.fipe?.level || '').toLowerCase() !== 'exact') return null
+  const raw = payload?.fipe?.specs?.power_cv
+  if (raw === null || raw === undefined || raw === '') return null
+  const candidates = typeof raw === 'object' && !Array.isArray(raw)
+    ? Object.entries(raw).map(([key, value]) => ({ fuel: normalizeFuel(key), value: positiveNumber(value) })).filter((candidate) => candidate.value !== null)
+    : [{ fuel: null, value: positiveNumber(raw) }].filter((candidate) => candidate.value !== null)
+  if (!candidates.length) return null
+  const validFuel = fuel.valid ? fuel.value : null
+  if (validFuel) {
+    const compatible = candidates.filter((candidate) => candidate.fuel?.valid && candidate.fuel.value === validFuel)
+    if (compatible.length === 1) return { value: compatible[0].value, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true }
+    if (compatible.length > 1 && new Set(compatible.map((candidate) => candidate.value)).size === 1) return { value: compatible[0].value, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true }
+    return null
+  }
+  if (candidates.length === 1) return { value: candidates[0].value, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true }
+  if (new Set(candidates.map((candidate) => candidate.value)).size === 1) return { value: candidates[0].value, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true }
+  return null
+}
+
 export function normalizeVehicleResponse(payload, requestedPlate) {
   if (!payload || typeof payload !== 'object' || !payload.vehicle_info || typeof payload.vehicle_info !== 'object') { const error = new Error('SIMPLES_API_INVALID_RESPONSE'); error.code = 'SIMPLES_API_INVALID_RESPONSE'; throw error }
   const info = payload?.vehicle_info && typeof payload.vehicle_info === 'object' ? payload.vehicle_info : {}
   const fuelResult = normalizeFuel(info.fuel || '')
-  const powerCv = positiveNumber(info.power_cv)
+  const returnedPlate = text(payload?.plate)
+  if (returnedPlate && !areEquivalentPlates(requestedPlate, returnedPlate)) { const error = new Error('SIMPLES_API_PLATE_MISMATCH'); error.code = 'SIMPLES_API_PLATE_MISMATCH'; throw error }
+  const directPower = positiveNumber(info.power_cv)
+  const referencePower = directPower === null ? powerFromFipe(payload, fuelResult) : null
+  const powerCv = directPower ?? referencePower?.value ?? null
   const engineCc = positiveNumber(info.engine_cc)
   const normalized = {
     plate: text(payload?.plate) || requestedPlate,
     technical: { power_cv: powerCv, engine_cc: engineCc, fuel: fuelResult.valid ? fuelResult.value : null },
     provenance: {
-      power_cv: powerCv === null ? null : 'SIMPLES_API.vehicle_info.power_cv',
+      power_cv: powerCv === null ? null : directPower !== null ? 'SIMPLES_API.vehicle_info.power_cv' : referencePower?.source,
       engine_cc: engineCc === null ? null : 'SIMPLES_API.vehicle_info.engine_cc',
       fuel: fuelResult.valid ? 'SIMPLES_API.vehicle_info.fuel' : null,
       requested_plate: requestedPlate,
+      power_is_reference: directPower === null && Boolean(referencePower),
     },
   }
   return normalized
@@ -43,17 +84,20 @@ export async function readLookupSettings(pool = getDatabasePool()) {
 }
 
 export async function findValidCachedVehicle(pool, plate) {
-  const [rows] = await pool.execute('SELECT id, status, normalized_data, provenance, external_request_id, normalizer_version, queried_at, expires_at FROM vehicle_lookup_cache WHERE normalized_plate = ? AND provider = ? AND lookup_type = ? AND normalizer_version = ? AND status IN (\'FOUND\', \'NOT_FOUND\') AND expires_at > UTC_TIMESTAMP() LIMIT 1', [plate, VEHICLE_LOOKUP_PROVIDER, VEHICLE_LOOKUP_TYPE, VEHICLE_NORMALIZER_VERSION])
+  const cacheKey = canonicalPlateKey(plate)
+  if (!cacheKey) return null
+  const [rows] = await pool.execute('SELECT id, status, normalized_data, provenance, external_request_id, normalizer_version, queried_at, expires_at FROM vehicle_lookup_cache WHERE normalized_plate = ? AND provider = ? AND lookup_type = ? AND normalizer_version = ? AND status IN (\'FOUND\', \'NOT_FOUND\') AND expires_at > UTC_TIMESTAMP() LIMIT 1', [cacheKey, VEHICLE_LOOKUP_PROVIDER, VEHICLE_LOOKUP_TYPE, VEHICLE_NORMALIZER_VERSION])
   const row = rows[0]
   if (!row) return null
   return { ...row, normalized_data: typeof row.normalized_data === 'string' ? JSON.parse(row.normalized_data) : row.normalized_data, provenance: typeof row.provenance === 'string' ? JSON.parse(row.provenance) : row.provenance }
 }
 
 async function claimCacheRow(plate, transactionRunner = withTransaction) {
+  const cacheKey = canonicalPlateKey(plate)
   return transactionRunner(async (connection) => {
     const newId = randomUUID()
-    const [insertResult] = await connection.execute('INSERT INTO vehicle_lookup_cache (id, normalized_plate, provider, lookup_type, status, normalizer_version) VALUES (?, ?, ?, ?, \'IN_FLIGHT\', ?) ON DUPLICATE KEY UPDATE id = id', [newId, plate, VEHICLE_LOOKUP_PROVIDER, VEHICLE_LOOKUP_TYPE, VEHICLE_NORMALIZER_VERSION])
-    const [[row]] = await connection.execute('SELECT id, status, normalized_data, provenance, external_request_id, expires_at, updated_at FROM vehicle_lookup_cache WHERE normalized_plate = ? AND provider = ? AND lookup_type = ? LIMIT 1 FOR UPDATE', [plate, VEHICLE_LOOKUP_PROVIDER, VEHICLE_LOOKUP_TYPE])
+    const [insertResult] = await connection.execute('INSERT INTO vehicle_lookup_cache (id, normalized_plate, provider, lookup_type, status, normalizer_version) VALUES (?, ?, ?, ?, \'IN_FLIGHT\', ?) ON DUPLICATE KEY UPDATE id = id', [newId, cacheKey, VEHICLE_LOOKUP_PROVIDER, VEHICLE_LOOKUP_TYPE, VEHICLE_NORMALIZER_VERSION])
+    const [[row]] = await connection.execute('SELECT id, status, normalized_data, provenance, external_request_id, expires_at, updated_at FROM vehicle_lookup_cache WHERE normalized_plate = ? AND provider = ? AND lookup_type = ? LIMIT 1 FOR UPDATE', [cacheKey, VEHICLE_LOOKUP_PROVIDER, VEHICLE_LOOKUP_TYPE])
     if (row.status === 'FOUND' || row.status === 'NOT_FOUND') {
       const expiresAt = new Date(row.expires_at).getTime()
       if (Number.isFinite(expiresAt) && expiresAt > Date.now()) return { kind: 'cache', row }

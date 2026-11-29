@@ -2,7 +2,8 @@
 
 ## Fase 4.2 — versão 0.7.0 — correção preparada em branch
 
-- Simplificada a normalização para potência, cilindrada e combustível diretos de `vehicle_info`; FIPE, ficha técnica FIPE, bateria e demais campos são ignorados. Combustível usa os normalizadores existentes do MOTOR_V1.
+- Normalização ajustada: cilindrada/combustível vêm de `vehicle_info`; potência prioriza `vehicle_info.power_cv` e usa `fipe.specs.power_cv` apenas para `exact` inequívoco e compatível com o combustível. FIPE não é armazenada; potência de ficha é marcada como referência editável.
+- Placa digitada permanece no formulário e no cálculo comercial. A equivalência antiga/Mercosul é usada somente na chave canônica do cache; emplacamento considera apenas a placa principal.
 - A consulta exige categoria e é aceita somente para automóveis, caminhões e ônibus. Motocicletas não consultam provedor nem cache; o fluxo de compatibilidade permanece inalterado.
 - Implementado cache MySQL com estados `FOUND`, `NOT_FOUND`, `FAILED` e `IN_FLIGHT`, deduplicação persistida, TTL configurável, limites diários e auditoria.
 - Integrado o botão explícito de consulta ao `MotorForm` para veículo principal e doador; o preenchimento manual permanece disponível. Suspensão e Outras Modificações não usam a integração.

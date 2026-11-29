@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fetchSimplesVehicle, SimplesApiError } from './integrations/simples-api.js'
 import { lookupVehicleByPlate, normalizeVehicleResponse, normalizeVehiclePlate } from './integrations/vehicle-lookup.js'
-import { simplesApiDirectTechnicalFixture, simplesApiMissingFipeFixture } from './fixtures/simples-api-contract.js'
+import { simplesApiDirectTechnicalFixture, simplesApiExactFipePowerFixture, simplesApiFlexAmbiguousPowerFixture, simplesApiMissingFipeFixture, simplesApiProbablePowerFixture } from './fixtures/simples-api-contract.js'
 
 const response = (status, body, headers = {}) => ({ ok: status >= 200 && status < 300, status, headers: { get: (name) => headers[name] || null }, json: async () => body })
 const settings = { enabled: true, foundTtlSeconds: 2592000, negativeTtlSeconds: 86400 }
@@ -22,6 +22,33 @@ describe('integração veicular Simples API', () => {
   it('mantém dados ausentes disponíveis para preenchimento manual', () => {
     const data = normalizeVehicleResponse(simplesApiMissingFipeFixture, 'ABC1234')
     expect(data.technical).toEqual({ power_cv: null, engine_cc: null, fuel: 'DIESEL' })
+  })
+
+  it('usa potência FIPE exact inequívoca compatível com o combustível, sem armazenar o objeto FIPE', () => {
+    const data = normalizeVehicleResponse(simplesApiExactFipePowerFixture, 'EVL5171')
+    expect(data.technical).toEqual({ power_cv: 265, engine_cc: 3342, fuel: 'GASOLINE' })
+    expect(data.provenance.power_cv).toBe('SIMPLES_API.fipe.specs.power_cv')
+    expect(data.provenance.power_is_reference).toBe(true)
+    expect(JSON.stringify(data)).not.toContain('level')
+  })
+
+  it('não preenche potência flex quando existem valores diferentes por combustível', () => {
+    expect(normalizeVehicleResponse(simplesApiFlexAmbiguousPowerFixture, 'ABC1D23').technical.power_cv).toBeNull()
+  })
+
+  it('não preenche potência de correspondência FIPE probable', () => {
+    expect(normalizeVehicleResponse(simplesApiProbablePowerFixture, 'ABC1D23').technical.power_cv).toBeNull()
+  })
+
+  it('preserva equivalência entre placa antiga e Mercosul no cache', async () => {
+    const pool = { execute: vi.fn().mockResolvedValue([[{ id: 'cache-1', status: 'FOUND', normalized_data: JSON.stringify({ technical: { engine_cc: 3342 } }), provenance: '{}', expires_at: new Date(Date.now() + 10000) }], []]) }
+    const result = await lookupVehicleByPlate('EVL5B71', { category: 'AUTOMOBILE', pool, settings, externalClient: vi.fn() })
+    expect(result.cached).toBe(true)
+    expect(pool.execute.mock.calls[0][1][0]).toBe('EVL5171')
+  })
+
+  it('rejeita placa retornada sem equivalência válida', () => {
+    expect(() => normalizeVehicleResponse({ plate: 'EVL5C71', vehicle_info: { fuel: 'Gasolina', engine_cc: 3342 } }, 'EVL5171')).toThrow('SIMPLES_API_PLATE_MISMATCH')
   })
 
   it('mapeia 404 como veículo não encontrado e preserva request id sem expor a chave', async () => {

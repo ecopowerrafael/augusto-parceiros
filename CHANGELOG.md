@@ -402,7 +402,8 @@
 
 ## 0.7.0 — Fase 4.2
 
-- Simplificada a consulta veicular para potência, cilindrada e combustível diretos de `vehicle_info`.
-- FIPE, ficha técnica FIPE, bateria e demais campos são ignorados; motocicletas não consultam provedor nem cache.
+- Simplificada a consulta veicular para cilindrada e combustível diretos de `vehicle_info`, com potência direta prioritária e referência FIPE `exact` inequívoca como fallback editável.
+- O objeto FIPE, preços, histórico, código, alternativas, bateria e demais campos não são armazenados; motocicletas não consultam provedor nem cache.
+- Preservada a placa digitada para o formulário e cobrança; equivalência antiga/Mercosul é exclusiva da chave técnica do cache.
 - Corrigida a aquisição inicial e a recuperação do cache persistente sem nova migration.
 

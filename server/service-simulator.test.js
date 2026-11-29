@@ -66,6 +66,13 @@ describe('homologação do simulador de serviço no-code', () => {
     expect(byPlate.items.some((item) => item.code === 'OLD_PLATE_AUTHORIZATION')).toBe(false)
   })
 
+  it('cobra emplacamento apenas pela placa principal antiga', () => {
+    const oldTarget = evaluate({ ...base, 'vehicle_target.plate': 'ABC1234', 'vehicle_donor.plate': 'ABC1D23' })
+    const mercosurTarget = evaluate({ ...base, 'vehicle_target.plate': 'ABC1D23', 'vehicle_donor.plate': 'ABC1234' })
+    expect(oldTarget.items.some((item) => item.code === 'OLD_PLATE_AUTHORIZATION')).toBe(true)
+    expect(mercosurTarget.items.some((item) => item.code === 'OLD_PLATE_AUTHORIZATION')).toBe(false)
+  })
+
   it('reproduz o cenário informado pelo proprietário com placas, combustível e cilindrada normalizados', () => {
     const result = evaluate({ ...base, 'vehicle_target.plate': ' abc-1234 ', 'vehicle_donor.plate': 'abc2345', 'vehicle_target.power_cv': '75', 'vehicle_donor.power_cv': '75', 'vehicle_target.cylinder_cc': '2,0', 'vehicle_donor.cylinder_cc': '2000', 'vehicle_target.fuel': 'Álcool', 'vehicle_donor.fuel': 'etanol' })
     expect(result.viability).toBe('VIABLE')

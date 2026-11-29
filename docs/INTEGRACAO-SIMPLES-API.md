@@ -12,9 +12,11 @@ Nenhuma consulta real foi realizada durante o desenvolvimento. Os testes usam mo
 
 ### Dados técnicos e procedência
 
-O cache guarda somente `power_cv`, `engine_cc` e `fuel` quando retornados diretamente em `vehicle_info`, além da procedência e dos metadados de controle. O objeto FIPE, ficha técnica FIPE, preço, histórico, alternativas e bateria são ignorados integralmente e nunca preenchem o formulário. Combustível é normalizado pelos valores do MOTOR_V1 (`GASOLINE`, `ALCOHOL`, `DIESEL`, `FLEX`); valor ausente ou não suportado permanece disponível para preenchimento manual.
+O cache guarda somente `power_cv`, `engine_cc` e `fuel`, além da procedência e dos metadados de controle. Cilindrada e combustível vêm de `vehicle_info`. A potência prioriza `vehicle_info.power_cv`; na ausência, pode usar exclusivamente `fipe.specs.power_cv` quando `fipe.level` for `exact`, houver correspondência inequívoca com o combustível e a origem for marcada como referência sujeita à conferência. Correspondências `probable`, múltiplas potências flex incompatíveis e dados inválidos permanecem manuais. O objeto FIPE, preço, histórico, código, alternativas e bateria nunca são armazenados. Combustível é normalizado pelos valores do MOTOR_V1 (`GASOLINE`, `ALCOHOL`, `DIESEL`, `FLEX`); valor ausente ou não suportado permanece disponível para preenchimento manual.
 
 O usuário escolhe a categoria antes da consulta. O backend permite consultas somente para `AUTOMOBILE`, `TRUCK` e `BUS`; motocicletas não consultam o provedor nem o cache e preservam a declaração de compatibilidade existente. Todos os campos preenchidos permanecem editáveis.
+
+A placa digitada continua sendo a referência do formulário e do cálculo comercial. A resposta do provedor não a substitui. Para cache técnico, a chave canônica reconhece a equivalência antiga/Mercosul (`0=A` até `9=J` na segunda posição numérica); para cobrança, PDF, impressão e WhatsApp permanece a placa principal normalizada informada pelo usuário. A cobrança de emplacamento é determinada apenas pelo padrão `OLD` da placa principal e pelo valor persistido no banco; a placa doadora não participa.
 
 ### Cache e consumo
 

@@ -142,7 +142,7 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
       await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_COMPLETED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', cached: false, status: result.status, lookupType: 'PLATE' })
       response.json({ ...result, source: 'SIMPLES_API' })
     } catch (error) {
-      const publicCodes = new Set(['VEHICLE_NOT_FOUND', 'INVALID_PLATE', 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED', 'SIMPLES_API_DISABLED', 'VEHICLE_LOOKUP_IN_PROGRESS', 'VEHICLE_LOOKUP_MIGRATION_REQUIRED', 'VEHICLE_LOOKUP_LIMIT_REACHED'])
+      const publicCodes = new Set(['VEHICLE_NOT_FOUND', 'INVALID_PLATE', 'SIMPLES_API_PLATE_MISMATCH', 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED', 'SIMPLES_API_DISABLED', 'VEHICLE_LOOKUP_IN_PROGRESS', 'VEHICLE_LOOKUP_MIGRATION_REQUIRED', 'VEHICLE_LOOKUP_LIMIT_REACHED'])
       const code = publicCodes.has(error.code) ? error.code : role === 'ADMINISTRATOR' ? error.code || 'SIMPLES_API_ERROR' : 'VEHICLE_LOOKUP_UNAVAILABLE'
       const status = error.code === 'VEHICLE_NOT_FOUND' ? 404 : error.code === 'VEHICLE_LOOKUP_IN_PROGRESS' ? 409 : error.code === 'INVALID_PLATE' ? 422 : [401, 402, 403, 429, 503].includes(error.status) ? error.status : 503
       await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_FAILED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', code, charged: Boolean(error.charged), status })
