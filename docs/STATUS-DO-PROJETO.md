@@ -9,6 +9,7 @@
 - Publicada na `main` pelo merge `3d36090`, com implementação `033d7ac`; rollback `rollback-before-0-7-3` aponta para `6a6d219`. Nenhuma chamada real à Simples API foi feita.
 - Verificação HTTP de 29/11/2026: o GitHub está sincronizado, mas a Hostinger ainda respondeu `0.7.2` em `/api/health`, `/api/runtime-config` e `/manifest.json`. O deploy automático da `0.7.3` ainda não foi confirmado; testes visuais e homologação administrativa permanecem pendentes.
 - A implementação pública foi alinhada aos componentes próprios `MotorForm`, `SuspensionForm` e `ModificationsForm`, com rotas públicas separadas e limite persistido por IP/aplicação; a atualização ainda aguarda novo deploy para validação online.
+- Correção incremental publicada no commit `f42f588`. Após a atualização, as rotas `/api/public/suspension/definition` e `/api/public/modifications/definition` responderam JSON `404 SERVICE_NOT_AVAILABLE`, comportamento esperado enquanto os serviços não estiverem ativos, disponíveis ao cliente e publicados.
 
 ## Hotfix 0.7.2 — validação de placas — publicado para homologação
 
