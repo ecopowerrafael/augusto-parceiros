@@ -5,7 +5,9 @@
 - Adicionado armazenamento administrativo reutilizável de credenciais com AES-256-GCM, IV/tag aleatórios e chave mestra em `API_CREDENTIALS_ENCRYPTION_KEY`.
 - O resolvedor backend prioriza a credencial criptografada do banco e usa `SIMPLES_API_KEY` somente quando não há credencial cadastrada; erro de descriptografia não faz fallback silencioso.
 - O painel `/admin/chaves-api` permite cadastrar, substituir, remover e consultar saldo sem retornar a chave ao frontend.
-- Preparada a Migration 015; ela ainda aguarda importação e verificação manual pelo proprietário. Nenhum SQL remoto ou chamada real à Simples API foi executado.
+- Migration 015 importada e verificada manualmente na Hostinger; nenhuma migration foi reexecutada e nenhum SQL remoto foi executado pelo agente.
+- Publicação: merge `5f0943e` na `main`; implementação `2f6ae5a`; rollback `rollback-before-0-7-1` apontando para `2963635`.
+- A integração permanece desabilitada enquanto aguarda homologação administrativa do proprietário.
 
 ## [0.7.0] — Fase 4.1 — Simples API e cache veicular — publicada para homologação
 

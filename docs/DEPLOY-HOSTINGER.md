@@ -1,12 +1,14 @@
 # Deploy na Hostinger
 
-## Hotfix 0.7.1 — Migration 015 pendente
+## Hotfix 0.7.1 — Migration 015 aplicada e publicação realizada
 
-Antes do merge na `main`, importar manualmente nesta ordem pelo phpMyAdmin: `database/updates/015_integration_credentials_precheck.sql`, `database/updates/015_integration_credentials.sql` e `database/updates/015_integration_credentials_verify.sql`. Não executar SQL remoto pelo Codex e não reimportar a Migration 014.
+O proprietário importou manualmente os três arquivos pelo phpMyAdmin e confirmou: banco `u891593158_doc`, MariaDB `11.8.9`, `schema_migrations_table_present=1`, `migration_015_count=1`, `duplicate_integration_codes=0`, tabela `integration_credentials` presente e inicialmente vazia. Não reimportar a Migration 015 nem a Migration 014.
 
 No painel da Hostinger, configurar `API_CREDENTIALS_ENCRYPTION_KEY` como uma chave aleatória de 32 bytes, preferencialmente 64 caracteres hexadecimais. Não usar a chave da Simples API, senha do banco ou segredo de sessão. A variável deve permanecer somente no ambiente privado do backend; sem ela, o cadastro de novas credenciais será bloqueado.
 
 Depois da importação, acessar `Administração → Integrações e APIs` (`/admin/chaves-api`). A chave cadastrada é criptografada no banco e nunca é retornada. A remoção informa que `SIMPLES_API_KEY` voltará a ser usada, caso exista. A integração continua desabilitada até ativação administrativa explícita.
+
+A versão `0.7.1` foi integrada na `main` pelo merge `5f0943e`, com implementação `2f6ae5a`. Rollback: `rollback-before-0-7-1` aponta para `2963635`. A variável `API_CREDENTIALS_ENCRYPTION_KEY` foi configurada na Hostinger. A homologação administrativa ainda não foi declarada concluída.
 
 ## Fase 4.1 — versão 0.7.0 publicada para homologação
 

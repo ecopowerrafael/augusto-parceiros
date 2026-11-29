@@ -1,11 +1,12 @@
 # Status do projeto
 
-## Hotfix 0.7.1 — gerenciamento seguro de chaves API — branch dedicada
+## Hotfix 0.7.1 — gerenciamento seguro de chaves API — publicado
 
 - Implementado o resolvedor backend compartilhado de credenciais da Simples API, com prioridade banco → ambiente, AES-256-GCM e ausência de exposição do segredo.
 - O painel `/admin/chaves-api` agora permite cadastrar, substituir, remover e consultar saldo; a flag de ativação continua independente da existência da chave.
-- Preparada a Migration 015 (`integration_credentials`) e seus três SQLs Hostinger. A Migration 014 não foi alterada nem reexecutada.
-- Versão `0.7.1` sincronizada no package, lockfile e manifest. A branch `feature/0-7-1-api-credentials` deve aguardar a importação/verificação manual da Migration 015 antes do merge na `main`.
+- A Migration 015 (`integration_credentials`) foi importada e verificada com sucesso pelo proprietário no banco `u891593158_doc`, MariaDB 11.8.9: `schema_migrations_table_present=1`, `migration_015_count=1`, `duplicate_integration_codes=0`, tabela presente e inicialmente vazia. A variável `API_CREDENTIALS_ENCRYPTION_KEY` foi configurada na Hostinger.
+- Versão `0.7.1` publicada na `main` pelo merge `5f0943e`; implementação `2f6ae5a`; rollback `rollback-before-0-7-1` apontando para `2963635`. A Migration 014 não foi alterada nem reexecutada.
+- A integração continua desabilitada; homologação administrativa do cadastro, remoção e consulta de saldo permanece pendente do proprietário.
 
 ## Fase 4.2 — versão 0.7.0 — publicada para homologação
 
