@@ -1,5 +1,15 @@
 # Deploy na Hostinger
 
+## Hotfix 0.8.1 — preparado para homologação
+
+- Branch: `fix/0-8-1-orcamentos-publicos`.
+- Base remota verificada: `origin/main` em `af46919`.
+- Versão: `0.8.1`.
+- Não executar SQL, migrations, limpeza de cache ou chamadas à Simples API para esta entrega.
+- Após publicação autorizada, conferir `/api/health`, `/api/runtime-config`, `/manifest.json`, `/api/services/catalog` e as rotas públicas de orçamento. Confirmar `APP_ENV=staging`, `ALLOW_INDEXING=false`, `APP_DEBUG=false`, `X-Robots-Tag: noindex, nofollow` e headers de segurança.
+- Se o PWA exibir bundle anterior, realizar recarga forçada e verificar o service worker/cache da hospedagem; não remover dados de banco nem invalidar o cache veicular.
+- Homologação visual e confirmação do deploy devem ser registradas somente após conferência humana real.
+
 ## Fase 5.3 — versão 0.7.6 publicada
 
 Alteração exclusivamente visual/frontend. Não foram executadas migrations, SQL remoto, limpeza de `vehicle_lookup_cache` ou chamadas reais à Simples API. Publicação confirmada em 29/11/2026 pelo commit `4b33acc`; rollback `rollback-before-0-7-6` → `4cd6ef4`. `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200 e versão `0.7.6`, com `staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex, nofollow` e `robots.txt` com `Disallow: /`. A revisão visual automatizada ficou pendente por limitação do ambiente e deve ser feita manualmente pelo proprietário.

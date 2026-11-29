@@ -1,17 +1,13 @@
-import { MessageCircle } from 'lucide-react'
 import { MotorForm } from './motor/MotorForm'
 import { SuspensionForm } from './suspension/SuspensionForm'
 import { ModificationsForm } from './modifications/ModificationsForm'
-import { whatsappLink } from './whatsapp'
 import { BrandLogo } from './components/BrandLogo'
 import { CommercialHomePage, CommercialServicePage, CommercialServicesPage, PartnerCommercialPage } from './commercial/CommercialPages'
 import { ClientRegistrationPage, DashboardPage, LoginPage, PartnerAreaPage, PartnerRegistrationPage, PartnerStatusPage, PasswordRecoveryPage, ResetPasswordPage, StatusPage } from './auth/AuthPages'
 
-const wa = whatsappLink
-
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" />
-  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><BrandLogo /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>Informe os dados que você já possui para receber a composição do orçamento.</p></div>{form}<div className="commercial-support-card"><strong>Prefere falar com alguém?</strong><p>Se os dados estiverem incompletos ou o resultado indicar análise manual, nossa equipe pode orientar os próximos passos.</p><a className="commercial-button commercial-button-secondary" href={wa('Olá, Doc Motor! Gostaria de falar com um especialista sobre meu orçamento.')}>Falar com um especialista <MessageCircle size={17} /></a></div></main></div>
+  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><BrandLogo /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>Informe os dados que você já possui para receber a composição do orçamento.</p></div>{form}<p className="commercial-budget-note">O atendimento especializado será apresentado somente se a análise indicar essa necessidade.</p></main></div>
 }
 
 function App() {

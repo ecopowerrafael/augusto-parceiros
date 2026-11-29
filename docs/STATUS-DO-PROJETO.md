@@ -1,5 +1,16 @@
 # Status do projeto
 
+## Atualização — Hotfix 0.8.1 — administração comercial e orçamentos públicos
+
+- Implementado na branch `fix/0-8-1-orcamentos-publicos`, partindo de `origin/main` em `af46919`.
+- Diagnóstico comercial corrigido para não bloquear a publicação por ITL/CSV e outras despesas `THIRD_PARTY`/`CLIENT_DIRECT`; o valor efetivo considera `amount_override_cents` antes do valor padrão.
+- Disponibilidade para cliente e parceiro é tratada separadamente; pendências de catálogo informam o serviço de modificações sem bloquear os demais serviços.
+- Catálogo público usa o título “O que você precisa regularizar?” e mantém o fluxo cliente-primeiro, sem CTA de suporte humano antes da análise.
+- Versão local atualizada para `0.8.1` em `package.json`, lockfile e manifest PWA.
+- Validações reais locais: lint, typecheck, 41 arquivos/295 testes, build, sintaxe Node.js e `git diff --check` aprovados.
+- Não foram executados SQL remoto, migrations, alterações comerciais persistentes ou chamadas à Simples API.
+- Publicação da branch, deploy Hostinger e homologação visual online ainda aguardam a autorização/validação do proprietário; não declarar a homologação concluída.
+
 ## Atualização — Fase 6.1 / versão 0.8.0
 
 - Frente comercial pública implementada na branch `feature/fase-6-1-frontend-comercial`.

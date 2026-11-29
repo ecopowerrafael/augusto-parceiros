@@ -1,5 +1,9 @@
 # Roadmap
 
+## Hotfix 0.8.1 — administração comercial e orçamentos públicos
+
+Implementação preparada na branch `fix/0-8-1-orcamentos-publicos`. Corrige a classificação de despesas de terceiros, publicação cliente-only, diagnóstico comercial e a jornada pública de orçamento sem cadastro. Nenhuma migration ou alteração remota foi necessária. A publicação e a homologação online aguardam autorização explícita; a Fase 6.2 não foi iniciada.
+
 ## Fase 6.1 — frente comercial pública — versão 0.8.0
 
 Implementação preparada na branch `feature/fase-6-1-frontend-comercial`: home cliente-primeiro, páginas comerciais específicas, catálogo público orientado pelo backend, rodas/pneus vinculados a `OTHER_MODIFICATIONS`, rotas amigáveis, orçamento público sem login obrigatório para iniciar e apresentação comercial do resultado/PDF. A publicação na `main`, deploy e homologação visual aguardam autorização explícita e conferência do proprietário. Fase 6.2 permanece pendente.

@@ -11,7 +11,8 @@ describe('frente comercial pública', () => {
     render(<CommercialServicesPage />)
     await waitFor(() => expect(screen.getByRole('link', { name: /Fazer meu orçamento/ })).toBeTruthy())
     expect(screen.getByText('Regularização de rodas e pneus')).toBeTruthy()
-    expect(screen.getAllByRole('link', { name: /Falar com um especialista/ }).length).toBeGreaterThan(0)
+    expect(screen.getByText('O que você precisa regularizar?')).toBeTruthy()
+    expect(screen.getAllByText(/temporariamente indisponível para orçamento online/).length).toBeGreaterThan(0)
   })
 
   it('apresenta a parceria sem prometer comissão ou checkout', () => {

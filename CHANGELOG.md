@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1] — Hotfix — administração comercial e orçamentos públicos
+
+- Corrigida a validação de publicação para distinguir cobranças próprias do Doc Motor de despesas de terceiros/clientes, como ITL/CSV; essas despesas não exigem preço, não entram no total, não geram comissão e não bloqueiam o orçamento.
+- A publicação cliente-only deixou de exigir disponibilidade para parceiros; o diagnóstico de itens pendentes do catálogo não bloqueia indevidamente Motor e Suspensão.
+- Catálogo público atualizado para “O que você precisa regularizar?” com orçamento online sem cadastro e CTAs de orçamento sem encaminhamento prematuro para WhatsApp.
+- Formulário público não exibe mais suporte humano como CTA principal antes da análise; o atendimento especializado permanece contextual ao resultado.
+- Nenhuma migration, SQL remoto, alteração de preços/comissões, limpeza de cache ou chamada real à Simples API foi executada.
+- Validações locais: 41 arquivos e 295 testes aprovados, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+
 ## [0.8.0] — Fase 6.1 — frente comercial pública
 
 - Home pública substituída pela experiência cliente-primeiro, com orçamento, atendimento, serviços, processo, diferenciais, FAQ e acesso às áreas existentes.
