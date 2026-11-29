@@ -10,6 +10,7 @@
 - Verificação HTTP de 29/11/2026: o GitHub está sincronizado, mas a Hostinger ainda respondeu `0.7.2` em `/api/health`, `/api/runtime-config` e `/manifest.json`. O deploy automático da `0.7.3` ainda não foi confirmado; testes visuais e homologação administrativa permanecem pendentes.
 - A implementação pública foi alinhada aos componentes próprios `MotorForm`, `SuspensionForm` e `ModificationsForm`, com rotas públicas separadas e limite persistido por IP/aplicação; a atualização ainda aguarda novo deploy para validação online.
 - Correção incremental publicada no commit `f42f588`. Após a atualização, as rotas `/api/public/suspension/definition` e `/api/public/modifications/definition` responderam JSON `404 SERVICE_NOT_AVAILABLE`, comportamento esperado enquanto os serviços não estiverem ativos, disponíveis ao cliente e publicados.
+- O painel administrativo passou a exibir o diagnóstico visual do cache no commit `f334d41`; a versão online permanece `0.7.3`.
 
 ## Hotfix 0.7.2 — validação de placas — publicado para homologação
 

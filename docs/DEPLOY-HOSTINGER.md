@@ -6,7 +6,7 @@ Não executar SQL nem migrations nesta fase. A Migration 015 já foi aplicada pe
 
 Após o deploy, conferir manualmente `/api/health`, `/api/runtime-config`, `/manifest.json`, `/api/services/catalog` e as rotas `/orcamento/cadastro-de-motor`, `/orcamento/suspensao` e `/orcamento/outras-modificacoes`. Confirmar que apenas serviços ativos, disponíveis ao cliente e com versão `PUBLISHED` aparecem publicamente, que nenhum orçamento é criado ao simular e que o ambiente continua staging/noindex.
 
-Publicação registrada em 29/11/2026: merge `3d36090`, implementação `033d7ac`, correção incremental `f42f588`, rollback `rollback-before-0-7-3` → `6a6d219`. O domínio passou a retornar `0.7.3` em `/api/health`, `/api/runtime-config` e `/manifest.json`, mantendo `staging`, `noindex, nofollow` e `robots.txt` bloqueado. As rotas públicas próprias para `MOTOR_V1`, `SUSPENSION_V1` e `MODIFICATIONS_V1` responderam `SERVICE_NOT_AVAILABLE` quando não há serviço publicado para cliente, sem fallback HTML. A homologação visual e administrativa continua pendente.
+Publicação registrada em 29/11/2026: merge `3d36090`, implementação `033d7ac`, correções incrementais `f42f588` e `f334d41`, rollback `rollback-before-0-7-3` → `6a6d219`. O domínio retorna `0.7.3` em `/api/health`, `/api/runtime-config` e `/manifest.json`, mantendo `staging`, `noindex, nofollow` e `robots.txt` bloqueado. As rotas públicas próprias para `MOTOR_V1`, `SUSPENSION_V1` e `MODIFICATIONS_V1` respondem `SERVICE_NOT_AVAILABLE` quando não há serviço publicado para cliente, sem fallback HTML. A homologação visual e administrativa continua pendente.
 
 ## Hotfix 0.7.2 — validação de placas publicada
 
