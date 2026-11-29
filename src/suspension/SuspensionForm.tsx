@@ -11,7 +11,7 @@ type Field = { field_key: string; label: string; description?: string; is_requir
 type CatalogItem = { code: string; name: string; category?: string; description?: string; requires_description?: number; vehicle_category_codes?: string[]; ufs?: string[] }
 type Definition = { fields: Field[]; options: Record<string, Option[]>; service: { name: string }; modificationCatalog: CatalogItem[]; allowedAdditionalCodes?: string[] }
 type Issue = ModificationIssue
-type Props = { apiBase: '/api/admin/suspension' | '/api/partner/suspension'; title?: string }
+type Props = { apiBase: '/api/admin/suspension' | '/api/partner/suspension' | '/api/public/suspension'; title?: string }
 
 const csrf = () => sessionStorage.getItem('doc_motor_csrf') || ''
 const request = async <T,>(path: string, options: RequestInit = {}) => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { DeclarativeSimulationPage } from './auth/DeclarativeSimulationPage'
 import { MotorForm } from './motor/MotorForm'
+import { SuspensionForm } from './suspension/SuspensionForm'
+import { ModificationsForm } from './modifications/ModificationsForm'
 import { ArrowUpRight, Check, ChevronDown, Menu, MessageCircle, ShieldCheck, X } from 'lucide-react'
 import { whatsappLink } from './whatsapp'
 import type { RuntimeConfig } from './runtime-config'
@@ -78,7 +79,8 @@ function CommercialApp() {
 }
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
-  return <div className="auth-shell"><main className="auth-main"><a className="text-link" href="/">← Voltar para a página inicial</a>{serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} /> : <DeclarativeSimulationPage serviceCode={serviceCode} title={title} apiBase="/api/services" />}<div className="dashboard-notice"><strong>Quer aprovar a simulação e contratar?</strong><p>Entre ou crie sua conta para continuar. O resultado acima é orientativo e não cria uma solicitação automaticamente.</p><a className="auth-button" href="/login?next=/cliente">Entrar para continuar</a><a className="auth-back" href="/cadastro-cliente">Ainda não tenho conta</a></div></main></div>
+  const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} /> : <ModificationsForm apiBase="/api/public/modifications" title={title} />
+  return <div className="auth-shell"><main className="auth-main"><a className="text-link" href="/">← Voltar para a página inicial</a>{form}<div className="dashboard-notice"><strong>Quer aprovar a simulação e contratar?</strong><p>Entre ou crie sua conta para continuar. O resultado acima é orientativo e não cria uma solicitação automaticamente.</p><a className="auth-button" href="/login?next=/cliente">Entrar para continuar</a><a className="auth-back" href="/cadastro-cliente">Ainda não tenho conta</a></div></main></div>
 }
 
 function App() {

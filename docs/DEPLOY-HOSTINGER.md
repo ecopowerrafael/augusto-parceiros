@@ -6,7 +6,7 @@ Não executar SQL nem migrations nesta fase. A Migration 015 já foi aplicada pe
 
 Após o deploy, conferir manualmente `/api/health`, `/api/runtime-config`, `/manifest.json`, `/api/services/catalog` e as rotas `/orcamento/cadastro-de-motor`, `/orcamento/suspensao` e `/orcamento/outras-modificacoes`. Confirmar que apenas serviços ativos, disponíveis ao cliente e com versão `PUBLISHED` aparecem publicamente, que nenhum orçamento é criado ao simular e que o ambiente continua staging/noindex.
 
-Publicação registrada em 29/11/2026: merge `3d36090`, implementação `033d7ac`, rollback `rollback-before-0-7-3` → `6a6d219`. A consulta HTTP posterior ainda retornou a versão `0.7.2` no domínio, portanto a atualização automática da Hostinger não foi confirmada. Não declarar homologação concluída até que os endpoints retornem `0.7.3`.
+Publicação registrada em 29/11/2026: merge `3d36090`, implementação `033d7ac`, rollback `rollback-before-0-7-3` → `6a6d219`. A consulta HTTP posterior ainda retornou a versão `0.7.2` no domínio, portanto a atualização automática da Hostinger não foi confirmada. A correção incremental mantém as rotas públicas próprias para `MOTOR_V1`, `SUSPENSION_V1` e `MODIFICATIONS_V1`; não declarar homologação concluída até que os endpoints retornem `0.7.3`.
 
 ## Hotfix 0.7.2 — validação de placas publicada
 

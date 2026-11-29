@@ -53,6 +53,6 @@ A área administrativa usa rotas independentes sobre o mesmo shell autenticado. 
 Os endpoints operacionais rejeitam `fixtureContext` enviado pelo cliente. Parceiros usam somente a versão publicada e cobranças não ativas são ignoradas; administradores usam a configuração mais recente do ambiente de homologação.
 # Fase 5.1 — superfície pública e contrato de integração
 
-As simulações públicas usam rotas backend próprias para selecionar apenas serviços ativos, disponíveis ao cliente e com versão publicada. O cálculo continua no avaliador existente; a camada pública não persiste orçamento, pedido, pagamento ou comissão e rejeita `fixtureContext` enviado pelo cliente. `MOTOR_V1` usa seu fluxo próprio, enquanto suspensão e outras modificações reutilizam a configuração declarativa compartilhada até a homologação dos fluxos públicos híbridos.
+As simulações públicas usam rotas backend próprias para selecionar apenas serviços ativos, disponíveis ao cliente e com versão publicada. O cálculo continua no avaliador existente; a camada pública não persiste orçamento, pedido, pagamento ou comissão e rejeita `fixtureContext` enviado pelo cliente. `MOTOR_V1`, `SUSPENSION_V1` e `MODIFICATIONS_V1` reutilizam seus formulários operacionais próprios, com limites persistidos para simulações públicas.
 
 O contrato oficial da Simples API está em `docs/simples-api-openapi.json`. O adaptador armazena somente dados técnicos normalizados, opções de potência e procedência; credenciais continuam no backend e a flag de integração permanece desabilitada.

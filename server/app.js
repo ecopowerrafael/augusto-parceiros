@@ -526,6 +526,8 @@ app.get('/api/client/dashboard', databaseRequired, requireRole('CLIENT'), active
 
 app.use('/api/services', createPublicServiceRouter({ databaseRequired }))
 app.use('/api/public/motor', createPublicMotorRouter({ databaseRequired }))
+app.use('/api/public/suspension', createSuspensionRouter({ databaseRequired, role: 'PUBLIC' }))
+app.use('/api/public/modifications', createModificationsRouter({ databaseRequired, role: 'PUBLIC' }))
 app.use('/api/partner', createPartnerServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin', createServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin/motor', createMotorRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))

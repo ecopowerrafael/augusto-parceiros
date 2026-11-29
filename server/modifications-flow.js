@@ -1,6 +1,6 @@
 import express from 'express'
 import { getDatabasePool } from './database.js'
-import { requireCsrf, requireRole } from './auth.js'
+import { consumeRateLimit, requireCsrf, requireRole } from './auth.js'
 import { evaluateService, normalizePlate, SERVICE_CONTEXTS } from './service-config.js'
 import { loadActiveModificationCatalog } from './services.js'
 
@@ -21,9 +21,10 @@ export function modificationsFormDefinition(catalog = []) {
 }
 
 async function loadCommercialConfig(pool, role) {
-  const versionStatus = role === 'PARTNER' ? "AND v.status = 'PUBLISHED'" : ''
-  const latestVersionStatus = role === 'PARTNER' ? "AND latest.status = 'PUBLISHED'" : ''
-  const partnerServiceStatus = role === 'PARTNER' ? 'AND s.is_active = 1 AND s.available_to_partner = 1' : ''
+  const published = role !== 'ADMINISTRATOR'
+  const versionStatus = published ? "AND v.status = 'PUBLISHED'" : ''
+  const latestVersionStatus = published ? "AND latest.status = 'PUBLISHED'" : ''
+  const partnerServiceStatus = role === 'PARTNER' ? 'AND s.is_active = 1 AND s.available_to_partner = 1' : role === 'PUBLIC' ? 'AND s.is_active = 1 AND s.available_to_client = 1' : ''
   const [rows] = await pool.execute(`SELECT sbi.*, bi.code, bi.name, bi.description, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.status AS item_status FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id WHERE s.code = 'OTHER_MODIFICATIONS' ${partnerServiceStatus} AND sbi.visible_to_client = 1 AND bi.status NOT IN ('INACTIVE', 'ARCHIVED') ${versionStatus} AND v.version_number = (SELECT MAX(latest.version_number) FROM service_versions latest WHERE latest.service_id = s.id ${latestVersionStatus}) ORDER BY sbi.display_order, bi.name`)
   return rows
 }
@@ -45,11 +46,11 @@ export function evaluateModifications({ answers, billingItems = [], modification
 }
 
 export function createModificationsRouter({ databaseRequired, activeAccount, role }) {
-  const router = express.Router(); router.use(databaseRequired); router.use(requireRole(role)); if (role === 'PARTNER') router.use(activeAccount)
+  const router = express.Router(); router.use(databaseRequired); if (role !== 'PUBLIC') { router.use(requireRole(role)); if (role === 'PARTNER') router.use(activeAccount) }
   const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
-  const authorizedService = async () => { const [rows] = await getDatabasePool().execute(`SELECT s.id FROM services s WHERE s.code = 'OTHER_MODIFICATIONS' AND s.is_active = 1 ${role === 'PARTNER' ? "AND s.available_to_partner = 1 AND EXISTS (SELECT 1 FROM service_versions v WHERE v.service_id = s.id AND v.status = 'PUBLISHED')" : ''} LIMIT 1`); return rows[0] }
+  const authorizedService = async () => { const availability = role === 'PUBLIC' ? "AND s.available_to_client = 1 AND EXISTS (SELECT 1 FROM service_versions v WHERE v.service_id = s.id AND v.status = 'PUBLISHED')" : role === 'PARTNER' ? "AND s.available_to_partner = 1 AND EXISTS (SELECT 1 FROM service_versions v WHERE v.service_id = s.id AND v.status = 'PUBLISHED')" : ''; const [rows] = await getDatabasePool().execute(`SELECT s.id FROM services s WHERE s.code = 'OTHER_MODIFICATIONS' AND s.is_active = 1 ${availability} LIMIT 1`); return rows[0] }
   router.get('/definition', asyncRoute(async (_request, response) => { if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' }); response.json(modificationsFormDefinition(await loadActiveModificationCatalog(getDatabasePool()))) }))
-  router.post('/simulate', requireCsrf, asyncRoute(async (request, response) => {
+  router.post('/simulate', role === 'PUBLIC' ? asyncRoute(async (request, response, next) => { if (!(await consumeRateLimit(`public-modifications:ip:${request.ip}`, 60, 900)) || !(await consumeRateLimit('public-simulation:application', 5000, 86400))) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' }); return next() }) : requireCsrf, asyncRoute(async (request, response) => {
     const answers = request.body?.answers && typeof request.body.answers === 'object' ? request.body.answers : null
     if (!answers || Object.keys(request.body?.fixtureContext || {}).length) return response.status(400).json({ error: 'INVALID_SIMULATION_INPUT' })
     if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' })

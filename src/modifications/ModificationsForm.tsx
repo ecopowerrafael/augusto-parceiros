@@ -8,7 +8,7 @@ import { renderSpecificModificationFields } from './SpecificModificationFields'
 type Option = { value: string; label: string }
 type Field = { field_key: string; label: string }
 type Definition = { fields: Field[]; options: Record<string, Option[]>; service: { name: string }; modificationCatalog: ModificationCatalogItem[]; allowedAdditionalCodes?: string[] }
-type Props = { apiBase: '/api/admin/modifications' | '/api/partner/modifications'; title?: string }
+type Props = { apiBase: '/api/admin/modifications' | '/api/partner/modifications' | '/api/public/modifications'; title?: string }
 const csrf = () => sessionStorage.getItem('doc_motor_csrf') || ''
 const request = async <T,>(path: string, options: RequestInit = {}) => { const response = await fetch(path, { ...options, credentials: 'include', headers: { 'Content-Type': 'application/json', ...(csrf() ? { 'X-CSRF-Token': csrf() } : {}) } }); const body = await response.json().catch(() => ({})) as T & { error?: string; details?: unknown }; if (!response.ok) { const error = new Error(friendlyApiMessage(body.error, response.status)) as Error & { details?: unknown; code?: string }; error.code = body.error; error.details = body.details; throw error }; return body }
 
