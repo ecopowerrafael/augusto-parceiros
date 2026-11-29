@@ -1,8 +1,10 @@
 # Deploy na Hostinger
 
-## Fase 5.2 — versão 0.7.4
+## Fase 5.2 — versão 0.7.4 publicada
 
 Alteração exclusivamente de código e JSON normalizado existente; não executar migration ou SQL remoto. Após publicação, conferir `/api/health`, `/api/runtime-config`, `/manifest.json`, os cartões de identificação nos dois veículos do formulário de motor e `/api/admin/services/public-availability` com administrador. A integração pública continua desabilitada e o ambiente deve permanecer staging/noindex.
+
+Publicação confirmada: merge `a6b4091`, implementação `b3171f1`, rollback `rollback-before-0-7-4` → `dbdfed2`. Em 29/11/2026, os endpoints públicos retornaram HTTP 200 e versão `0.7.4`; headers observados: `X-Robots-Tag: noindex, nofollow`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` restritiva. A homologação visual continua sob responsabilidade do proprietário.
 
 ## Fase 5.1 — versão 0.7.3 publicada; aguardando atualização da Hostinger
 

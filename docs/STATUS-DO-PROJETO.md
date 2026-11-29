@@ -1,10 +1,10 @@
 # Status do projeto
 
-## Fase 5.2 — versão 0.7.4 em implementação
+## Fase 5.2 — versão 0.7.4 publicada; homologação pendente
 
-- Implementação iniciada na branch `feature/fase-5-2-identificacao-veicular` a partir da `main` `dbdfed2`.
+- Publicada na `main` pelo merge `a6b4091`, implementação `b3171f1`, rollback `rollback-before-0-7-4` apontando para `dbdfed2`.
 - Normalizador preparado para identificação visual complementar, transmissão FIPE `exact`, cilindrada nominal estimada e potência FIPE numérica simples.
-- Pendentes: validação completa, publicação autorizada, deploy e homologação visual. Nenhuma chamada real à Simples API foi realizada.
+- Deploy online confirmado em 29/11/2026: `/api/health`, `/api/runtime-config` e `/manifest.json` retornam `0.7.4`; ambiente staging, `ALLOW_INDEXING=false`, `noindex, nofollow` e `robots.txt` bloqueado. Homologação visual permanece pendente. Nenhuma chamada real à Simples API foi realizada.
 
 ## Fase 5.1 — versão 0.7.3 publicada no GitHub; deploy online pendente
 
