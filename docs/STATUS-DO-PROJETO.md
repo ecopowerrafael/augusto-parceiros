@@ -1,5 +1,12 @@
 # Status do projeto
 
+## Hotfix 0.7.2 — validação de placas — em validação
+
+- Corrigido o endpoint `/api/admin/motor/lookup` para usar o normalizador que retorna `valid`, preservando os formatos antigo e Mercosul.
+- Adicionados testes integrados do router para placas válidas, inválidas, motocicletas, cache, fornecedor simulado e credencial cadastrada.
+- Versão `0.7.2` preparada na branch dedicada. Não houve migration, SQL remoto, chamada real à Simples API ou alteração comercial.
+- Próximo passo: executar validações completas e, após aprovação, publicar na `main` para nova homologação.
+
 ## Hotfix 0.7.1 — gerenciamento seguro de chaves API — publicado
 
 - Implementado o resolvedor backend compartilhado de credenciais da Simples API, com prioridade banco → ambiente, AES-256-GCM e ausência de exposição do segredo.
