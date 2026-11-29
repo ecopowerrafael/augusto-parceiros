@@ -2,7 +2,7 @@
 
 ## Versão 0.6.0 — Fase 3.21
 
-Alteração de código e interface administrativa, sem migration e sem SQL remoto. Após o deploy, conferir `/admin/servicos-e-precos` com administrador fictício: o diagnóstico deve exibir os três serviços, cobranças efetivamente persistidas e pendências sem inventar valores. Em `OTHER_MODIFICATIONS`, usar primeiro a prévia e confirmar somente se as cobranças existentes estiverem corretas; a operação cria DRAFT e não publica automaticamente.
+Alteração de código e interface administrativa, sem migration e sem SQL remoto. Publicada na `main` pelo merge `1c86f6f`; rollback `rollback-before-0-6-0` aponta para `b78d04e26ef9619ce32f030a4265b897fc82f84e`. Após o deploy, conferir `/admin/servicos-e-precos` com administrador fictício: o diagnóstico deve exibir os três serviços, cobranças efetivamente persistidas e pendências sem inventar valores. Em `OTHER_MODIFICATIONS`, usar primeiro a prévia e confirmar somente se as cobranças existentes estiverem corretas; a operação cria DRAFT e não publica automaticamente.
 
 O construtor legado permanece em `/admin/configuracao-servicos` para compatibilidade. Se o navegador mostrar a interface anterior, invalidar os assets/cache da Hostinger e recarregar; não há migration ou alteração de banco para resolver cache. Ambiente deve permanecer `APP_ENV=staging`, `ALLOW_INDEXING=false` e `APP_DEBUG=false`. Homologação visual não é comprovada pelo build local.
 

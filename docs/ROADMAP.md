@@ -5,7 +5,7 @@
 - Reorganizar o painel em Serviços e preços, catálogo, comissões, configurações gerais e integrações.
 - Entregar diagnóstico e preparação segura de `OTHER_MODIFICATIONS`, sem publicação automática, sem fallback de preço e sem migration.
 - Manter o editor no-code apenas como compatibilidade/rollback e preservar os três fluxos operacionais híbridos.
-- Homologação visual e confirmação da configuração comercial online ainda pendentes.
+- Homologação visual e confirmação da configuração comercial online permanecem pendentes. Implementação `e239e2a`, merge `1c86f6f`, rollback `rollback-before-0-6-0` para `b78d04e26ef9619ce32f030a4265b897fc82f84e`.
 
 ## Fase 3.20 C.5 — integração comercial (0.5.11)
 

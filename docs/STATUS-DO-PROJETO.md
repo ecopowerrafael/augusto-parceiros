@@ -6,7 +6,8 @@
 - `OTHER_MODIFICATIONS` pode ser preparado somente após prévia e confirmação explícita; a preparação reaproveita cobranças existentes, cria apenas DRAFT e não substitui valores, comissões ou configurações.
 - A publicação de versões híbridas valida requisitos comerciais no backend; `MOTOR_V1`, `SUSPENSION_V1`, `MODIFICATIONS_V1` e o editor legado permanecem regressáveis.
 - Nenhuma migration foi necessária; não houve SQL remoto nem chamada à Simples API. Homologação visual e confirmação do deploy na Hostinger permanecem pendentes.
-- Branch: `feature/fase-3-21-configuracao-administrativa`. O commit e a tag de rollback serão registrados após as validações e publicação autorizada.
+- Branch: `feature/fase-3-21-configuracao-administrativa`; implementação `e239e2a`; merge publicado na `main` como `1c86f6f`.
+- Rollback: `rollback-before-0-6-0`, apontando para `b78d04e26ef9619ce32f030a4265b897fc82f84e`.
 
 ## Fase 3.20 C.5 — versão 0.5.11 publicada para homologação
 
