@@ -1,8 +1,8 @@
 # Deploy na Hostinger
 
-## Hotfix 0.7.2 — validação de placas
+## Hotfix 0.7.2 — validação de placas publicada
 
-Correção exclusivamente de código no endpoint de consulta veicular. Não executar SQL, não criar migration e não reimportar migrations. Após publicação, validar `DPS3654`, `DPS3G54`, `DPS-3654`, `dps3654`, `EVL5171`, `EVL5B71`, placas inválidas e bloqueio de motocicletas. A integração deve permanecer desabilitada durante a homologação.
+Correção exclusivamente de código no endpoint de consulta veicular. Publicada na `main` pelo merge `c56014e`, implementação `362a956`; rollback `rollback-before-0-7-2` aponta para `5031aa3`. Não executar SQL, não criar migration e não reimportar migrations. Após o deploy, validar `DPS3654`, `DPS3G54`, `DPS-3654`, `dps3654`, `EVL5171`, `EVL5B71`, placas inválidas e bloqueio de motocicletas. A integração deve permanecer desabilitada durante a homologação.
 
 ## Hotfix 0.7.1 — Migration 015 aplicada e publicação realizada
 

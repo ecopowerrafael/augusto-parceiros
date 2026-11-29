@@ -6,6 +6,7 @@
 - Preservada a normalização de placas antigas, Mercosul, letras minúsculas, hífens e equivalência comercial/cache.
 - Adicionados testes integrados do router para placas válidas, inválidas, motocicletas, cache, fornecedor simulado e resolução de credencial.
 - Nenhuma migration, operação SQL remota, chamada real à Simples API, alteração de preço, comissão ou regra técnica foi realizada.
+- Publicação: merge `c56014e` na `main`; implementação `362a956`; rollback `rollback-before-0-7-2` apontando para `5031aa3`.
 
 ## [0.7.1] — Hotfix — gerenciamento seguro de chaves API
 
