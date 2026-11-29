@@ -9,6 +9,18 @@ export const VEHICLE_NORMALIZER_VERSION = 'vehicle-lookup-v2'
 
 const text = (value) => typeof value === 'string' && value.trim() ? value.trim() : null
 const positiveNumber = (value) => { const number = typeof value === 'number' ? value : Number(String(value ?? '').replace(',', '.')); return Number.isFinite(number) && number > 0 ? number : null }
+const transmissionLabel = (value) => ({ manual: 'Manual', automatico: 'Automática', automático: 'Automática', automatizado: 'Automatizada', cvt: 'CVT' }[String(value ?? '').trim().toLowerCase()] || null)
+const identityText = (value) => text(value)
+
+export function extractNominalEngineCc(version) {
+  const source = text(version)
+  if (!source) return null
+  const matches = [...source.matchAll(/(?:^|[^0-9])([0-9]{1,2}[.,][0-9]{1,2})(?=\s*(?:L\b|[A-Za-z]{2,}|[0-9]+V\b|$))/gi)]
+    .map((match) => positiveNumber(String(match[1]).replace(',', '.')))
+    .filter((value) => value !== null && value >= 0.5 && value <= 20)
+  const unique = [...new Set(matches)]
+  return unique.length === 1 ? Math.round(unique[0] * 1000) : null
+}
 
 export function normalizeVehiclePlate(plate) { return normalizePlate(plate) }
 
@@ -40,10 +52,11 @@ function powerFromFipe(payload, fuel) {
   const level = String(payload?.fipe?.level || '').toLowerCase()
   const candidates = fipeTechnicalCandidates(payload, 'power_cv')
   if (!candidates.length) return { value: null, options: [], level }
-  const options = candidates.map((candidate) => ({ fuel: candidate.fuel.valid ? candidate.fuel.value : null, value: candidate.value, reference: true }))
+  const options = candidates.map((candidate) => ({ fuel: candidate.fuel?.valid ? candidate.fuel.value : null, value: candidate.value, reference: true }))
   if (level !== 'exact') return { value: null, options, level }
   const validFuel = fuel.valid ? fuel.value : null
   if (validFuel) {
+    if (candidates.length === 1 && !candidates[0].fuel?.valid) return { value: candidates[0].value, options, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true, level }
     const compatible = candidates.filter((candidate) => candidate.fuel?.valid && candidate.fuel.value === validFuel)
     if (compatible.length === 1) return { value: compatible[0].value, options, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true, level }
     if (compatible.length > 1 && new Set(compatible.map((candidate) => candidate.value)).size === 1) return { value: compatible[0].value, options, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true, level }
@@ -65,23 +78,37 @@ export function normalizeVehicleResponse(payload, requestedPlate) {
   const powerCv = directPower ?? referencePower?.value ?? null
   const directEngineCc = positiveNumber(info.engine_cc)
   const fipeEngineCc = directEngineCc === null && String(payload?.fipe?.level || '').toLowerCase() === 'exact' ? positiveNumber(payload?.fipe?.specs?.displacement_cc) : null
-  const engineCc = directEngineCc ?? fipeEngineCc
+  const nominalEngineCc = directEngineCc === null && fipeEngineCc === null ? extractNominalEngineCc(info.version) : null
+  const engineCc = directEngineCc ?? fipeEngineCc ?? nominalEngineCc
   const fipeLevel = String(payload?.fipe?.level || '').toLowerCase()
+  const identity = {
+    brand: identityText(info.brand),
+    model: identityText(info.model),
+    version: identityText(info.version),
+    year: positiveNumber(info.year),
+    model_year: positiveNumber(info.model_year),
+    color: identityText(info.color),
+    transmission: fipeLevel === 'exact' ? transmissionLabel(payload?.fipe?.specs?.transmission) : null,
+  }
   const sourceTechnical = {
     vehicle_info: { power_cv: directPower, engine_cc: directEngineCc, fuel: fuelResult.valid ? fuelResult.value : null },
-    fipe: { level: fipeLevel || null, power_cv: fipeTechnicalCandidates(payload, 'power_cv').map((candidate) => ({ fuel: candidate.fuel.valid ? candidate.fuel.value : null, value: candidate.value })), displacement_cc: positiveNumber(payload?.fipe?.specs?.displacement_cc) },
+    fipe: { level: fipeLevel || null, power_cv: fipeTechnicalCandidates(payload, 'power_cv').map((candidate) => ({ fuel: candidate.fuel?.valid ? candidate.fuel.value : null, value: candidate.value })), displacement_cc: positiveNumber(payload?.fipe?.specs?.displacement_cc) },
   }
   const normalized = {
     plate: text(payload?.plate) || requestedPlate,
+    identity,
     technical: { power_cv: powerCv, power_options: powerCv === null ? referencePower.options : [], engine_cc: engineCc, fuel: fuelResult.valid ? fuelResult.value : null },
     source_technical: sourceTechnical,
     provenance: {
       power_cv: powerCv === null ? null : directPower !== null ? 'SIMPLES_API.vehicle_info.power_cv' : referencePower?.source,
-      engine_cc: engineCc === null ? null : directEngineCc !== null ? 'SIMPLES_API.vehicle_info.engine_cc' : 'SIMPLES_API.fipe.specs.displacement_cc',
+      engine_cc: engineCc === null ? null : directEngineCc !== null ? 'SIMPLES_API.vehicle_info.engine_cc' : fipeEngineCc !== null ? 'SIMPLES_API.fipe.specs.displacement_cc' : 'SIMPLES_API.vehicle_info.version',
       fuel: fuelResult.valid ? 'SIMPLES_API.vehicle_info.fuel' : null,
       requested_plate: requestedPlate,
       power_is_reference: directPower === null && Boolean(referencePower?.value !== null || referencePower?.options?.length),
       engine_cc_is_reference: directEngineCc === null && fipeEngineCc !== null,
+      engine_cc_is_estimated: directEngineCc === null && fipeEngineCc === null && nominalEngineCc !== null,
+      engine_cc_estimated_reason: nominalEngineCc !== null ? 'Cilindrada nominal estimada pela versão do veículo.' : null,
+      identity: { transmission: identity.transmission ? 'SIMPLES_API.fipe.specs.transmission' : null },
       power_quality: referencePower.level === 'probable' ? 'PROBABLE' : powerCv === null && referencePower.options.length ? 'AMBIGUOUS' : powerCv === null ? 'MISSING' : directPower !== null ? 'CADASTRAL' : 'EXACT_REFERENCE',
     },
   }

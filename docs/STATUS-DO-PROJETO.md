@@ -1,5 +1,11 @@
 # Status do projeto
 
+## Fase 5.2 — versão 0.7.4 em implementação
+
+- Implementação iniciada na branch `feature/fase-5-2-identificacao-veicular` a partir da `main` `dbdfed2`.
+- Normalizador preparado para identificação visual complementar, transmissão FIPE `exact`, cilindrada nominal estimada e potência FIPE numérica simples.
+- Pendentes: validação completa, publicação autorizada, deploy e homologação visual. Nenhuma chamada real à Simples API foi realizada.
+
 ## Fase 5.1 — versão 0.7.3 publicada no GitHub; deploy online pendente
 
 - Contrato oficial OpenAPI 3.1 recebido e salvo em `docs/simples-api-openapi.json`.
