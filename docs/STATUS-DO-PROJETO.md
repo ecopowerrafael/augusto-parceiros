@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Fase 5.1 — versão 0.7.3 em implementação para homologação
+
+- Contrato oficial OpenAPI 3.1 recebido e salvo em `docs/simples-api-openapi.json`.
+- Implementada a base de simulações públicas sem login, limitada a serviços ativos, disponíveis ao cliente e com versão publicada. Nenhum orçamento ou pedido é persistido nesta fase.
+- Normalizador atualizado para potência FIPE `exact` compatível, múltiplas potências sem seleção automática, correspondência `probable` sem preenchimento automático e fallback de cilindrada FIPE como referência.
+- Códigos oficiais de erro do provedor e saldo estruturado foram incorporados sem exposição de credenciais.
+- Ainda pendentes: revisão completa do contrato em todos os endpoints, testes visuais online, homologação administrativa e confirmação do deploy na Hostinger. Nenhuma chamada real à Simples API foi feita.
+
 ## Hotfix 0.7.2 — validação de placas — publicado para homologação
 
 - Corrigido o endpoint `/api/admin/motor/lookup` para usar o normalizador que retorna `valid`, preservando os formatos antigo e Mercosul.

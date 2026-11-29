@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.3] — Fase 5.1 — contrato da Simples API e orçamentos públicos em homologação
+
+- Adicionado `docs/simples-api-openapi.json` como contrato oficial versionado da integração.
+- Normalização veicular alinhada ao contrato: cilindrada cadastral com fallback FIPE `exact` como referência, potência direta ou FIPE compatível, opções de potência ambígua e procedência explícita; FIPE bruto continua fora do cache.
+- Erros do provedor preservam os códigos oficiais sem encerrar a sessão Doc Motor; saldo administrativo é validado e exibido somente em campos estruturados.
+- Criados endpoints públicos para catálogo, editor publicado e simulação sem autenticação, com disponibilidade ao cliente, bloqueio de DRAFT, limites persistidos e nenhuma persistência de orçamento nesta fase.
+- A integração externa permanece desabilitada e nenhum crédito real foi consumido.
+
 ## [0.7.2] — Hotfix — validação de placas
 
 - Corrigida a validação do endpoint `POST /api/admin/motor/lookup`, que usava um normalizador sem a propriedade `valid`.

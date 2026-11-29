@@ -1,5 +1,11 @@
 # Deploy na Hostinger
 
+## Fase 5.1 — versão 0.7.3 em homologação
+
+Não executar SQL nem migrations nesta fase. A Migration 015 já foi aplicada pelo proprietário. A integração da Simples API permanece desabilitada até homologação controlada.
+
+Após o deploy, conferir manualmente `/api/health`, `/api/runtime-config`, `/manifest.json`, `/api/services/catalog` e as rotas `/orcamento/cadastro-de-motor`, `/orcamento/suspensao` e `/orcamento/outras-modificacoes`. Confirmar que apenas serviços ativos, disponíveis ao cliente e com versão `PUBLISHED` aparecem publicamente, que nenhum orçamento é criado ao simular e que o ambiente continua staging/noindex.
+
 ## Hotfix 0.7.2 — validação de placas publicada
 
 Correção exclusivamente de código no endpoint de consulta veicular. Publicada na `main` pelo merge `c56014e`, implementação `362a956`; rollback `rollback-before-0-7-2` aponta para `5031aa3`. Não executar SQL, não criar migration e não reimportar migrations. Após o deploy, validar `DPS3654`, `DPS3G54`, `DPS-3654`, `dps3654`, `EVL5171`, `EVL5B71`, placas inválidas e bloqueio de motocicletas. A integração deve permanecer desabilitada durante a homologação.

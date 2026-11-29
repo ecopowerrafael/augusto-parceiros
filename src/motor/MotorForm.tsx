@@ -6,8 +6,9 @@ import { normalizePlateInput } from '../simulator/normalizers'
 export type MotorField = { field_key: string; label: string; description?: string; field_type: string; is_required?: boolean; visibility_condition?: Record<string, unknown> }
 type Option = { value: string; label: string }
 type Definition = { fields: MotorField[]; options: Record<string, Option[]>; service: { name: string }; implementation: string }
+type PowerOption = { fuel: string | null; value: number; reference?: boolean }
 type Issue = { field?: string; message?: string }
-type Props = { apiBase: '/api/admin/motor' | '/api/partner/motor'; title?: string }
+type Props = { apiBase: '/api/admin/motor' | '/api/partner/motor' | '/api/public/motor'; title?: string }
 
 const csrf = () => sessionStorage.getItem('doc_motor_csrf') || ''
 const request = async <T,>(path: string, options: RequestInit = {}) => {
@@ -43,6 +44,7 @@ export function MotorForm({ apiBase, title = 'Regularização de motor' }: Props
   const [issues, setIssues] = useState<Issue[]>([])
   const [lookupLoading, setLookupLoading] = useState<Record<string, boolean>>({})
   const [lookupNotes, setLookupNotes] = useState<Record<string, string>>({})
+  const [lookupPowerOptions, setLookupPowerOptions] = useState<Record<string, PowerOption[]>>({})
   const lookupGeneration = useRef<Record<string, number>>({ target: 0, donor: 0 })
   useEffect(() => { void request<Definition>(`${apiBase}/definition`).then(setDefinition).catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível carregar o formulário.')) }, [apiBase])
   const fields = useMemo(() => new Map((definition?.fields || []).map((field) => [field.field_key, field])), [definition])
@@ -54,6 +56,7 @@ export function MotorForm({ apiBase, title = 'Regularização de motor' }: Props
       setAnswers((current) => { const next = { ...current, [key]: value }; delete next[`${prefix}.power_cv`]; delete next[`${prefix}.engine_cc`]; delete next[`${prefix}.fuel`]; return next })
       setLookupLoading((current) => ({ ...current, [scope]: false }))
       setLookupNotes((current) => ({ ...current, [scope]: '' }))
+      setLookupPowerOptions((current) => ({ ...current, [scope]: [] }))
     } else setAnswers((current) => ({ ...current, [key]: value }))
     setResult(null); setIssues((current) => current.filter((issue) => issue.field !== key))
   }
@@ -67,17 +70,20 @@ export function MotorForm({ apiBase, title = 'Regularização de motor' }: Props
     try {
       const category = String(answers['vehicle_target.category'] || '').toUpperCase()
       if (!['AUTOMOBILE', 'TRUCK', 'BUS'].includes(category)) throw new Error('Selecione Automóvel, Caminhão ou Ônibus antes de consultar a placa.')
-      const response = await request<{ data?: { technical?: { power_cv?: number | null; engine_cc?: number | null; fuel?: string | null }; provenance?: Record<string, unknown> }; cached?: boolean; source?: string }>(`${apiBase}/lookup`, { method: 'POST', body: JSON.stringify({ plate, category }) })
+      const response = await request<{ data?: { technical?: { power_cv?: number | null; power_options?: PowerOption[]; engine_cc?: number | null; fuel?: string | null }; provenance?: Record<string, unknown> }; cached?: boolean; source?: string }>(`${apiBase}/lookup`, { method: 'POST', body: JSON.stringify({ plate, category }) })
       const data = response.data; const technical = data?.technical || {}; const prefix = scope === 'target' ? 'vehicle_target' : 'vehicle_donor'
       const next: Record<string, unknown> = {}
       if (technical.engine_cc) next[`${prefix}.engine_cc`] = String(technical.engine_cc)
       if (technical.fuel && ['ALCOHOL', 'GASOLINE', 'DIESEL', 'FLEX'].includes(technical.fuel)) next[`${prefix}.fuel`] = technical.fuel
       if (technical.power_cv) next[`${prefix}.power_cv`] = String(technical.power_cv)
+      const powerOptions = Array.isArray(technical.power_options) ? technical.power_options.filter((option) => Number.isFinite(Number(option.value)) && Number(option.value) > 0) : []
       if (lookupGeneration.current[scope] !== generation) return
       setAnswers((current) => { if (lookupGeneration.current[scope] !== generation || String(current[plateKey] || '').toUpperCase().replace(/[^A-Z0-9]/g, '') !== String(plate).toUpperCase().replace(/[^A-Z0-9]/g, '')) return current; return { ...current, ...next } })
+      setLookupPowerOptions((current) => ({ ...current, [scope]: powerOptions }))
       const missing = [technical.power_cv ? '' : 'potência', technical.engine_cc ? '' : 'cilindrada', technical.fuel ? '' : 'combustível'].filter(Boolean)
       const referenceNote = data?.provenance?.power_is_reference ? 'Potência de referência. Confira com o documento do veículo. ' : ''
-      setLookupNotes((current) => ({ ...current, [scope]: `${response.cached ? 'Dados reaproveitados do cache. ' : ''}${referenceNote}${missing.length ? `Informe manualmente: ${missing.join(', ')}.` : 'Dados técnicos preenchidos. Todos os campos permanecem editáveis.'}` }))
+      const optionsNote = powerOptions.length > 1 && !technical.power_cv ? 'Encontramos mais de uma potência possível para este veículo. Selecione preferencialmente a que consta no documento ou, caso não saiba, a correspondente ao combustível utilizado. ' : ''
+      setLookupNotes((current) => ({ ...current, [scope]: `${response.cached ? 'Dados reaproveitados do cache. ' : ''}${referenceNote}${optionsNote}${missing.length ? `Informe manualmente: ${missing.join(', ')}.` : 'Dados técnicos preenchidos. Todos os campos permanecem editáveis.'}` }))
     } catch (err) { if (lookupGeneration.current[scope] === generation) setError(err instanceof Error ? err.message : 'Não foi possível consultar a placa. O preenchimento manual continua disponível.') } finally { if (lookupGeneration.current[scope] === generation) setLookupLoading((current) => ({ ...current, [scope]: false })) }
   }
   const renderField = (key: string) => {
@@ -87,8 +93,10 @@ export function MotorForm({ apiBase, title = 'Regularização de motor' }: Props
     const value = answers[key]
     const fieldOptions = definition?.options[key] || []
     const select = ['SINGLE_SELECT', 'YES_NO'].includes(field.field_type)
-    return <label className={`builder-field${field.field_type === 'CHECKBOX' ? ' builder-checkbox' : ''}${issue ? ' has-error' : ''}`} data-field-key={key} key={key}><span>{field.field_type === 'CHECKBOX' && <input aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} type="checkbox" checked={value === true} onChange={(event) => update(key, event.target.checked)} />}{field.label}{field.is_required ? ' *' : ''}</span>{field.field_type !== 'CHECKBOX' && (select ? <select aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} value={String(value ?? '')} onChange={(event) => update(key, event.target.value)}><option value="">Selecione</option>{fieldOptions.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}</select> : <input aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} type="text" inputMode={['INTEGER', 'DECIMAL'].includes(field.field_type) ? 'decimal' : undefined} maxLength={field.field_type === 'VEHICLE_PLATE' ? 7 : undefined} value={String(value ?? '')} onChange={(event) => update(key, field.field_type === 'VEHICLE_PLATE' ? normalizePlateInput(event.target.value) : event.target.value)} />)}{field.description && <small>{field.description}</small>}{issue && <small className="builder-field-error" role="alert">{issue.message}</small>}</label>
+    return <label className={`builder-field${field.field_type === 'CHECKBOX' ? ' builder-checkbox' : ''}${issue ? ' has-error' : ''}`} data-field-key={key} key={key}>{(key === 'vehicle_target.power_cv' || key === 'vehicle_donor.power_cv') && renderPowerOptions(key.startsWith('vehicle_target') ? 'target' : 'donor')}<span>{field.field_type === 'CHECKBOX' && <input aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} type="checkbox" checked={value === true} onChange={(event) => update(key, event.target.checked)} />}{field.label}{field.is_required ? ' *' : ''}</span>{field.field_type !== 'CHECKBOX' && (select ? <select aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} value={String(value ?? '')} onChange={(event) => update(key, event.target.value)}><option value="">Selecione</option>{fieldOptions.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}</select> : <input aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} type="text" inputMode={['INTEGER', 'DECIMAL'].includes(field.field_type) ? 'decimal' : undefined} maxLength={field.field_type === 'VEHICLE_PLATE' ? 7 : undefined} value={String(value ?? '')} onChange={(event) => update(key, field.field_type === 'VEHICLE_PLATE' ? normalizePlateInput(event.target.value) : event.target.value)} />)}{field.description && <small>{field.description}</small>}{issue && <small className="builder-field-error" role="alert">{issue.message}</small>}</label>
   }
+  const selectPower = (scope: 'target' | 'donor', value: string) => { const prefix = scope === 'target' ? 'vehicle_target' : 'vehicle_donor'; setAnswers((current) => ({ ...current, [`${prefix}.power_cv`]: value })); setResult(null) }
+  const renderPowerOptions = (scope: 'target' | 'donor') => { const options = lookupPowerOptions[scope] || []; if (!options.length) return null; const key = scope === 'target' ? 'vehicle_target.power_cv' : 'vehicle_donor.power_cv'; return <span className="lookup-power-options"><span>{options.length > 1 ? 'Potência encontrada — selecione uma opção' : 'Potência de referência — confirme no documento'}</span><select value={String(answers[key] ?? '')} onChange={(event) => selectPower(scope, event.target.value)}><option value="">Informar manualmente</option>{options.map((option) => <option key={`${option.fuel || 'UNKNOWN'}-${option.value}`} value={String(option.value)}>{option.value} CV{option.fuel ? ` — ${option.fuel === 'GASOLINE' ? 'Gasolina' : option.fuel === 'ALCOHOL' ? 'Etanol' : option.fuel}` : ''}</option>)}</select><small>Potência de referência. Confira com o documento do veículo.</small></span> }
   useEffect(() => { if (!issues.length) return; const first = document.querySelector<HTMLElement>('[data-field-error="true"]'); first?.scrollIntoView({ behavior: 'smooth', block: 'center' }); first?.focus() }, [issues])
   const submit = async (event: FormEvent) => { event.preventDefault(); setError(''); setIssues([]); try { const response = await request<{ result: Record<string, unknown> }>(`${apiBase}/simulate`, { method: 'POST', body: JSON.stringify({ answers }) }); setResult(response.result) } catch (err) { const typed = err as Error & { details?: unknown; code?: string }; setIssues(Array.isArray(typed.details) ? typed.details as Issue[] : []); setError(friendlyApiDetails(typed.code, typed.details) || typed.message || 'Não foi possível simular.') } }
   if (!definition) return <section className="service-builder"><p className="auth-muted" role="status">{error || 'Carregando formulário…'}</p></section>

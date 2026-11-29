@@ -28,24 +28,30 @@ export function areEquivalentPlates(first, second) {
   return Boolean(firstNormalized.valid && secondNormalized.valid && canonicalPlateKey(firstNormalized.value) === canonicalPlateKey(secondNormalized.value))
 }
 
+function fipeTechnicalCandidates(payload, key) {
+  const raw = payload?.fipe?.specs?.[key]
+  if (raw === null || raw === undefined || raw === '') return []
+  if (typeof raw === 'object' && !Array.isArray(raw)) return Object.entries(raw).map(([fuel, value]) => ({ fuel: normalizeFuel(fuel), value: positiveNumber(value) })).filter((candidate) => candidate.value !== null)
+  const value = positiveNumber(raw)
+  return value === null ? [] : [{ fuel: null, value }]
+}
+
 function powerFromFipe(payload, fuel) {
-  if (String(payload?.fipe?.level || '').toLowerCase() !== 'exact') return null
-  const raw = payload?.fipe?.specs?.power_cv
-  if (raw === null || raw === undefined || raw === '') return null
-  const candidates = typeof raw === 'object' && !Array.isArray(raw)
-    ? Object.entries(raw).map(([key, value]) => ({ fuel: normalizeFuel(key), value: positiveNumber(value) })).filter((candidate) => candidate.value !== null)
-    : [{ fuel: null, value: positiveNumber(raw) }].filter((candidate) => candidate.value !== null)
-  if (!candidates.length) return null
+  const level = String(payload?.fipe?.level || '').toLowerCase()
+  const candidates = fipeTechnicalCandidates(payload, 'power_cv')
+  if (!candidates.length) return { value: null, options: [], level }
+  const options = candidates.map((candidate) => ({ fuel: candidate.fuel.valid ? candidate.fuel.value : null, value: candidate.value, reference: true }))
+  if (level !== 'exact') return { value: null, options, level }
   const validFuel = fuel.valid ? fuel.value : null
   if (validFuel) {
     const compatible = candidates.filter((candidate) => candidate.fuel?.valid && candidate.fuel.value === validFuel)
-    if (compatible.length === 1) return { value: compatible[0].value, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true }
-    if (compatible.length > 1 && new Set(compatible.map((candidate) => candidate.value)).size === 1) return { value: compatible[0].value, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true }
-    return null
+    if (compatible.length === 1) return { value: compatible[0].value, options, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true, level }
+    if (compatible.length > 1 && new Set(compatible.map((candidate) => candidate.value)).size === 1) return { value: compatible[0].value, options, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true, level }
+    return { value: null, options, level }
   }
-  if (candidates.length === 1) return { value: candidates[0].value, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true }
-  if (new Set(candidates.map((candidate) => candidate.value)).size === 1) return { value: candidates[0].value, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true }
-  return null
+  if (candidates.length === 1) return { value: candidates[0].value, options, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true, level }
+  if (new Set(candidates.map((candidate) => candidate.value)).size === 1) return { value: candidates[0].value, options, source: 'SIMPLES_API.fipe.specs.power_cv', reference: true, level }
+  return { value: null, options, level }
 }
 
 export function normalizeVehicleResponse(payload, requestedPlate) {
@@ -55,18 +61,28 @@ export function normalizeVehicleResponse(payload, requestedPlate) {
   const returnedPlate = text(payload?.plate)
   if (returnedPlate && !areEquivalentPlates(requestedPlate, returnedPlate)) { const error = new Error('SIMPLES_API_PLATE_MISMATCH'); error.code = 'SIMPLES_API_PLATE_MISMATCH'; throw error }
   const directPower = positiveNumber(info.power_cv)
-  const referencePower = directPower === null ? powerFromFipe(payload, fuelResult) : null
+  const referencePower = directPower === null ? powerFromFipe(payload, fuelResult) : { value: null, options: [], level: null }
   const powerCv = directPower ?? referencePower?.value ?? null
-  const engineCc = positiveNumber(info.engine_cc)
+  const directEngineCc = positiveNumber(info.engine_cc)
+  const fipeEngineCc = directEngineCc === null && String(payload?.fipe?.level || '').toLowerCase() === 'exact' ? positiveNumber(payload?.fipe?.specs?.displacement_cc) : null
+  const engineCc = directEngineCc ?? fipeEngineCc
+  const fipeLevel = String(payload?.fipe?.level || '').toLowerCase()
+  const sourceTechnical = {
+    vehicle_info: { power_cv: directPower, engine_cc: directEngineCc, fuel: fuelResult.valid ? fuelResult.value : null },
+    fipe: { level: fipeLevel || null, power_cv: fipeTechnicalCandidates(payload, 'power_cv').map((candidate) => ({ fuel: candidate.fuel.valid ? candidate.fuel.value : null, value: candidate.value })), displacement_cc: positiveNumber(payload?.fipe?.specs?.displacement_cc) },
+  }
   const normalized = {
     plate: text(payload?.plate) || requestedPlate,
-    technical: { power_cv: powerCv, engine_cc: engineCc, fuel: fuelResult.valid ? fuelResult.value : null },
+    technical: { power_cv: powerCv, power_options: powerCv === null ? referencePower.options : [], engine_cc: engineCc, fuel: fuelResult.valid ? fuelResult.value : null },
+    source_technical: sourceTechnical,
     provenance: {
       power_cv: powerCv === null ? null : directPower !== null ? 'SIMPLES_API.vehicle_info.power_cv' : referencePower?.source,
-      engine_cc: engineCc === null ? null : 'SIMPLES_API.vehicle_info.engine_cc',
+      engine_cc: engineCc === null ? null : directEngineCc !== null ? 'SIMPLES_API.vehicle_info.engine_cc' : 'SIMPLES_API.fipe.specs.displacement_cc',
       fuel: fuelResult.valid ? 'SIMPLES_API.vehicle_info.fuel' : null,
       requested_plate: requestedPlate,
-      power_is_reference: directPower === null && Boolean(referencePower),
+      power_is_reference: directPower === null && Boolean(referencePower?.value !== null || referencePower?.options?.length),
+      engine_cc_is_reference: directEngineCc === null && fipeEngineCc !== null,
+      power_quality: referencePower.level === 'probable' ? 'PROBABLE' : powerCv === null && referencePower.options.length ? 'AMBIGUOUS' : powerCv === null ? 'MISSING' : directPower !== null ? 'CADASTRAL' : 'EXACT_REFERENCE',
     },
   }
   return normalized

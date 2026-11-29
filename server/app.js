@@ -8,13 +8,13 @@ import { fileURLToPath } from 'node:url'
 import { config } from './config.js'
 import { getDatabasePool, isDatabaseConfigured, withTransaction } from './database.js'
 import { createPartnerServiceRouter, createPublicServiceRouter, createServiceRouter } from './services.js'
-import { createMotorRouter } from './motor-flow.js'
+import { createMotorRouter, createPublicMotorRouter } from './motor-flow.js'
 import { createSuspensionRouter } from './suspension-flow.js'
 import { createModificationsRouter } from './modifications-flow.js'
 import { createCommercialConfigRouter } from './commercial-config.js'
-import { fetchSimplesBalance } from './integrations/simples-api.js'
+import { fetchSimplesBalance, normalizeBalanceResponse } from './integrations/simples-api.js'
 import { getCredentialMetadata, removeIntegrationCredential, resolveIntegrationCredential, saveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
-import { readLookupSettings } from './integrations/vehicle-lookup.js'
+import { lookupVehicleByPlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import {
@@ -330,6 +330,31 @@ app.get('/api/admin/integrations/simples-api', databaseRequired, requireRole('AD
   response.json({ migrationRequired: credential.migrationRequired, ...credential, enabled: settings.enabled, cache: { foundTtlSeconds: settings.foundTtlSeconds, negativeTtlSeconds: settings.negativeTtlSeconds }, limits: { userDaily: settings.userDailyLimit, partnerDaily: settings.partnerDailyLimit, applicationDaily: settings.applicationDailyLimit }, stats: { ...stats, estimatedCostCents: stats.externalQueries * 10, estimatedSavedCents: stats.cacheHits * 10, estimateBasis: 'R$ 0,10 por consulta conforme contrato de referência; não é custo efetivo.' } })
 }))
 
+app.get('/api/admin/integrations/simples-api/cache', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
+  try {
+    const [rows] = await getDatabasePool().execute('SELECT id, normalized_plate, status, normalized_data, provenance, external_request_id, normalizer_version, queried_at, expires_at, last_error_code, updated_at FROM vehicle_lookup_cache ORDER BY updated_at DESC LIMIT 100')
+    const parse = (value) => { if (value === null || value === undefined || typeof value !== 'string') return value || null; try { return JSON.parse(value) } catch { return null } }
+    response.json({ items: rows.map((row) => ({ id: row.id, plate: row.normalized_plate, status: row.status, data: parse(row.normalized_data), provenance: parse(row.provenance), externalRequestId: row.external_request_id, normalizerVersion: row.normalizer_version, queriedAt: row.queried_at, expiresAt: row.expires_at, lastErrorCode: row.last_error_code, updatedAt: row.updated_at })) })
+  } catch (error) { if (['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) return response.status(409).json({ error: 'VEHICLE_LOOKUP_MIGRATION_REQUIRED' }); throw error }
+}))
+
+app.post('/api/admin/integrations/simples-api/cache/:cacheId/refresh', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  if (request.body?.confirm !== true) return response.status(400).json({ error: 'CACHE_REFRESH_CONFIRMATION_REQUIRED' })
+  const [[row]] = await getDatabasePool().execute('SELECT id, normalized_plate FROM vehicle_lookup_cache WHERE id = ? LIMIT 1', [request.params.cacheId])
+  if (!row) return response.status(404).json({ error: 'VEHICLE_CACHE_NOT_FOUND' })
+  const category = String(request.body?.category || '').toUpperCase()
+  if (!['AUTOMOBILE', 'TRUCK', 'BUS'].includes(category)) return response.status(422).json({ error: 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED' })
+  const settings = await readLookupSettings(getDatabasePool())
+  if (!settings) return response.status(409).json({ error: 'VEHICLE_LOOKUP_MIGRATION_REQUIRED' })
+  if (!settings.enabled) return response.status(409).json({ error: 'SIMPLES_API_DISABLED' })
+  try {
+    const apiKey = await resolveIntegrationCredential(SIMPLES_API_INTEGRATION)
+    const result = await lookupVehicleByPlate(row.normalized_plate, { category, apiKey, settings })
+    await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_CACHE_REFRESHED', 'vehicle_lookup_cache', row.id, { provider: SIMPLES_API_INTEGRATION, status: result.status })
+    response.json({ ...result, source: 'SIMPLES_API', refresh: true })
+  } catch (error) { await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_CACHE_REFRESH_FAILED', 'vehicle_lookup_cache', row.id, { code: error.code || 'SIMPLES_API_ERROR' }); response.status(error.status && error.status >= 400 && error.status < 500 ? error.status : 503).json({ error: error.code || 'SIMPLES_API_ERROR' }) }
+}))
+
 app.put('/api/admin/integrations/simples-api/credential', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
   const apiKey = typeof request.body?.apiKey === 'string' ? request.body.apiKey.trim() : ''
   if (!apiKey || apiKey.length > 512) return response.status(400).json({ error: 'INVALID_INTEGRATION_CREDENTIAL' })
@@ -362,7 +387,7 @@ app.put('/api/admin/integrations/simples-api', databaseRequired, requireRole('AD
 }))
 
 app.post('/api/admin/integrations/simples-api/balance', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
-  try { const apiKey = await resolveIntegrationCredential(SIMPLES_API_INTEGRATION); if (!apiKey) return response.status(409).json({ error: 'SIMPLES_API_NOT_CONFIGURED' }); const result = await fetchSimplesBalance({ apiKey }); await writeAudit(request.auth.user.id, 'SIMPLES_API_BALANCE_CONSULTED', 'integration', SIMPLES_API_INTEGRATION, { status: result.status }); response.json({ balance: result.body }) } catch (error) { await writeAudit(request.auth.user.id, 'SIMPLES_API_BALANCE_FAILED', 'integration', SIMPLES_API_INTEGRATION, { code: error.code || 'SIMPLES_API_ERROR' }); response.status(error.status && error.status >= 400 && error.status < 500 ? error.status : 503).json({ error: error.code || 'SIMPLES_API_ERROR' }) }
+  try { const apiKey = await resolveIntegrationCredential(SIMPLES_API_INTEGRATION); if (!apiKey) return response.status(409).json({ error: 'SIMPLES_API_NOT_CONFIGURED' }); const result = await fetchSimplesBalance({ apiKey }); const balance = normalizeBalanceResponse(result.body); await writeAudit(request.auth.user.id, 'SIMPLES_API_BALANCE_CONSULTED', 'integration', SIMPLES_API_INTEGRATION, { status: result.status }); response.json({ balance, requestId: result.requestId }) } catch (error) { await writeAudit(request.auth.user.id, 'SIMPLES_API_BALANCE_FAILED', 'integration', SIMPLES_API_INTEGRATION, { code: error.code || 'SIMPLES_API_ERROR' }); response.status(error.status && error.status >= 400 && error.status < 500 ? error.status : 503).json({ error: error.code || 'SIMPLES_API_ERROR' }) }
 }))
 
 app.put('/api/admin/commissions', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
@@ -500,6 +525,7 @@ app.post('/api/partner/members', databaseRequired, requireRole('PARTNER'), activ
 app.get('/api/client/dashboard', databaseRequired, requireRole('CLIENT'), activeAccount, (request, response) => response.json({ user: request.auth.user, features: { vehicles: false, budgets: false, services: false, documents: false } }))
 
 app.use('/api/services', createPublicServiceRouter({ databaseRequired }))
+app.use('/api/public/motor', createPublicMotorRouter({ databaseRequired }))
 app.use('/api/partner', createPartnerServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin', createServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin/motor', createMotorRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))

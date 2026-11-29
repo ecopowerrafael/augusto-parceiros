@@ -1,0 +1,2783 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Simples API",
+    "description": "\nAPI de OCR para placas veiculares brasileiras, consulta de dados do veículo e pedágios de uma rota.\n\n---\n\n### Quick Start\n\n1. **Acesse o painel:** Crie sua conta ou faça login em [simplesapi.com.br](https://simplesapi.com.br)\n2. **Obtenha sua API Key:** No painel, copie sua chave de API\n3. **Use a API:** Inclua `Authorization: Bearer <api_key>` nos requests\n\n**Exemplo de request OCR:**\n```bash\ncurl -X POST https://api.simplesapi.com.br/v1/ocr/plate \\\n  -H \"Authorization: Bearer sk_live_xxx\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"image\": \"<base64_da_imagem>\"}'\n```\n\n**Exemplo de consulta de veículo pela placa (sem imagem):**\n```bash\ncurl -X POST https://api.simplesapi.com.br/v1/vehicle/plate \\\n  -H \"Authorization: Bearer sk_live_xxx\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"plate\": \"ABC1D23\"}'\n```\n\n**Exemplo de pedágios de uma rota (caminhão de 5 eixos):**\n```bash\ncurl -X POST https://api.simplesapi.com.br/v1/toll/route \\\n  -H \"Authorization: Bearer sk_live_xxx\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"origin\": {\"lat\": -23.667, \"lng\": -46.579}, \"destination\": {\"lat\": -23.9608, \"lng\": -46.3336}, \"vehicle\": {\"type\": \"truck\", \"axles\": 5}}'\n```\n\n**Exemplo de consulta de saldo (grátis):**\n```bash\ncurl https://api.simplesapi.com.br/v1/billing/balance \\\n  -H \"Authorization: Bearer sk_live_xxx\"\n```\n\n---\n\n### Use com IA (MCP)\n\nAgentes de IA podem usar a Simples API como ferramentas pelo Model Context\nProtocol (MCP). O servidor fica em `https://api.simplesapi.com.br/mcp`\n(Streamable HTTP) e usa a mesma API key, no header\n`Authorization: Bearer sk_live_xxx`. Sem chave válida, o `/mcp` responde 401\njá na conexão.\n\n| Ferramenta | O que faz | Endpoint REST | Custo |\n|---|---|---|---|\n| `lookup_vehicle_by_plate` | Dados do veículo pela placa | `POST /v1/vehicle/plate` | R$ 0,10 (preço de tabela) por consulta, com ou sem dados |\n| `read_plates_from_image` | Placas em uma imagem, por `image_url` (https) ou `image_base64` | `POST /v1/ocr/plate` | R$ 0,05 (preço de tabela) por placa lida, mais R$ 0,10 (preço de tabela) por placa consultada com `include_vehicle_info` |\n| `get_balance` | Saldo da conta | `GET /v1/billing/balance` | Grátis |\n| `calculate_toll_route` | Pedágios de uma rota para o veículo (origem, paradas e destino) | `POST /v1/toll/route` | R$ 0,10 (preço de tabela) por rota completa e legal; com `plate`, mais R$ 0,10 (preço de tabela) pelos dados do veículo |\n\n**Cobrança e limites:** cada chamada é cobrada, registrada no histórico e\nlimitada como o endpoint REST correspondente, e o rate limit é o mesmo da\nconta. Erros (placa inválida, imagem sem placa lida, consulta indisponível)\nnão são cobrados. As ferramentas pagas vêm marcadas para o cliente pedir\nconfirmação antes de usá-las.\n\n**Erros:** chegam ao modelo como resultado com `isError`, em português, com o\ncódigo do erro, se houve cobrança, o que fazer e o `request_id`.\n\n**`image_url`:** só `https`, para um endereço público, até 10 MB, com até 10 s\nde download e até 3 redirecionamentos. Se a URL não puder ser baixada, envie a\nimagem em `image_base64`.\n\n**Claude Code:**\n```bash\nclaude mcp add --transport http simples-api https://api.simplesapi.com.br/mcp \\\n  --header \"Authorization: Bearer sk_live_xxx\"\n```\n\n**Cursor e outros clientes** (`mcp.json`):\n```json\n{\n  \"mcpServers\": {\n    \"simples-api\": {\n      \"url\": \"https://api.simplesapi.com.br/mcp\",\n      \"headers\": {\"Authorization\": \"Bearer sk_live_xxx\"}\n    }\n  }\n}\n```\n\nPasso a passo para Cursor, VS Code, Windsurf, n8n, API da Anthropic, API da\nOpenAI e SDK do MCP: [simplesapi.com.br/mcp](https://simplesapi.com.br/mcp) ou\na aba **IA (MCP)** do painel, que preenche a URL do seu ambiente e,\nlogo depois do cadastro ou de gerar uma nova chave, também a sua chave.\n\nOs conectores do Claude.ai e do ChatGPT exigem OAuth e ainda não são\nsuportados.\n\n---\n\n### Cobrança\n\nModelo pré-pago: cada requisição cobrada é debitada do seu saldo. A consulta\nde dados do veículo é cobrada sempre que é feita, com ou sem dados.\n\n| Endpoint | Cobrado | Não cobrado |\n|---|---|---|\n| `POST /v1/ocr/plate` | R$ 0,05 (preço de tabela) por placa lida | Nenhuma placa lida, imagem inválida ou erro |\n| `POST /v1/ocr/plate` com `include_vehicle_info` | + R$ 0,10 (preço de tabela) por placa com o veículo consultado, com ou sem dados | Confiança abaixo de 90% (o veículo não é consultado) ou consulta indisponível |\n| `POST /v1/vehicle/plate` | R$ 0,10 (preço de tabela) por consulta, com dados (200) ou sem dados (404) | Consulta indisponível (503) ou placa inválida (422) |\n| `POST /v1/toll/route` | R$ 0,10 (preço de tabela) por rota calculada com todas as praças tarifadas (`complete: true`) e legal para o veículo (`legal: true`), inclusive rota sem pedágio; com `plate`, mais R$ 0,10 (preço de tabela) pelos dados do veículo | Rota incompleta (`complete: false`) ou ilegal para o veículo (`legal: false`), sem rota entre os pontos (404) ou motor de rotas indisponível (503); com `plate`, só os dados do veículo são cobrados |\n\nOs valores acima são os de tabela; clientes com preço especial pagam o valor\ncombinado, visível no painel.\n\nA consulta de saldo (`GET /v1/billing/balance`) é grátis e não entra no\nhistórico de requisições.\n\nCom saldo insuficiente, as requisições retornam 402 (`INSUFFICIENT_BALANCE`).\nCom um plano mensal, a franquia é gasta antes do saldo; quando ela acaba e não\nhá saldo, a resposta é 402 (`PLAN_QUOTA_EXCEEDED`). Se a renovação do plano foi\nrecusada ou não foi confirmada e não há saldo, a resposta é 402\n(`PLAN_PAYMENT_FAILED`).\nContas que ainda não recarregaram também recebem 402 (`BONUS_NETWORK_IN_USE`)\nquando o bônus de boas-vindas já está em uso por outra conta na mesma rede.\nUma recarga libera o uso.\n\n---\n\n### Versionamento\n\nEsta API usa versionamento via URL path. A versão atual é **v1**.\n\nTodos os endpoints estão sob o prefixo `/v1/`. O header `API-Version` é\nretornado em todas as respostas indicando a versão da API.\n\n### Autenticação\n\nTodos os endpoints usam a sua API key, copiada do painel, no header\n`Authorization: Bearer sk_live_xxx`.\n\nInforme a chave no quadro **Authentication**, no topo da página, e os exemplos\nde cada endpoint já saem com ela.\n\n### Rate Limiting\n\nLimites de uso são aplicados por usuário. Headers `X-RateLimit-*`\ninformam o status do limite em cada resposta:\n\n- `X-RateLimit-Limit`: Limite máximo de requests\n- `X-RateLimit-Remaining`: Requests restantes no período\n- `X-RateLimit-Reset`: Timestamp UTC para reset do limite\n\n### Suporte\n\nEm caso de dúvidas ou problemas, escreva para\n[contato@simplesapi.com.br](mailto:contato@simplesapi.com.br).\n",
+    "termsOfService": "https://simplesapi.com.br/termos-de-uso",
+    "contact": {
+      "name": "Suporte Simples API",
+      "email": "contato@simplesapi.com.br"
+    },
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Servidor atual"
+    }
+  ],
+  "paths": {
+    "/v1/ocr/plate": {
+      "post": {
+        "tags": [
+          "OCR"
+        ],
+        "summary": "Processar OCR de placa veicular",
+        "description": "Extrai texto de uma imagem de placa veicular brasileira.\n\n**BREAKING CHANGE (v2):** Response agora retorna array de placas com detection_method.\n\n- **Formatos de imagem aceitos:** JPEG, PNG, WebP\n- **Tamanho máximo:** 10MB\n- **Tipos de placa suportados:** Mercosul (ABC1D23) e modelo antigo (ABC-1234)\n- **Timeout:** 60 segundos\n- **Detecção:** YOLO para múltiplas placas, fallback para imagem completa\n\nA imagem deve ser enviada codificada em base64. Suporta tanto base64 puro\nquanto formato data URI (ex: \"data:image/jpeg;base64,...\").\n\n**Dados do veículo:** com `include_vehicle_info=true`, cada placa lida com\nconfiança >= 0.90 é consultada e, se houver dados, vem com `vehicle_info`.\nAo lado dele, `fipe` traz a versão FIPE ligada à placa (código, preço,\nhistórico anual e ficha técnica), ou nulo quando não há ligação, e\n`battery` traz as baterias indicadas para a versão no ano-modelo da placa,\nou nulo quando não temos.\n\n**Cobrança:**\n- R$ 0,05 (preço de tabela) por placa lida.\n- Mais R$ 0,10 (preço de tabela) por placa com dados do veículo consultados,\n  com ou sem dados retornados em `vehicle_info`. Placas com confiança abaixo\n  de 0.90 (não consultadas) ou com a consulta indisponível custam só a\n  leitura (R$ 0,05).\n- Nada é cobrado quando nenhuma placa é lida, a imagem é inválida ou\n  ocorre um erro.\n\nPara consultar os dados do veículo sem imagem, use `POST /v1/vehicle/plate`.",
+        "operationId": "process_plate_v1_ocr_plate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlateOCRRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Placas extraídas com sucesso (cobrado por placa)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlateOCRResponseV2"
+                },
+                "example": {
+                  "plates": [
+                    {
+                      "plate": "ABC1D23",
+                      "confidence": 0.95,
+                      "plate_type": "mercosul",
+                      "bbox": {
+                        "x1": 100,
+                        "y1": 50,
+                        "x2": 300,
+                        "y2": 150
+                      }
+                    }
+                  ],
+                  "detection_method": "yolo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Imagem inválida ou formato não suportado (não cobrado)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "INVALID_IMAGE",
+                  "message": "Imagem inválida ou formato não suportado"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key inválida ou ausente",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "INVALID_API_KEY",
+                  "message": "API key inválida ou expirada"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Saldo insuficiente, franquia do plano esgotada, pagamento do plano não confirmado, ou bônus de boas-vindas já em uso por outra conta na mesma rede",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "insufficient_balance": {
+                    "summary": "Saldo insuficiente",
+                    "value": {
+                      "error": true,
+                      "code": "INSUFFICIENT_BALANCE",
+                      "message": "Saldo insuficiente",
+                      "details": {
+                        "balance_cents": 0
+                      }
+                    }
+                  },
+                  "plan_quota_exceeded": {
+                    "summary": "Franquia do plano esgotada",
+                    "value": {
+                      "error": true,
+                      "code": "PLAN_QUOTA_EXCEEDED",
+                      "message": "Franquia do plano esgotada. Faça upgrade do plano ou adicione crédito."
+                    }
+                  },
+                  "plan_payment_failed": {
+                    "summary": "Pagamento do plano não confirmado",
+                    "value": {
+                      "error": true,
+                      "code": "PLAN_PAYMENT_FAILED",
+                      "message": "O pagamento do seu plano não foi confirmado. Atualize o cartão ou adicione crédito."
+                    }
+                  },
+                  "bonus_network_in_use": {
+                    "summary": "Bônus em uso por outra conta nesta rede",
+                    "value": {
+                      "error": true,
+                      "code": "BONUS_NETWORK_IN_USE",
+                      "message": "O bônus de boas-vindas já está em uso por outra conta nesta rede. Faça uma recarga para continuar."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Termos de uso não aceitos ou e-mail não verificado",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "terms_not_accepted": {
+                    "summary": "Termos não aceitos",
+                    "value": {
+                      "error": true,
+                      "code": "TERMS_NOT_ACCEPTED",
+                      "message": "Você deve aceitar os Termos de Uso para utilizar este serviço"
+                    }
+                  },
+                  "email_not_verified": {
+                    "summary": "E-mail não verificado",
+                    "value": {
+                      "error": true,
+                      "code": "EMAIL_NOT_VERIFIED",
+                      "message": "Email não verificado"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Placa não detectada, confiança muito baixa ou timeout (não cobrado)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "OCR_FAILED",
+                  "message": "Falha no processamento OCR"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "RATE_LIMIT_EXCEEDED",
+                  "message": "Limite de requisições excedido"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Motor OCR temporariamente indisponível (não cobrado)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "OCR_UNAVAILABLE",
+                  "message": "Motor OCR temporariamente indisponível"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKey": []
+          }
+        ]
+      }
+    },
+    "/v1/vehicle/plate": {
+      "post": {
+        "tags": [
+          "Vehicle"
+        ],
+        "summary": "Consultar dados do veículo pela placa",
+        "description": "Retorna os dados do veículo (marca, modelo, ano, cor, combustível,\nmunicípio etc.) a partir da placa informada em texto, sem envio de imagem\ne sem OCR.\n\n**Dados da FIPE:** quando a placa tem ligação com a FIPE, `fipe` traz,\nao lado de `vehicle_info`, o código e o nome da versão, o preço FIPE do\nmês mais recente, o histórico anual desse preço no mesmo mês e a ficha\ntécnica. Se a ligação é provável (`level: \"probable\"`), `alternatives`\nlista as outras versões possíveis com seus preços. Sem ligação, `fipe` é\nnulo, e a ficha traz só os campos que temos para a versão.\n\n**Bateria:** `battery` traz as baterias indicadas para essa versão no\nano-modelo da placa (referências da Moura e da Heliar, com Ah, CCA,\npolaridade e medidas). É nulo sem ligação com a FIPE, sem bateria para a\nversão nesse ano ou quando as versões possíveis de uma placa provável pedem\nbaterias diferentes.\n\nOs dois blocos são complementares: nem toda placa tem ligação, nem toda\nversão tem todos os campos, e cada campo sem informação vem nulo ou fica\nde fora (na ficha). A consulta tem o mesmo preço com ou sem eles.\n\n**Placas aceitas:** Mercosul (ABC1D23) e modelo antigo (ABC-1234).\nMaiúsculas ou minúsculas, com ou sem hífen.\n\n**Cobrança:** R$ 0,10 (preço de tabela) por consulta, **com ou sem dados do\nveículo** (200 ou 404). Não há cobrança quando a consulta está indisponível (503) ou quando a\nplaca é inválida (422).",
+        "operationId": "lookup_vehicle_v1_vehicle_plate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleLookupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Dados do veículo retornados (consulta cobrada)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleLookupResponse"
+                },
+                "example": {
+                  "plate": "ABC1D23",
+                  "vehicle_info": {
+                    "brand": "VOLKSWAGEN",
+                    "model": "GOL",
+                    "version": "1.0 MPI TOTALFLEX",
+                    "year": 2020,
+                    "model_year": 2021,
+                    "color": "BRANCO",
+                    "fuel": "FLEX",
+                    "vehicle_type": "AUTOMOVEL",
+                    "species": "PASSAGEIRO",
+                    "passenger_capacity": 5,
+                    "engine_cc": 1000,
+                    "axles": 2,
+                    "assembly_type": "COMPLETA",
+                    "city": "SAO PAULO",
+                    "state": "SP",
+                    "origin": "NACIONAL"
+                  },
+                  "fipe": {
+                    "level": "exact",
+                    "code": "005490-9",
+                    "brand": "VW - VolksWagen",
+                    "name": "Gol 1.0 Flex 12V 5p",
+                    "model_year": 2021,
+                    "zero_km": false,
+                    "fuel": "Flex",
+                    "price": 46837,
+                    "price_month": "2026-11",
+                    "specs": {
+                      "engine": "1.0 12V",
+                      "fuel_type": "flex",
+                      "power_cv": {
+                        "etanol": 84,
+                        "gasolina": 77
+                      },
+                      "transmission": "manual",
+                      "body": "hatch",
+                      "doors": 5
+                    },
+                    "price_history": [
+                      {
+                        "month": "2020-11",
+                        "price": 43971
+                      },
+                      {
+                        "month": "2021-11",
+                        "price": 55066
+                      },
+                      {
+                        "month": "2022-11",
+                        "price": 55488
+                      },
+                      {
+                        "month": "2023-11",
+                        "price": 50997
+                      },
+                      {
+                        "month": "2024-11",
+                        "price": 49969
+                      },
+                      {
+                        "month": "2025-11",
+                        "price": 46966
+                      },
+                      {
+                        "month": "2026-11",
+                        "price": 46837
+                      }
+                    ],
+                    "alternatives": []
+                  },
+                  "battery": {
+                    "options": [
+                      {
+                        "maker": "moura",
+                        "code": "M50ED",
+                        "alt_code": "Z50ED",
+                        "level": "exact",
+                        "ah": 50,
+                        "cca": 390,
+                        "polarity": "direita",
+                        "technology": "convencional",
+                        "length_mm": 210,
+                        "width_mm": 175,
+                        "height_mm": 190,
+                        "weight_kg": 12.74
+                      },
+                      {
+                        "maker": "heliar",
+                        "code": "HE50GD",
+                        "level": "exact",
+                        "ah": 50,
+                        "cca": 420,
+                        "technology": "convencional",
+                        "length_mm": 207,
+                        "width_mm": 175,
+                        "height_mm": 190
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key inválida ou ausente",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "INVALID_API_KEY",
+                  "message": "API key inválida ou expirada"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Saldo insuficiente, franquia do plano esgotada, pagamento do plano não confirmado, ou bônus de boas-vindas já em uso por outra conta na mesma rede",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "insufficient_balance": {
+                    "summary": "Saldo insuficiente",
+                    "value": {
+                      "error": true,
+                      "code": "INSUFFICIENT_BALANCE",
+                      "message": "Saldo insuficiente",
+                      "details": {
+                        "balance_cents": 0
+                      }
+                    }
+                  },
+                  "plan_quota_exceeded": {
+                    "summary": "Franquia do plano esgotada",
+                    "value": {
+                      "error": true,
+                      "code": "PLAN_QUOTA_EXCEEDED",
+                      "message": "Franquia do plano esgotada. Faça upgrade do plano ou adicione crédito."
+                    }
+                  },
+                  "plan_payment_failed": {
+                    "summary": "Pagamento do plano não confirmado",
+                    "value": {
+                      "error": true,
+                      "code": "PLAN_PAYMENT_FAILED",
+                      "message": "O pagamento do seu plano não foi confirmado. Atualize o cartão ou adicione crédito."
+                    }
+                  },
+                  "bonus_network_in_use": {
+                    "summary": "Bônus em uso por outra conta nesta rede",
+                    "value": {
+                      "error": true,
+                      "code": "BONUS_NETWORK_IN_USE",
+                      "message": "O bônus de boas-vindas já está em uso por outra conta nesta rede. Faça uma recarga para continuar."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Termos de uso não aceitos ou e-mail não verificado"
+          },
+          "404": {
+            "description": "Nenhum dado encontrado para a placa (consulta cobrada ou gasta como 1 chamada do plano)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "VEHICLE_NOT_FOUND",
+                  "message": "Nenhum dado de veículo encontrado para esta placa",
+                  "details": {
+                    "amount_charged_cents": 10
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Placa em formato inválido (não cobrado)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "VALIDATION_ERROR",
+                  "message": "Erro de validação nos dados enviados"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido"
+          },
+          "503": {
+            "description": "Consulta de dados do veículo indisponível (não cobrado)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "VEHICLE_API_UNAVAILABLE",
+                  "message": "Consulta de dados do veículo temporariamente indisponível"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKey": []
+          }
+        ]
+      }
+    },
+    "/v1/toll/route": {
+      "post": {
+        "tags": [
+          "Toll"
+        ],
+        "summary": "Calcular os pedágios de uma rota",
+        "description": "Calcula a rota de carro entre a origem e o destino, passando pelas paradas\nna ordem informada, e devolve as praças de pedágio da rota com a tarifa de\ncada uma e o total para o veículo. A resposta traz também a distância, a\nduração e a geometria completa da rota (`geometry`).\n\n**Veículo:** informe `type` (`car`, `motorcycle`, `truck` ou `bus`) e\n`axles`, ou a `plate`. Pela placa, tipo e eixos vêm da consulta veicular, e\n`axles` substitui os eixos da consulta (a placa do cavalo mecânico não diz\nos eixos da carreta). `articulated` (opcional) diz se o veículo é articulado\n(cavalo mecânico com semirreboque, caminhão com reboque), para as restrições\nque separam articulado de rígido; pela placa, o cavalo mecânico já conta como\narticulado e, sem o campo, 5 eixos ou mais contam. A resposta devolve em\n`vehicle.articulated` como o veículo foi tratado.\n\n**Eixos por trecho (`waypoints[].axles`):** caminhão e ônibus podem mudar\nos eixos cobrados numa parada: `axles` na parada vale \"a partir daqui\". Um\ncaminhão de 5 eixos que sai de São Paulo, descarrega em Campinas\n(`axles: 3`) e segue para Ribeirão Preto paga `commercial_5` nas praças\naté Campinas e `commercial_3` nas seguintes. Parada sem `axles` mantém os\neixos do trecho anterior; `origin` e `destination` não têm o campo. A\nresposta lista os trechos em `vehicle.stretches` (os pontos são numerados\ncomo no pedido: 0 a origem, 1..n as paradas, n+1 o destino) e cada item\nde `tolls` diz a categoria e os eixos cobrados nele (`category`, `axles`);\n`vehicle.category` e `vehicle.axles` são os do primeiro trecho. Carro e\nmoto com `waypoints[].axles` recebem 422 (`WAYPOINT_AXLES_NOT_ALLOWED`\nquando o tipo vem da placa). Eixo suspenso: carregado, o caminhão paga\ntodos os eixos; vazio, não paga os que mantém suspensos (Lei 13.103/2015,\nart. 17, em rodovias federais, estaduais, distritais e municipais,\ninclusive as concedidas). Quem declara os eixos cobrados é o cliente.\n\n**Partida (`departure_at`):** data e hora da partida, em ISO 8601. Sem\nfuso, vale como horário de Brasília; sem o campo, a rota usa o horário de\nagora em Brasília. A data vale para as tarifas de todas as praças (uma\ncotação para depois de um reajuste já gravado usa a tarifa nova), e a hora\nem que o veículo chega a cada pórtico de free flow define o fator da\npassagem e, nos pórticos da Rio-Santos, a faixa de preço. Aceita de 90\ndias atrás até 60 dias à frente; fora disso, 422. A resposta devolve a\npartida usada em `departure_at`.\n\n**TAG (`tag`):** com `true`, aplica os 5% do Desconto Básico TAG ao free\nflow cobrado por trecho e o desconto TAG das praças que o têm (5% nos\npórticos da Rio-Santos). As tarifas das outras praças não mudam.\n\n**Free flow por trecho (Dutra, Região Metropolitana de São Paulo):** a\npista expressa cobra pela extensão percorrida entre o pórtico de entrada e\no de saída, com um fator que muda com a hora e o tipo de dia (dia útil,\nsábado, domingo, ida de feriado, emenda e volta de feriado). Os pórticos\nnão aparecem como praças: cada passagem vem como um item de `tolls` com\n`type: \"free_flow\"`, que traz em `free_flow` a entrada, a saída, os km e\nos segmentos percorridos, a hora e o tipo de dia usados (`charged_at`,\n`hour`, `day_type`) e se houve desconto TAG. O `total_cents` soma esse\nitem. As praças comuns vêm com `type: \"plaza\"`.\n\n**Faixa de horário (pórticos da Rio-Santos, BR-101):** cada pórtico cobra\no preço de dia útil ou o de fim de semana e feriado, conforme a hora em\nque o veículo passa nele. O fim de semana vai de sexta às 18h até segunda\nàs 6h; num feriado nacional, das 18h da véspera até as 6h do dia seguinte\nao feriado. O item da praça diz a hora da passagem (`charged_at`), a faixa\nusada (`band`: `standard` para dia útil, `weekend` para fim de semana e\nferiado) e se houve desconto TAG (`tag_discount`). Nas outras praças esses\ncampos vêm nulos. Quando a faixa usada não tem preço para a categoria, a\npraça vem sem preço, com o aviso `TOLL_BAND_PRICE_MISSING`, e a rota sai\ncom `complete: false`.\n\n**Isenção:** quem passou na praça de Arujá e segue pela pista expressa não\npaga o free flow. A passagem vem com preço zero e\n`exempt_reason: \"pagou Arujá\"`.\n\n**Avisos do free flow** (em `warnings`):\n- `FREE_FLOW_UNPAIRED`: a rota cruza só a entrada ou só a saída, sem\n  isenção (por exemplo, quando começa ou termina na pista expressa);\n- `FREE_FLOW_NO_RATE`: não há tabela de preços vigente na data da\n  passagem, ou a tabela vigente não traz os fatores dos segmentos dela;\n- `FREE_FLOW_CATEGORY_UNKNOWN`: a categoria ainda não tem regra de cobrança\n  no free flow (carro com reboque);\n- `FREE_FLOW_CALENDAR_MISSING`: os feriados do ano da passagem não estão\n  carregados, e a passagem foi cobrada pelo dia da semana.\n\nNos três primeiros casos, a passagem fica sem preço e a rota sai com\n`complete: false`. No último, a passagem é cobrada e a rota segue completa.\n\n**Avisos de preço** (em `warnings`, por praça):\n- `TOLL_PRICE_UNDER_REVIEW`: a fonte do preço da praça mudou, saiu do ar ou\n  deixou de mostrar o preço, e o preço está em revisão. A praça mantém o\n  preço e a rota segue completa;\n- `TOLL_CHARGE_SUSPENDED`: a cobrança na praça está suspensa, aguardando\n  confirmação. A praça vem sem preço e a rota sai com `complete: false`.\n\n**Rota de caminhão e ônibus:** com `vehicle.type` `truck` ou `bus` (ou a\nplaca de um caminhão ou ônibus), a rota é calculada com o perfil de\ncaminhão ou de ônibus do motor, nas dimensões típicas da categoria: altura\n4,40 m (ônibus 4,20 m), largura 2,60 m e, pelos eixos cobrados, comprimento\ne peso bruto total de 2 eixos 14 m e 16 t; 3 eixos 14 m e 23 t; 4 eixos\n18,6 m e 33 t; 5 eixos 18,6 m e 41,5 t; 6 eixos 19,8 m e 48,5 t; 7 eixos\n25 m e 57 t; 8 eixos 25 m e 65,5 t; 9 eixos 30 m e 74 t (limites da\nResolução CONTRAN 882/2021). A rota respeita o que o mapa (OpenStreetMap)\ndiz da via: proibição a pesados (`hgv=no`, como a descida da Imigrantes),\nlimites de peso, altura e comprimento, e usa velocidades de caminhão. A\npartida (`departure_at`) vale na hora em que o veículo passa em cada\ntrecho, para as restrições com horário. Quando os eixos mudam numa parada\n(`waypoints[].axles`), cada trecho é calculado com as dimensões dos seus\neixos. A resposta diz em `routing_profile` o perfil usado (`car`,\n`motorcycle`, `truck` ou `bus`) e em `legal` se a rota respeita essas\nrestrições: quando não existe caminho que as respeite (ou a origem, uma\nparada ou o destino fica numa via que o veículo não pode usar, longe de\nqualquer via permitida), vem a rota de um carro, com `legal: false`,\n`routing_profile: \"car\"` e o aviso `TRUCK_RULE_UNAVOIDABLE` em `warnings`,\ne a consulta não é cobrada.\nDimensões informadas pelo cliente (peso, altura, comprimento) ainda não são\naceitas: a rota usa as típicas da categoria.\n\n**Restrições a pesados:** além do que o mapa diz da via, a API guarda regras\noficiais de restrição a caminhão e ônibus (proibições, janelas de horário\ncomo `Mo-Fr 05:00-21:00`, limites de peso e dimensão, restrições sazonais e\ninterdições). Para caminhão e ônibus, a rota\ndesvia das regras em vigor **na hora em que o veículo passaria** por elas\n(a partida mais o tempo de viagem até o trecho, no fuso da UF da regra, com\nos feriados) e que alcançam a categoria do trecho pelos seus eixos.\n`restrictions[]` lista as regras que moldaram a rota (`honored: true`) e as\nque a rota ainda atravessa (`honored: false`), cada uma com `rule_id`,\n`kind`, `road`, `city`, `state`, `window` e `message`. Quando\nnão há desvio possível, a rota vem com `legal: false`, o aviso\n`TRUCK_RULE_UNAVOIDABLE` com as regras violadas, e não é cobrada. Carro e\nmoto nunca são afetados (`restrictions: []`).\n\n**Cobrança:** R$ 0,10 por rota calculada **com todas as praças tarifadas**\n(`complete: true`) **e legal para o veículo** (`legal: true`), inclusive\nrota sem pedágio. Com placa, mais R$ 0,10 pelos dados do veículo, no mesmo\nlançamento. Quando alguma praça não tem tarifa para a categoria (ou para a\nfaixa de horário da passagem), está com a cobrança suspensa\n(`TOLL_CHARGE_SUSPENDED`), uma passagem de free flow fica sem preço\n(`complete: false`) ou não há caminho legal para o caminhão ou ônibus\n(`legal: false`), a rota não é cobrada: com placa, cobra\nsó os R$ 0,10 dos dados do veículo, que vêm na resposta; sem placa, não há\ncobrança. Também não há cobrança quando não há rota (404), quando o\ncálculo de rota ou a consulta veicular estão indisponíveis (503) ou quando\nos dados são inválidos (422).",
+        "operationId": "quote_toll_route_v1_toll_route_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TollRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Pedágios da rota (rota cobrada com `complete: true`; dados do veículo cobrados sempre que vêm na resposta)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TollRouteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key inválida ou ausente",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "INVALID_API_KEY",
+                  "message": "API key inválida ou expirada"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Saldo insuficiente, franquia do plano esgotada, pagamento do plano não confirmado, ou bônus de boas-vindas já em uso por outra conta na mesma rede",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "insufficient_balance": {
+                    "summary": "Saldo insuficiente",
+                    "value": {
+                      "error": true,
+                      "code": "INSUFFICIENT_BALANCE",
+                      "message": "Saldo insuficiente",
+                      "details": {
+                        "balance_cents": 0
+                      }
+                    }
+                  },
+                  "plan_quota_exceeded": {
+                    "summary": "Franquia do plano esgotada",
+                    "value": {
+                      "error": true,
+                      "code": "PLAN_QUOTA_EXCEEDED",
+                      "message": "Franquia do plano esgotada. Faça upgrade do plano ou adicione crédito."
+                    }
+                  },
+                  "plan_payment_failed": {
+                    "summary": "Pagamento do plano não confirmado",
+                    "value": {
+                      "error": true,
+                      "code": "PLAN_PAYMENT_FAILED",
+                      "message": "O pagamento do seu plano não foi confirmado. Atualize o cartão ou adicione crédito."
+                    }
+                  },
+                  "bonus_network_in_use": {
+                    "summary": "Bônus em uso por outra conta nesta rede",
+                    "value": {
+                      "error": true,
+                      "code": "BONUS_NETWORK_IN_USE",
+                      "message": "O bônus de boas-vindas já está em uso por outra conta nesta rede. Faça uma recarga para continuar."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Termos de uso não aceitos ou e-mail não verificado"
+          },
+          "404": {
+            "description": "Nenhuma rota entre os pontos, ou placa sem dados (não cobrado)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "ROUTE_NOT_FOUND",
+                  "message": "Nenhuma rota encontrada entre os pontos informados"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos, placa sem categoria definida ou eixos por trecho num carro ou moto (não cobrado)",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "vehicle_category_undetermined": {
+                    "summary": "Placa sem categoria",
+                    "value": {
+                      "error": true,
+                      "code": "VEHICLE_CATEGORY_UNDETERMINED",
+                      "message": "Não foi possível definir a categoria do veículo. Informe o tipo (type) e os eixos (axles)"
+                    }
+                  },
+                  "waypoint_axles_not_allowed": {
+                    "summary": "Eixos por trecho num carro ou moto",
+                    "value": {
+                      "error": true,
+                      "code": "WAYPOINT_AXLES_NOT_ALLOWED",
+                      "message": "Eixos por trecho (waypoints[].axles) só valem para caminhão e ônibus",
+                      "details": {
+                        "type": "car"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido"
+          },
+          "503": {
+            "description": "Cálculo de rota ou consulta veicular indisponível (não cobrado)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "ROUTING_UNAVAILABLE",
+                  "message": "Cálculo de rota temporariamente indisponível"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKey": []
+          }
+        ]
+      }
+    },
+    "/v1/billing/balance": {
+      "get": {
+        "tags": [
+          "Balance"
+        ],
+        "summary": "Consultar saldo",
+        "description": "Retorna o saldo atual do usuário em centavos e formatado em reais.\n\n**Autenticação:** API key (`Bearer sk_live_...`).\nA consulta é grátis e não entra no histórico de requisições.\n\n**Formato:**\n- balance_cents: Saldo em centavos (ex: 1000 = R$ 10,00)\n- balance_formatted: Saldo formatado (ex: \"R$ 10,00\")",
+        "operationId": "get_balance_v1_billing_balance_get",
+        "responses": {
+          "200": {
+            "description": "Saldo retornado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceResponse"
+                },
+                "example": {
+                  "balance_cents": 1000,
+                  "balance_formatted": "R$ 10,00",
+                  "low_balance_threshold_cents": 200,
+                  "low_balance_alert_enabled": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key inválida ou ausente",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": true,
+                  "code": "INVALID_API_KEY",
+                  "message": "API key inválida ou expirada"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKey": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BalanceResponse": {
+        "properties": {
+          "balance_cents": {
+            "type": "integer",
+            "title": "Balance Cents",
+            "description": "Saldo atual em centavos",
+            "examples": [
+              1000
+            ]
+          },
+          "balance_formatted": {
+            "type": "string",
+            "title": "Balance Formatted",
+            "description": "Saldo formatado em reais",
+            "examples": [
+              "R$ 10,00"
+            ]
+          },
+          "low_balance_threshold_cents": {
+            "type": "integer",
+            "title": "Low Balance Threshold Cents",
+            "description": "Limite de saldo baixo em centavos",
+            "examples": [
+              200
+            ]
+          },
+          "low_balance_alert_enabled": {
+            "type": "boolean",
+            "title": "Low Balance Alert Enabled",
+            "description": "Se os avisos de saldo por e-mail estão ligados",
+            "examples": [
+              true
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "balance_cents",
+          "balance_formatted",
+          "low_balance_threshold_cents",
+          "low_balance_alert_enabled"
+        ],
+        "title": "BalanceResponse",
+        "description": "Response for balance query.",
+        "example": {
+          "balance_cents": 1000,
+          "balance_formatted": "R$ 10,00",
+          "low_balance_alert_enabled": true,
+          "low_balance_threshold_cents": 200
+        }
+      },
+      "BatteryInfo": {
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/BatteryOption"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "Baterias que servem: com start-stop primeiro, depois sem e depois as que o fabricante não separa; Moura antes de Heliar; da indicação mais certa para a menos certa. É uma indicação dos catálogos dos fabricantes: confira tamanho, polaridade e tecnologia antes de instalar."
+          }
+        },
+        "type": "object",
+        "required": [
+          "options"
+        ],
+        "title": "BatteryInfo",
+        "description": "The batteries that fit the vehicle."
+      },
+      "BatteryOption": {
+        "properties": {
+          "maker": {
+            "type": "string",
+            "title": "Maker",
+            "description": "Fabricante da referência: moura ou heliar",
+            "examples": [
+              "moura"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Referência do fabricante",
+            "examples": [
+              "M50ED"
+            ]
+          },
+          "alt_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Code",
+            "description": "Referência equivalente da Zetta, segunda marca da Moura. Nulo quando o fabricante não informa uma equivalente.",
+            "examples": [
+              "Z50ED"
+            ]
+          },
+          "start_stop": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Stop",
+            "description": "true quando a aplicação do fabricante é a dos veículos com start-stop; false quando é a dos sem start-stop; null quando o fabricante não separa (a mesma bateria vale para o modelo inteiro). Descreve a aplicação da bateria, não o veículo: a placa não diz se o carro tem start-stop. Bateria AGM ou EFB (technology) é o tipo usado em carros com start-stop.",
+            "examples": [
+              null
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "probable",
+              "family"
+            ],
+            "title": "Level",
+            "description": "Certeza da indicação: exact quando o fabricante cita a versão nesse ano; probable quando é menos certa (ano de virada, mais de uma bateria no ano ou ano que o fabricante ainda não lista); family quando é uma estimativa pela família do modelo, porque nenhuma aplicação cita a versão. Numa placa provável, vale a indicação menos certa entre as versões possíveis",
+            "examples": [
+              "exact"
+            ]
+          },
+          "ah": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ah",
+            "description": "Capacidade em Ah. Nulo quando o fabricante não informa.",
+            "examples": [
+              50
+            ]
+          },
+          "cca": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cca",
+            "description": "Corrente de partida a frio (CCA), em A. Nulo quando o fabricante não informa.",
+            "examples": [
+              390
+            ]
+          },
+          "polarity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Polarity",
+            "description": "Lado do polo positivo: direita ou esquerda. Nulo quando o fabricante não informa.",
+            "examples": [
+              "direita"
+            ]
+          },
+          "technology": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technology",
+            "description": "Tecnologia: convencional, efb ou agm. Nulo quando o fabricante não informa.",
+            "examples": [
+              "convencional"
+            ]
+          },
+          "length_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Mm",
+            "description": "Comprimento em mm. Nulo quando o fabricante não informa."
+          },
+          "width_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width Mm",
+            "description": "Largura em mm. Nulo quando o fabricante não informa."
+          },
+          "height_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Mm",
+            "description": "Altura em mm. Nulo quando o fabricante não informa."
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg",
+            "description": "Peso em kg. Nulo quando o fabricante não informa."
+          }
+        },
+        "type": "object",
+        "required": [
+          "maker",
+          "code",
+          "level"
+        ],
+        "title": "BatteryOption",
+        "description": "One battery that fits the vehicle, from one maker."
+      },
+      "BoundingBox": {
+        "properties": {
+          "x1": {
+            "type": "integer",
+            "title": "X1",
+            "description": "Top-left X coordinate"
+          },
+          "y1": {
+            "type": "integer",
+            "title": "Y1",
+            "description": "Top-left Y coordinate"
+          },
+          "x2": {
+            "type": "integer",
+            "title": "X2",
+            "description": "Bottom-right X coordinate"
+          },
+          "y2": {
+            "type": "integer",
+            "title": "Y2",
+            "description": "Bottom-right Y coordinate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x1",
+          "y1",
+          "x2",
+          "y2"
+        ],
+        "title": "BoundingBox",
+        "description": "Bounding box coordinates for plate detection.\n\nAttributes:\n    x1: Top-left X coordinate (pixels).\n    y1: Top-left Y coordinate (pixels).\n    x2: Bottom-right X coordinate (pixels).\n    y2: Bottom-right Y coordinate (pixels)."
+      },
+      "FipeAlternative": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "Código FIPE da versão. Nulo quando ainda não temos o código.",
+            "examples": [
+              "004468-0"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Nome da versão como a FIPE escreve",
+            "examples": [
+              "ONIX HATCH LT 1.0 12V Flex 5p Mec."
+            ]
+          },
+          "model_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Year",
+            "description": "Ano-modelo da versão na tabela FIPE. Nulo para zero km ou quando o ano não é conhecido.",
+            "examples": [
+              2021
+            ]
+          },
+          "zero_km": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zero Km",
+            "description": "Se o ano da placa é o zero km da tabela FIPE. Nulo quando o ano não é conhecido.",
+            "examples": [
+              false
+            ]
+          },
+          "fuel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel",
+            "description": "Combustível da versão na tabela FIPE. Nulo quando o ano da placa na tabela não é conhecido.",
+            "examples": [
+              "Flex"
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Preço FIPE em reais, do mês mais recente que a tabela tem para este ano-modelo e combustível. Nulo quando não há preço.",
+            "examples": [
+              58432
+            ]
+          },
+          "price_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Month",
+            "description": "Mês de referência do preço (AAAA-MM). Um mês antigo indica que a versão saiu da tabela FIPE. Nulo quando não há preço.",
+            "examples": [
+              "2026-11"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "FipeAlternative",
+        "description": "Another FIPE version a probable plate may be."
+      },
+      "FipeInfo": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "probable"
+            ],
+            "title": "Level",
+            "description": "Certeza da ligação: exact quando a placa é desta versão; probable quando pode ser esta ou uma das versões em alternatives.",
+            "examples": [
+              "exact"
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "Código FIPE da versão. Nulo quando ainda não temos o código.",
+            "examples": [
+              "004468-0"
+            ]
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand",
+            "description": "Marca como a FIPE escreve",
+            "examples": [
+              "GM - Chevrolet"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Nome da versão como a FIPE escreve",
+            "examples": [
+              "ONIX HATCH LT 1.0 12V Flex 5p Mec."
+            ]
+          },
+          "model_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Year",
+            "description": "Ano-modelo da versão na tabela FIPE. Nulo para zero km ou quando o ano não é conhecido.",
+            "examples": [
+              2021
+            ]
+          },
+          "zero_km": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zero Km",
+            "description": "Se o ano da placa é o zero km da tabela FIPE. Nulo quando o ano não é conhecido.",
+            "examples": [
+              false
+            ]
+          },
+          "fuel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel",
+            "description": "Combustível da versão na tabela FIPE. Nulo quando o ano da placa na tabela não é conhecido.",
+            "examples": [
+              "Flex"
+            ]
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Preço FIPE em reais, do mês mais recente que a tabela tem para este ano-modelo e combustível. Nulo quando não há preço.",
+            "examples": [
+              58432
+            ]
+          },
+          "price_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Month",
+            "description": "Mês de referência do preço (AAAA-MM). Um mês antigo indica que a versão saiu da tabela FIPE. Nulo quando não há preço.",
+            "examples": [
+              "2026-11"
+            ]
+          },
+          "specs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Specs",
+            "description": "Ficha técnica da versão: só os campos que temos, com estas chaves; os que faltam não aparecem, e ela vem vazia quando não temos ficha. Os campos por combustível vêm como objeto {combustível: valor}, com as chaves gasolina, etanol, diesel, eletrico, gnv.\n\n- `trim` (acabamento): texto\n- `engine` (motor): texto\n- `fuel_type` (combustível): flex, gasolina, etanol, diesel, eletrico, hibrido, gnv\n- `displacement_cc` (cilindradas): número em cm³\n- `power_cv` (potência): número em cv, por combustível\n- `torque_kgfm` (torque): número em kgfm, por combustível\n- `transmission` (câmbio): manual, automatico, automatizado, cvt\n- `gears` (marchas): número\n- `drive` (tração): dianteira, traseira, integral, 4x2, 4x4, 6x2, 6x4, 6x6, 8x2, 8x4\n- `curb_weight_kg` (peso em ordem de marcha): número em kg\n- `gross_weight_kg` (peso bruto total): número em kg\n- `traction_capacity_kg` (capacidade máxima de tração): número em kg\n- `axles` (eixos): número\n- `consumption_city_kml` (consumo na cidade): número em km/l, por combustível\n- `consumption_highway_kml` (consumo na estrada): número em km/l, por combustível\n- `length_mm` (comprimento): número em mm\n- `width_mm` (largura): número em mm\n- `height_mm` (altura): número em mm\n- `wheelbase_mm` (entre-eixos): número em mm\n- `trunk_l` (porta-malas): número em litros\n- `tank_l` (tanque): número em litros\n- `body` (carroceria): hatch, seda, suv, picape, perua, monovolume, cupe, conversivel, furgao, van, chassi, bau, onibus, caminhao, utv, quadriciclo, moto\n- `cab` (cabine): simples, estendida, dupla\n- `doors` (portas): número\n- `seats` (passageiros): número",
+            "examples": [
+              {
+                "doors": 5,
+                "power_cv": {
+                  "etanol": 82,
+                  "gasolina": 78
+                },
+                "transmission": "manual"
+              }
+            ]
+          },
+          "price_history": {
+            "items": {
+              "$ref": "#/components/schemas/FipePricePoint"
+            },
+            "type": "array",
+            "title": "Price History",
+            "description": "Histórico do preço FIPE: o mesmo mês de price_month em cada ano, do mais antigo ao mais recente. Vazio quando não há preço e no zero km (a tabela só lista o ano-modelo depois que ele deixa de ser zero km)."
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/FipeAlternative"
+            },
+            "type": "array",
+            "title": "Alternatives",
+            "description": "Outras versões possíveis quando a ligação é provável, cada uma com seu preço (sem ficha nem histórico). Vazia quando a ligação é exata."
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "brand",
+          "name"
+        ],
+        "title": "FipeInfo",
+        "description": "The FIPE version linked to the plate, with its price and sheet."
+      },
+      "FipePricePoint": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month",
+            "description": "Mês de referência (AAAA-MM)"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Preço FIPE em reais"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "price"
+        ],
+        "title": "FipePricePoint",
+        "description": "The FIPE price of one month."
+      },
+      "FlowPointRef": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Nome do pórtico"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Código oficial do pórtico",
+            "examples": [
+              "PFE001"
+            ]
+          },
+          "km": {
+            "type": "number",
+            "title": "Km",
+            "description": "Quilômetro da rodovia"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat",
+            "description": "Latitude do pórtico"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng",
+            "description": "Longitude do pórtico"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "code",
+          "km",
+          "lat",
+          "lng"
+        ],
+        "title": "FlowPointRef",
+        "description": "A gantry where a free flow passage starts or ends."
+      },
+      "FlowSegmentUse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Código do segmento",
+            "examples": [
+              "SP1"
+            ]
+          },
+          "km": {
+            "type": "number",
+            "title": "Km",
+            "description": "Extensão percorrida dentro do segmento"
+          },
+          "factor": {
+            "type": "integer",
+            "title": "Factor",
+            "description": "Fator de gerenciamento (Fn) da hora e do tipo de dia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "km",
+          "factor"
+        ],
+        "title": "FlowSegmentUse",
+        "description": "The stretch of one segment a free flow passage covers."
+      },
+      "FreeFlowDetail": {
+        "properties": {
+          "system_key": {
+            "type": "string",
+            "title": "System Key",
+            "description": "Chave do sistema de free flow",
+            "examples": [
+              "dutra-rmsp"
+            ]
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlowPointRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pórtico de entrada; nulo quando a rota não cruzou nenhum"
+          },
+          "exit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlowPointRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pórtico de saída; nulo quando a rota não cruzou nenhum"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km",
+            "description": "Km percorridos entre a entrada e a saída; zero quando a passagem não foi calculada por trecho (sem par, isenta ou sem tabela vigente)"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/FlowSegmentUse"
+            },
+            "type": "array",
+            "title": "Segments",
+            "description": "Segmentos percorridos, com a extensão e o fator de cada um"
+          },
+          "charged_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Charged At",
+            "description": "Horário de Brasília da passagem no pórtico de entrada (no de saída quando não há entrada)"
+          },
+          "hour": {
+            "type": "integer",
+            "title": "Hour",
+            "description": "Hora cheia usada no cálculo (0 a 23)"
+          },
+          "day_type": {
+            "type": "string",
+            "title": "Day Type",
+            "description": "Tipo de dia usado: dia_util, sabado, domingo, ida_feriado, emenda ou volta_feriado",
+            "examples": [
+              "dia_util"
+            ]
+          },
+          "tag_discount": {
+            "type": "boolean",
+            "title": "Tag Discount",
+            "description": "Se o desconto TAG de 5% foi aplicado"
+          },
+          "exempt_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exempt Reason",
+            "description": "Motivo da isenção da passagem, quando isenta",
+            "examples": [
+              "pagou Arujá"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_key",
+          "entry",
+          "exit",
+          "distance_km",
+          "segments",
+          "charged_at",
+          "hour",
+          "day_type",
+          "tag_discount",
+          "exempt_reason"
+        ],
+        "title": "FreeFlowDetail",
+        "description": "How a free flow passage charged by segment was priced."
+      },
+      "LatLng": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "title": "Lat",
+            "description": "Latitude",
+            "examples": [
+              -23.5505
+            ]
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng",
+            "description": "Longitude",
+            "examples": [
+              -46.6333
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "title": "LatLng",
+        "description": "A point of the request (origin, destination or waypoint), inside Brazil."
+      },
+      "PlateDetectionResult": {
+        "properties": {
+          "plate": {
+            "type": "string",
+            "title": "Plate",
+            "description": "Placa extraída",
+            "examples": [
+              "ABC1D23"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Confidence",
+            "description": "Confiança do OCR (0.0 a 1.0)"
+          },
+          "plate_type": {
+            "type": "string",
+            "enum": [
+              "mercosul",
+              "old_model",
+              "unknown"
+            ],
+            "title": "Plate Type",
+            "description": "Tipo da placa detectada"
+          },
+          "bbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoundingBox"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Coordenadas da detecção (None se fallback)"
+          },
+          "vehicle_info": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dados do veículo (presente se include_vehicle_info=True, confidence >= 0.90 e houver dados para a placa)"
+          },
+          "fipe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FipeInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dados da versão FIPE ligada à placa: código, preço, histórico anual e ficha técnica. Nulo quando a placa não tem ligação com a FIPE."
+          },
+          "battery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatteryInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bateria indicada para a versão ligada à placa, no ano-modelo da placa, com as opções de cada fabricante. Nulo quando a placa não tem ligação com a FIPE, quando não temos bateria para a versão nesse ano ou quando as versões possíveis de uma placa provável pedem baterias diferentes."
+          }
+        },
+        "type": "object",
+        "required": [
+          "plate",
+          "confidence",
+          "plate_type"
+        ],
+        "title": "PlateDetectionResult",
+        "description": "Single plate detection result with OCR data.\n\nAttributes:\n    plate: Extracted plate string (e.g., \"ABC1D23\").\n    confidence: OCR confidence score between 0.0 and 1.0.\n    plate_type: Type of plate detected.\n    bbox: Bounding box coordinates (None if detected via fallback).\n    vehicle_info: Vehicle data (present if include_vehicle_info=True and confidence >= 0.90).\n    fipe: The FIPE version linked to the plate (None without vehicle data or a link).\n    battery: The batteries of that version in the plate's model year."
+      },
+      "PlateOCRRequest": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "minLength": 100,
+            "title": "Image",
+            "description": "Imagem em formato base64 (JPEG, PNG ou WebP)",
+            "examples": [
+              "data:image/jpeg;base64,/9j/4AAQSkZJRg..."
+            ]
+          },
+          "include_vehicle_info": {
+            "type": "boolean",
+            "title": "Include Vehicle Info",
+            "description": "Se True, consulta dados do veículo para placas com confidence >= 0.90. Cobra + R$ 0,10 por placa consultada, com ou sem dados retornados.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "PlateOCRRequest",
+        "description": "Request schema for plate OCR endpoint.\n\nAttributes:\n    image: Base64 encoded image string. Supports data URI prefix\n           (e.g., \"data:image/jpeg;base64,...\") or raw base64.\n    include_vehicle_info: If True, query vehicle data for plates with\n                          confidence >= 0.90.",
+        "example": {
+          "image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD...",
+          "include_vehicle_info": false
+        }
+      },
+      "PlateOCRResponseV2": {
+        "properties": {
+          "plates": {
+            "items": {
+              "$ref": "#/components/schemas/PlateDetectionResult"
+            },
+            "type": "array",
+            "title": "Plates",
+            "description": "Lista de placas detectadas"
+          },
+          "detection_method": {
+            "type": "string",
+            "enum": [
+              "yolo",
+              "fallback"
+            ],
+            "title": "Detection Method",
+            "description": "Método de detecção usado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plates",
+          "detection_method"
+        ],
+        "title": "PlateOCRResponseV2",
+        "description": "Response schema for plate OCR endpoint with multiple detections.\n\nThis is the new response format that supports YOLO detection of\nmultiple plates in a single image.\n\nAttributes:\n    plates: List of detected plates with their OCR results.\n    detection_method: Method used for detection (\"yolo\" or \"fallback\").",
+        "examples": [
+          {
+            "detection_method": "yolo",
+            "plates": [
+              {
+                "bbox": {
+                  "x1": 100,
+                  "x2": 300,
+                  "y1": 50,
+                  "y2": 150
+                },
+                "confidence": 0.95,
+                "plate": "ABC1D23",
+                "plate_type": "mercosul"
+              }
+            ]
+          },
+          {
+            "detection_method": "fallback",
+            "plates": [
+              {
+                "confidence": 0.88,
+                "plate": "XYZ9876",
+                "plate_type": "old_model"
+              }
+            ]
+          },
+          {
+            "detection_method": "yolo",
+            "plates": [
+              {
+                "battery": {
+                  "options": [
+                    {
+                      "ah": 50,
+                      "alt_code": "Z50ED",
+                      "cca": 390,
+                      "code": "M50ED",
+                      "height_mm": 190,
+                      "length_mm": 210,
+                      "level": "exact",
+                      "maker": "moura",
+                      "polarity": "direita",
+                      "technology": "convencional",
+                      "weight_kg": 12.74,
+                      "width_mm": 175
+                    },
+                    {
+                      "ah": 50,
+                      "cca": 420,
+                      "code": "HE50GD",
+                      "height_mm": 190,
+                      "length_mm": 207,
+                      "level": "exact",
+                      "maker": "heliar",
+                      "technology": "convencional",
+                      "width_mm": 175
+                    }
+                  ]
+                },
+                "bbox": {
+                  "x1": 100,
+                  "x2": 300,
+                  "y1": 50,
+                  "y2": 150
+                },
+                "confidence": 0.97,
+                "fipe": {
+                  "alternatives": [],
+                  "brand": "VW - VolksWagen",
+                  "code": "005490-9",
+                  "fuel": "Flex",
+                  "level": "exact",
+                  "model_year": 2021,
+                  "name": "Gol 1.0 Flex 12V 5p",
+                  "price": 46837,
+                  "price_history": [
+                    {
+                      "month": "2020-11",
+                      "price": 43971
+                    },
+                    {
+                      "month": "2021-11",
+                      "price": 55066
+                    },
+                    {
+                      "month": "2022-11",
+                      "price": 55488
+                    },
+                    {
+                      "month": "2023-11",
+                      "price": 50997
+                    },
+                    {
+                      "month": "2024-11",
+                      "price": 49969
+                    },
+                    {
+                      "month": "2025-11",
+                      "price": 46966
+                    },
+                    {
+                      "month": "2026-11",
+                      "price": 46837
+                    }
+                  ],
+                  "price_month": "2026-11",
+                  "specs": {
+                    "power_cv": {
+                      "etanol": 84,
+                      "gasolina": 77
+                    },
+                    "transmission": "manual"
+                  },
+                  "zero_km": false
+                },
+                "plate": "ABC1D23",
+                "plate_type": "mercosul",
+                "vehicle_info": {
+                  "assembly_type": "COMPLETA",
+                  "axles": 2,
+                  "brand": "VOLKSWAGEN",
+                  "city": "SAO PAULO",
+                  "color": "BRANCO",
+                  "engine_cc": 1000,
+                  "fuel": "FLEX",
+                  "model": "GOL",
+                  "model_year": 2021,
+                  "origin": "NACIONAL",
+                  "passenger_capacity": 5,
+                  "species": "PASSAGEIRO",
+                  "state": "SP",
+                  "vehicle_type": "AUTOMOVEL",
+                  "version": "1.0 MPI TOTALFLEX",
+                  "year": 2020
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "RoutePoint": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "title": "RoutePoint",
+        "description": "A point of the route geometry."
+      },
+      "RouteRestriction": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rule Id",
+            "description": "Identificador da regra na base de restrições"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hgv_ban",
+              "hours",
+              "dimension",
+              "seasonal",
+              "interdiction"
+            ],
+            "title": "Kind",
+            "description": "Tipo da regra: hgv_ban (proibição a pesados), hours (restrição de horário), dimension (limite de peso ou dimensão), seasonal (restrição sazonal) ou interdiction (interdição)"
+          },
+          "road": {
+            "type": "string",
+            "title": "Road",
+            "description": "Via ou trecho a que a regra se aplica"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City",
+            "description": "Município, quando a regra é municipal"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "UF da regra"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window",
+            "description": "Dias e horários em que a regra vale (formato opening_hours do OSM, ex.: Mo-Fr 05:00-21:00); nulo quando vale sempre"
+          },
+          "honored": {
+            "type": "boolean",
+            "title": "Honored",
+            "description": "Verdadeiro quando a rota desviou da regra; falso quando a rota a atravessa em vigor (legal: false)"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Explicação em português"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "kind",
+          "road",
+          "state",
+          "honored",
+          "message"
+        ],
+        "title": "RouteRestriction",
+        "description": "A truck or bus rule in force when the vehicle passes: one the route\ndetoured from (honored) or one it still crosses (violated)."
+      },
+      "TollOnRoute": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "plaza",
+              "free_flow"
+            ],
+            "title": "Type",
+            "description": "plaza para uma praça; free_flow para uma passagem num free flow cobrado por trecho",
+            "default": "plaza"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Identificador da praça, ou do sistema de free flow"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Nome da praça ou do sistema de free flow"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction",
+            "description": "Sentido de cobrança"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator",
+            "description": "Concessionária"
+          },
+          "road": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Road",
+            "description": "Rodovia"
+          },
+          "km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km",
+            "description": "Quilômetro da rodovia (no free flow, o do pórtico de entrada, ou o da saída quando não há entrada)"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "UF"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat",
+            "description": "Latitude da praça (no free flow, a do pórtico de entrada, ou a da saída quando não há entrada)"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng",
+            "description": "Longitude da praça (no free flow, a do pórtico de entrada, ou a da saída quando não há entrada)"
+          },
+          "price_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Cents",
+            "description": "Tarifa em centavos; nula quando a praça não tem tarifa vigente para a categoria (na faixa de preço da passagem, nas praças com faixa de horário), ou quando a passagem de free flow não pôde ser calculada"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "description": "Categoria tarifária cobrada neste item",
+            "examples": [
+              "commercial_5"
+            ]
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles",
+            "description": "Eixos cobrados neste item (nulo para moto)"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From",
+            "description": "Início da vigência da tarifa (ou da tabela do free flow)"
+          },
+          "free_flow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FreeFlowDetail"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Detalhes da passagem de free flow; nulo nas praças"
+          },
+          "charged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charged At",
+            "description": "Horário de Brasília da passagem pela praça, que escolhe a faixa de preço. Só nas praças com faixa de horário (pórticos da Rio-Santos); nulo nas outras praças e no free flow, que traz a hora em free_flow"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "weekend"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band",
+            "description": "Faixa de preço usada na praça: standard (dia útil) ou weekend (fim de semana e feriado nacional). Só nas praças com faixa de horário; nulo nas outras e no free flow"
+          },
+          "tag_discount": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag Discount",
+            "description": "Se o desconto TAG da praça foi aplicado ao preço. Só nas praças com faixa de horário; nulo nas outras e no free flow, que traz o seu em free_flow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "direction",
+          "operator",
+          "road",
+          "km",
+          "state",
+          "lat",
+          "lng",
+          "price_cents",
+          "category",
+          "axles",
+          "valid_from"
+        ],
+        "title": "TollOnRoute",
+        "description": "A toll plaza, or a free flow passage, the route goes through."
+      },
+      "TollRouteRequest": {
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/LatLng",
+            "description": "Ponto de partida"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/LatLng",
+            "description": "Ponto de chegada"
+          },
+          "waypoints": {
+            "items": {
+              "$ref": "#/components/schemas/TollWaypoint"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Waypoints",
+            "description": "Paradas no caminho, na ordem (até 10). Caminhão e ônibus podem mudar os eixos cobrados numa parada (axles)"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/TollVehicleInput",
+            "description": "Veículo usado no cálculo"
+          },
+          "departure_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure At",
+            "description": "Data e hora da partida (ISO 8601). Sem fuso, vale como horário de Brasília. Sem o campo, vale o horário de agora. Define a data das tarifas e a hora de cada passagem de free flow. Aceita de 90 dias atrás até 60 dias à frente.",
+            "examples": [
+              "2026-10-23T08:00:00-03:00"
+            ]
+          },
+          "tag": {
+            "type": "boolean",
+            "title": "Tag",
+            "description": "Veículo com TAG de pagamento automático: aplica os 5% do Desconto Básico TAG ao free flow cobrado por trecho e o desconto TAG das praças que o têm (pórticos da Rio-Santos)",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "vehicle"
+        ],
+        "title": "TollRouteRequest",
+        "description": "Request schema for POST /v1/toll/route.",
+        "example": {
+          "destination": {
+            "lat": -22.9056,
+            "lng": -47.0626
+          },
+          "origin": {
+            "lat": -23.5505,
+            "lng": -46.6333
+          },
+          "vehicle": {
+            "axles": 2,
+            "type": "car"
+          },
+          "waypoints": []
+        }
+      },
+      "TollRouteResponse": {
+        "properties": {
+          "distance_meters": {
+            "type": "integer",
+            "title": "Distance Meters",
+            "description": "Distância da rota em metros"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "title": "Duration Seconds",
+            "description": "Duração estimada em segundos"
+          },
+          "geometry": {
+            "items": {
+              "$ref": "#/components/schemas/RoutePoint"
+            },
+            "type": "array",
+            "title": "Geometry",
+            "description": "Geometria completa da rota"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/TollVehicle"
+          },
+          "routing_profile": {
+            "type": "string",
+            "enum": [
+              "car",
+              "motorcycle",
+              "truck",
+              "bus"
+            ],
+            "title": "Routing Profile",
+            "description": "Perfil de rota usado pelo motor: car, motorcycle, truck ou bus"
+          },
+          "legal": {
+            "type": "boolean",
+            "title": "Legal",
+            "description": "Falso quando o motor não achou caminho que respeite as restrições a pesados do mapa e a rota mostrada é a de um carro (aviso TRUCK_RULE_UNAVOIDABLE; consulta não cobrada)"
+          },
+          "restrictions": {
+            "items": {
+              "$ref": "#/components/schemas/RouteRestriction"
+            },
+            "type": "array",
+            "title": "Restrictions",
+            "description": "Regras de restrição a pesados em vigor na hora da passagem: as que moldaram a rota (honored: true) e as que a rota ainda atravessa (honored: false); vazia para carro e moto"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At",
+            "description": "Partida usada no cálculo, no horário de Brasília (a enviada, ou a hora da consulta)"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents",
+            "description": "Soma das tarifas das praças e das passagens de free flow da rota, em centavos"
+          },
+          "currency": {
+            "type": "string",
+            "const": "BRL",
+            "title": "Currency",
+            "default": "BRL"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "description": "Falso quando alguma praça da rota não tem tarifa para a categoria (na faixa de preço da passagem, nas praças com faixa de horário), ou quando uma passagem de free flow não tem par de pórticos, tabela vigente, regra para a categoria ou sentido conhecido (consulta não cobrada)"
+          },
+          "tolls": {
+            "items": {
+              "$ref": "#/components/schemas/TollOnRoute"
+            },
+            "type": "array",
+            "title": "Tolls",
+            "description": "Praças e passagens de free flow, na ordem da rota"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/TollWarning"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "Avisos sobre o resultado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_meters",
+          "duration_seconds",
+          "geometry",
+          "vehicle",
+          "routing_profile",
+          "legal",
+          "restrictions",
+          "departure_at",
+          "total_cents",
+          "complete",
+          "tolls",
+          "warnings"
+        ],
+        "title": "TollRouteResponse",
+        "description": "Response schema for POST /v1/toll/route."
+      },
+      "TollStretch": {
+        "properties": {
+          "from_point": {
+            "type": "integer",
+            "title": "From Point",
+            "description": "Ponto onde o trecho começa: 0 é a origem, 1..n as paradas na ordem, n+1 o destino"
+          },
+          "to_point": {
+            "type": "integer",
+            "title": "To Point",
+            "description": "Ponto onde o trecho termina"
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles",
+            "description": "Eixos cobrados no trecho (nulo para moto)"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "description": "Categoria tarifária do trecho",
+            "examples": [
+              "commercial_5"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_point",
+          "to_point",
+          "axles",
+          "category"
+        ],
+        "title": "TollStretch",
+        "description": "The route between two request points, priced as one vehicle."
+      },
+      "TollVehicle": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "description": "Categoria tarifária (a do primeiro trecho)",
+            "examples": [
+              "car_2"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "car",
+              "motorcycle",
+              "truck",
+              "bus"
+            ],
+            "title": "Type",
+            "description": "Tipo do veículo"
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles",
+            "description": "Eixos cobrados no primeiro trecho (nulo para moto)"
+          },
+          "articulated": {
+            "type": "boolean",
+            "title": "Articulated",
+            "description": "Se o veículo foi tratado como articulado nas restrições (informado, pela placa do cavalo mecânico, ou 5 eixos ou mais)",
+            "default": false
+          },
+          "plate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plate",
+            "description": "Placa consultada, quando enviada"
+          },
+          "vehicle_info": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dados do veículo, quando a placa foi enviada"
+          },
+          "stretches": {
+            "items": {
+              "$ref": "#/components/schemas/TollStretch"
+            },
+            "type": "array",
+            "title": "Stretches",
+            "description": "Trechos da rota por eixos cobrados, na ordem; um só quando os eixos não mudam"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "type",
+          "axles",
+          "plate",
+          "vehicle_info",
+          "stretches"
+        ],
+        "title": "TollVehicle",
+        "description": "Vehicle the tolls were priced for."
+      },
+      "TollVehicleInput": {
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "car",
+                  "motorcycle",
+                  "truck",
+                  "bus"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "description": "Tipo do veículo: car, motorcycle, truck ou bus. Não use junto com plate."
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9,
+                "minimum": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles",
+            "description": "Eixos cobrados. Obrigatório para truck e bus (2 a 9); para car, de 2 a 4 (padrão 2). Com plate, substitui os eixos da consulta veicular."
+          },
+          "articulated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Articulated",
+            "description": "Veículo articulado (cavalo mecânico com semirreboque, ou caminhão com reboque), para as restrições que distinguem articulado de rígido. Opcional: pela placa, o cavalo mecânico já é identificado; sem o campo, 5 eixos ou mais contam como articulado."
+          },
+          "plate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plate",
+            "description": "Placa no padrão Mercosul ou antigo. Tipo e eixos vêm da consulta veicular.",
+            "examples": [
+              "ABC1D23"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "TollVehicleInput",
+        "description": "Vehicle given by type and axles, or by plate (axles optional)."
+      },
+      "TollWarning": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "TARIFF_MISSING",
+              "TOLL_PRICE_UNDER_REVIEW",
+              "TOLL_CHARGE_SUSPENDED",
+              "TRUCK_RULE_UNAVOIDABLE"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "toll_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toll Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "TollWarning",
+        "description": "Something the client should know about the result."
+      },
+      "TollWaypoint": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "title": "Lat",
+            "description": "Latitude",
+            "examples": [
+              -23.5505
+            ]
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng",
+            "description": "Longitude",
+            "examples": [
+              -46.6333
+            ]
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9,
+                "minimum": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles",
+            "description": "Eixos cobrados a partir desta parada (só caminhão e ônibus; 2 a 9). Sem o campo, mantém os eixos do trecho anterior"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "title": "TollWaypoint",
+        "description": "A stop on the way, with the axles the vehicle drives on from there."
+      },
+      "VehicleInfo": {
+        "properties": {
+          "brand": {
+            "type": "string",
+            "title": "Brand",
+            "description": "Marca do veículo",
+            "examples": [
+              "VOLKSWAGEN"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "Modelo do veículo",
+            "examples": [
+              "GOL"
+            ]
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Versão do veículo",
+            "examples": [
+              "1.0 MPI"
+            ]
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year",
+            "description": "Ano de fabricação",
+            "examples": [
+              2020
+            ]
+          },
+          "model_year": {
+            "type": "integer",
+            "title": "Model Year",
+            "description": "Ano do modelo",
+            "examples": [
+              2021
+            ]
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "Cor do veículo",
+            "examples": [
+              "BRANCO"
+            ]
+          },
+          "fuel": {
+            "type": "string",
+            "title": "Fuel",
+            "description": "Tipo de combustível",
+            "examples": [
+              "FLEX"
+            ]
+          },
+          "vehicle_type": {
+            "type": "string",
+            "title": "Vehicle Type",
+            "description": "Tipo do veículo",
+            "examples": [
+              "AUTOMOVEL"
+            ]
+          },
+          "species": {
+            "type": "string",
+            "title": "Species",
+            "description": "Espécie do veículo",
+            "examples": [
+              "PASSAGEIRO"
+            ]
+          },
+          "passenger_capacity": {
+            "type": "integer",
+            "title": "Passenger Capacity",
+            "description": "Capacidade de passageiros",
+            "examples": [
+              5
+            ]
+          },
+          "engine_cc": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Cc",
+            "description": "Cilindradas do motor",
+            "examples": [
+              1000
+            ]
+          },
+          "max_traction_capacity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Traction Capacity",
+            "description": "Capacidade máxima de tração (kg)"
+          },
+          "axles": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axles",
+            "description": "Número de eixos",
+            "examples": [
+              2
+            ]
+          },
+          "assembly_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assembly Type",
+            "description": "Tipo de montagem",
+            "examples": [
+              "COMPLETA"
+            ]
+          },
+          "gross_weight": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Weight",
+            "description": "Peso bruto total (kg)"
+          },
+          "city": {
+            "type": "string",
+            "title": "City",
+            "description": "Município de registro",
+            "examples": [
+              "SAO PAULO"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "UF de registro (2 letras)",
+            "examples": [
+              "SP"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin",
+            "description": "Origem do veículo",
+            "examples": [
+              "NACIONAL"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "brand",
+          "model",
+          "year",
+          "model_year",
+          "color",
+          "fuel",
+          "vehicle_type",
+          "species",
+          "passenger_capacity",
+          "city",
+          "state",
+          "origin"
+        ],
+        "title": "VehicleInfo",
+        "description": "Schema para dados do veículo consultados na API externa.\n\nRetornado pelo OCR quando include_vehicle_info=True e a placa tem\nconfidence >= 0.90, e pela consulta POST /v1/vehicle/plate.\n\nAttributes:\n    brand: Marca do veículo (MARCA).\n    model: Modelo do veículo (MODELO).\n    version: Versão do veículo (VERSAO) - pode ser null.\n    year: Ano de fabricação.\n    model_year: Ano do modelo.\n    color: Cor do veículo.\n    fuel: Tipo de combustível.\n    vehicle_type: Tipo do veículo (automóvel, motocicleta, etc).\n    species: Espécie (passageiro, carga, etc).\n    passenger_capacity: Quantidade de passageiros.\n    engine_cc: Cilindradas do motor.\n    max_traction_capacity: Capacidade máxima de tração.\n    axles: Número de eixos.\n    assembly_type: Tipo de montagem.\n    gross_weight: Peso bruto total.\n    city: Município de registro.\n    state: UF de registro.\n    origin: Origem (nacional, importado).",
+        "example": {
+          "assembly_type": "COMPLETA",
+          "axles": 2,
+          "brand": "VOLKSWAGEN",
+          "city": "SAO PAULO",
+          "color": "BRANCO",
+          "engine_cc": 1000,
+          "fuel": "FLEX",
+          "model": "GOL",
+          "model_year": 2021,
+          "origin": "NACIONAL",
+          "passenger_capacity": 5,
+          "species": "PASSAGEIRO",
+          "state": "SP",
+          "vehicle_type": "AUTOMOVEL",
+          "version": "1.0 MPI TOTALFLEX",
+          "year": 2020
+        }
+      },
+      "VehicleLookupRequest": {
+        "properties": {
+          "plate": {
+            "type": "string",
+            "title": "Plate",
+            "description": "Placa no padrão Mercosul (ABC1D23) ou antigo (ABC-1234). Aceita minúsculas e hífen.",
+            "examples": [
+              "ABC1D23",
+              "ABC-1234"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "plate"
+        ],
+        "title": "VehicleLookupRequest",
+        "description": "Request schema for the vehicle lookup endpoint.\n\nAttributes:\n    plate: Plate in Mercosul (ABC1D23) or old (ABC-1234) format.\n           Case-insensitive, hyphen optional; normalized to 7 characters.",
+        "example": {
+          "plate": "ABC1D23"
+        }
+      },
+      "VehicleLookupResponse": {
+        "properties": {
+          "plate": {
+            "type": "string",
+            "title": "Plate",
+            "description": "Placa consultada",
+            "examples": [
+              "ABC1D23"
+            ]
+          },
+          "vehicle_info": {
+            "$ref": "#/components/schemas/VehicleInfo",
+            "description": "Dados do veículo"
+          },
+          "fipe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FipeInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dados da versão FIPE ligada à placa: código, preço, histórico anual e ficha técnica. Nulo quando a placa não tem ligação com a FIPE."
+          },
+          "battery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatteryInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bateria indicada para a versão ligada à placa, no ano-modelo da placa, com as opções de cada fabricante. Nulo quando a placa não tem ligação com a FIPE, quando não temos bateria para a versão nesse ano ou quando as versões possíveis de uma placa provável pedem baterias diferentes."
+          }
+        },
+        "type": "object",
+        "required": [
+          "plate",
+          "vehicle_info"
+        ],
+        "title": "VehicleLookupResponse",
+        "description": "Response schema for the vehicle lookup endpoint.\n\nAttributes:\n    plate: Normalized plate that was looked up.\n    vehicle_info: Vehicle data returned for the plate.\n    fipe: The FIPE version linked to the plate (None without a link).\n    battery: The batteries of that version in the plate's model year."
+      }
+    },
+    "securitySchemes": {
+      "APIKey": {
+        "type": "http",
+        "description": "Sua API key (`sk_live_...`), copiada do painel, no header `Authorization: Bearer sk_live_...`.",
+        "scheme": "bearer",
+        "bearerFormat": "sk_live_..."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "OCR",
+      "description": "Endpoints de OCR para placas veiculares"
+    },
+    {
+      "name": "Vehicle",
+      "description": "Consulta de dados do veículo pela placa, sem OCR",
+      "x-displayName": "Placa"
+    },
+    {
+      "name": "Balance",
+      "description": "Consulta do saldo de créditos da conta, grátis",
+      "x-displayName": "Saldo"
+    },
+    {
+      "name": "Toll",
+      "description": "Pedágios de uma rota e o valor para o veículo",
+      "x-displayName": "Pedágio"
+    }
+  ]
+}

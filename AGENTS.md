@@ -14,6 +14,14 @@ O módulo `server/integrations/credentials.js` é a única resolução de creden
 
 A Migration 015 (`015_integration_credentials.sql`) aguarda importação manual e verificação pelo proprietário. Não reexecutar a Migration 014, não executar SQL remoto e não integrar a branch na `main` antes da confirmação da Migration 015. A flag `simples_api_enabled` continua independente da existência da credencial.
 
+## Fase 5.1 — contrato oficial e orçamentos públicos
+
+O contrato OpenAPI oficial da Simples API está em `docs/simples-api-openapi.json` e é a fonte primária para nomes de campos, códigos de erro, autenticação, cobrança e saldo. Não inferir campos a partir de exemplos incompletos nem armazenar FIPE bruto, preços, histórico, alternativas, bateria ou dados pessoais.
+
+As rotas públicas de simulação devem selecionar apenas serviços ativos, disponíveis ao cliente e com versão `PUBLISHED`. Elas podem calcular resultado orientativo sem login, mas não criam orçamento/pedido, não expõem comissão ou configuração interna e não aceitam `fixtureContext` controlado pelo cliente. Limites anônimos devem ser persistidos e a consulta externa continua restrita ao `MOTOR_V1`, com flag desabilitada durante a homologação.
+
+Erros de autenticação da Simples API não invalidam a sessão Doc Motor. O painel administrativo deve apresentar saldo somente nos campos previstos pelo contrato e nunca exibir a chave ou a resposta bruta do provedor.
+
 ## Fase 3.21 — configuração administrativa híbrida
 
 `/admin/servicos-e-precos` é a entrada principal para serviços, preços e diagnóstico comercial. O construtor no-code permanece somente para compatibilidade/rollback em `/admin/configuracao-servicos`. A preparação de `OTHER_MODIFICATIONS` deve sempre mostrar prévia, exigir confirmação explícita, reutilizar `billing_items` existentes e criar apenas DRAFT; nunca sobrescrever preços, publicar automaticamente ou usar fallback em código. A autoridade é o backend, com administrador, conta ativa, CSRF, transação, idempotência e auditoria.

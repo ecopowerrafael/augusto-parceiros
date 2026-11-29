@@ -1,5 +1,15 @@
 # Integração Simples API
 
+## Contrato oficial e Fase 5.1
+
+O contrato OpenAPI 3.1 recebido do fornecedor está versionado em `docs/simples-api-openapi.json`. Ele é a fonte primária para request/response, códigos de erro e saldo; o arquivo inclui outros produtos do fornecedor, mas o Doc Motor usa somente a consulta veicular e o saldo.
+
+Na consulta veicular, o Doc Motor armazena apenas potência, cilindrada, combustível, procedência e metadados de controle. `vehicle_info.engine_cc` e `vehicle_info.fuel` têm prioridade. `fipe.specs.power_cv` só pode preencher uma potência de referência quando `fipe.level=exact` e houver compatibilidade inequívoca; `probable` e ambiguidades ficam para confirmação manual. `fipe.specs.displacement_cc` é somente fallback de referência quando a cilindrada cadastral estiver ausente. Preços, histórico, código FIPE, alternativas, bateria e resposta bruta não são armazenados.
+
+Os códigos oficiais `INVALID_API_KEY`, `INSUFFICIENT_BALANCE`, `PLAN_QUOTA_EXCEEDED`, `PLAN_PAYMENT_FAILED`, `BONUS_NETWORK_IN_USE`, `TERMS_NOT_ACCEPTED`, `EMAIL_NOT_VERIFIED`, `VEHICLE_NOT_FOUND`, `VALIDATION_ERROR`, `RATE_LIMIT_EXCEEDED` e `VEHICLE_API_UNAVAILABLE` são preservados no diagnóstico administrativo. Erros de autenticação do provedor não encerram a sessão Doc Motor.
+
+As simulações públicas não exigem login, não persistem orçamento e usam somente configuração publicada/disponível ao cliente. A consulta externa continua restrita ao `MOTOR_V1`, com flag desabilitada e sem consumo real durante o desenvolvimento.
+
 ## Credenciais administrativas — versão 0.7.1
 
 O resolvedor backend compartilha a mesma prioridade para consulta veicular e saldo: credencial criptografada da integração `SIMPLES_API` na tabela `integration_credentials`; se não houver cadastro, usa `SIMPLES_API_KEY`. Uma linha cadastrada que não possa ser descriptografada gera erro e não aciona fallback.
