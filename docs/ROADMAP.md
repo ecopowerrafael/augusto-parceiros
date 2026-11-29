@@ -2,7 +2,7 @@
 
 ## Fase 3.20 C.4 — versão 0.5.10
 
-Implementação preparada para publicação: formulários específicos compartilhados para as demais modalidades do catálogo, análise manual conservadora e diagnóstico da configuração comercial de `OTHER_MODIFICATIONS`. Não criar migration, não alterar preços/comissões e não iniciar a Fase 3.21; homologação online permanece pendente.
+Publicada na `main` pelo merge `6677d74` (implementação `ec44812`): formulários específicos compartilhados para as demais modalidades do catálogo, análise manual conservadora e diagnóstico da configuração comercial de `OTHER_MODIFICATIONS`. Não criar migration, não alterar preços/comissões e não iniciar a Fase 3.21; homologação online permanece pendente.
 
 ## Fase 3.20 C.3 — versão 0.5.9
 

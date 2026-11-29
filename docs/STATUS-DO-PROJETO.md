@@ -6,6 +6,8 @@
 - A decisão de análise manual utiliza a categoria validada de `vehicle_target.category`; não usa categoria arbitrária dentro do item.
 - O diagnóstico estático não encontrou registro persistido `OTHER_MODIFICATIONS` nem seed de cobrança específico no `database/install.sql`; o fluxo atual é `MODIFICATIONS_V1`, com cobrança somente quando retornada pela configuração comercial consultada em runtime.
 - Não houve migration, SQL remoto, alteração de preços/comissões, reativação da Migration 013 ou chamada à Simples API.
+- Implementação: `ec44812`; integração na `main`: `6677d74`.
+- Rollback: `rollback-before-0-5-10-20261128`, apontando para `266a7d2f3636c86bc4b650c4363be09d02ac8d79`.
 - Pendente: conferir no painel administrativo se existe serviço/versão comercial publicada, cobrança, comissão e disponibilidade para parceiro; homologação visual online permanece pendente.
 
 ## Fase 3.20 C.3 — versão 0.5.9 publicada para homologação

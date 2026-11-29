@@ -255,4 +255,4 @@ O precheck e o verify são somente leitura. Não executar SQL remotamente pelo a
 Publicação realizada na `main` pelo merge `40903cb`, preparada para homologação na Hostinger. A alteração é somente de aplicação: não exige importação SQL, não cria migration e não executa chamadas à Simples API. Após o deploy, limpar/invalidar o cache do PWA e conferir o `manifest.json` com versão `0.5.9`; a homologação visual deve ser feita diretamente em `docmotor.online`.
 ## Versão 0.5.10 — Fase 3.20 C.4
 
-A alteração é somente de aplicação e não exige importação SQL. Após o deploy, conferir a versão `0.5.10` no manifest, limpar/invalidar o cache do PWA e testar os fluxos de suspensão e `MODIFICATIONS_V1` como administrador e parceiro. Não executar migrations nem SQL remoto.
+A alteração foi integrada na `main` pelo merge `6677d74` e é somente de aplicação; não exige importação SQL. Após o deploy, conferir a versão `0.5.10` no manifest, limpar/invalidar o cache do PWA e testar os fluxos de suspensão e `MODIFICATIONS_V1` como administrador e parceiro. Não executar migrations nem SQL remoto.
