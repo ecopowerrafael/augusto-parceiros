@@ -2,10 +2,10 @@
 
 ## Atualização — Hotfix 0.8.3 — branch pronta para publicação
 
-- Branch `fix/0-8-3-publicacao-servicos`, baseada na `main` em `14a7196`; rollback local `rollback-before-0-8-3` aponta para esse commit.
+- Branch `fix/0-8-3-publicacao-servicos`, commit de implementação `27cf3385fafffe473f69e2b15b8aa74a6b64e3d5`, baseada na `main` em `14a7196`; rollback `rollback-before-0-8-3` aponta para esse commit-base.
 - Corrigida a causa confirmada da resposta HTTP 503: a rota PATCH de publicação usava handler assíncrono sem o adaptador de captura de rejeições do Express 4.21.2.
 - A operação de publicação passou a incluir arquivamento, atualização e auditoria na mesma transação; o backend retorna JSON pelo middleware de erros e registra request ID, etapa, versão, código e SQLSTATE.
-- Testes visuais/online e deploy Hostinger ainda pendentes. Não houve SQL remoto, migration, regularização automática, alteração comercial ou chamada à Simples API.
+- Suíte local: 42 arquivos e 302 testes aprovados, lint, typecheck, build, sintaxe Node.js e `git diff --check`. Testes visuais/online e deploy Hostinger ainda pendentes. Não houve SQL remoto, migration, regularização automática, alteração comercial ou chamada à Simples API.
 - Próxima missão: publicar a branch para homologação e aguardar autorização explícita para merge na `main`.
 
 ## Atualização — Hotfix 0.8.2 — pronto para publicação da branch

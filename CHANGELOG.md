@@ -16,7 +16,7 @@
 - ITL/CSV permanece `THIRD_PARTY`, sem preço, sem total, sem comissão e sem bloqueio comercial.
 - Diagnósticos de publicação agora identificam status, vigência, visibilidade, classificação, vínculo e valor ausentes separadamente.
 - Seeds de instalação nova foram alinhados à configuração comercial normalizada; migrations históricas e banco remoto não foram alterados.
-- Versão local: `0.8.2`. Homologação e publicação aguardam autorização explícita para merge.
+- Versão local: `0.8.3`, commit `27cf3385fafffe473f69e2b15b8aa74a6b64e3d5`; branch publicada para homologação. Merge na `main` e deploy aguardam autorização explícita.
 
 ## [0.8.1] — Publicação definitiva — consistência operacional
 
