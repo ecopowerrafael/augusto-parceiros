@@ -1,6 +1,6 @@
 # Doc Motor — Documentação Veicular
 
-Plataforma comercial e operacional da Doc Motor. A Fase 1 entrega o site comercial; a Fase 2 adiciona autenticação, perfis, permissões e persistência MySQL. A Fase 3 usa fluxos híbridos, catálogo central, páginas operacionais e configuração comercial administrativa. A versão 0.7.0 prepara a Simples API somente no `MOTOR_V1`, desabilitada por padrão; documentos de clientes, orçamentos e financeiro permanecem fora do escopo atual.
+Plataforma comercial e operacional da Doc Motor. A Fase 1 entrega o site comercial; a Fase 2 adiciona autenticação, perfis, permissões e persistência MySQL. A Fase 3 usa fluxos híbridos, catálogo central, páginas operacionais e configuração comercial administrativa. A versão 0.7.3 adiciona o contrato oficial da Simples API, normalização técnica controlada e simulações públicas sem persistência; a integração externa continua desabilitada por padrão.
 
 ## Stack
 
@@ -20,6 +20,8 @@ Verificações: `npm run lint`, `npm run typecheck`, `npm run test` e `npm run b
 O ambiente principal de homologação é a Hostinger Node.js Web App, com deploy da branch `main`. Na homologação, use `NODE_ENV=production`, `APP_ENV=staging`, `ALLOW_INDEXING=false` e `APP_DEBUG=false`. O endpoint público de saúde é `GET /api/health`; ele retorna somente status, ambiente e versão.
 
 O formulário da Fase 1 não grava dados. Não utilize dados reais de clientes durante a homologação.
+
+As rotas públicas de orçamento reutilizam `MotorForm`, `SuspensionForm` e `ModificationsForm`, aceitam somente serviços ativos com versão publicada e disponível ao cliente, e recalculam tudo no backend. A simulação não cria orçamento ou pedido; login/cadastro só é solicitado ao prosseguir para contratação futura.
 
 ## Estrutura
 
