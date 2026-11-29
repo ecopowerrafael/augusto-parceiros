@@ -2,7 +2,7 @@ import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireCsrf, requireRole, writeAudit } from './auth.js'
-import { billingAmountIsMissing } from './commercial-rules.js'
+import { billingAmountIsMissing, isCommercialBillingReady } from './commercial-rules.js'
 
 export { billingAmountIsMissing, effectiveBillingAmount, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
 
@@ -57,13 +57,13 @@ export async function validateHybridPublication(pool = getDatabasePool(), versio
   const [[service]] = await pool.execute('SELECT s.id, s.code, s.is_active, s.available_to_partner, s.available_to_client FROM service_versions v JOIN services s ON s.id = v.service_id WHERE v.id = ? LIMIT 1', [versionId])
   const spec = serviceSpec(service?.code)
   if (!spec) return null
-  const [billing] = await pool.execute('SELECT bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, sbi.visible_to_partner, bi.status AS item_status FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ?', [versionId])
+  const [billing] = await pool.execute('SELECT bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.valid_from, bi.valid_until, sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, sbi.visible_to_partner, bi.status AS item_status FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ?', [versionId])
   const issues = []
   if (!service.is_active) issues.push({ code: 'SERVICE_INACTIVE', message: 'Ative o serviço antes da publicação comercial.' })
   if (!service.available_to_client && !service.available_to_partner) issues.push({ code: 'SERVICE_UNAVAILABLE', message: 'Habilite o serviço para clientes ou parceiros antes da publicação comercial.' })
   const codes = new Set(billing.map((item) => item.code))
   for (const code of spec.requiredBilling) if (!codes.has(code)) issues.push({ code: 'BILLING_LINK_MISSING', message: `Vincule a cobrança ${code} à versão.` })
-  for (const item of billing) if (billingAmountIsMissing(item)) issues.push({ code: 'BILLING_AMOUNT_MISSING', message: `Defina o valor de ${item.code} antes da publicação.` })
+  if (!isCommercialBillingReady(spec, billing, new Date(), 'client')) issues.push({ code: 'BILLING_CONFIGURATION_INCOMPLETE', message: 'A versão não atende aos critérios de status, vigência, visibilidade e valor efetivo do catálogo público.' })
   return { service, issues }
 }
 

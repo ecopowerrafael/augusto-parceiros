@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## Publicação definitiva 0.8.1 — checklist operacional
+
+- Antes de habilitar cada serviço, confirmar no painel `Administração → Serviços e preços` que existe versão `PUBLISHED`, cobranças próprias ativas, vigentes, visíveis ao cliente e com valor efetivo.
+- Para alterar valores ou visibilidade, criar um rascunho, editar o rascunho, revisar a prévia e publicar explicitamente. A API rejeita alterações diretas em vínculos publicados.
+- Testar os três orçamentos públicos: `/orcamento/cadastro-de-motor`, `/orcamento/suspensao` e `/orcamento/outras-modificacoes`. Se a configuração comercial estiver incompleta, o endpoint deve responder `SERVICE_COMMERCIAL_UNAVAILABLE`, sem orçamento parcial.
+- Após o deploy, verificar `/api/health`, `/api/runtime-config`, `/manifest.json`, `/api/services/catalog` e os headers de segurança. Manter `staging`, `ALLOW_INDEXING=false`, `APP_DEBUG=false` e `X-Robots-Tag: noindex, nofollow`.
+
 ## Hotfix final 0.8.1 — aguardando autorização de publicação
 
 - Branch de trabalho: `fix/0-8-1-orcamentos-publicos`; a integração na `main` ainda não foi autorizada nesta etapa.

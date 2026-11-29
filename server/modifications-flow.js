@@ -3,6 +3,8 @@ import { getDatabasePool } from './database.js'
 import { consumeRateLimit, requireCsrf, requireRole } from './auth.js'
 import { evaluateService, normalizePlate, SERVICE_CONTEXTS } from './service-config.js'
 import { loadActiveModificationCatalog } from './services.js'
+import { isCommercialBillingReady } from './commercial-rules.js'
+import { HYBRID_SERVICES } from './commercial-config.js'
 
 export const MODIFICATIONS_IMPLEMENTATION = 'MODIFICATIONS_V1'
 export const MODIFICATIONS_RULES_VERSION = '2026-11-28'
@@ -54,7 +56,7 @@ export function createModificationsRouter({ databaseRequired, activeAccount, rol
     const answers = request.body?.answers && typeof request.body.answers === 'object' ? request.body.answers : null
     if (!answers || Object.keys(request.body?.fixtureContext || {}).length) return response.status(400).json({ error: 'INVALID_SIMULATION_INPUT' })
     if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' })
-    const result = evaluateModifications({ answers, billingItems: await loadCommercialConfig(getDatabasePool(), role), modificationCatalog: await loadActiveModificationCatalog(getDatabasePool()) })
+    const billingItems = await loadCommercialConfig(getDatabasePool(), role); if (role === 'PUBLIC' && !isCommercialBillingReady(HYBRID_SERVICES.find((item) => item.code === 'OTHER_MODIFICATIONS'), billingItems, new Date(), 'client')) return response.status(503).json({ error: 'SERVICE_COMMERCIAL_UNAVAILABLE' }); const result = evaluateModifications({ answers, billingItems, modificationCatalog: await loadActiveModificationCatalog(getDatabasePool()) })
     response.json({ result, implementation: MODIFICATIONS_IMPLEMENTATION, rulesVersion: MODIFICATIONS_RULES_VERSION, externalCalls: 0, manualContact: null })
   }))
   return router

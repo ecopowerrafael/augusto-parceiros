@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1] — Publicação definitiva — consistência operacional
+
+- Endpoints públicos de Motor, Suspensão e Outras Modificações passaram a reutilizar `isCommercialBillingReady` antes de gerar orçamento.
+- Vínculos de cobrança associados a versões `PUBLISHED` agora são somente leitura; alterações exigem rascunho.
+- `validateHybridPublication` passou a aplicar os mesmos critérios de status, vigência, visibilidade e valor efetivo do catálogo público.
+- Validações finais: 42 arquivos e 300 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+
 ## [0.8.1] — Hotfix final — consistência comercial efetiva
 
 - O avaliador compartilhado passou a excluir cobranças `THIRD_PARTY`, `CLIENT_DIRECT` e `include_in_total=0` do total, pendências, comissão e bloqueio de orçamento; quando aplicável, exibe somente o aviso sobre valores de vistorias e inspeções não inclusos.

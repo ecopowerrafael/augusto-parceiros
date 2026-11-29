@@ -6,6 +6,8 @@ import { evaluateService, normalizePlate } from './service-config.js'
 import { normalizeSimulationAnswers } from './simulator-normalizers.js'
 import { findValidCachedVehicle, formatVehicleLookupResponse, lookupVehicleByPlate, normalizeVehiclePlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 import { resolveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
+import { isCommercialBillingReady } from './commercial-rules.js'
+import { HYBRID_SERVICES } from './commercial-config.js'
 
 export const MOTOR_IMPLEMENTATION = 'MOTOR_V1'
 export const MOTOR_RULES_VERSION = 'motor-v1'
@@ -152,7 +154,7 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
       response.status(status).json({ error: code, charged: role === 'ADMINISTRATOR' ? Boolean(error.charged) : undefined })
     }
   }))
-  router.post('/simulate', requireCsrf, asyncRoute(async (request, response) => { const parsed = motorRequestSchema.safeParse(request.body || {}); if (!parsed.success) return response.status(400).json({ error: 'INVALID_SIMULATION_INPUT' }); if (Object.keys(parsed.data.fixtureContext).length) return response.status(400).json({ error: 'FIXTURE_CONTEXT_NOT_ALLOWED' }); if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' }); try { const pool = getDatabasePool(); const billingItems = await loadMotorCommercialConfig(pool, role); const result = evaluateMotor({ answers: parsed.data.answers, billingItems }); response.json({ result, implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, externalCalls: 0, manualContact: role === 'ADMINISTRATOR' ? await manualContact(pool) : null }) } catch (error) { if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error } }))
+  router.post('/simulate', requireCsrf, asyncRoute(async (request, response) => { const parsed = motorRequestSchema.safeParse(request.body || {}); if (!parsed.success) return response.status(400).json({ error: 'INVALID_SIMULATION_INPUT' }); if (Object.keys(parsed.data.fixtureContext).length) return response.status(400).json({ error: 'FIXTURE_CONTEXT_NOT_ALLOWED' }); if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' }); try { const pool = getDatabasePool(); const billingItems = await loadMotorCommercialConfig(pool, role); if (role === 'PUBLIC' && !isCommercialBillingReady(HYBRID_SERVICES.find((item) => item.code === 'ENGINE_REGISTRATION'), billingItems, new Date(), 'client')) return response.status(503).json({ error: 'SERVICE_COMMERCIAL_UNAVAILABLE' }); const result = evaluateMotor({ answers: parsed.data.answers, billingItems }); response.json({ result, implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, externalCalls: 0, manualContact: role === 'ADMINISTRATOR' ? await manualContact(pool) : null }) } catch (error) { if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error } }))
   return router
 }
 
@@ -167,7 +169,7 @@ export function createPublicMotorRouter({ databaseRequired }) {
     if (!parsed.success) return response.status(400).json({ error: 'INVALID_SIMULATION_INPUT' })
     if (Object.keys(parsed.data.fixtureContext).length) return response.status(400).json({ error: 'FIXTURE_CONTEXT_NOT_ALLOWED' })
     if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' })
-    try { const result = evaluateMotor({ answers: parsed.data.answers, billingItems: await loadMotorCommercialConfig(getDatabasePool(), 'PUBLIC') }); response.json({ result, implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, externalCalls: 0, public: true, manualContact: null }) } catch (error) { if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error }
+    try { const billingItems = await loadMotorCommercialConfig(getDatabasePool(), 'PUBLIC'); if (!isCommercialBillingReady(HYBRID_SERVICES.find((item) => item.code === 'ENGINE_REGISTRATION'), billingItems, new Date(), 'client')) return response.status(503).json({ error: 'SERVICE_COMMERCIAL_UNAVAILABLE' }); const result = evaluateMotor({ answers: parsed.data.answers, billingItems }); response.json({ result, implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, externalCalls: 0, public: true, manualContact: null }) } catch (error) { if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error }
   }))
   return router
 }

@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Atualização — Publicação definitiva 0.8.1
+
+- Corrigida a consistência entre catálogo público e endpoints operacionais dos serviços de Motor, Suspensão e Outras Modificações.
+- Orçamentos públicos não são gerados quando faltam cobranças próprias válidas; cobranças externas continuam fora do total e não bloqueiam por ausência de preço.
+- Alterações em vínculos de cobrança publicados foram bloqueadas no backend; a edição comercial deve ocorrer em versão DRAFT.
+- `validateHybridPublication` agora compartilha os critérios efetivos de prontidão comercial do catálogo.
+- Validações locais: 42 arquivos/300 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+
 ## Atualização — Hotfix final 0.8.1 — pronto na branch dedicada
 
 - A branch `fix/0-8-1-orcamentos-publicos` recebeu a correção final do avaliador comercial compartilhado e da separação entre versão publicada e rascunho; nenhum merge na `main` foi realizado nesta missão.
