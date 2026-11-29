@@ -8,6 +8,7 @@
 - Formulário público não exibe mais suporte humano como CTA principal antes da análise; o atendimento especializado permanece contextual ao resultado.
 - Nenhuma migration, SQL remoto, alteração de preços/comissões, limpeza de cache ou chamada real à Simples API foi executada.
 - Validações locais: 41 arquivos e 295 testes aprovados, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+- Painel `Serviços e preços` passou a permitir disponibilidade separada, edição da identificação, revisão de valores efetivos, preparação segura de `OTHER_MODIFICATIONS`, publicação explícita e acesso aos orçamentos; commit complementar `aa11d73`.
 
 ## [0.8.0] — Fase 6.1 — frente comercial pública
 
