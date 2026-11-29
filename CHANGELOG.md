@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0] — Fase 3.21 — configuração administrativa híbrida
+
+- Criada a área administrativa `Serviços e preços` com diagnóstico dos três serviços híbridos, versões, cobranças, comissão e pendências do catálogo.
+- Adicionada prévia e confirmação explícita para preparar `OTHER_MODIFICATIONS`; a operação é protegida por administrador/CSRF, transacional, idempotente e não sobrescreve preços ou configurações existentes.
+- Publicação de serviços híbridos valida no backend serviço ativo, disponibilidade para parceiros e cobranças obrigatórias sem exigir o editor no-code legado.
+- O construtor legado permanece acessível por compatibilidade, mas não é mais a entrada principal do painel.
+- Nenhuma migration, SQL remoto, chamada à Simples API ou alteração de preços/comissões foi realizada.
+
 ## [0.5.11] — Fase 3.20 C.5 — integração comercial
 
 - Separados os contextos backend `SUSPENSION_V1` e `MODIFICATIONS_V1`; rodas e pneus são aceitos no serviço independente sem duplicar a seção própria da suspensão.

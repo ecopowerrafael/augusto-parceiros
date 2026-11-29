@@ -1,5 +1,11 @@
 # Doc Motor — instruções para futuras sessões
 
+## Fase 3.21 — configuração administrativa híbrida
+
+`/admin/servicos-e-precos` é a entrada principal para serviços, preços e diagnóstico comercial. O construtor no-code permanece somente para compatibilidade/rollback em `/admin/configuracao-servicos`. A preparação de `OTHER_MODIFICATIONS` deve sempre mostrar prévia, exigir confirmação explícita, reutilizar `billing_items` existentes e criar apenas DRAFT; nunca sobrescrever preços, publicar automaticamente ou usar fallback em código. A autoridade é o backend, com administrador, conta ativa, CSRF, transação, idempotência e auditoria.
+
+Antes de alterar publicação comercial, verificar `server/commercial-config.js`, `server/services.js`, as tabelas `services`, `service_versions`, `billing_items`, `service_billing_items` e `commission_settings`. Não criar migration quando a tarefa for apenas de configuração/interface; não executar SQL remoto nem chamar a Simples API. Validar também que `MOTOR_V1`, `SUSPENSION_V1` e `MODIFICATIONS_V1` continuam regressáveis.
+
 ## Fase 3.20
 
 O serviço `MODIFICATIONS_V1` usa `src/modifications/ModificationsForm.tsx`, `src/suspension/ModificationList.tsx` e `server/modifications-flow.js`. O catálogo persistido em `vehicle_modifications` continua sendo a fonte das opções; não criar listas comerciais fixas no frontend. Itens `A_CONFIRMAR`, respostas negativas/desconhecidas e Outros estados devem permanecer em análise manual. Não criar migration sem comprovar alteração de schema ou necessidade de dados persistentes.
