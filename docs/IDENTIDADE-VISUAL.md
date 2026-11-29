@@ -9,6 +9,14 @@
 - Direção: premium, automotiva, técnica e legível; usar imagens com textura real, contraste e espaço para conteúdo.
 - Evitar excesso de gradientes, cards arredondados, emojis como elementos e animações pesadas.
 
+## Fase 5.3 — design system operacional (0.7.6)
+
+- Tokens compartilhados ficam centralizados em `src/styles.css` nas variáveis `--dm-*`: azul principal `#2563EB`, azul institucional `#0F172A`, verde de sucesso `#16A34A`, fundo `#F1F5F9` e cartões `#FFFFFF`.
+- O shell SaaS usa navegação ativa com ícones Lucide existentes, menu recolhível, foco visível e layout responsivo; permissões e rotas não foram alteradas.
+- `MotorForm`, `SuspensionForm`, `ModificationsForm`, `ModificationList`, `ServiceFieldRenderer` e `ServiceResultView` continuam sendo os componentes compartilhados de comportamento. A fase altera apresentação e estados visuais, sem duplicar formulários ou criar uma nova stack.
+- O cartão de identificação usa ícone vetorial embutido em CSS, sem fotografia genérica, e mantém a regra de não exibir origem do cache.
+- Não foram executadas migrations, SQL remoto, chamadas reais à Simples API ou limpeza de cache.
+
 ## Fase 1.4
 
 O proprietário aprovou visualmente a página comercial publicada e solicitou somente a substituição da identidade visual pelos arquivos oficiais retangular e quadrado.

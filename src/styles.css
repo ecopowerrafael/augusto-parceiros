@@ -77,3 +77,56 @@
 .modification-list{display:grid;gap:14px;margin-top:12px}.modification-card{display:grid;gap:12px;position:relative;border:1px solid #dbe1e8;border-left:4px solid #64748b;border-radius:12px;padding:18px;background:#fff;box-shadow:0 8px 22px rgba(23,32,51,.06)}.modification-card.has-error{border-color:#c52b35;border-left-color:#c52b35;background:#fff8f8}.modification-card-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.modification-card-title{display:flex;align-items:center;gap:8px;color:#172033}.modification-card-title svg{color:#2563eb}.modification-remove{display:inline-flex;align-items:center;gap:6px;border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;background:#fff;color:#475569;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.modification-remove:hover,.modification-remove:focus-visible{border-color:#475569;background:#475569;color:#fff}.modification-card select,.modification-card textarea{width:100%;min-height:44px}.modification-add{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border:1px solid #2563eb;border-radius:9px;padding:10px 16px;background:#eff6ff;color:#1d4ed8;font:inherit;font-weight:800;cursor:pointer;transition:background .2s,color .2s,transform .2s}.modification-add:hover:not(:disabled),.modification-add:focus-visible:not(:disabled){background:#2563eb;color:#fff;transform:translateY(-1px)}.modification-add:disabled{opacity:.5;cursor:not-allowed}.modification-empty{margin:0;padding:10px 12px;border:1px dashed #cbd5e1;border-radius:8px}.modifications-form .suspension-section{grid-column:1 / -1}
 @media (max-width: 640px){.modification-card-header{align-items:flex-start;flex-direction:column}.modification-remove{width:100%;justify-content:center}.modification-card{padding:14px}}
 .modification-specific-fields{display:grid;gap:12px;padding:14px;background:#f8fafc;border-left:3px solid #dbe1e8}.modification-checklist{display:grid;gap:12px;padding:12px;background:#fff;border:1px solid #e5e7eb}.modification-specific-fields .auth-muted{font-size:11px;margin:0}
+
+/* Fase 5.3 — tokens compartilhados e acabamento visual SaaS. */
+:root{--dm-blue:#2563eb;--dm-blue-dark:#0f172a;--dm-blue-soft:#eff6ff;--dm-green:#16a34a;--dm-green-soft:#f0fdf4;--dm-bg:#f1f5f9;--dm-card:#fff;--dm-line:#dbe4ef;--dm-text:#0f172a;--dm-muted:#64748b;--dm-danger:#c52b35;--dm-radius:12px;--dm-shadow:0 12px 30px rgb(15 23 42 / 7%)}
+body{background:var(--dm-bg);color:var(--dm-text)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgb(37 99 235 / 25%);outline-offset:2px}
+.app-shell{background:var(--dm-bg);color:var(--dm-text)}
+.app-shell .dashboard-sidebar{background:var(--dm-blue-dark);border-right:1px solid #1e293b}
+.app-shell .dashboard-sidebar img{max-width:156px}
+.app-shell .dashboard-main{background:var(--dm-bg)}
+.dashboard-topbar{box-shadow:0 1px 0 rgb(15 23 42 / 3%)}
+.dashboard-content{width:min(100%,1440px);margin:0 auto}
+.page-heading .auth-kicker{display:none}
+.page-heading h1{font-weight:800}
+.admin-navigation a.nav-item{border:1px solid transparent;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.admin-navigation a.nav-item:hover{transform:translateX(2px)}
+.admin-navigation a.nav-item[aria-current="page"]{background:var(--dm-blue);border-color:#60a5fa}
+.app-shell .auth-button{background:var(--dm-blue);border-radius:8px;box-shadow:0 5px 12px rgb(37 99 235 / 18%);transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
+.app-shell .auth-button:hover{background:#1d4ed8;transform:translateY(-1px);box-shadow:0 8px 18px rgb(37 99 235 / 22%)}
+.app-shell .auth-button:disabled{background:#94a3b8;box-shadow:none;transform:none}
+.service-builder{margin-top:30px;border-top:0;padding-top:0}
+.service-builder .auth-kicker{display:none}
+.builder-heading{padding:24px 28px;background:linear-gradient(135deg,#fff 0%,#f8fbff 100%);border:1px solid var(--dm-line);border-radius:var(--dm-radius);box-shadow:var(--dm-shadow)}
+.builder-heading h2{font-size:clamp(26px,3vw,36px);letter-spacing:-.04em;margin:0 0 8px;color:var(--dm-text)}
+.builder-heading .auth-muted{max-width:720px;margin:0}
+.builder-simulator{margin-top:18px;gap:16px}
+.suspension-form .suspension-section,.motor-form .suspension-section,.modifications-form .suspension-section{border:1px solid var(--dm-line);border-top:3px solid #bfdbfe;border-radius:var(--dm-radius);padding:22px;background:var(--dm-card);box-shadow:var(--dm-shadow);margin-top:0}
+.suspension-form .suspension-section h3,.motor-form .suspension-section h3,.modifications-form .suspension-section h3{color:var(--dm-text);font-size:16px;letter-spacing:-.01em;margin:0 0 14px}
+.suspension-form .suspension-section h3::first-letter,.motor-form .suspension-section h3::first-letter,.modifications-form .suspension-section h3::first-letter{color:var(--dm-blue)}
+.builder-field{gap:8px;color:#334155;font-size:12px;font-weight:800}
+.builder-field input,.builder-field select,.builder-field textarea{min-height:44px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--dm-text);padding:11px 12px;transition:border-color .18s ease,box-shadow .18s ease}
+.builder-field input:focus,.builder-field select:focus,.builder-field textarea:focus{border-color:var(--dm-blue);box-shadow:0 0 0 3px rgb(37 99 235 / 12%);outline:0}
+.builder-field small{color:var(--dm-muted);font-weight:500;line-height:1.5}
+.lookup-button{min-height:46px;border:0;border-radius:8px;background:var(--dm-blue);color:#fff;box-shadow:0 6px 14px rgb(37 99 235 / 18%);transition:background .18s ease,transform .18s ease}
+.lookup-button:hover:not(:disabled){background:#1d4ed8;transform:translateY(-1px)}
+.lookup-note{background:var(--dm-blue-soft);border-left-color:var(--dm-blue);border-radius:0 8px 8px 0;color:#1e40af}
+.lookup-power-options{border:1px solid #bfdbfe;border-left:4px solid var(--dm-blue);border-radius:8px;background:#f8fbff;color:#1e3a8a}
+.vehicle-identification-card{border-color:#bfdbfe;border-left-color:var(--dm-green);border-radius:var(--dm-radius);background:#f8fbff;box-shadow:var(--dm-shadow)}
+.vehicle-identification-icon{font-size:0;background:#e8f6ed;color:var(--dm-blue);border-color:#bbf7d0}
+.vehicle-identification-icon::before{content:"";display:block;width:24px;height:24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 17h14l1-5-2-5H6l-2 5 1 5Z'/%3E%3Cpath d='m7 7 1-3h8l1 3M4 12h16M7 17v2m10-2v2'/%3E%3Ccircle cx='7.5' cy='14.5' r='1'/%3E%3Ccircle cx='16.5' cy='14.5' r='1'/%3E%3C/svg%3E")}
+.vehicle-identification-status{color:var(--dm-green)}
+.vehicle-identification-grid{gap:8px 20px}
+.builder-error-summary{border-radius:8px;background:#fff1f2;border-left-color:var(--dm-danger)}
+.builder-checkbox{border-left-color:var(--dm-blue);background:#f8fbff;border-radius:var(--dm-radius)}
+.builder-checkbox:has(input:checked){border-color:#86efac;background:var(--dm-green-soft)}
+.service-result{border-color:var(--dm-line);border-radius:var(--dm-radius);box-shadow:var(--dm-shadow);padding:28px;background:#fff}
+.result-status{border-radius:10px;padding:16px 18px}
+.result-heading h3{font-size:26px;letter-spacing:-.03em;color:var(--dm-text)}
+.result-heading p{color:var(--dm-muted)}
+.result-actions button{border-color:#bfdbfe;border-radius:8px;color:#1d4ed8;background:#fff;min-height:40px}
+.result-actions button:hover:not(:disabled){background:var(--dm-blue);border-color:var(--dm-blue);color:#fff}
+.result-grid div,.result-items div{border:1px solid #eef2f7;border-radius:8px;background:#f8fafc;padding:12px}
+.result-total{padding-top:16px;border-top:2px solid #bfdbfe;font-size:18px;font-weight:800}
+@media(max-width:720px){.builder-heading{padding:20px}.suspension-form .suspension-section,.motor-form .suspension-section,.modifications-form .suspension-section{padding:18px}.vehicle-identification-grid{grid-template-columns:1fr}.result-heading{display:block}.result-actions{margin-top:16px}.result-actions button{flex:1;min-width:calc(50% - 8px)}}

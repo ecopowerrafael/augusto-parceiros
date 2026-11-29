@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.6] — Fase 5.3 — design system e experiência do usuário
+
+- Consolidada a linguagem visual dos painéis e formulários com tokens CSS reutilizáveis para azul institucional, estados semânticos, tipografia, bordas, sombras e espaçamento.
+- Refinados shell administrativo, navegação ativa, campos, botões, cartões, resultados, foco de teclado e responsividade.
+- Reestilizados `MotorForm`, `SuspensionForm`, `ModificationsForm` e `ServiceResultView` sem alterar regras, permissões, preços, comissões ou integrações.
+- Substituído o marcador improvisado do cartão veicular por um ícone vetorial embutido, sem imagens genéricas ou chamadas externas.
+
 ## [0.7.5] — Hotfix — contrato do cache e apresentação veicular
 
 - Unificado o contrato HTTP de consulta externa e cache em `status`, `data.identity`, `data.technical` e `data.provenance`, preservando cache legado sem devolver linhas brutas ao frontend.

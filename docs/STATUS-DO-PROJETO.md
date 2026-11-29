@@ -1,5 +1,11 @@
 # Status do projeto
 
+## Fase 5.3 — versão 0.7.6 em validação; publicação pendente
+
+- Consolidada a camada visual compartilhada em `src/styles.css`, com tokens `--dm-*`, contraste, foco visível, estados semânticos e responsividade para shell, formulários e resultados.
+- A alteração é exclusivamente visual/UX: regras técnicas, autenticação, permissões, preços, comissões, credenciais, cache e Simples API foram preservados.
+- Pendentes: execução da validação completa, revisão visual com dados simulados, publicação na `main` e homologação manual pelo proprietário.
+
 ## Hotfix 0.7.5 — publicado; homologação visual pendente
 
 - Implementação publicada na `main` pelo commit `669fe37`; documentação final no commit `36a342a`. Rollback `rollback-before-0-7-5` aponta para `8c32d46`. `main` e `origin/main` estão sincronizadas.

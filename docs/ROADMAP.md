@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fase 5.3 — design system e experiência do usuário — versão 0.7.6
+
+Em validação na branch `feature/fase-5-3-design-system`. Modernização visual dos painéis, formulários e resultados com tokens CSS centralizados, sem alteração de regras ou contratos. A publicação e a homologação visual permanecem pendentes.
+
 ## Hotfix 0.7.5 — contrato do cache e apresentação veicular
 
 Publicada na `main` pela implementação `669fe37` e documentação final `36a342a`, com rollback `rollback-before-0-7-5` → `8c32d46`. Cache e consulta externa usam o mesmo contrato HTTP, cache legado continua compatível e a interface operacional não expõe a origem dos dados. Deploy 0.7.5 confirmado na Hostinger; homologação visual aguarda o proprietário. Nenhuma migration ou consulta real foi necessária.
