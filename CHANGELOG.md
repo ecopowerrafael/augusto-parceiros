@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0] — Fase 6.1 — frente comercial pública
+
+- Adicionadas rotas comerciais amigáveis para serviços, cadastro de motor, suspensão, rodas/pneus, modificações e parceria.
+- Catálogo público baseado nos serviços ativos, publicados e disponíveis ao cliente; itens indisponíveis encaminham ao atendimento especializado.
+- Orçamento público reformulado sem login obrigatório para iniciar a análise, sem persistência fictícia e com apresentação comercial orientativa.
+- Mantidos os formulários, avaliadores, PDF, WhatsApp, permissões, preços, comissões, cache e integrações existentes.
+- Nenhuma migration, consulta SQL remota, chamada real à Simples API ou pagamento foi executado.
+
 ## [0.7.6] — Fase 5.3 — design system e experiência do usuário
 
 - Consolidada a linguagem visual dos painéis e formulários com tokens CSS reutilizáveis para azul institucional, estados semânticos, tipografia, bordas, sombras e espaçamento.

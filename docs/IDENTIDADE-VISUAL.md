@@ -17,6 +17,12 @@
 - O cartão de identificação usa ícone vetorial embutido em CSS, sem fotografia genérica, e mantém a regra de não exibir origem do cache.
 - Não foram executadas migrations, SQL remoto, chamadas reais à Simples API ou limpeza de cache.
 
+## Fase 6.1 — experiência comercial pública (0.8.0)
+
+- A frente comercial usa azul institucional `#1942E8`, azul-marinho `#111827`, branco e cinza claro `#F4F6F8`, com estilos escopados por `commercial-`.
+- O logo oficial continua sendo usado em cabeçalhos, rodapés e PDFs; não foram introduzidas imagens externas.
+- As páginas públicas privilegiam CTA de orçamento, atendimento especializado e textos responsáveis, sem prometer checkout, pagamento ou aprovação oficial.
+
 ## Fase 1.4
 
 O proprietário aprovou visualmente a página comercial publicada e solicitou somente a substituição da identidade visual pelos arquivos oficiais retangular e quadrado.

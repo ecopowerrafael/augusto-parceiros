@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Atualização — Fase 6.1 / versão 0.8.0
+
+- Frente comercial pública implementada na branch `feature/fase-6-1-frontend-comercial`.
+- Rotas comerciais, catálogo baseado em `/api/services/catalog`, página de parceiros e orçamento público sem login obrigatório para iniciar foram adicionados.
+- Formulários operacionais e gerador real de PDF permanecem compartilhados; nenhum orçamento, pedido ou pagamento é persistido nesta fase.
+- Não foram executados SQL remoto, migrations ou chamadas reais à Simples API.
+- Publicação na `main`, deploy Hostinger e homologação visual ainda pendentes de autorização/conferência do proprietário.
+
 ## Fase 5.3 — versão 0.7.6 publicada; homologação visual pendente
 
 - Publicada na `main` pelo commit `4b33acc`; rollback `rollback-before-0-7-6` aponta para `4cd6ef4`. `main` e `origin/main` estão sincronizadas.

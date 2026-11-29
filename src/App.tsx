@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, ChevronDown, Menu, MessageCircle, ShieldCheck, X }
 import { whatsappLink } from './whatsapp'
 import type { RuntimeConfig } from './runtime-config'
 import { BrandLogo } from './components/BrandLogo'
+import { CommercialServicePage, CommercialServicesPage, PartnerCommercialPage } from './commercial/CommercialPages'
 import { ClientRegistrationPage, DashboardPage, LoginPage, PartnerAreaPage, PartnerRegistrationPage, PartnerStatusPage, PasswordRecoveryPage, ResetPasswordPage, StatusPage } from './auth/AuthPages'
 
 const wa = whatsappLink
@@ -80,7 +81,7 @@ function CommercialApp() {
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} /> : <ModificationsForm apiBase="/api/public/modifications" title={title} />
-  return <div className="auth-shell"><main className="auth-main"><a className="text-link" href="/">← Voltar para a página inicial</a>{form}<div className="dashboard-notice"><strong>Quer aprovar a simulação e contratar?</strong><p>Entre ou crie sua conta para continuar. O resultado acima é orientativo e não cria uma solicitação automaticamente.</p><a className="auth-button" href="/login?next=/cliente">Entrar para continuar</a><a className="auth-back" href="/cadastro-cliente">Ainda não tenho conta</a></div></main></div>
+  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><BrandLogo /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>Preencha apenas o que você já sabe. O resultado é orientativo, usa valores configurados e não cria uma contratação automática.</p></div>{form}<div className="commercial-support-card"><strong>Prefere falar com alguém?</strong><p>Se os dados estiverem incompletos ou o resultado indicar análise manual, nossa equipe pode orientar os próximos passos.</p><a className="commercial-button commercial-button-secondary" href={wa('Olá, Doc Motor! Gostaria de falar com um especialista sobre meu orçamento.')}>Falar com um especialista <MessageCircle size={17} /></a></div></main></div>
 }
 
 function App() {
@@ -97,6 +98,14 @@ function App() {
   if (path === '/cliente') return <DashboardPage role="CLIENT" />
   if (path === '/recuperar-senha') return <PasswordRecoveryPage />
   if (path === '/redefinir-senha') return <ResetPasswordPage />
+  if (path === '/servicos') return <CommercialServicesPage />
+  if (path === '/parceiros') return <PartnerCommercialPage />
+  if (path === '/cadastro-de-motor') return <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Cadastro de motor" description="Análise da substituição do motor, com orientação sobre identificação, documentos e próximos passos." />
+  if (path === '/cadastro-de-motor-sem-nota-fiscal') return <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Cadastro de motor sem nota fiscal" description="Entenda como a ausência de nota fiscal entra na análise documental do motor e quais informações podem ser necessárias." />
+  if (path === '/suspensao-rebaixada') return <CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão rebaixada" description="Orientação para veículos com suspensão rebaixada, conforme as características da alteração e os documentos disponíveis." />
+  if (path === '/suspensao-elevada') return <CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." />
+  if (path === '/modificacoes-veiculares') return <CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularização de modificações veiculares" description="Avaliação de alterações nas características originais do veículo, conforme o catálogo e a configuração publicada." />
+  if (path === '/rodas-e-pneus') return <CommercialServicePage serviceCode="WHEELS_TIRES" title="Regularização de rodas e pneus" description="Orientação especializada para alterações em rodas e pneus, com atendimento pelo canal adequado quando não houver serviço independente publicado." />
   if (path === '/orcamento/cadastro-de-motor') return <PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Orçamento de cadastro de motor" />
   if (path === '/orcamento/suspensao') return <PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Orçamento de regularização de suspensão" />
   if (path === '/orcamento/outras-modificacoes') return <PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Orçamento de outras modificações" />
