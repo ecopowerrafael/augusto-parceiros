@@ -1,5 +1,12 @@
 # Status do projeto
 
+## Hotfix 0.7.5 — pronto para publicação; homologação visual pendente
+
+- Corrigido o contrato do endpoint de consulta veicular para que cache e consulta externa preencham o formulário pela mesma estrutura, incluindo registros antigos sem dados de identificação complementar.
+- A interface operacional não informa mais se os dados vieram do cache; procedência, data e auditoria permanecem disponíveis somente nos diagnósticos administrativos autorizados.
+- Cartão veicular reformulado com estado verde/azul, layout responsivo, campos ausentes omitidos e combustíveis traduzidos.
+- Nenhuma migration, alteração remota de banco ou chamada real à Simples API foi executada. A homologação online/visual desta versão permanece pendente.
+
 ## Fase 5.2 — versão 0.7.4 publicada; homologação pendente
 
 - Publicada na `main` pelo merge `a6b4091`, implementação `b3171f1`, rollback `rollback-before-0-7-4` apontando para `dbdfed2`.

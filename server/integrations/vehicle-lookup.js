@@ -115,6 +115,20 @@ export function normalizeVehicleResponse(payload, requestedPlate) {
   return normalized
 }
 
+export function formatVehicleLookupResponse({ status = 'FOUND', data, provenance = {} }) {
+  const normalizedData = data && typeof data === 'object' ? data : {}
+  const normalizedProvenance = normalizedData.provenance && typeof normalizedData.provenance === 'object' ? normalizedData.provenance : (provenance && typeof provenance === 'object' ? provenance : {})
+  return {
+    status,
+    data: {
+      ...normalizedData,
+      identity: normalizedData.identity && typeof normalizedData.identity === 'object' ? normalizedData.identity : null,
+      technical: normalizedData.technical && typeof normalizedData.technical === 'object' ? normalizedData.technical : {},
+      provenance: normalizedProvenance,
+    },
+  }
+}
+
 export async function readLookupSettings(pool = getDatabasePool()) {
   try {
     const [[settings]] = await pool.execute('SELECT simples_api_enabled, simples_cache_found_ttl_seconds, simples_cache_negative_ttl_seconds, simples_rate_limit_user_daily, simples_rate_limit_partner_daily, simples_rate_limit_app_daily FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
@@ -157,10 +171,10 @@ export async function lookupVehicleByPlate(plate, { category, pool = getDatabase
   if (!normalized.valid || !normalized.value) { const error = new Error('INVALID_PLATE'); error.code = 'INVALID_PLATE'; throw error }
   if (!['AUTOMOBILE', 'TRUCK', 'BUS'].includes(category)) { const error = new Error('VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED'); error.code = 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED'; throw error }
   const cached = await findValidCachedVehicle(pool, normalized.value)
-  if (cached) return { cached: true, status: cached.status, data: cached.normalized_data, provenance: cached.provenance, queriedAt: cached.queried_at, expiresAt: cached.expires_at }
+  if (cached) return { cached: true, ...formatVehicleLookupResponse({ status: cached.status, data: cached.normalized_data, provenance: cached.provenance }), queriedAt: cached.queried_at, expiresAt: cached.expires_at }
   if (!settings?.enabled) { const error = new Error('SIMPLES_API_DISABLED'); error.code = 'SIMPLES_API_DISABLED'; throw error }
   const claim = await claimCacheRow(normalized.value, transactionRunner)
-  if (claim.kind === 'cache') return { cached: true, status: claim.row.status, data: typeof claim.row.normalized_data === 'string' ? JSON.parse(claim.row.normalized_data) : claim.row.normalized_data, provenance: typeof claim.row.provenance === 'string' ? JSON.parse(claim.row.provenance) : claim.row.provenance, expiresAt: claim.row.expires_at }
+  if (claim.kind === 'cache') return { cached: true, ...formatVehicleLookupResponse({ status: claim.row.status, data: typeof claim.row.normalized_data === 'string' ? JSON.parse(claim.row.normalized_data) : claim.row.normalized_data, provenance: typeof claim.row.provenance === 'string' ? JSON.parse(claim.row.provenance) : claim.row.provenance }), expiresAt: claim.row.expires_at }
   if (claim.kind === 'in_flight') { const error = new Error('VEHICLE_LOOKUP_IN_PROGRESS'); error.code = 'VEHICLE_LOOKUP_IN_PROGRESS'; throw error }
   try {
     const response = await externalClient(normalized.value, { apiKey, fetchImpl })

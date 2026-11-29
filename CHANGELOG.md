@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.5] — Hotfix — contrato do cache e apresentação veicular
+
+- Unificado o contrato HTTP de consulta externa e cache em `status`, `data.identity`, `data.technical` e `data.provenance`, preservando cache legado sem devolver linhas brutas ao frontend.
+- Removidas da interface operacional as mensagens sobre origem/reaproveitamento do cache; diagnóstico administrativo e auditoria continuam preservando a procedência interna.
+- Reformulado o cartão de identificação com estado neutro de sucesso, informações responsivas e tradução comercial de combustíveis, sem placeholders para dados ausentes.
+- Adicionadas regressões de endpoint e interação para cache antigo, cache completo, consulta externa e preenchimento do formulário.
+
 ## [0.7.4] — Fase 5.2 — identificação visual veicular
 
 - Adicionados dados complementares normalizados de identificação visual, sem armazenar a resposta FIPE bruta ou dados pessoais.

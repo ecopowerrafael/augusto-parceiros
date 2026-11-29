@@ -4,7 +4,7 @@ import { getDatabasePool } from './database.js'
 import { consumeRateLimit, requireCsrf, requireRole, writeAudit } from './auth.js'
 import { evaluateService, normalizePlate } from './service-config.js'
 import { normalizeSimulationAnswers } from './simulator-normalizers.js'
-import { findValidCachedVehicle, lookupVehicleByPlate, normalizeVehiclePlate, readLookupSettings } from './integrations/vehicle-lookup.js'
+import { findValidCachedVehicle, formatVehicleLookupResponse, lookupVehicleByPlate, normalizeVehiclePlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 import { resolveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
 
 export const MOTOR_IMPLEMENTATION = 'MOTOR_V1'
@@ -130,7 +130,7 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
     const normalized = normalizeVehiclePlate(parsed.data.plate)
     if (!normalized.valid || !normalized.value) return response.status(422).json({ error: 'INVALID_PLATE' })
     const cached = await findValidCachedVehicle(pool, normalized.value)
-    if (cached) { await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_CACHE_HIT', 'vehicle_lookup_cache', cached.id, { provider: 'SIMPLES_API', status: cached.status, lookupType: 'PLATE' }); if (cached.status === 'NOT_FOUND') return response.status(404).json({ error: 'VEHICLE_NOT_FOUND', cached: true }); return response.json({ ...cached, cached: true, source: 'CACHE' }) }
+    if (cached) { await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_CACHE_HIT', 'vehicle_lookup_cache', cached.id, { provider: 'SIMPLES_API', status: cached.status, lookupType: 'PLATE' }); if (cached.status === 'NOT_FOUND') return response.status(404).json({ error: 'VEHICLE_NOT_FOUND' }); return response.json(formatVehicleLookupResponse({ status: cached.status, data: cached.normalized_data, provenance: cached.provenance })) }
     if (!settings.enabled) return response.status(409).json({ error: 'SIMPLES_API_DISABLED' })
     const limitChecks = [[`simples-vehicle:user:${request.auth.user.id}`, settings.userDailyLimit]]
     if (role === 'PARTNER') {
@@ -143,7 +143,7 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
       const apiKey = await resolveIntegrationCredential(SIMPLES_API_INTEGRATION, { pool })
       const result = await lookupVehicleByPlate(normalized.value, { category: parsed.data.category, pool, apiKey, settings })
       await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_COMPLETED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', cached: false, status: result.status, lookupType: 'PLATE' })
-      response.json({ ...result, source: 'SIMPLES_API' })
+      response.json(formatVehicleLookupResponse(result))
     } catch (error) {
       const publicCodes = new Set(['VEHICLE_NOT_FOUND', 'INVALID_PLATE', 'SIMPLES_API_PLATE_MISMATCH', 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED', 'SIMPLES_API_DISABLED', 'VEHICLE_LOOKUP_IN_PROGRESS', 'VEHICLE_LOOKUP_MIGRATION_REQUIRED', 'VEHICLE_LOOKUP_LIMIT_REACHED'])
       const code = publicCodes.has(error.code) ? error.code : role === 'ADMINISTRATOR' ? error.code || 'SIMPLES_API_ERROR' : 'VEHICLE_LOOKUP_UNAVAILABLE'

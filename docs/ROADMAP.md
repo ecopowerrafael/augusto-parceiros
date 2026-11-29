@@ -1,5 +1,9 @@
 # Roadmap
 
+## Hotfix 0.7.5 — contrato do cache e apresentação veicular
+
+Implementação local pronta para publicação: cache e consulta externa usam o mesmo contrato HTTP, cache legado continua compatível e a interface operacional não expõe a origem dos dados. Nenhuma migration ou consulta real foi necessária; homologação visual aguarda o proprietário.
+
 ## Fase 5.2 — identificação visual veicular — versão 0.7.4
 
 Em implementação para homologação: identificação visual por marca/modelo, dados complementares permitidos, transmissão `exact`, cilindrada nominal com confirmação, diagnóstico de disponibilidade pública e preservação do cache legado. Nenhuma migration ou consulta real é necessária.

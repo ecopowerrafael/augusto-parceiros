@@ -1,5 +1,9 @@
 # Deploy na Hostinger
 
+## Hotfix 0.7.5 — publicação pendente de validação online
+
+Alteração exclusiva de backend/frontend e contrato de resposta; não executar migration, SQL remoto, limpeza de `vehicle_lookup_cache` ou consulta real à Simples API. Após o deploy, conferir `/api/health`, `/api/runtime-config`, `/manifest.json`, consulta por placa com cache válido e consulta manual. Confirmar `staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex, nofollow` e os headers de segurança. A origem do cache não deve aparecer no formulário; ela deve continuar no diagnóstico administrativo.
+
 ## Fase 5.2 — versão 0.7.4 publicada
 
 Alteração exclusivamente de código e JSON normalizado existente; não executar migration ou SQL remoto. Após publicação, conferir `/api/health`, `/api/runtime-config`, `/manifest.json`, os cartões de identificação nos dois veículos do formulário de motor e `/api/admin/services/public-availability` com administrador. A integração pública continua desabilitada e o ambiente deve permanecer staging/noindex.

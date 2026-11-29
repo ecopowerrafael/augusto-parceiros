@@ -97,4 +97,19 @@ describe('MotorForm — interação real do formulário', () => {
     fireEvent.change(selector, { target: { value: '84' } })
     expect((document.querySelector('[data-field-key="vehicle_target.power_cv"] input') as HTMLInputElement).value).toBe('84')
   })
+
+  it('apresenta cache e consulta externa com a mesma mensagem neutra e sem origem técnica', async () => {
+    render(<MotorForm apiBase="/api/admin/motor" />)
+    await screen.findByText(/Identificação do veículo/)
+    fireEvent.change(screen.getByLabelText(/Categoria veicular/), { target: { value: 'AUTOMOBILE' } })
+    fireEvent.change(screen.getByLabelText(/Placa do veículo/), { target: { value: 'DPS3654' } })
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => path.endsWith('/lookup')
+      ? { ok: true, json: async () => ({ status: 'FOUND', data: { identity: { brand: 'Fiat', model: 'Argo', version: '1.3', color: 'Branco' }, technical: { power_cv: 109, engine_cc: 1339, fuel: 'GASOLINE' }, provenance: {} } }) }
+      : path.endsWith('/definition') ? { ok: true, json: async () => definition } : { ok: false, status: 422, json: async () => ({ error: 'INVALID_SIMULATION_INPUT', details: [] }) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar placa do veículo' }))
+    await waitFor(() => expect(screen.getByText('Fiat Argo')).toBeTruthy())
+    expect(screen.getByText(/Veículo identificado com sucesso/)).toBeTruthy()
+    expect(screen.queryByText(/cache|consulta anterior|dados armazenados/i)).toBeNull()
+    expect(screen.getByText('Gasolina')).toBeTruthy()
+  })
 })
