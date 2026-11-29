@@ -10,13 +10,13 @@ describe('frente comercial pública', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [{ code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor' }] }), { status: 200 }))
     render(<CommercialServicesPage />)
     await waitFor(() => expect(screen.getByRole('link', { name: /Fazer meu orçamento/ })).toBeTruthy())
-    expect(screen.getByText('Rodas e pneus')).toBeTruthy()
+    expect(screen.getByText('Regularização de rodas e pneus')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: /Falar com um especialista/ }).length).toBeGreaterThan(0)
   })
 
   it('apresenta a parceria sem prometer comissão ou checkout', () => {
     render(<PartnerCommercialPage />)
     expect(screen.getByText('Transforme documentação veicular em uma nova fonte de renda.')).toBeTruthy()
-    expect(screen.getByText(/Condições comerciais, comissões e acesso/)).toBeTruthy()
+    expect(screen.getByText(/Comissões e condições dependem/)).toBeTruthy()
   })
 })

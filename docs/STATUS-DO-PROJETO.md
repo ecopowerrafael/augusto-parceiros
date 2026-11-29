@@ -3,6 +3,7 @@
 ## Atualização — Fase 6.1 / versão 0.8.0
 
 - Frente comercial pública implementada na branch `feature/fase-6-1-frontend-comercial`.
+- Complementação concluída: `/` usa `CommercialHomePage`, páginas individuais têm conteúdo específico e rodas/pneus encaminham para `OTHER_MODIFICATIONS` com modalidade `WHEELS_TIRES`.
 - Rotas comerciais, catálogo baseado em `/api/services/catalog`, página de parceiros e orçamento público sem login obrigatório para iniciar foram adicionados.
 - Formulários operacionais e gerador real de PDF permanecem compartilhados; nenhum orçamento, pedido ou pagamento é persistido nesta fase.
 - Não foram executados SQL remoto, migrations ou chamadas reais à Simples API.
@@ -551,6 +552,17 @@ Fase 3.9 — regras declarativas, simulador comercial e PDF profissional — ver
 - Auditoria para publicação: incompatibilidade semântica confirmada nas regras persistidas 002/006 da suspensão e corrigida pela Migration 012, aplicada/verificada pelo proprietário.
 
 Próxima missão: homologar manualmente os dois simuladores, PDF, impressão e WhatsApp com dados fictícios diretamente na Hostinger. Não iniciar a Fase 4.
+
+### Atualização — Fase 6.1 / versão 0.8.0 — complementação do front-end comercial
+
+- A branch `feature/fase-6-1-frontend-comercial` recebeu a complementação do front-end cliente-primeiro: home pública, catálogo, páginas específicas, parceria e orçamento sem login obrigatório para iniciar.
+- A página de rodas e pneus permanece vinculada a `OTHER_MODIFICATIONS` com pré-seleção de `WHEELS_TIRES`; não foi criado serviço, preço ou regra independente.
+- O componente comercial legado foi removido do entrypoint público; formulários e resultados públicos usam linguagem de orçamento, sem persistência fictícia ou pedido simulado.
+- Validação local final: 40 arquivos de teste e 290 testes aprovados; lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- O build apresentou apenas o aviso existente de chunk JavaScript acima de 500 kB. Não houve migration, SQL remoto, chamada real à Simples API ou alteração de banco/cache/credenciais.
+- Homologação visual e HTTP na Hostinger permanecem pendentes: o navegador automatizado e a resolução DNS não estão disponíveis de forma confiável neste ambiente. A conferência deve ser feita manualmente pelo proprietário.
+
+Próxima missão: homologar visualmente a home, catálogo, páginas de serviço, orçamento público, resultado, PDF e parceria na Hostinger. Aguardar autorização explícita antes de integrar na `main`.
 # Fase 3.18 — fundação híbrida e regularização de motor — publicada na main — versão 0.5.0
 
 - Branch de implementação: `feature/fase-3-18-arquitetura-hibrida-motor`; integração na `main` pelo merge `b039b77f0ddef8f31ddb4ca44c16417d8877b504`.

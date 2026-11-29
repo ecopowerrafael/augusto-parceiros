@@ -2,7 +2,7 @@
 
 ## Fase 6.1 — frente comercial pública — versão 0.8.0
 
-Implementação preparada na branch `feature/fase-6-1-frontend-comercial`: páginas comerciais reutilizáveis, catálogo público orientado pelo backend, rotas amigáveis, orçamento público sem login obrigatório para iniciar e apresentação comercial do resultado/PDF. A publicação na `main`, deploy e homologação visual aguardam autorização explícita e conferência do proprietário.
+Implementação preparada na branch `feature/fase-6-1-frontend-comercial`: home cliente-primeiro, páginas comerciais específicas, catálogo público orientado pelo backend, rodas/pneus vinculados a `OTHER_MODIFICATIONS`, rotas amigáveis, orçamento público sem login obrigatório para iniciar e apresentação comercial do resultado/PDF. A publicação na `main`, deploy e homologação visual aguardam autorização explícita e conferência do proprietário. Fase 6.2 permanece pendente.
 
 ## Fase 5.3 — design system e experiência do usuário — versão 0.7.6
 
