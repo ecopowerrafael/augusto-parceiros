@@ -6,6 +6,7 @@
 - Refinados shell administrativo, navegação ativa, campos, botões, cartões, resultados, foco de teclado e responsividade.
 - Reestilizados `MotorForm`, `SuspensionForm`, `ModificationsForm` e `ServiceResultView` sem alterar regras, permissões, preços, comissões ou integrações.
 - Substituído o marcador improvisado do cartão veicular por um ícone vetorial embutido, sem imagens genéricas ou chamadas externas.
+- Publicação online confirmada em 29/11/2026 na Hostinger, mantendo staging e bloqueio de indexação.
 
 ## [0.7.5] — Hotfix — contrato do cache e apresentação veicular
 

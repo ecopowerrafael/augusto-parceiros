@@ -1,8 +1,8 @@
 # Deploy na Hostinger
 
-## Fase 5.3 — versão 0.7.6 em validação
+## Fase 5.3 — versão 0.7.6 publicada
 
-Alteração exclusivamente visual/frontend. Não executar migrations, SQL remoto, limpeza de `vehicle_lookup_cache` ou chamadas reais à Simples API. Após publicar, conferir `/api/health`, `/api/runtime-config` e `/manifest.json`, preservando `staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex, nofollow` e os headers de segurança. A validação visual deve usar dados simulados e ser registrada separadamente da validação funcional.
+Alteração exclusivamente visual/frontend. Não foram executadas migrations, SQL remoto, limpeza de `vehicle_lookup_cache` ou chamadas reais à Simples API. Publicação confirmada em 29/11/2026 pelo commit `4b33acc`; rollback `rollback-before-0-7-6` → `4cd6ef4`. `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200 e versão `0.7.6`, com `staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex, nofollow` e `robots.txt` com `Disallow: /`. A revisão visual automatizada ficou pendente por limitação do ambiente e deve ser feita manualmente pelo proprietário.
 
 ## Hotfix 0.7.5 — publicação confirmada
 

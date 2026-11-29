@@ -1,10 +1,12 @@
 # Status do projeto
 
-## Fase 5.3 — versão 0.7.6 em validação; publicação pendente
+## Fase 5.3 — versão 0.7.6 publicada; homologação visual pendente
 
+- Publicada na `main` pelo commit `4b33acc`; rollback `rollback-before-0-7-6` aponta para `4cd6ef4`. `main` e `origin/main` estão sincronizadas.
 - Consolidada a camada visual compartilhada em `src/styles.css`, com tokens `--dm-*`, contraste, foco visível, estados semânticos e responsividade para shell, formulários e resultados.
 - A alteração é exclusivamente visual/UX: regras técnicas, autenticação, permissões, preços, comissões, credenciais, cache e Simples API foram preservados.
-- Pendentes: execução da validação completa, revisão visual com dados simulados, publicação na `main` e homologação manual pelo proprietário.
+- Deploy Hostinger confirmado por HTTP em 29/11/2026: `/api/health`, `/api/runtime-config` e `/manifest.json` retornam `0.7.6`; staging, `allowIndexing=false`, `X-Robots-Tag: noindex, nofollow` e `robots.txt` bloqueado.
+- Revisão visual automatizada não foi executada por limitação do ambiente; homologação manual pelo proprietário permanece pendente.
 
 ## Hotfix 0.7.5 — publicado; homologação visual pendente
 

@@ -2,7 +2,7 @@
 
 ## Fase 5.3 — design system e experiência do usuário — versão 0.7.6
 
-Em validação na branch `feature/fase-5-3-design-system`. Modernização visual dos painéis, formulários e resultados com tokens CSS centralizados, sem alteração de regras ou contratos. A publicação e a homologação visual permanecem pendentes.
+Publicada na `main` pelo commit `4b33acc`, com rollback `rollback-before-0-7-6` → `4cd6ef4`. Modernização visual dos painéis, formulários e resultados com tokens CSS centralizados, sem alteração de regras ou contratos. Deploy online confirmado; homologação visual manual permanece pendente.
 
 ## Hotfix 0.7.5 — contrato do cache e apresentação veicular
 
