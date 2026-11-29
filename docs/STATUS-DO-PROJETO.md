@@ -2,7 +2,7 @@
 
 ## Hotfix 0.7.5 — publicado; homologação visual pendente
 
-- Publicado na `main` pelo commit `669fe37`; rollback `rollback-before-0-7-5` aponta para `8c32d46`. `main` e `origin/main` estão sincronizadas.
+- Implementação publicada na `main` pelo commit `669fe37`; documentação final no commit `36a342a`. Rollback `rollback-before-0-7-5` aponta para `8c32d46`. `main` e `origin/main` estão sincronizadas.
 - Corrigido o contrato do endpoint de consulta veicular para que cache e consulta externa preencham o formulário pela mesma estrutura, incluindo registros antigos sem dados de identificação complementar.
 - A interface operacional não informa mais se os dados vieram do cache; procedência, data e auditoria permanecem disponíveis somente nos diagnósticos administrativos autorizados.
 - Cartão veicular reformulado com estado verde/azul, layout responsivo, campos ausentes omitidos e combustíveis traduzidos.

@@ -2,7 +2,7 @@
 
 ## Hotfix 0.7.5 — publicação confirmada
 
-Alteração exclusiva de backend/frontend e contrato de resposta; não foi executada migration, SQL remoto, limpeza de `vehicle_lookup_cache` ou consulta real à Simples API. Publicação confirmada em 29/11/2026 pelo commit `669fe37`; rollback `rollback-before-0-7-5` → `8c32d46`. `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200 e versão `0.7.5`; runtime em staging, `allowIndexing=false`, `X-Robots-Tag: noindex, nofollow` e `robots.txt` com `Disallow: /`. A origem do cache não aparece no formulário e continua disponível no diagnóstico administrativo.
+Alteração exclusiva de backend/frontend e contrato de resposta; não foi executada migration, SQL remoto, limpeza de `vehicle_lookup_cache` ou consulta real à Simples API. Publicação confirmada em 29/11/2026 pela implementação `669fe37`; commit final da `main`: `36a342a`; rollback `rollback-before-0-7-5` → `8c32d46`. `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200 e versão `0.7.5`; runtime em staging, `allowIndexing=false`, `X-Robots-Tag: noindex, nofollow` e `robots.txt` com `Disallow: /`. A origem do cache não aparece no formulário e continua disponível no diagnóstico administrativo.
 
 ## Fase 5.2 — versão 0.7.4 publicada
 
