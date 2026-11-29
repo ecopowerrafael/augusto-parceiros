@@ -1,5 +1,9 @@
 # Deploy na Hostinger
 
+## Fase 5.2 — versão 0.7.4
+
+Alteração exclusivamente de código e JSON normalizado existente; não executar migration ou SQL remoto. Após publicação, conferir `/api/health`, `/api/runtime-config`, `/manifest.json`, os cartões de identificação nos dois veículos do formulário de motor e `/api/admin/services/public-availability` com administrador. A integração pública continua desabilitada e o ambiente deve permanecer staging/noindex.
+
 ## Fase 5.1 — versão 0.7.3 publicada; aguardando atualização da Hostinger
 
 Não executar SQL nem migrations nesta fase. A Migration 015 já foi aplicada pelo proprietário. A integração da Simples API permanece desabilitada até homologação controlada.

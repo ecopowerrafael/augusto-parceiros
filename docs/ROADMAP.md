@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fase 5.2 — identificação visual veicular — versão 0.7.4
+
+Em implementação para homologação: identificação visual por marca/modelo, dados complementares permitidos, transmissão `exact`, cilindrada nominal com confirmação, diagnóstico de disponibilidade pública e preservação do cache legado. Nenhuma migration ou consulta real é necessária.
+
 ## Fase 5.1 — homologação da API e orçamentos públicos (0.7.3)
 
 - Contrato OpenAPI oficial salvo em `docs/simples-api-openapi.json` e usado como referência da integração.

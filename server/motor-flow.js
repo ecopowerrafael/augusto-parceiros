@@ -98,6 +98,8 @@ export async function loadMotorCommercialConfig(pool = getDatabasePool(), role =
 
 export function evaluateMotor({ answers, billingItems = [] }) {
   const input = normalizeMotorAnswers(answers)
+  const pendingEstimatedCc = new Set()
+  for (const prefix of ['vehicle_target', 'vehicle_donor']) if (input[`${prefix}.engine_cc_estimated`] === true && input[`${prefix}.engine_cc_estimated_confirmation`] !== true) { delete input[`${prefix}.engine_cc`]; pendingEstimatedCc.add(`${prefix}.engine_cc`) }
   const category = String(input['vehicle_target.category'] || '').toUpperCase()
   if (category === 'MOTORCYCLE') input['motorcycle.compatibility_declaration'] = input['motorcycle.compatibility_declaration'] === true
   const normalized = normalizePlate(input['vehicle_target.plate'])
@@ -105,7 +107,7 @@ export function evaluateMotor({ answers, billingItems = [] }) {
   const targetPower = Number(input['vehicle_target.power_cv']); const donorPower = Number(input['vehicle_donor.power_cv']); const targetCc = Number(input['vehicle_target.engine_cc']); const donorCc = Number(input['vehicle_donor.engine_cc'])
   if (Number.isFinite(targetPower) && Number.isFinite(donorPower) && targetPower !== 0) input['engine.power_variation_percent'] = (donorPower - targetPower) / targetPower * 100
   if (Number.isFinite(targetCc) && Number.isFinite(donorCc) && targetCc !== 0) input['engine.cylinder_variation_percent'] = (donorCc - targetCc) / targetCc * 100
-  const fields = MOTOR_FIELDS.map((field) => ({ ...field, id: field.field_key, field_type: field.field_type }))
+  const fields = MOTOR_FIELDS.map((field) => ({ ...field, id: field.field_key, field_type: field.field_type, is_required: pendingEstimatedCc.has(field.field_key) ? false : field.is_required }))
   const options = Object.entries(MOTOR_OPTIONS).flatMap(([fieldKey, values]) => values.map((option, index) => ({ id: `${fieldKey}-${index}`, field_id: fieldKey, field_key: fieldKey, option_value: option.value, option_label: option.label })))
   const rules = MOTOR_RULES.map((rule) => ({ ...rule, expected_result: rule.expected_result, vehicle_category_code: rule.vehicle_category_code }))
   return evaluateService({ fields, options, billingItems, rules, documents: MOTOR_DOCUMENTS, messages: MOTOR_MESSAGES, answers: input })

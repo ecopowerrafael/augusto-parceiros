@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fetchSimplesVehicle, normalizeBalanceResponse, SimplesApiError } from './integrations/simples-api.js'
-import { lookupVehicleByPlate, normalizeVehicleResponse, normalizeVehiclePlate } from './integrations/vehicle-lookup.js'
-import { simplesApiDirectTechnicalFixture, simplesApiExactFipePowerFixture, simplesApiFlexAmbiguousPowerFixture, simplesApiMissingFipeFixture, simplesApiProbablePowerFixture } from './fixtures/simples-api-contract.js'
+import { extractNominalEngineCc, lookupVehicleByPlate, normalizeVehicleResponse, normalizeVehiclePlate } from './integrations/vehicle-lookup.js'
+import { simplesApiDirectTechnicalFixture, simplesApiExactFipePowerFixture, simplesApiFlexAmbiguousPowerFixture, simplesApiMissingFipeFixture, simplesApiProbablePowerFixture, simplesApiVisualIdentityFixture } from './fixtures/simples-api-contract.js'
 
 const response = (status, body, headers = {}) => ({ ok: status >= 200 && status < 300, status, headers: { get: (name) => headers[name] || null }, json: async () => body })
 const settings = { enabled: true, foundTtlSeconds: 2592000, negativeTtlSeconds: 86400 }
@@ -52,6 +52,37 @@ describe('integração veicular Simples API', () => {
     expect(data.technical.engine_cc).toBe(1600)
     expect(data.provenance.engine_cc).toBe('SIMPLES_API.fipe.specs.displacement_cc')
     expect(data.provenance.engine_cc_is_reference).toBe(true)
+  })
+
+  it('normaliza identificação visual permitida e transmissão exact', () => {
+    const data = normalizeVehicleResponse(simplesApiVisualIdentityFixture, 'ABC1D23')
+    expect(data.identity).toMatchObject({ brand: 'FIAT', model: 'ARGO', version: '1,4 FIRE', year: 2022, model_year: 2023, color: 'PRATA', transmission: 'Automática' })
+    expect(data.technical.engine_cc).toBe(1400)
+    expect(data.provenance.engine_cc).toBe('SIMPLES_API.vehicle_info.version')
+    expect(data.provenance.engine_cc_is_estimated).toBe(true)
+  })
+
+  it('prioriza cilindrada cadastral sobre a versão nominal', () => {
+    const data = normalizeVehicleResponse({ plate: 'ABC1234', vehicle_info: { engine_cc: 1339, version: '1.4 FIRE', fuel: 'Gasolina' }, fipe: { level: 'exact', specs: { transmission: 'manual' } } }, 'ABC1234')
+    expect(data.technical.engine_cc).toBe(1339)
+    expect(data.provenance.engine_cc).toBe('SIMPLES_API.vehicle_info.engine_cc')
+    expect(data.provenance.engine_cc_is_estimated).toBe(false)
+  })
+
+  it('extrai somente cilindrada nominal inequívoca em versões com ponto ou vírgula', () => {
+    expect(extractNominalEngineCc('1.0 MPI TOTALFLEX')).toBe(1000)
+    expect(extractNominalEngineCc('1,6 MSI')).toBe(1600)
+    expect(extractNominalEngineCc('V6 3.3')).toBe(3300)
+    expect(extractNominalEngineCc('16V 1.4 FIRE')).toBe(1400)
+    expect(extractNominalEngineCc('2019 1.4 16V')).toBe(1400)
+    expect(extractNominalEngineCc('motor 2.0 com 6 marchas')).toBe(2000)
+    expect(extractNominalEngineCc('versão 2022 código 1600')).toBeNull()
+  })
+
+  it('aceita potência FIPE numérica simples sem acessar combustível inexistente', () => {
+    const data = normalizeVehicleResponse({ plate: 'ABC1234', vehicle_info: { fuel: 'Gasolina' }, fipe: { level: 'exact', specs: { power_cv: 120 } } }, 'ABC1234')
+    expect(data.technical.power_cv).toBe(120)
+    expect(data.source_technical.fipe.power_cv).toEqual([{ fuel: null, value: 120 }])
   })
 
   it('preserva equivalência entre placa antiga e Mercosul no cache', async () => {

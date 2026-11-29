@@ -338,6 +338,12 @@ app.get('/api/admin/integrations/simples-api/cache', databaseRequired, requireRo
   } catch (error) { if (['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) return response.status(409).json({ error: 'VEHICLE_LOOKUP_MIGRATION_REQUIRED' }); throw error }
 }))
 
+app.get('/api/admin/services/public-availability', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
+  const [rows] = await getDatabasePool().execute(`SELECT s.code, s.name, s.is_active, s.available_to_client, COUNT(DISTINCT v.id) AS version_count, COUNT(DISTINCT CASE WHEN v.status = 'PUBLISHED' THEN v.id END) AS published_version_count, COUNT(DISTINCT CASE WHEN v.status = 'PUBLISHED' THEN sbi.id END) AS visible_billing_count FROM services s LEFT JOIN service_versions v ON v.service_id = s.id LEFT JOIN service_billing_items sbi ON sbi.service_version_id = v.id AND sbi.visible_to_client = 1 WHERE s.code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') GROUP BY s.id, s.code, s.name, s.is_active, s.available_to_client ORDER BY s.code`)
+  const items = rows.map((row) => { const reasons = []; if (!Number(row.is_active)) reasons.push('SERVIÇO_INATIVO'); if (!Number(row.available_to_client)) reasons.push('NÃO_DISPONÍVEL_AO_CLIENTE'); if (!Number(row.published_version_count)) reasons.push('SEM_VERSÃO_PUBLICADA'); if (!Number(row.visible_billing_count)) reasons.push('SEM_COBRANÇAS_VISÍVEIS'); return { code: row.code, name: row.name, active: Boolean(row.is_active), availableToClient: Boolean(row.available_to_client), versionCount: Number(row.version_count || 0), publishedVersionCount: Number(row.published_version_count || 0), visibleBillingCount: Number(row.visible_billing_count || 0), publicAvailable: reasons.length === 0, reasons } })
+  response.json({ items })
+}))
+
 app.post('/api/admin/integrations/simples-api/cache/:cacheId/refresh', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
   if (request.body?.confirm !== true) return response.status(400).json({ error: 'CACHE_REFRESH_CONFIRMATION_REQUIRED' })
   const [[row]] = await getDatabasePool().execute('SELECT id, normalized_plate FROM vehicle_lookup_cache WHERE id = ? LIMIT 1', [request.params.cacheId])

@@ -1,5 +1,9 @@
 # Integração Simples API
 
+## Fase 5.2 — identificação visual
+
+O normalizador pode preservar somente marca, modelo, versão, ano de fabricação, ano-modelo, cor e transmissão `exact`, além dos dados técnicos já existentes. A transmissão de correspondência `probable` é omitida. A cilindrada prioriza `vehicle_info.engine_cc`, depois FIPE `exact` e, por último, uma estimativa nominal inequívoca extraída de `vehicle_info.version`; estimativas exigem confirmação do usuário antes da análise. O objeto FIPE completo, preços, histórico, bateria e dados pessoais nunca são armazenados ou exibidos.
+
 ## Contrato oficial e Fase 5.1
 
 O contrato OpenAPI 3.1 recebido do fornecedor está versionado em `docs/simples-api-openapi.json`. Ele é a fonte primária para request/response, códigos de erro e saldo; o arquivo inclui outros produtos do fornecedor, mas o Doc Motor usa somente a consulta veicular e o saldo.

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.4] — Fase 5.2 — identificação visual veicular
+
+- Adicionados dados complementares normalizados de identificação visual, sem armazenar a resposta FIPE bruta ou dados pessoais.
+- Cartões responsivos de veículo identificado no veículo principal e doador, preservando a placa digitada e distinguindo cache de fornecedor.
+- Implementada hierarquia de cilindrada cadastral, FIPE `exact` e estimativa nominal pela versão, com confirmação explícita antes da análise.
+- Corrigido o tratamento de potência FIPE numérica simples e adicionadas fixtures de identificação, transmissão e cilindrada.
+- Painel administrativo agora diagnostica a disponibilidade pública dos serviços e seus motivos, sem alterar configurações comerciais.
+
 ## [0.7.3] — Fase 5.1 — contrato da Simples API e orçamentos públicos em homologação
 
 - Adicionado `docs/simples-api-openapi.json` como contrato oficial versionado da integração.

@@ -46,6 +46,13 @@ describe('fluxo híbrido de regularização de motor', () => {
     expect(evaluateMotor({ answers: { ...base, 'vehicle_target.engine_cc': '2.0', 'vehicle_donor.engine_cc': '2000' }, billingItems: charges }).viability).toBe('VIABLE')
   })
 
+  it('não utiliza cilindrada estimada sem confirmação explícita', () => {
+    const pending = evaluateMotor({ answers: { ...base, 'vehicle_target.engine_cc': 1400, 'vehicle_target.engine_cc_estimated': true }, billingItems: charges })
+    const confirmed = evaluateMotor({ answers: { ...base, 'vehicle_target.engine_cc': 1400, 'vehicle_donor.engine_cc': 1400, 'vehicle_target.engine_cc_estimated': true, 'vehicle_target.engine_cc_estimated_confirmation': true }, billingItems: charges })
+    expect(pending.viability).toBe('MANUAL_REVIEW')
+    expect(confirmed.viability).toBe('VIABLE')
+  })
+
   it('rejeita potência negativa e não aceita percentuais derivados do navegador', () => {
     expect(() => normalizeMotorAnswers({ ...base, 'vehicle_target.power_cv': '-10' })).toThrow('INVALID_SIMULATION_INPUT')
     expect(() => normalizeMotorAnswers({ ...base, 'vehicle_target.engine_cc': '0' })).toThrow('INVALID_SIMULATION_INPUT')
