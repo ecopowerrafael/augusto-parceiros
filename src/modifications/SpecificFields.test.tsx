@@ -6,6 +6,9 @@ import { WheelsTiresFields } from './WheelsTiresFields'
 import { GnvFields } from './GnvFields'
 import { FuelChangeFields } from './FuelChangeFields'
 import { ArmorFields } from './ArmorFields'
+import { EnginePerformanceFields } from './EnginePerformanceFields'
+import { CollectionFields } from './CollectionFields'
+import { CompetitionFields } from './CompetitionFields'
 
 describe('checklists específicos de modificações', () => {
   afterEach(() => { document.body.innerHTML = '' })
@@ -30,5 +33,14 @@ describe('checklists específicos de modificações', () => {
     expect(screen.getAllByText('Possui nota fiscal do serviço? *')).toHaveLength(3)
     expect(screen.getByText('Combustível atual *')).toBeTruthy()
     expect(screen.getByText(/alteração na estrutura original/)).toBeTruthy()
+  })
+
+  it('renderiza potência, cilindrada e coleção sem selecionar respostas automaticamente', () => {
+    const onChange = vi.fn()
+    render(<><EnginePerformanceFields entry={{ id: '1', code: 'POWER_CHANGE' }} onChange={onChange} /><CollectionFields entry={{ id: '2', code: 'SPECIES_COLLECTION' }} onChange={onChange} /><CompetitionFields entry={{ id: '3', code: 'SPECIES_COMPETITION' }} onChange={onChange} /></>)
+    expect(screen.getByText('Potência original (CV) *')).toBeTruthy()
+    expect(screen.getByText('Ano de fabricação *')).toBeTruthy()
+    expect(screen.getByText(/restrições de circulação/)).toBeTruthy()
+    expect((screen.getAllByRole('checkbox')[0] as HTMLInputElement).checked).toBe(false)
   })
 })

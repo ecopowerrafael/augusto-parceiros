@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.9] — Fase 3.20 C.3 — potência, cilindrada e espécies
+
+- Adicionados componentes compartilhados para alteração de potência/cilindrada, veículo de coleção e veículo de competição.
+- Backend valida valores positivos, calcula a variação real, encaminha aumentos acima de 10% de automóveis para análise manual e não confia em percentuais do cliente.
+- Veículos de competição exigem ciência explícita das restrições de circulação; coleção e categorias pesadas permanecem sujeitas à análise individual.
+- Nenhuma migration, SQL remoto, alteração de preços/comissões ou chamada à Simples API.
+
 ## [0.5.8] — Fase 3.20 C.2 — GNV, combustível e blindagem
 
 - Adicionados componentes compartilhados para GNV, alteração de combustível e blindagem dentro do `ModificationList`.

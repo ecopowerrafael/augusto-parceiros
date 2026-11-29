@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fase 3.20 C.3 — versão 0.5.9
+
+Publicação autorizada na `main`: campos específicos compartilhados para potência, cilindrada, coleção e competição, com validação backend e apresentação preservada em resultado/PDF/WhatsApp. Não criar migration nem alterar preços/comissões; homologação visual e configuração comercial permanecem pendentes.
+
 ## Fase 3.20 C.2 — versão 0.5.8
 
 Publicada na `main` pelo commit `4debc8e`: checklists específicos compartilhados para GNV, alteração de combustível e blindagem, correções de descrição e semântica de rodas e validação backend. Não criar migration, não alterar preços/comissões e manter itens `A_CONFIRMAR` em análise manual; homologação online permanece pendente.

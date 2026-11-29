@@ -30,6 +30,22 @@ Data da consulta das fontes: 28/11/2026. A Resolução CONTRAN nº 916/2022 poss
 
 Esses componentes foram implementados para coleta e classificação preliminar, mas os itens continuam sujeitos a `legal_status` e configuração comercial persistidos. Nenhum item `A_CONFIRMAR` é liberado automaticamente.
 
+## Complemento da Fase 3.20 C.3
+
+### Potência e cilindrada
+
+`POWER_CHANGE` e `CYLINDER_CHANGE` coletam os valores original e pretendido, notas fiscais, substituição do motor e descrição complementar. O backend normaliza cilindradas informadas em litros ou cm³ e calcula a variação real; qualquer percentual enviado pelo cliente é ignorado. Para automóveis e categorias equivalentes, redução e aumento de até 10%, inclusive, podem seguir o fluxo preliminar quando o catálogo estiver publicado e confirmado; aumento superior a 10% segue para análise manual. Caminhões e ônibus não recebem a regra automática de 10%; motocicletas não recebem aprovação automática neste fluxo e o `MOTOR_V1` permanece separado. Valores iguais não geram cobrança adicional.
+
+### Veículo de coleção
+
+`SPECIES_COLLECTION` coleta ano de fabricação, condição original/modificada/desconhecida, CVCOL e, quando modificado, a situação da regularização e descrição. A idade é apenas triagem: o critério de 30 anos, a certificação e a originalidade precisam ser conferidos no caso concreto. Ausência de certificado, idade limítrofe ou modificação não regularizada encaminha para análise manual; não são criados documentos automáticos nesta fase.
+
+### Veículo de competição
+
+`SPECIES_COMPETITION` exige modalidade, descrição das alterações e aceite explícito de que veículos de competição possuem restrições de circulação em vias públicas. O resultado é sempre especializado/manual e não promete regularização nem orçamento automático.
+
+As fontes normativas foram mantidas como referência de conferência, sem transformar a matriz em parecer jurídico: [Resolução CONTRAN nº 916/2022 e Anexo](https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-contran/resolucoes/Resolucao9162022ANEXO.pdf), [Resolução CONTRAN nº 957/2022](https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-contran/resolucoes/Resolucao9572022.pdf), [Código de Trânsito Brasileiro](https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm) e [orientações do Poupatempo/Detran-SP](https://www.poupatempo.sp.gov.br/carta/3C5B0216-DF40-4427-BAB4-A6E5FF55B353). O status jurídico e a disponibilidade comercial continuam determinados pelo catálogo persistido.
+
 ### Modalidades ainda sem checklist específico nesta fase
 
 Coleção, competição, potência, cilindrada, PCD, comandos de autoescola, lotação, carroceria, chassi, eixos, motorcasa, dispositivos de carga e iluminação futura continuam `A_CONFIRMAR` ou em análise manual. Esta matriz não transforma esses itens em checklists executáveis nem em garantia de aprovação.
