@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## Hotfix 0.7.1 — Migration 015 pendente
+
+Antes do merge na `main`, importar manualmente nesta ordem pelo phpMyAdmin: `database/updates/015_integration_credentials_precheck.sql`, `database/updates/015_integration_credentials.sql` e `database/updates/015_integration_credentials_verify.sql`. Não executar SQL remoto pelo Codex e não reimportar a Migration 014.
+
+No painel da Hostinger, configurar `API_CREDENTIALS_ENCRYPTION_KEY` como uma chave aleatória de 32 bytes, preferencialmente 64 caracteres hexadecimais. Não usar a chave da Simples API, senha do banco ou segredo de sessão. A variável deve permanecer somente no ambiente privado do backend; sem ela, o cadastro de novas credenciais será bloqueado.
+
+Depois da importação, acessar `Administração → Integrações e APIs` (`/admin/chaves-api`). A chave cadastrada é criptografada no banco e nunca é retornada. A remoção informa que `SIMPLES_API_KEY` voltará a ser usada, caso exista. A integração continua desabilitada até ativação administrativa explícita.
+
 ## Fase 4.1 — versão 0.7.0 publicada para homologação
 
 A integração foi publicada na `main` pelo merge `c129b75`, a partir da implementação final `9c8262c`. Rollback: `rollback-before-0-7-0` aponta para `6fbfc5cc90cf499869be9f9568ecdb517fa6d409`. A Migration 014 foi importada e verificada pelo proprietário. Não reimportar SQL nem executar SQL remoto pelo Codex. A flag permanece desabilitada e nenhuma consulta real deve ser feita antes da revisão contratual e autorização explícita.

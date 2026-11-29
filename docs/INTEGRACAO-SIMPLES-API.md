@@ -1,5 +1,11 @@
 # Integração Simples API
 
+## Credenciais administrativas — versão 0.7.1
+
+O resolvedor backend compartilha a mesma prioridade para consulta veicular e saldo: credencial criptografada da integração `SIMPLES_API` na tabela `integration_credentials`; se não houver cadastro, usa `SIMPLES_API_KEY`. Uma linha cadastrada que não possa ser descriptografada gera erro e não aciona fallback.
+
+O painel `/admin/chaves-api` nunca recebe a chave existente. O cadastro usa AES-256-GCM, IV e tag aleatórios, com a chave mestra de 32 bytes em `API_CREDENTIALS_ENCRYPTION_KEY`. Sem essa variável, o backend bloqueia novos cadastros. A remoção exclui somente a credencial cadastrada e permite o fallback de ambiente, se configurado. A Migration 015 deve ser importada e verificada manualmente antes do merge desta versão.
+
 ## Fase 4.2 — versão 0.7.0
 
 A integração foi preparada exclusivamente para o `MOTOR_V1`, na branch `feature/fase-4-1-simples-api-cache`. O contrato de referência é a [documentação oficial](https://simplesapi.com.br/docs), a [consulta por placa](https://simplesapi.com.br/consulta-placa/) e os [termos de uso](https://simplesapi.com.br/termos-de-uso/). A consulta é `POST /v1/vehicle/plate` e o saldo usa `GET /v1/billing/balance`.

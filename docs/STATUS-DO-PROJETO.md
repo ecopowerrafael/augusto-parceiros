@@ -1,5 +1,12 @@
 # Status do projeto
 
+## Hotfix 0.7.1 — gerenciamento seguro de chaves API — branch dedicada
+
+- Implementado o resolvedor backend compartilhado de credenciais da Simples API, com prioridade banco → ambiente, AES-256-GCM e ausência de exposição do segredo.
+- O painel `/admin/chaves-api` agora permite cadastrar, substituir, remover e consultar saldo; a flag de ativação continua independente da existência da chave.
+- Preparada a Migration 015 (`integration_credentials`) e seus três SQLs Hostinger. A Migration 014 não foi alterada nem reexecutada.
+- Versão `0.7.1` sincronizada no package, lockfile e manifest. A branch `feature/0-7-1-api-credentials` deve aguardar a importação/verificação manual da Migration 015 antes do merge na `main`.
+
 ## Fase 4.2 — versão 0.7.0 — publicada para homologação
 
 - Normalização ajustada: cilindrada/combustível vêm de `vehicle_info`; potência prioriza `vehicle_info.power_cv` e usa `fipe.specs.power_cv` apenas para `exact` inequívoco e compatível com o combustível. FIPE não é armazenada; potência de ficha é marcada como referência editável.
