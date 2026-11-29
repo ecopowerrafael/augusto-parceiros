@@ -1,5 +1,12 @@
 # Roadmap
 
+## Fase 5.1 — homologação da API e orçamentos públicos (0.7.3)
+
+- Contrato OpenAPI oficial salvo em `docs/simples-api-openapi.json` e usado como referência da integração.
+- Simulações públicas reutilizam o avaliador declarativo e somente versões publicadas/disponíveis ao cliente; não criam orçamento, pedido ou cobrança persistida.
+- Normalizador preserva somente dados técnicos permitidos, oferece opções para potência FIPE ambígua e mantém o preenchimento manual editável.
+- Homologação online, ativação da Simples API e validação visual permanecem pendentes; não executar chamadas reais durante os testes locais.
+
 ## Fase 4.1 — Simples API e cache veicular (0.7.0)
 
 - Preparar consulta por placa somente no `MOTOR_V1`, com preenchimento assistido, confirmação manual de potência e alternativa manual.

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { DeclarativeSimulationPage } from './auth/DeclarativeSimulationPage'
+import { MotorForm } from './motor/MotorForm'
 import { ArrowUpRight, Check, ChevronDown, Menu, MessageCircle, ShieldCheck, X } from 'lucide-react'
 import { whatsappLink } from './whatsapp'
 import type { RuntimeConfig } from './runtime-config'
@@ -8,10 +10,10 @@ import { ClientRegistrationPage, DashboardPage, LoginPage, PartnerAreaPage, Part
 const wa = whatsappLink
 
 const services = [
-  { id: 'motor', title: 'Cadastro de Motor', text: 'Regularização de motores substituídos em carros, motos e caminhões, com ou sem nota fiscal, mediante análise de viabilidade.', image: '/assets/service-motor.png', label: 'Análise de motor' },
-  { id: 'suspensao', title: 'Suspensão Rebaixada', text: 'Assessoria para regularização de veículos com suspensão modificada, incluindo orientação sobre documentos e inspeções.', image: '/assets/service-suspensao.png', label: 'Suspensão' },
+  { id: 'motor', title: 'Cadastro de Motor', text: 'Regularização de motores substituídos em carros, motos e caminhões, com ou sem nota fiscal, mediante análise de viabilidade.', image: '/assets/service-motor.png', label: 'Análise de motor', budgetPath: '/orcamento/cadastro-de-motor' },
+  { id: 'suspensao', title: 'Suspensão Rebaixada', text: 'Assessoria para regularização de veículos com suspensão modificada, incluindo orientação sobre documentos e inspeções.', image: '/assets/service-suspensao.png', label: 'Suspensão', budgetPath: '/orcamento/suspensao' },
   { id: 'rodas', title: 'Pneus e Rodas', text: 'Análise das alterações realizadas nas rodas e pneus do veículo e orientação sobre os procedimentos aplicáveis.', image: '/assets/service-rodas.png', label: 'Rodas e pneus' },
-  { id: 'modificados', title: 'Veículos Modificados', text: 'Soluções para regularização de alterações nas características originais do veículo, mediante avaliação técnica e documental.', image: '/assets/service-modificados.png', label: 'Modificações' },
+  { id: 'modificados', title: 'Veículos Modificados', text: 'Soluções para regularização de alterações nas características originais do veículo, mediante avaliação técnica e documental.', image: '/assets/service-modificados.png', label: 'Modificações', budgetPath: '/orcamento/outras-modificacoes' },
 ]
 
 const partners = ['Desmanches', 'Autopeças', 'Vendedores de motores', 'Oficinas mecânicas', 'Retíficas', 'Lojas de rodas e pneus', 'Empresas de suspensão', 'Preparadores automotivos', 'Lojistas de veículos']
@@ -53,13 +55,13 @@ function CommercialApp() {
     <main>
       <section className="hero" id="inicio">
         <div className="hero-media" aria-hidden="true"><img src="/assets/hero.png" alt="" /></div>
-        <div className="hero-content container"><p className="eyebrow"><span /> DOCUMENTAÇÃO VEICULAR</p><h1>Seu veículo modificado.<br /><em>Sua documentação em dia.</em></h1><p className="hero-copy">Especialistas em soluções para regularização de motores, suspensão, rodas, pneus e modificações veiculares.</p><div className="hero-actions"><a className="button button-primary" href={wa('Olá, Doc Motor! Gostaria de solicitar um orçamento.')}>Solicitar orçamento <ArrowUpRight size={18} /></a><a className="button button-ghost" href="/cadastro-parceiro">Seja nosso parceiro <ArrowUpRight size={18} /></a></div><div className="hero-note"><ShieldCheck size={18} /><span>Análise responsável, sem promessas de aprovação.</span></div></div>
+        <div className="hero-content container"><p className="eyebrow"><span /> DOCUMENTAÇÃO VEICULAR</p><h1>Seu veículo modificado.<br /><em>Sua documentação em dia.</em></h1><p className="hero-copy">Especialistas em soluções para regularização de motores, suspensão, rodas, pneus e modificações veiculares.</p><div className="hero-actions"><a className="button button-primary" href="/orcamento/cadastro-de-motor">Solicitar orçamento <ArrowUpRight size={18} /></a><a className="button button-ghost" href="/cadastro-parceiro">Seja nosso parceiro <ArrowUpRight size={18} /></a></div><div className="hero-note"><ShieldCheck size={18} /><span>Análise responsável, sem promessas de aprovação.</span></div></div>
         <div className="hero-scroll">ROLE PARA EXPLORAR <span>↓</span></div>
       </section>
 
       <section className="intro section container"><div className="section-kicker">01 / O QUE FAZEMOS</div><div><h2>Seu projeto merece<br /><span>clareza e direção.</span></h2></div><div className="intro-text"><p>Trocou o motor, rebaixou a suspensão ou modificou seu veículo? Conheça as possibilidades de regularização e solicite uma análise do seu caso.</p><a className="text-link" href="#servicos">Conheça nossos serviços <ArrowUpRight size={17} /></a></div></section>
 
-      <section className="services section" id="servicos"><div className="container"><div className="section-heading"><div><div className="section-kicker">02 / NOSSOS SERVIÇOS</div><h2>Soluções para cada<br /><span>tipo de alteração.</span></h2></div><p>Orientação técnica e documental para você seguir com mais segurança em cada etapa.</p></div><div className="service-grid">{services.map((service, index) => <article className="service-card" key={service.id}><div className="service-image"><img src={service.image} alt={service.label} loading="lazy" /><span>0{index + 1}</span></div><div className="service-body"><h3>{service.title}</h3><p>{service.text}</p><a href={wa(`Olá, Doc Motor! Gostaria de saber mais sobre ${service.title}.`)} aria-label={`Solicitar orçamento de ${service.title}`}>Solicitar análise <ArrowUpRight size={17} /></a></div></article>)}</div></div></section>
+      <section className="services section" id="servicos"><div className="container"><div className="section-heading"><div><div className="section-kicker">02 / NOSSOS SERVIÇOS</div><h2>Soluções para cada<br /><span>tipo de alteração.</span></h2></div><p>Orientação técnica e documental para você seguir com mais segurança em cada etapa.</p></div><div className="service-grid">{services.map((service, index) => <article className="service-card" key={service.id}><div className="service-image"><img src={service.image} alt={service.label} loading="lazy" /><span>0{index + 1}</span></div><div className="service-body"><h3>{service.title}</h3><p>{service.text}</p><a href={service.budgetPath || wa(`Olá, Doc Motor! Gostaria de saber mais sobre ${service.title}.`)} aria-label={`Solicitar orçamento de ${service.title}`}>Solicitar análise <ArrowUpRight size={17} /></a></div></article>)}</div></div></section>
 
       <section className="partner-feature" id="parceiro"><div className="partner-image" aria-hidden="true"><img src="/assets/partner.png" alt="" /></div><div className="partner-content container"><div className="section-kicker light">03 / PARA EMPRESAS</div><p className="partner-overline">Você vende o motor,<br />mas ainda não oferece a regularização?</p><h2>Então você está<br /><strong>perdendo dinheiro.</strong></h2><p className="partner-copy">Transforme cada venda de motor em uma nova oportunidade de lucro. Seus clientes precisam não apenas comprar um motor, mas também regularizar a substituição junto ao Detran.</p><ul>{['Ganhe com a indicação de serviços.', 'Ofereça uma solução mais completa aos seus clientes.', 'Aumente suas oportunidades de venda.', 'Trabalhe sem executar a burocracia documental.', 'Tenha acesso à futura plataforma de orçamentos.', 'Acompanhe suas solicitações online.'].map((item) => <li key={item}><Check size={16} />{item}</li>)}</ul><a className="button button-red" href="/cadastro-parceiro">Quero ser parceiro <ArrowUpRight size={18} /></a><small>Após a aprovação administrativa, você poderá acompanhar sua parceria pela área do parceiro.</small></div></section>
 
@@ -73,6 +75,10 @@ function CommercialApp() {
     </main>
     <footer className="footer"><div className="container footer-top"><div className="footer-brand"><BrandLogo /><p>Documentação veicular com clareza, responsabilidade e direção.</p></div><div className="footer-links"><div><strong>Explorar</strong><a href="#servicos">Serviços</a><a href="#como-funciona">Como funciona</a><a href="/cadastro-parceiro">Seja parceiro</a></div><div><strong>Atendimento</strong><a href="#faq">Perguntas frequentes</a><a href="#contato">Contato</a><a href="/area-do-parceiro">Área do parceiro</a></div><div><strong>Legal</strong><a href="#contato">Política de privacidade</a><a href="#contato">Termos de uso</a></div></div></div><div className="container footer-bottom"><span>© 2026 Doc Motor. Informação sujeita à análise do caso concreto.</span><span>Feito para mover.</span></div></footer><a className="floating-whatsapp" href={wa('Olá, Doc Motor! Gostaria de falar com um especialista.')} aria-label="Falar com a Doc Motor pelo WhatsApp"><MessageCircle size={24} /></a>
   </div>
+}
+
+function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
+  return <div className="auth-shell"><main className="auth-main"><a className="text-link" href="/">← Voltar para a página inicial</a>{serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} /> : <DeclarativeSimulationPage serviceCode={serviceCode} title={title} apiBase="/api/services" />}<div className="dashboard-notice"><strong>Quer aprovar a simulação e contratar?</strong><p>Entre ou crie sua conta para continuar. O resultado acima é orientativo e não cria uma solicitação automaticamente.</p><a className="auth-button" href="/login?next=/cliente">Entrar para continuar</a><a className="auth-back" href="/cadastro-cliente">Ainda não tenho conta</a></div></main></div>
 }
 
 function App() {
@@ -89,6 +95,9 @@ function App() {
   if (path === '/cliente') return <DashboardPage role="CLIENT" />
   if (path === '/recuperar-senha') return <PasswordRecoveryPage />
   if (path === '/redefinir-senha') return <ResetPasswordPage />
+  if (path === '/orcamento/cadastro-de-motor') return <PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Orçamento de cadastro de motor" />
+  if (path === '/orcamento/suspensao') return <PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Orçamento de regularização de suspensão" />
+  if (path === '/orcamento/outras-modificacoes') return <PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Orçamento de outras modificações" />
   return <CommercialApp />
 }
 

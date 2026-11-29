@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchSimplesVehicle, SimplesApiError } from './integrations/simples-api.js'
+import { fetchSimplesVehicle, normalizeBalanceResponse, SimplesApiError } from './integrations/simples-api.js'
 import { lookupVehicleByPlate, normalizeVehicleResponse, normalizeVehiclePlate } from './integrations/vehicle-lookup.js'
 import { simplesApiDirectTechnicalFixture, simplesApiExactFipePowerFixture, simplesApiFlexAmbiguousPowerFixture, simplesApiMissingFipeFixture, simplesApiProbablePowerFixture } from './fixtures/simples-api-contract.js'
 
@@ -14,30 +14,44 @@ describe('integração veicular Simples API', () => {
 
   it('normaliza somente os três dados técnicos diretos e ignora FIPE/bateria', () => {
     const data = normalizeVehicleResponse(simplesApiDirectTechnicalFixture, 'DEF1G23')
-    expect(data.technical).toEqual({ power_cv: 150, engine_cc: 2000, fuel: 'GASOLINE' })
-    expect(JSON.stringify(data)).not.toContain('999')
+    expect(data.technical).toMatchObject({ power_cv: 150, engine_cc: 2000, fuel: 'GASOLINE', power_options: [] })
+    expect(data.source_technical.fipe.power_cv).toEqual([{ fuel: 'ALCOHOL', value: 999 }])
     expect(JSON.stringify(data)).not.toContain('battery')
   })
 
   it('mantém dados ausentes disponíveis para preenchimento manual', () => {
     const data = normalizeVehicleResponse(simplesApiMissingFipeFixture, 'ABC1234')
-    expect(data.technical).toEqual({ power_cv: null, engine_cc: null, fuel: 'DIESEL' })
+    expect(data.technical).toMatchObject({ power_cv: null, engine_cc: null, fuel: 'DIESEL', power_options: [] })
   })
 
   it('usa potência FIPE exact inequívoca compatível com o combustível, sem armazenar o objeto FIPE', () => {
     const data = normalizeVehicleResponse(simplesApiExactFipePowerFixture, 'EVL5171')
-    expect(data.technical).toEqual({ power_cv: 265, engine_cc: 3342, fuel: 'GASOLINE' })
+    expect(data.technical).toMatchObject({ power_cv: 265, engine_cc: 3342, fuel: 'GASOLINE', power_options: [] })
     expect(data.provenance.power_cv).toBe('SIMPLES_API.fipe.specs.power_cv')
     expect(data.provenance.power_is_reference).toBe(true)
-    expect(JSON.stringify(data)).not.toContain('level')
+    expect(data.source_technical.fipe.level).toBe('exact')
+    expect(JSON.stringify(data)).not.toContain('price')
   })
 
   it('não preenche potência flex quando existem valores diferentes por combustível', () => {
-    expect(normalizeVehicleResponse(simplesApiFlexAmbiguousPowerFixture, 'ABC1D23').technical.power_cv).toBeNull()
+    const data = normalizeVehicleResponse(simplesApiFlexAmbiguousPowerFixture, 'ABC1D23')
+    expect(data.technical.power_cv).toBeNull()
+    expect(data.technical.power_options).toEqual(expect.arrayContaining([{ fuel: 'GASOLINE', value: 100, reference: true }, { fuel: 'ALCOHOL', value: 105, reference: true }]))
+    expect(data.provenance.power_quality).toBe('AMBIGUOUS')
   })
 
   it('não preenche potência de correspondência FIPE probable', () => {
-    expect(normalizeVehicleResponse(simplesApiProbablePowerFixture, 'ABC1D23').technical.power_cv).toBeNull()
+    const data = normalizeVehicleResponse(simplesApiProbablePowerFixture, 'ABC1D23')
+    expect(data.technical.power_cv).toBeNull()
+    expect(data.technical.power_options).toEqual([{ fuel: 'GASOLINE', value: 100, reference: true }])
+    expect(data.provenance.power_quality).toBe('PROBABLE')
+  })
+
+  it('usa cilindrada FIPE exact somente como referência quando o cadastro não informa o valor', () => {
+    const data = normalizeVehicleResponse({ plate: 'ABC1234', vehicle_info: { fuel: 'Gasolina', vehicle_type: 'AUTOMOVEL' }, fipe: { level: 'exact', specs: { displacement_cc: 1600 } } }, 'ABC1234')
+    expect(data.technical.engine_cc).toBe(1600)
+    expect(data.provenance.engine_cc).toBe('SIMPLES_API.fipe.specs.displacement_cc')
+    expect(data.provenance.engine_cc_is_reference).toBe(true)
   })
 
   it('preserva equivalência entre placa antiga e Mercosul no cache', async () => {
@@ -58,8 +72,14 @@ describe('integração veicular Simples API', () => {
     expect(new SimplesApiError('x', 500)).toBeInstanceOf(Error)
   })
 
-  it.each([[401, 'SIMPLES_API_UNAUTHORIZED'], [402, 'SIMPLES_API_INSUFFICIENT_BALANCE'], [403, 'SIMPLES_API_FORBIDDEN'], [422, 'INVALID_PLATE'], [429, 'SIMPLES_API_RATE_LIMITED'], [503, 'SIMPLES_API_UNAVAILABLE']])('mapeia o status HTTP %s para erro controlado', async (status, code) => {
+  it.each([[401, 'INVALID_API_KEY'], [402, 'INSUFFICIENT_BALANCE'], [403, 'TERMS_NOT_ACCEPTED'], [422, 'VALIDATION_ERROR'], [429, 'RATE_LIMIT_EXCEEDED'], [503, 'VEHICLE_API_UNAVAILABLE']])('mapeia o status HTTP %s para erro controlado', async (status, code) => {
     await expect(fetchSimplesVehicle('ABC1234', { apiKey: 'secret-only-in-test', fetchImpl: vi.fn().mockResolvedValue(response(status, {})) })).rejects.toMatchObject({ code, status })
+  })
+
+  it('preserva códigos específicos do provedor e normaliza o saldo sem resposta bruta', async () => {
+    await expect(fetchSimplesVehicle('ABC1234', { apiKey: 'secret-only-in-test', fetchImpl: vi.fn().mockResolvedValue(response(402, { code: 'PLAN_QUOTA_EXCEEDED' })) })).rejects.toMatchObject({ code: 'PLAN_QUOTA_EXCEEDED', providerCode: 'PLAN_QUOTA_EXCEEDED' })
+    expect(normalizeBalanceResponse({ balance_cents: 1000, balance_formatted: 'R$ 10,00', low_balance_threshold_cents: 200, low_balance_alert_enabled: true })).toEqual({ balance_cents: 1000, balance_formatted: 'R$ 10,00', low_balance_threshold_cents: 200, low_balance_alert_enabled: true })
+    expect(() => normalizeBalanceResponse({ balance_cents: -1, low_balance_threshold_cents: 200, low_balance_alert_enabled: true })).toThrow('SIMPLES_API_INVALID_BALANCE')
   })
 
   it('rejeita resposta 200 sem vehicle_info como contrato inválido', () => {
@@ -101,7 +121,7 @@ describe('integração veicular Simples API', () => {
     const pool = { execute: vi.fn().mockImplementation(async (sql) => sql.startsWith('SELECT id, status') ? [[], []] : [{ affectedRows: 1 }, []]) }
     const transactionRunner = async (callback) => callback({ execute: vi.fn().mockResolvedValueOnce([[], []]).mockResolvedValueOnce([[{ id: 'cache-1', status: 'IN_FLIGHT', updated_at: new Date(Date.now() - 180000) }], []]).mockResolvedValueOnce([{ affectedRows: 1 }, []]) })
     const result = await lookupVehicleByPlate('ABC1234', { category: 'TRUCK', pool, settings, transactionRunner, externalClient: vi.fn().mockResolvedValue({ body: simplesApiMissingFipeFixture, requestId: 'req-2' }) })
-    expect(result.data.technical).toEqual({ power_cv: null, engine_cc: null, fuel: 'DIESEL' })
+    expect(result.data.technical).toMatchObject({ power_cv: null, engine_cc: null, fuel: 'DIESEL', power_options: [] })
   })
 
   it('registra 404 como cache negativo, sem converter timeout em veículo inexistente', async () => {

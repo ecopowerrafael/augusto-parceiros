@@ -91,7 +91,7 @@ export function normalizeMotorAnswers(answers) {
 }
 
 export async function loadMotorCommercialConfig(pool = getDatabasePool(), role = 'ADMINISTRATOR') {
-  const mainVersionFilter = role === 'PARTNER' ? "AND v.status = 'PUBLISHED'" : ''; const latestVersionFilter = role === 'PARTNER' ? "AND latest.status = 'PUBLISHED'" : ''
+  const publishedOnly = role === 'PARTNER' || role === 'PUBLIC'; const mainVersionFilter = publishedOnly ? "AND v.status = 'PUBLISHED'" : ''; const latestVersionFilter = publishedOnly ? "AND latest.status = 'PUBLISHED'" : ''
   const [rows] = await pool.execute(`SELECT sbi.*, bi.code, bi.name, bi.description, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.status AS item_status FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id WHERE s.code = 'ENGINE_REGISTRATION' AND sbi.visible_to_client = 1 AND bi.status NOT IN ('INACTIVE', 'ARCHIVED') ${mainVersionFilter} AND v.version_number = (SELECT MAX(latest.version_number) FROM service_versions latest WHERE latest.service_id = s.id ${latestVersionFilter}) ORDER BY sbi.display_order, bi.name`)
   return rows
 }
@@ -151,5 +151,21 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
     }
   }))
   router.post('/simulate', requireCsrf, asyncRoute(async (request, response) => { const parsed = motorRequestSchema.safeParse(request.body || {}); if (!parsed.success) return response.status(400).json({ error: 'INVALID_SIMULATION_INPUT' }); if (Object.keys(parsed.data.fixtureContext).length) return response.status(400).json({ error: 'FIXTURE_CONTEXT_NOT_ALLOWED' }); if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' }); try { const pool = getDatabasePool(); const billingItems = await loadMotorCommercialConfig(pool, role); const result = evaluateMotor({ answers: parsed.data.answers, billingItems }); response.json({ result, implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, externalCalls: 0, manualContact: role === 'ADMINISTRATOR' ? await manualContact(pool) : null }) } catch (error) { if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error } }))
+  return router
+}
+
+export function createPublicMotorRouter({ databaseRequired }) {
+  const router = express.Router(); router.use(databaseRequired)
+  const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
+  const authorizedService = async () => { const [rows] = await getDatabasePool().execute("SELECT s.id FROM services s WHERE s.code = 'ENGINE_REGISTRATION' AND s.is_active = 1 AND s.available_to_client = 1 AND EXISTS (SELECT 1 FROM service_versions v WHERE v.service_id = s.id AND v.status = 'PUBLISHED') LIMIT 1"); return rows[0] }
+  router.get('/definition', asyncRoute(async (_request, response) => { if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' }); response.json(motorFormDefinition()) }))
+  router.post('/lookup', asyncRoute(async (_request, response) => response.status(409).json({ error: 'PUBLIC_VEHICLE_LOOKUP_DISABLED' })))
+  router.post('/simulate', asyncRoute(async (request, response) => {
+    const parsed = motorRequestSchema.safeParse(request.body || {})
+    if (!parsed.success) return response.status(400).json({ error: 'INVALID_SIMULATION_INPUT' })
+    if (Object.keys(parsed.data.fixtureContext).length) return response.status(400).json({ error: 'FIXTURE_CONTEXT_NOT_ALLOWED' })
+    if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' })
+    try { const result = evaluateMotor({ answers: parsed.data.answers, billingItems: await loadMotorCommercialConfig(getDatabasePool(), 'PUBLIC') }); response.json({ result, implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, externalCalls: 0, public: true, manualContact: null }) } catch (error) { if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error }
+  }))
   return router
 }

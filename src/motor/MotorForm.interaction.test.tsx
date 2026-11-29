@@ -83,4 +83,18 @@ describe('MotorForm — interação real do formulário', () => {
     expect((screen.getByLabelText('Potência original (CV)') as HTMLInputElement).value).toBe('')
     expect(screen.queryByText(/Dados técnicos preenchidos/)).toBeNull()
   })
+
+  it('exibe opções de potência ambíguas sem selecionar uma automaticamente', async () => {
+    render(<MotorForm apiBase="/api/admin/motor" />)
+    await screen.findByText(/Identificação do veículo/)
+    fireEvent.change(screen.getByLabelText(/Categoria veicular/), { target: { value: 'AUTOMOBILE' } })
+    fireEvent.change(screen.getByLabelText(/Placa do veículo/), { target: { value: 'ABC1234' } })
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => path.endsWith('/lookup') ? { ok: true, json: async () => ({ data: { technical: { power_cv: null, power_options: [{ fuel: 'GASOLINE', value: 77, reference: true }, { fuel: 'ALCOHOL', value: 84, reference: true }], engine_cc: 1000, fuel: 'FLEX' }, provenance: { power_quality: 'AMBIGUOUS' } } }) } : path.endsWith('/definition') ? { ok: true, json: async () => definition } : { ok: false, status: 422, json: async () => ({ error: 'INVALID_SIMULATION_INPUT', details: [] }) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar placa do veículo' }))
+    await waitFor(() => expect(screen.getByText(/Encontramos mais de uma potência possível/)).toBeTruthy())
+    const selector = screen.getByDisplayValue('Informar manualmente') as HTMLSelectElement
+    expect(selector.value).toBe('')
+    fireEvent.change(selector, { target: { value: '84' } })
+    expect((document.querySelector('[data-field-key="vehicle_target.power_cv"] input') as HTMLInputElement).value).toBe('84')
+  })
 })

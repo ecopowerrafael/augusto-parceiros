@@ -2,7 +2,7 @@
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
-import { requireCsrf, requireRole, writeAudit, validationError } from './auth.js'
+import { consumeRateLimit, requireCsrf, requireRole, writeAudit, validationError } from './auth.js'
 import { actionSchema, billingItemSchema, documentSchema, evaluateService, externalQuerySchema, fieldSchema, messageSchema, optionSchema, queryMappingSchema, ruleSchema, sectionSchema, serviceBillingSchema, serviceSchema, simulationRequestSchema, validateConfiguration, vehicleModificationDocumentSchema, vehicleModificationMessageSchema, vehicleModificationSchema } from './service-config.js'
 import { validateHybridPublication } from './commercial-config.js'
 
@@ -279,10 +279,59 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
 export function createPublicServiceRouter({ databaseRequired }) {
   const publicRouter = express.Router()
   publicRouter.use(databaseRequired)
+  const publicSimulationLimit = 60
+  const publicSimulationWindowSeconds = 900
+  const clientVisibleService = async (serviceCode) => {
+    const [[service]] = await getDatabasePool().execute(`SELECT s.id, s.code, s.name, s.slug, s.short_description, s.detailed_description, s.category, s.service_type, s.display_order, v.id AS version_id FROM services s JOIN service_versions v ON v.service_id = s.id WHERE s.code = ? AND s.is_active = 1 AND s.available_to_client = 1 AND v.status = 'PUBLISHED' ORDER BY v.version_number DESC LIMIT 1`, [serviceCode])
+    return service || null
+  }
+  const publicVersion = async (serviceCode) => {
+    const service = await clientVisibleService(serviceCode)
+    if (!service) return null
+    const editor = await loadEditor(service.version_id)
+    const publicEditor = {
+      version: { id: editor.version.id, version_number: editor.version.version_number, service_name: service.name, code: service.code, slug: service.slug, short_description: service.short_description, detailed_description: service.detailed_description },
+      sections: editor.sections.map(({ id, stable_key, label, display_order }) => ({ id, stable_key, label, display_order })),
+      fields: editor.fields.map(({ id, field_key, label, description, field_type, is_required, display_order, visibility_condition, required_condition, editability_condition, default_value }) => ({ id, field_key, label, description, field_type, is_required, display_order, visibility_condition, required_condition, editability_condition, default_value })),
+      options: editor.options.map(({ id, field_id, option_value, option_label, display_order }) => ({ id, field_id, option_value, option_label, display_order })),
+      billingItems: editor.billingItems.map(({ id, code, name, default_amount_cents, amount_status, charge_nature, payment_mode, billing_mode, quantity, quantity_expression, amount_override_cents, visible_to_client, include_in_total, condition_expression, display_order }) => ({ id, code, name, default_amount_cents, amount_status, charge_nature, payment_mode, billing_mode, quantity, quantity_expression, amount_override_cents, visible_to_client, include_in_total, condition_expression, display_order })),
+      rules: editor.rules.map(({ id, name, description, vehicle_category_code, conditions, expected_result, reference_text, priority, actions }) => ({ id, name, description, vehicle_category_code, conditions, expected_result, reference_text, priority, actions: Array.isArray(actions) ? actions.map(({ action_type, target_key, payload, display_order }) => ({ action_type, target_key, payload, display_order })) : [] })),
+      documents: editor.documents.map(({ document_code, name, description, requirement_type, condition_expression, display_order }) => ({ document_code, name, description, requirement_type, condition_expression, display_order })),
+      messages: editor.messages.map(({ message_key, severity, content, condition_expression, display_order }) => ({ message_key, severity, content, condition_expression, display_order })),
+      queries: [],
+      validationErrors: editor.validationErrors,
+    }
+    return { service, editor: publicEditor }
+  }
   publicRouter.get('/catalog', async (_request, response) => {
-    const [items] = await getDatabasePool().execute(`SELECT id, code, name, slug, short_description, detailed_description, category, service_type, display_order FROM services WHERE is_active = 1 ORDER BY display_order, name`)
+    const [items] = await getDatabasePool().execute(`SELECT s.id, s.code, s.name, s.slug, s.short_description, s.detailed_description, s.category, s.service_type, s.display_order FROM services s WHERE s.is_active = 1 AND s.available_to_client = 1 AND EXISTS (SELECT 1 FROM service_versions v WHERE v.service_id = s.id AND v.status = 'PUBLISHED') ORDER BY s.display_order, s.name`)
     response.json({ items })
   })
+  publicRouter.get('/:serviceCode/editor', asyncRoute(async (request, response) => {
+    const loaded = await publicVersion(request.params.serviceCode)
+    if (!loaded) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' })
+    const { editor, service } = loaded
+    response.json({ ...editor, version: { ...editor.version, service_name: service.name, code: service.code, slug: service.slug }, public: true })
+  }))
+  publicRouter.post('/:serviceCode/simulate', asyncRoute(async (request, response) => {
+    const loaded = await publicVersion(request.params.serviceCode)
+    if (!loaded) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' })
+    const parsed = simulationRequestSchema.safeParse(request.body || {})
+    if (!parsed.success) return bodyError(response, parsed)
+    if (Object.keys(parsed.data.fixtureContext).length) return response.status(400).json({ error: 'FIXTURE_CONTEXT_NOT_ALLOWED' })
+    const ip = String(request.ip || request.socket?.remoteAddress || 'unknown').slice(0, 120)
+    const ipAllowed = await consumeRateLimit(`public-simulation:ip:${ip}`, publicSimulationLimit, publicSimulationWindowSeconds)
+    const appAllowed = await consumeRateLimit('public-simulation:application', 5000, 86400)
+    if (!ipAllowed || !appAllowed) return response.status(429).json({ error: 'PUBLIC_SIMULATION_LIMIT_REACHED' })
+    try {
+      const modificationCatalog = await loadActiveModificationCatalog(getDatabasePool()).catch((error) => error.code === 'ER_NO_SUCH_TABLE' ? [] : Promise.reject(error))
+      const result = simulateLoadedService({ ...loaded.editor, modificationCatalog }, parsed.data)
+      response.json({ ...result, public: true, externalCalls: 0, manualContact: null })
+    } catch (error) {
+      if (error.code === 'INVALID_SERVICE_CONFIGURATION' || error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details })
+      throw error
+    }
+  }))
   return publicRouter
 }
 
