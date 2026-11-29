@@ -8,6 +8,8 @@ export const OPERATORS = ['EQUALS', 'NOT_EQUALS', 'GREATER_THAN', 'LESS_THAN', '
 export const ACTION_TYPES = ['ADD_BILLING_ITEM', 'REMOVE_BILLING_ITEM', 'SET_QUANTITY', 'SET_AMOUNT', 'REQUIRE_FIELD', 'SHOW_FIELD', 'HIDE_FIELD', 'REQUIRE_DOCUMENT', 'SHOW_GUIDANCE', 'SHOW_ALERT', 'REQUIRE_EXTERNAL_QUERY', 'MANUAL_REVIEW', 'BLOCK_AUTOMATED_QUOTE', 'CLASSIFY_VIABILITY', 'REQUIRE_ADMIN_APPROVAL']
 export const DERIVED_FIELD_KEYS = ['vehicle_target.plate_pattern', 'vehicle_donor.plate_pattern']
 const DERIVED_FIELD_SOURCES = { 'vehicle_target.plate_pattern': 'vehicle_target.plate', 'vehicle_donor.plate_pattern': 'vehicle_donor.plate' }
+const ADDITIONAL_CODES = new Set(['PCD_ADAPTATION', 'DRIVING_SCHOOL_CONTROLS_INSTALLATION', 'DRIVING_SCHOOL_CONTROLS_REMOVAL', 'PASSENGER_CAPACITY_CHANGE', 'BODY_CHANGE', 'CHASSIS_LENGTHENING', 'CHASSIS_SHORTENING', 'AXLE_ADDITION', 'MOTORHOME_CONVERSION', 'LOAD_DEVICE_CHANGE', 'SPECIES_OTHER', 'OTHER_MODIFICATION'])
+const CONTEXT_SAFE_CODES = new Set(['COLOR_CHANGE', 'WRAPPING', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE', 'SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL', 'POWER_CHANGE', 'CYLINDER_CHANGE', 'SPECIES_COLLECTION', 'SPECIES_COMPETITION', ...ADDITIONAL_CODES])
 
 const refSchema = z.object({ field: z.string().trim().min(1).max(100) }).strict()
 const leafSchema = z.object({ field: z.string().trim().min(1).max(100), operator: z.enum(OPERATORS), value: z.unknown().optional(), value2: z.unknown().optional(), valueField: z.string().trim().min(1).max(100).optional(), values: z.array(z.unknown()).max(100).optional() }).strict()
@@ -201,7 +203,11 @@ export function validateConfiguration(fields, conditions = []) {
   return [...new Set(errors)]
 }
 
-function validateModificationAnswers(values, catalog = []) {
+export const SERVICE_CONTEXTS = Object.freeze({ SUSPENSION: 'SUSPENSION_V1', MODIFICATIONS: 'MODIFICATIONS_V1' })
+const SUSPENSION_ADDITIONAL_CODES = new Set(['COLOR_CHANGE', 'WRAPPING', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE', 'SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL', 'POWER_CHANGE', 'CYLINDER_CHANGE'])
+const MODIFICATIONS_OWN_CODES = new Set([...CONTEXT_SAFE_CODES, 'WHEELS_TIRES'])
+
+function validateModificationAnswers(values, catalog = [], serviceContext = 'GENERIC') {
   const entries = values['modifications.additional']
   if (entries === undefined || entries === null || entries === '') return []
   if (!Array.isArray(entries)) return [{ field: 'modifications.additional', code: 'INVALID_MODIFICATIONS', message: 'Selecione as modificações adicionais em uma lista válida.' }]
@@ -222,7 +228,8 @@ function validateModificationAnswers(values, catalog = []) {
     if (!code) continue
     if (seen.has(code) && code !== 'OTHER_MODIFICATION') errors.push({ field: 'modifications.additional', code: 'DUPLICATE_MODIFICATION', message: 'Não repita a mesma modificação adicional.' })
     seen.add(code)
-    if (['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'SUSPENSION_LOWERING', 'SUSPENSION_LIFT', 'SUSPENSION_OTHER', 'WHEELS_TIRES'].includes(code)) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_NOT_ALLOWED', message: 'Esta modificação possui fluxo próprio e não pode ser adicionada aqui.' })
+    const allowedByContext = serviceContext === SERVICE_CONTEXTS.SUSPENSION ? SUSPENSION_ADDITIONAL_CODES.has(code) : serviceContext === SERVICE_CONTEXTS.MODIFICATIONS ? MODIFICATIONS_OWN_CODES.has(code) : CONTEXT_SAFE_CODES.has(code)
+    if (!allowedByContext) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_NOT_ALLOWED', message: 'Esta modificação possui fluxo próprio e não pode ser adicionada aqui.' })
     const item = catalogByCode.get(code)
     if (!item) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_NOT_FOUND', message: 'A modificação selecionada não está disponível no catálogo.' })
     if (item && String(item.status).toUpperCase() !== 'ACTIVE') errors.push({ field: 'modifications.additional', code: 'MODIFICATION_INACTIVE', message: 'A modificação selecionada está inativa.' })
@@ -315,7 +322,7 @@ export function presentCommercialItems(items, values) {
   })
 }
 
-export function evaluateService({ fields, options = [], billingItems = [], rules = [], documents = [], messages = [], answers = {}, context = {}, modificationCatalog = [] }) {
+export function evaluateService({ fields, options = [], billingItems = [], rules = [], documents = [], messages = [], answers = {}, context = {}, modificationCatalog = [], serviceContext = 'GENERIC' }) {
   const input = { ...context, ...answers }
   const category = String(input['vehicle_target.category'] || '').toUpperCase()
   const identificationMode = String(input['engine.identification_mode'] || '').toUpperCase()
@@ -335,7 +342,7 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
     if (applies && (field.is_required || requiredCondition) && (value === undefined || value === null || value === '')) normalized.errors.push({ field: field.field_key, label: field.label, code: 'REQUIRED_FIELD', message: 'Preencha este campo para continuar.' })
   }
   if (Array.isArray(normalized.values['modifications.additional'])) normalized.values['modifications.additional'] = normalized.values['modifications.additional'].map((entry) => ({ ...entry, description: buildModificationDescription(entry?.code, entry?.details, entry?.description) }))
-  normalized.errors.push(...validateModificationAnswers(normalized.values, modificationCatalog))
+  normalized.errors.push(...validateModificationAnswers(normalized.values, modificationCatalog, serviceContext))
   if (normalized.errors.length) { const error = new Error('INVALID_SIMULATION_INPUT'); error.code = 'INVALID_SIMULATION_INPUT'; error.details = normalized.errors; throw error }
   const values = calculateFields(fields, normalized.values); for (const field of fields) if (!visibleFields.has(field.field_key)) delete values[field.field_key]; const targetPlate = normalizePlate(values['vehicle_target.plate']); if (targetPlate.pattern !== 'UNKNOWN') values['vehicle_target.plate_pattern'] = targetPlate.pattern; const donorPlate = normalizePlate(values['vehicle_donor.plate']); if (donorPlate.pattern !== 'UNKNOWN') values['vehicle_donor.plate_pattern'] = donorPlate.pattern; const trace = []; const appliedItems = new Map(); const documentsResult = []; const actions = []; let blocked = false; let manualReview = false; let viability = null
   for (const item of billingItems) { const condition = item.condition_expression ? (typeof item.condition_expression === 'string' ? JSON.parse(item.condition_expression) : item.condition_expression) : null; const applies = item.billing_mode === 'REQUIRED' || Boolean(condition && evaluateCondition(condition, values)); if (applies) appliedItems.set(item.code, { ...item, reason: item.billing_mode === 'REQUIRED' ? 'Obrigatório' : 'Condição atendida' }) }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.11] — Fase 3.20 C.5 — integração comercial
+
+- Separados os contextos backend `SUSPENSION_V1` e `MODIFICATIONS_V1`; rodas e pneus são aceitos no serviço independente sem duplicar a seção própria da suspensão.
+- O serviço independente exige serviço ativo/publicado para parceiros e consulta somente a versão publicada mais recente, sem fallback silencioso para a suspensão.
+- O catálogo da suspensão expõe apenas as modalidades inicialmente autorizadas para o contexto, mantendo demais registros persistidos no serviço independente.
+- Adicionada descrição obrigatória para tipos de suspensão/alteração marcados como “Outra”; preços, comissões, migrations e chamadas à Simples API não foram alterados.
+
 ## [0.5.10] — Fase 3.20 C.4 — demais modificações
 
 - Adicionados formulários compartilhados para PCD, comandos de autoescola, lotação, carroceria, chassi, eixos, motorcasa, dispositivo de carga e outras espécies.

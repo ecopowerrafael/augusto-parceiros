@@ -1,5 +1,11 @@
 # Roadmap
 
+## Fase 3.20 C.5 — integração comercial (0.5.11)
+
+- Integração contextual entre suspensão e Outras Modificações concluída no código, preservando `MOTOR_V1` e o catálogo persistido.
+- A habilitação comercial de `OTHER_MODIFICATIONS` continua dependente de serviço/versão publicada e itens de cobrança configurados pelo administrador.
+- Homologação online e confirmação dos cenários financeiros permanecem pendentes.
+
 ## Fase 3.20 C.4 — versão 0.5.10
 
 Publicada na `main` pelo merge `6677d74` (implementação `ec44812`): formulários específicos compartilhados para as demais modalidades do catálogo, análise manual conservadora e diagnóstico da configuração comercial de `OTHER_MODIFICATIONS`. Não criar migration, não alterar preços/comissões e não iniciar a Fase 3.21; homologação online permanece pendente.
