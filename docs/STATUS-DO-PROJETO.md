@@ -2,7 +2,7 @@
 
 ## Atualização — Hotfix 0.8.1 — administração comercial e orçamentos públicos
 
-- Implementado na branch `fix/0-8-1-orcamentos-publicos`, partindo de `origin/main` em `af46919`; commits `9472809`, `aa11d73`, `b547cd6` e `5b319fb` publicados no GitHub.
+- Implementado na branch `fix/0-8-1-orcamentos-publicos`, partindo de `origin/main` em `af46919`; commits `9472809`, `aa11d73`, `b547cd6`, `5b319fb` e `74278df` publicados no GitHub.
 - Diagnóstico comercial corrigido para não bloquear a publicação por ITL/CSV e outras despesas `THIRD_PARTY`/`CLIENT_DIRECT`; o valor efetivo considera `amount_override_cents` antes do valor padrão.
 - Disponibilidade para cliente e parceiro é tratada separadamente; pendências de catálogo informam o serviço de modificações sem bloquear os demais serviços.
 - Catálogo público usa o título “O que você precisa regularizar?” e mantém o fluxo cliente-primeiro, sem CTA de suporte humano antes da análise.
@@ -11,6 +11,7 @@
 - Não foram executados SQL remoto, migrations, alterações comerciais persistentes ou chamadas à Simples API.
 - Publicação da branch, deploy Hostinger e homologação visual online ainda aguardam a autorização/validação do proprietário; não declarar a homologação concluída.
 - O catálogo de modificações foi reorganizado para listar primeiro, pesquisar, filtrar por status, ordenar e abrir editor secundário, mantendo escopos, documentos e mensagens.
+- O catálogo público e o endpoint de disponibilidade agora exigem as cobranças próprias mínimas e valores válidos; despesas externas continuam fora do orçamento.
 
 ## Atualização — Fase 6.1 / versão 0.8.0
 

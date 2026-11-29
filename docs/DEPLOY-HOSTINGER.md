@@ -3,7 +3,7 @@
 ## Hotfix 0.8.1 — preparado para homologação
 
 - Branch: `fix/0-8-1-orcamentos-publicos`.
-- Commits publicados: `9472809`, `aa11d73`, `b547cd6` e `5b319fb`.
+- Commits publicados: `9472809`, `aa11d73`, `b547cd6`, `5b319fb` e `74278df`.
 - Base remota verificada: `origin/main` em `af46919`.
 - Versão: `0.8.1`.
 - Não executar SQL, migrations, limpeza de cache ou chamadas à Simples API para esta entrega.
