@@ -256,3 +256,8 @@ Publicação realizada na `main` pelo merge `40903cb`, preparada para homologaç
 ## Versão 0.5.10 — Fase 3.20 C.4
 
 A alteração foi integrada na `main` pelo merge `6677d74` e é somente de aplicação; não exige importação SQL. Após o deploy, conferir a versão `0.5.10` no manifest, limpar/invalidar o cache do PWA e testar os fluxos de suspensão e `MODIFICATIONS_V1` como administrador e parceiro. Não executar migrations nem SQL remoto.
+# Atualização 0.5.11
+
+- Deploy normal da aplicação Node.js; nenhuma migration ou SQL remoto faz parte desta versão.
+- Após o deploy, invalidar o cache do PWA apenas se a interface anterior permanecer carregada: fechar abas instaladas, atualizar o navegador e conferir o novo `manifest.json`/service worker.
+- O parceiro somente terá acesso a Outras Modificações após o serviço estar ativo, disponível ao parceiro e com uma versão publicada contendo configuração comercial.

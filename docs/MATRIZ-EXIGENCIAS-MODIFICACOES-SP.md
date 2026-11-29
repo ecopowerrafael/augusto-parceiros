@@ -4,6 +4,14 @@ Status: levantamento inicial da Fase 3.20. Esta matriz não é parecer jurídico
 
 Data da consulta das fontes: 28/11/2026. A Resolução CONTRAN nº 916/2022 possui alterações posteriores listadas no portal oficial; a matriz deve ser revisada antes de transformar qualquer requisito em regra automática.
 
+## Fase 3.20 C.5 — integração contextual e habilitação comercial
+
+`SUSPENSION_V1` e `MODIFICATIONS_V1` compartilham a lista e os componentes de detalhes, mas não o contexto comercial. No serviço independente, `WHEELS_TIRES` pode ser selecionado sem contratação de suspensão; na suspensão, rodas e pneus continuam na seção própria e não podem ser adicionados novamente. `ENGINE_REGISTRATION` permanece proibido como modificação genérica. A disponibilidade final depende do catálogo persistido, categoria, UF, status jurídico e configuração comercial publicada.
+
+Para habilitar `OTHER_MODIFICATIONS`, o administrador deve usar o painel de Configuração de serviços: cadastrar ou localizar o serviço com código `OTHER_MODIFICATIONS`, mantê-lo ativo e disponível ao parceiro, criar uma nova versão, vincular somente itens de cobrança semanticamente adequados já existentes, revisar regras/documentos/mensagens e publicar a versão. O parceiro só recebe a definição e a simulação após serviço ativo, disponibilidade ao parceiro e versão publicada. A aplicação não cria seed, não fixa preços e não usa a configuração da suspensão como fallback. A ausência de itens de cobrança é reportada como configuração comercial ausente, sem valor zero fictício.
+
+O catálogo continua preliminar: itens `A_CONFIRMAR`, combinações incompatíveis, outros estados e respostas negativas ou desconhecidas permanecem em análise manual. A publicação comercial exige conferência administrativa dos valores, comissão, documentos e status jurídico de cada item; esta matriz não constitui aprovação legal.
+
 ## Complemento da Fase 3.20 C.1
 
 ### Mudança de cor e envelopamento
