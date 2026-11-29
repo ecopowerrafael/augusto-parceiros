@@ -4,7 +4,8 @@
 
 - Integração contextual entre suspensão e Outras Modificações concluída no código, preservando `MOTOR_V1` e o catálogo persistido.
 - A habilitação comercial de `OTHER_MODIFICATIONS` continua dependente de serviço/versão publicada e itens de cobrança configurados pelo administrador.
-- Homologação online e confirmação dos cenários financeiros permanecem pendentes.
+- Publicada na `main` como merge `d921a89`, com rollback `rollback-before-0-5-11-20261128` para `53baaad`.
+- Homologação online e confirmação dos cenários financeiros permanecem pendentes; nenhum teste HTTP foi declarado devido à falha de resolução DNS local.
 
 ## Fase 3.20 C.4 — versão 0.5.10
 

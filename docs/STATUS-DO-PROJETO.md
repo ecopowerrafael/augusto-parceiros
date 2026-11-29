@@ -1,11 +1,14 @@
 # Status do projeto
 
-## Fase 3.20 C.5 — versão 0.5.11 em preparação para homologação
+## Fase 3.20 C.5 — versão 0.5.11 publicada para homologação
 
 - Separados no backend os contextos `SUSPENSION_V1` e `MODIFICATIONS_V1`; `WHEELS_TIRES` é válido no serviço independente e continua reservado à seção própria da suspensão.
 - Parceiros só acessam `OTHER_MODIFICATIONS` quando o serviço está ativo, disponível ao parceiro e possui versão publicada; a consulta não usa versões DRAFT nem configuração da suspensão como fallback.
 - A definição da suspensão filtra o catálogo apresentado conforme o contexto, sem excluir registros do banco; tipos “Outra” exigem descrição.
 - Não houve migration, SQL remoto, alteração de preços/comissões ou chamada à Simples API. A homologação visual e a habilitação comercial persistida continuam pendentes.
+- Branch de implementação: `feature/fase-3-20-c5-integracao-comercial`; commit `5a1dd1e`.
+- Merge publicado na `main`: `d921a89`; rollback: `rollback-before-0-5-11-20261128` apontando para `53baaad`.
+- Validações: lint, typecheck, 35 arquivos/231 testes, build, sintaxe Node.js e `git diff --check` aprovados. Verificação HTTP online pendente porque `docmotor.online` não resolveu DNS no ambiente local.
 
 ## Fase 3.20 C.4 — versão 0.5.10 em validação
 
