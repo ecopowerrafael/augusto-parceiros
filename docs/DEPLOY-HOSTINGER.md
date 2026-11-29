@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## Hotfix 0.8.3 — publicação de serviços
+
+- Branch dedicada: `fix/0-8-3-publicacao-servicos`; base/rollback: `14a7196` / `rollback-before-0-8-3`.
+- O hotfix corrige a rota `PATCH /api/admin/service-versions/:versionId/status`, que deve responder JSON também em falhas de banco, auditoria ou transação. A publicação não executa SQL remoto nem regulariza cobranças.
+- Após o deploy, testar no painel `Administração → Serviços e preços`: abrir um rascunho válido, clicar em `Revisar e publicar versão` e confirmar resposta de sucesso. Em falha, conferir `X-Request-ID` e os logs privados da Hostinger pelos eventos `unhandled_request_error`/etapa de publicação.
+- Validar `/api/health`, `/api/runtime-config` e `/manifest.json`, mantendo `staging`, `ALLOW_INDEXING=false`, `APP_DEBUG=false`, `X-Robots-Tag: noindex, nofollow` e headers de segurança.
+- A homologação funcional e visual continua sob responsabilidade do proprietário; não declarar conclusão por testes locais.
+
 ## Hotfix 0.8.2 — regularização comercial legada
 
 - Código integrado na `main` pelo commit `9aa53b7`; rollback `rollback-before-0-8-2` → `841a4a4`. Na conferência de 29/11/2026, os endpoints ainda retornavam `0.8.1`, aguardando atualização automática da Hostinger.

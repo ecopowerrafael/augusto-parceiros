@@ -558,7 +558,7 @@ app.get('*', asyncRoute(async (_request, response, next) => {
 
 app.use((error, request, response, _next) => {
   void _next
-  console.error(JSON.stringify({ event: 'unhandled_request_error', requestId: request.requestId || null, method: request.method, path: request.path, code: error.code || 'UNKNOWN', message: config.debug ? error.message : 'request_failed' }))
+  console.error(JSON.stringify({ event: 'unhandled_request_error', requestId: request.requestId || null, method: request.method, path: request.path, code: error.code || 'UNKNOWN', stage: request.publicationStage || null, versionId: request.publicationVersionId || null, errno: error.errno || null, sqlState: error.sqlState || null, message: config.debug ? error.message : 'request_failed' }))
   if (response.headersSent) return
   const databaseUnavailable = error.code === 'DATABASE_NOT_CONFIGURED' || String(error.code || '').startsWith('ER_') || ['ECONNREFUSED', 'ETIMEDOUT', 'PROTOCOL_CONNECTION_LOST', 'ENOTFOUND', 'EAI_AGAIN'].includes(error.code)
   response.status(databaseUnavailable ? 503 : 500).json({ error: error.code === 'DATABASE_NOT_CONFIGURED' ? 'DATABASE_NOT_CONFIGURED' : databaseUnavailable ? 'DATABASE_NOT_READY' : 'INTERNAL_ERROR', requestId: request.requestId })

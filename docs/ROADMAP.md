@@ -1,5 +1,9 @@
 # Roadmap
 
+## Hotfix 0.8.3 — publicação de serviços
+
+Em preparação na branch `fix/0-8-3-publicacao-servicos`, versão `0.8.3`. Corrige o tratamento de rejeições assíncronas na publicação comercial e torna publicação, arquivamento e auditoria atômicos. Nenhuma migration ou operação remota é necessária. A integração na `main` aguarda autorização posterior à homologação.
+
 ## Hotfix 0.8.1 — administração comercial e orçamentos públicos
 
 Implementação preparada na branch `fix/0-8-1-orcamentos-publicos`. Corrige a classificação de despesas de terceiros, publicação cliente-only, diagnóstico comercial e a jornada pública de orçamento sem cadastro. Nenhuma migration ou alteração remota foi necessária. A publicação e a homologação online aguardam autorização explícita; a Fase 6.2 não foi iniciada.

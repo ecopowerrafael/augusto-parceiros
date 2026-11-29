@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changePasswordSchema, clientRegistrationSchema, collaboratorRegistrationSchema, inferDocumentType, isCnpj, isCpf, loginSchema, normalizeDocument, partnerRegistrationSchema, passwordPolicyError, passwordSchemaForRole, resetPasswordSchema } from './auth.js'
+import { changePasswordSchema, clientRegistrationSchema, collaboratorRegistrationSchema, inferDocumentType, isCnpj, isCpf, loginSchema, normalizeDocument, partnerRegistrationSchema, passwordPolicyError, passwordSchemaForRole, resetPasswordSchema, writeAuditWithExecutor } from './auth.js'
 
 describe('document validation', () => {
   it('accepts valid CPF and rejects repeated or invalid digits', () => {
@@ -69,5 +69,16 @@ describe('authentication input contracts', () => {
   it('uses the partner policy for collaborator registration', () => {
     expect(collaboratorRegistrationSchema.safeParse({ name: 'Colaborador Teste', email: 'colaborador@example.com', whatsapp: '', password: '24681357', passwordConfirmation: '24681357' }).success).toBe(true)
     expect(collaboratorRegistrationSchema.safeParse({ name: 'Colaborador Teste', email: 'colaborador@example.com', whatsapp: '', password: '1234567', passwordConfirmation: '1234567' }).success).toBe(false)
+  })
+})
+
+describe('transactional audit helper', () => {
+  it('writes audit entries through the transaction executor', async () => {
+    const calls = []
+    const executor = { execute: async (...args) => { calls.push(args); return [{ affectedRows: 1 }, []] } }
+    await writeAuditWithExecutor(executor, 'user-1', 'SERVICE_VERSION_PUBLISHED', 'service_version', 'version-1', { requestId: 'request-1' })
+    expect(calls).toHaveLength(1)
+    expect(calls[0][0]).toContain('INSERT INTO audit_logs')
+    expect(calls[0][1][4]).toBe(JSON.stringify({ requestId: 'request-1' }))
   })
 })

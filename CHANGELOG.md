@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.3] — Hotfix — publicação de serviços sem erro HTTP 503
+
+- Corrigida a rota administrativa de publicação para encaminhar rejeições assíncronas ao middleware JSON do Express, evitando página HTML/branca no phpMyAdmin/painel.
+- Publicação, arquivamento da versão anterior e auditoria agora ocorrem na mesma transação; falha de auditoria ou atualização provoca rollback do conjunto.
+- Adicionados logs estruturados com request ID, etapa, versão, código MySQL e SQLSTATE, sem credenciais ou dados pessoais.
+- O painel identifica respostas HTML/503 como indisponibilidade temporária e recarrega o diagnóstico antes de nova tentativa.
+- Nenhuma migration, SQL remoto, regularização automática, alteração de preços/comissões ou chamada à Simples API foi executada.
+
 ## [0.8.2] — Hotfix — compatibilidade das cobranças legadas
 
 - Integrada na `main` pelo commit `9aa53b7`; rollback `rollback-before-0-8-2` permanece apontando para `841a4a4`.

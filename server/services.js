@@ -2,7 +2,7 @@
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
-import { consumeRateLimit, requireCsrf, requireRole, writeAudit, validationError } from './auth.js'
+import { consumeRateLimit, requireCsrf, requireRole, writeAudit, writeAuditWithExecutor, validationError } from './auth.js'
 import { actionSchema, billingItemSchema, documentSchema, evaluateService, externalQuerySchema, fieldSchema, messageSchema, optionSchema, queryMappingSchema, ruleSchema, sectionSchema, serviceBillingSchema, serviceSchema, simulationRequestSchema, validateConfiguration, vehicleModificationDocumentSchema, vehicleModificationMessageSchema, vehicleModificationSchema } from './service-config.js'
 import { HYBRID_SERVICES, isCommercialBillingReady, validateHybridPublication } from './commercial-config.js'
 
@@ -179,9 +179,35 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
   router.post('/services/:serviceId/versions', requireCsrf, async (request, response) => {
     const result = await withTransaction(async (connection) => { const [source] = await connection.execute('SELECT id FROM service_versions WHERE id = ? AND service_id = ?', [request.body.sourceVersionId || '', request.params.serviceId]); return insertVersion(connection, request.params.serviceId, actor(request), source[0]?.id || null) }); await writeAudit(actor(request), 'SERVICE_VERSION_CREATED', 'service', request.params.serviceId, { versionId: result }); response.status(201).json({ versionId: result })
   })
-  router.patch('/service-versions/:versionId/status', requireCsrf, async (request, response) => {
-    const status = String(request.body.status || '').toUpperCase(); if (!['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(status)) return response.status(400).json({ error: 'INVALID_VERSION_STATUS' }); const pool = getDatabasePool(); const hybrid = await validateHybridPublication(pool, request.params.versionId); const editor = hybrid ? null : await loadEditor(request.params.versionId, request.requestId); if (!hybrid && !editor) return response.status(404).json({ error: 'SERVICE_VERSION_NOT_FOUND' }); if (status === 'PUBLISHED') { if (hybrid?.issues.length) return response.status(422).json({ error: 'INVALID_COMMERCIAL_CONFIGURATION', details: hybrid.issues }); if (editor?.validationErrors.length) return response.status(422).json({ error: 'INVALID_SERVICE_CONFIGURATION', details: editor.validationErrors }) } const serviceId = hybrid?.service.id || editor.version.service_id; await withTransaction(async (connection) => { if (status === 'PUBLISHED') await connection.execute("UPDATE service_versions SET status = 'ARCHIVED', archived_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE service_id = ? AND status = 'PUBLISHED' AND id <> ?", [serviceId, request.params.versionId]); await connection.execute('UPDATE service_versions SET status = ?, published_at = IF(? = \'PUBLISHED\', UTC_TIMESTAMP(), published_at), archived_at = IF(? = \'ARCHIVED\', UTC_TIMESTAMP(), archived_at), updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, status, status, actor(request), request.params.versionId]) }); await writeAudit(actor(request), `SERVICE_VERSION_${status}`, 'service_version', request.params.versionId, { hybrid: Boolean(hybrid) }); response.json({ status })
-  })
+  router.patch('/service-versions/:versionId/status', requireCsrf, asyncRoute(async (request, response) => {
+    request.publicationVersionId = request.params.versionId
+    request.publicationStage = 'validate_input'
+    const status = String(request.body.status || '').toUpperCase()
+    if (!['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(status)) return response.status(400).json({ error: 'INVALID_VERSION_STATUS' })
+    const pool = getDatabasePool()
+    request.publicationStage = 'validate_configuration'
+    const hybrid = await validateHybridPublication(pool, request.params.versionId)
+    const editor = hybrid ? null : await loadEditor(request.params.versionId, request.requestId)
+    if (!hybrid && !editor) return response.status(404).json({ error: 'SERVICE_VERSION_NOT_FOUND' })
+    if (status === 'PUBLISHED') {
+      if (hybrid?.issues.length) return response.status(422).json({ error: 'INVALID_COMMERCIAL_CONFIGURATION', details: hybrid.issues })
+      if (editor?.validationErrors.length) return response.status(422).json({ error: 'INVALID_SERVICE_CONFIGURATION', details: editor.validationErrors })
+    }
+    const serviceId = hybrid?.service.id || editor.version.service_id
+    request.publicationStage = 'transaction'
+    await withTransaction(async (connection) => {
+      if (status === 'PUBLISHED') await connection.execute("UPDATE service_versions SET status = 'ARCHIVED', archived_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE service_id = ? AND status = 'PUBLISHED' AND id <> ?", [serviceId, request.params.versionId])
+      const [result] = await connection.execute('UPDATE service_versions SET status = ?, published_at = IF(? = \'PUBLISHED\', UTC_TIMESTAMP(), published_at), archived_at = IF(? = \'ARCHIVED\', UTC_TIMESTAMP(), archived_at), updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, status, status, actor(request), request.params.versionId])
+      if (!result.affectedRows) {
+        const error = new Error('SERVICE_VERSION_NOT_FOUND')
+        error.code = 'SERVICE_VERSION_NOT_FOUND'
+        throw error
+      }
+      request.publicationStage = 'audit'
+      await writeAuditWithExecutor(connection, actor(request), `SERVICE_VERSION_${status}`, 'service_version', request.params.versionId, { hybrid: Boolean(hybrid), requestId: request.requestId })
+    })
+    response.json({ status })
+  }))
 
   router.post('/services/:serviceId/duplicate', requireCsrf, async (request, response) => {
     const parsed = serviceSchema.safeParse(request.body); if (!parsed.success) return bodyError(response, parsed); const data = parsed.data

@@ -250,6 +250,10 @@ export async function writeAudit(actorUserId, action, entityType, entityId, meta
   await pool.execute('INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata) VALUES (?, ?, ?, ?, ?)', [actorUserId || null, action, entityType, entityId || null, JSON.stringify(metadata)])
 }
 
+export async function writeAuditWithExecutor(executor, actorUserId, action, entityType, entityId, metadata = {}) {
+  await executor.execute('INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, metadata) VALUES (?, ?, ?, ?, ?)', [actorUserId || null, action, entityType, entityId || null, JSON.stringify(metadata)])
+}
+
 export function validationError(error) {
   return { error: 'VALIDATION_ERROR', fields: error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message })) }
 }
