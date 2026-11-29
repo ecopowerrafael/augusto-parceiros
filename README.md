@@ -1,6 +1,6 @@
 # Doc Motor — Documentação Veicular
 
-Plataforma comercial e operacional da Doc Motor. A Fase 1 entrega o site comercial; a Fase 2 adiciona autenticação, perfis, permissões e persistência MySQL. A Fase 3 usa fluxos híbridos, catálogo central, páginas operacionais e configuração comercial administrativa. A versão 0.6.0 está publicada para homologação; Simples API real, documentos de clientes e financeiro permanecem fora do escopo atual.
+Plataforma comercial e operacional da Doc Motor. A Fase 1 entrega o site comercial; a Fase 2 adiciona autenticação, perfis, permissões e persistência MySQL. A Fase 3 usa fluxos híbridos, catálogo central, páginas operacionais e configuração comercial administrativa. A versão 0.7.0 prepara a Simples API somente no `MOTOR_V1`, desabilitada por padrão; documentos de clientes, orçamentos e financeiro permanecem fora do escopo atual.
 
 ## Stack
 

@@ -1,5 +1,11 @@
 # Banco de dados
 
+## Migration 014 — Simples API e cache técnico veicular
+
+A Migration 014 (`migrations/014_simples_api_vehicle_lookup_cache.sql`) adiciona seis configurações não secretas em `application_settings` e a tabela `vehicle_lookup_cache`. A flag `simples_api_enabled` inicia em `0`; os TTLs iniciais são 30 dias para encontrados e 24 horas para não encontrados, com limites diários de 20 por usuário, 50 por parceiro e 100 por aplicação. Nenhum dado de proprietário é armazenado.
+
+Importação manual, somente após backup e conferência do precheck: `database/updates/014_simples_api_vehicle_lookup_cache_precheck.sql`, `014_simples_api_vehicle_lookup_cache.sql`, `014_simples_api_vehicle_lookup_cache_verify.sql`. Não executar pelo Codex, não registrar a migration manualmente e não reimportar a Migration 013 suspensa. Se houver falha parcial, salvar o erro, executar o verify/precheck para comparar estruturas e não ativar a flag até a correção.
+
 ## Migration 010 — catálogo de modificações e suspensão
 
 A Migration 010 cria o catálogo reutilizável `vehicle_modifications`, suas relações de categorias/UFs, documentos e mensagens, além de `quantity_expression` para cobranças declarativas. Também renomeia o serviço existente `LOWERED_SUSPENSION` sem duplicá-lo e inicializa sua primeira versão DRAFT, campos, opções, regras e cobranças.

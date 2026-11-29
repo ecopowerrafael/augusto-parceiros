@@ -12,6 +12,8 @@ import { createMotorRouter } from './motor-flow.js'
 import { createSuspensionRouter } from './suspension-flow.js'
 import { createModificationsRouter } from './modifications-flow.js'
 import { createCommercialConfigRouter } from './commercial-config.js'
+import { fetchSimplesBalance } from './integrations/simples-api.js'
+import { readLookupSettings } from './integrations/vehicle-lookup.js'
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import {
@@ -313,6 +315,34 @@ app.get('/api/admin/commissions', databaseRequired, requireRole('ADMINISTRATOR')
 app.get('/api/admin/api-keys', databaseRequired, requireRole('ADMINISTRATOR'), (_request, response) => {
   response.json({ storage: 'backend-environment', integrations: [{ code: 'SIMPLES_API', name: 'Simples API', configured: Boolean(process.env.SIMPLES_API_KEY), secretName: 'SIMPLES_API_KEY', realCallsEnabled: false }] })
 })
+
+app.get('/api/admin/integrations/simples-api', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
+  const settings = await readLookupSettings(getDatabasePool())
+  if (!settings) return response.json({ migrationRequired: true, configured: Boolean(process.env.SIMPLES_API_KEY), enabled: false })
+  let stats = { externalQueries: 0, cacheHits: 0, notFound: 0, failures: 0 }
+  try {
+    const [rows] = await getDatabasePool().execute("SELECT action, COUNT(*) AS count FROM audit_logs WHERE action IN ('VEHICLE_LOOKUP_COMPLETED', 'VEHICLE_LOOKUP_CACHE_HIT', 'VEHICLE_LOOKUP_FAILED') GROUP BY action")
+    for (const row of rows) { if (row.action === 'VEHICLE_LOOKUP_COMPLETED') stats.externalQueries = Number(row.count); if (row.action === 'VEHICLE_LOOKUP_CACHE_HIT') stats.cacheHits = Number(row.count); if (row.action === 'VEHICLE_LOOKUP_FAILED') stats.failures = Number(row.count) }
+    const [[notFound]] = await getDatabasePool().execute("SELECT COUNT(*) AS count FROM vehicle_lookup_cache WHERE status = 'NOT_FOUND'"); stats.notFound = Number(notFound?.count || 0)
+  } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) throw error }
+  response.json({ migrationRequired: false, configured: Boolean(process.env.SIMPLES_API_KEY), enabled: settings.enabled, cache: { foundTtlSeconds: settings.foundTtlSeconds, negativeTtlSeconds: settings.negativeTtlSeconds }, limits: { userDaily: settings.userDailyLimit, partnerDaily: settings.partnerDailyLimit, applicationDaily: settings.appDailyLimit }, stats: { ...stats, estimatedCostCents: stats.externalQueries * 10, estimatedSavedCents: stats.cacheHits * 10, estimateBasis: 'R$ 0,10 por consulta conforme contrato de referência; não é custo efetivo.' } })
+}))
+
+app.put('/api/admin/integrations/simples-api', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const body = request.body || {}; const enabled = body.enabled === true
+  const values = { foundTtlSeconds: Number(body.foundTtlSeconds), negativeTtlSeconds: Number(body.negativeTtlSeconds), userDailyLimit: Number(body.userDailyLimit), partnerDailyLimit: Number(body.partnerDailyLimit), applicationDailyLimit: Number(body.applicationDailyLimit) }
+  const ttlValues = [values.foundTtlSeconds, values.negativeTtlSeconds]
+  const limitValues = [values.userDailyLimit, values.partnerDailyLimit, values.applicationDailyLimit]
+  if (!ttlValues.every((value) => Number.isInteger(value) && value >= 60 && value <= 31536000) || !limitValues.every((value) => Number.isInteger(value) && value >= 1 && value <= 100000)) return response.status(400).json({ error: 'INVALID_VEHICLE_LOOKUP_SETTINGS' })
+  await getDatabasePool().execute('UPDATE application_settings SET simples_api_enabled = ?, simples_cache_found_ttl_seconds = ?, simples_cache_negative_ttl_seconds = ?, simples_rate_limit_user_daily = ?, simples_rate_limit_partner_daily = ?, simples_rate_limit_app_daily = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [enabled ? 1 : 0, values.foundTtlSeconds, values.negativeTtlSeconds, values.userDailyLimit, values.partnerDailyLimit, values.applicationDailyLimit, request.auth.user.id, '55000000-0000-4000-8000-000000000001'])
+  await writeAudit(request.auth.user.id, 'SIMPLES_API_SETTINGS_UPDATED', 'application_settings', '55000000-0000-4000-8000-000000000001', { enabled, ...values })
+  response.json({ status: 'updated', enabled, ...values })
+}))
+
+app.post('/api/admin/integrations/simples-api/balance', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  if (!process.env.SIMPLES_API_KEY) return response.status(409).json({ error: 'SIMPLES_API_NOT_CONFIGURED' })
+  try { const result = await fetchSimplesBalance({ apiKey: process.env.SIMPLES_API_KEY }); await writeAudit(request.auth.user.id, 'SIMPLES_API_BALANCE_CONSULTED', 'integration', 'SIMPLES_API', { status: result.status }); response.json({ balance: result.body }) } catch (error) { await writeAudit(request.auth.user.id, 'SIMPLES_API_BALANCE_FAILED', 'integration', 'SIMPLES_API', { code: error.code || 'SIMPLES_API_ERROR' }); response.status(error.status && error.status >= 400 && error.status < 500 ? error.status : 503).json({ error: error.code || 'SIMPLES_API_ERROR' }) }
+}))
 
 app.put('/api/admin/commissions', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
   const body = request.body || {}

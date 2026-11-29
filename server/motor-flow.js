@@ -1,9 +1,11 @@
+/* global process */
 import express from 'express'
 import { z } from 'zod'
 import { getDatabasePool } from './database.js'
-import { requireCsrf, requireRole } from './auth.js'
+import { consumeRateLimit, requireCsrf, requireRole, writeAudit } from './auth.js'
 import { evaluateService, normalizePlate } from './service-config.js'
 import { normalizeSimulationAnswers } from './simulator-normalizers.js'
+import { findValidCachedVehicle, lookupVehicleByPlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 
 export const MOTOR_IMPLEMENTATION = 'MOTOR_V1'
 export const MOTOR_RULES_VERSION = 'motor-v1'
@@ -57,6 +59,7 @@ const MOTOR_DOCUMENTS = [
 const MOTOR_MESSAGES = [{ message_key: 'DISCLAIMER', severity: 'INFO', content: 'Este resultado é orientativo e não representa garantia de aprovação pelo Detran.' }]
 
 const motorRequestSchema = z.object({ answers: z.record(z.unknown()).default({}), fixtureContext: z.record(z.unknown()).default({}) }).strict()
+const vehicleLookupRequestSchema = z.object({ plate: z.string().trim().min(1).max(12), category: z.enum(['AUTOMOBILE', 'TRUCK', 'BUS', 'MOTORCYCLE', 'OTHER']) }).strict()
 
 export function motorFormDefinition() { return { implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, version: 1, service: { code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor' }, fields: MOTOR_FIELDS, options: MOTOR_OPTIONS, externalCalls: 0 } }
 
@@ -115,6 +118,37 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
   const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
   const authorizedService = async () => { const pool = getDatabasePool(); const [rows] = await pool.execute(`SELECT s.id FROM services s WHERE s.code = 'ENGINE_REGISTRATION' AND s.is_active = 1 ${role === 'PARTNER' ? "AND s.available_to_partner = 1 AND EXISTS (SELECT 1 FROM service_versions v WHERE v.service_id = s.id AND v.status = 'PUBLISHED')" : ''} LIMIT 1`); return rows[0] }
   router.get('/definition', asyncRoute(async (_request, response) => { if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' }); response.json(motorFormDefinition()) }))
+  router.post('/lookup', requireCsrf, asyncRoute(async (request, response) => {
+    const parsed = vehicleLookupRequestSchema.safeParse(request.body || {})
+    if (!parsed.success) return response.status(422).json({ error: 'INVALID_PLATE' })
+    if (!['AUTOMOBILE', 'TRUCK', 'BUS'].includes(parsed.data.category)) return response.status(422).json({ error: 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED' })
+    if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' })
+    const pool = getDatabasePool(); const settings = await readLookupSettings(pool)
+    if (!settings) return response.status(409).json({ error: 'VEHICLE_LOOKUP_MIGRATION_REQUIRED' })
+    const normalized = normalizePlate(parsed.data.plate)
+    if (!normalized.valid || !normalized.value) return response.status(422).json({ error: 'INVALID_PLATE' })
+    const cached = await findValidCachedVehicle(pool, normalized.value)
+    if (cached) { await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_CACHE_HIT', 'vehicle_lookup_cache', cached.id, { provider: 'SIMPLES_API', status: cached.status, lookupType: 'PLATE' }); if (cached.status === 'NOT_FOUND') return response.status(404).json({ error: 'VEHICLE_NOT_FOUND', cached: true }); return response.json({ ...cached, cached: true, source: 'CACHE' }) }
+    if (!settings.enabled) return response.status(409).json({ error: 'SIMPLES_API_DISABLED' })
+    const limitChecks = [[`simples-vehicle:user:${request.auth.user.id}`, settings.userDailyLimit]]
+    if (role === 'PARTNER') {
+      const [companyRows] = await pool.execute('SELECT company_id FROM company_members WHERE user_id = ? LIMIT 1', [request.auth.user.id])
+      if (companyRows[0]?.company_id) limitChecks.push([`simples-vehicle:partner:${companyRows[0].company_id}`, settings.partnerDailyLimit])
+    }
+    limitChecks.push(['simples-vehicle:application', settings.appDailyLimit])
+    for (const [bucket, limit] of limitChecks) if (!(await consumeRateLimit(bucket, Math.max(1, limit), 86400))) return response.status(429).json({ error: 'VEHICLE_LOOKUP_LIMIT_REACHED' })
+    try {
+      const result = await lookupVehicleByPlate(normalized.value, { category: parsed.data.category, pool, apiKey: process.env.SIMPLES_API_KEY, settings })
+      await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_COMPLETED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', cached: false, status: result.status, lookupType: 'PLATE' })
+      response.json({ ...result, source: 'SIMPLES_API' })
+    } catch (error) {
+      const publicCodes = new Set(['VEHICLE_NOT_FOUND', 'INVALID_PLATE', 'SIMPLES_API_PLATE_MISMATCH', 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED', 'SIMPLES_API_DISABLED', 'VEHICLE_LOOKUP_IN_PROGRESS', 'VEHICLE_LOOKUP_MIGRATION_REQUIRED', 'VEHICLE_LOOKUP_LIMIT_REACHED'])
+      const code = publicCodes.has(error.code) ? error.code : role === 'ADMINISTRATOR' ? error.code || 'SIMPLES_API_ERROR' : 'VEHICLE_LOOKUP_UNAVAILABLE'
+      const status = error.code === 'VEHICLE_NOT_FOUND' ? 404 : error.code === 'VEHICLE_LOOKUP_IN_PROGRESS' ? 409 : error.code === 'INVALID_PLATE' ? 422 : [401, 402, 403, 429, 503].includes(error.status) ? error.status : 503
+      await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_FAILED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', code, charged: Boolean(error.charged), status })
+      response.status(status).json({ error: code, charged: role === 'ADMINISTRATOR' ? Boolean(error.charged) : undefined })
+    }
+  }))
   router.post('/simulate', requireCsrf, asyncRoute(async (request, response) => { const parsed = motorRequestSchema.safeParse(request.body || {}); if (!parsed.success) return response.status(400).json({ error: 'INVALID_SIMULATION_INPUT' }); if (Object.keys(parsed.data.fixtureContext).length) return response.status(400).json({ error: 'FIXTURE_CONTEXT_NOT_ALLOWED' }); if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' }); try { const pool = getDatabasePool(); const billingItems = await loadMotorCommercialConfig(pool, role); const result = evaluateMotor({ answers: parsed.data.answers, billingItems }); response.json({ result, implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, externalCalls: 0, manualContact: role === 'ADMINISTRATOR' ? await manualContact(pool) : null }) } catch (error) { if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error } }))
   return router
 }

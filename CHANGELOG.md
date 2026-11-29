@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] — Fase 4.1 — Simples API e cache veicular (branch)
+
+- Preparado adaptador backend para consulta por placa no `MOTOR_V1`, com normalização, procedência, timeout, erros e alternativa manual.
+- Criado cache MySQL e controle persistido de TTL, concorrência, limites e auditoria pela Migration 014.
+- Adicionado painel administrativo de integração e preenchimento assistido do veículo principal/doador.
+- Integração desabilitada por padrão; nenhum crédito consumido, SQL remoto executado ou consulta real realizada. Não publicado na `main`.
+
 ## [0.6.0] — Fase 3.21 — configuração administrativa híbrida
 
 - Criada a área administrativa `Serviços e preços` com diagnóstico dos três serviços híbridos, versões, cobranças, comissão e pendências do catálogo.
@@ -392,4 +399,11 @@
 - Migration 013 retirada do fluxo ativo de instalação e geração Hostinger; seu histórico permanece no Git anterior.
 - Não houve SQL remoto, Migration 014 ou chamada à Simples API.
 - Publicada na `main` pelo merge `b039b77f0ddef8f31ddb4ca44c16417d8877b504`; homologação visual online permanece pendente.
+
+## 0.7.0 — Fase 4.2
+
+- Simplificada a consulta veicular para cilindrada e combustível diretos de `vehicle_info`, com potência direta prioritária e referência FIPE `exact` inequívoca como fallback editável.
+- O objeto FIPE, preços, histórico, código, alternativas, bateria e demais campos não são armazenados; motocicletas não consultam provedor nem cache.
+- Preservada a placa digitada para o formulário e cobrança; equivalência antiga/Mercosul é exclusiva da chave técnica do cache.
+- Corrigida a aquisição inicial e a recuperação do cache persistente sem nova migration.
 

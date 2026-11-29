@@ -26,6 +26,9 @@ const manualFiles = [
   'database/updates/012_suspension_checklist_semantics_precheck.sql',
   'database/updates/012_suspension_checklist_semantics.sql',
   'database/updates/012_suspension_checklist_semantics_verify.sql',
+  'database/updates/014_simples_api_vehicle_lookup_cache_precheck.sql',
+  'database/updates/014_simples_api_vehicle_lookup_cache.sql',
+  'database/updates/014_simples_api_vehicle_lookup_cache_verify.sql',
   'database/install.sql',
   'database/verify.sql',
   'database/create-admin.sql',
@@ -88,6 +91,15 @@ describe('SQL manual da Hostinger', () => {
       const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
       expect(sql).not.toMatch(/\b(?:PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
     }
+  })
+  it('valida a Migration 014 de cache veicular sem execução remota', () => {
+    const output = execFileSync(process.execPath, ['scripts/validate-migration-inserts.mjs', 'migrations/014_simples_api_vehicle_lookup_cache.sql'], { cwd: root, encoding: 'utf8' })
+    expect(output).toContain('ordem de criação e uso das tabelas aprovada.')
+    for (const relativePath of ['database/updates/014_simples_api_vehicle_lookup_cache_precheck.sql', 'database/updates/014_simples_api_vehicle_lookup_cache_verify.sql']) {
+      const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
+      expect(sql).not.toMatch(/\b(?:PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
+    }
+    expect(fs.readFileSync(path.join(root, 'database/updates/014_simples_api_vehicle_lookup_cache.sql'), 'utf8')).toContain('simples_api_enabled')
   })
   it('mantém a Migration 013 fora do fluxo ativo', () => {
     expect(fs.existsSync(path.join(root, 'migrations/013_suspension_documentation_fields.sql'))).toBe(false)

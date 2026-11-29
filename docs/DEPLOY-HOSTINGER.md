@@ -1,5 +1,11 @@
 # Deploy na Hostinger
 
+## Fase 4.1 — versão 0.7.0 em branch, sem publicação na main
+
+A integração foi preparada em `feature/fase-4-1-simples-api-cache`; a Migration 014 foi importada e verificada pelo proprietário. Não reimportar SQL nem executar SQL remoto pelo Codex. A flag permanece desabilitada e nenhuma consulta real deve ser feita antes da revisão contratual e autorização explícita.
+
+Após eventual importação autorizada, conferir no painel `Integrações e APIs` a chave configurada sem exibição do valor, a flag desabilitada, TTLs e limites. Testar primeiro somente com mocks/local; a homologação online de uma consulta real exige dados fictícios, saldo aprovado e confirmação separada. O endpoint `/api/health` não comprova a importação da Migration 014.
+
 ## Versão 0.6.0 — Fase 3.21
 
 Alteração de código e interface administrativa, sem migration e sem SQL remoto. Publicada na `main` pelo merge `1c86f6f`; rollback `rollback-before-0-6-0` aponta para `b78d04e26ef9619ce32f030a4265b897fc82f84e`. Após o deploy, conferir `/admin/servicos-e-precos` com administrador fictício: o diagnóstico deve exibir os três serviços, cobranças efetivamente persistidas e pendências sem inventar valores. Em `OTHER_MODIFICATIONS`, usar primeiro a prévia e confirmar somente se as cobranças existentes estiverem corretas; a operação cria DRAFT e não publica automaticamente.

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Fase 4.1 — Simples API e cache veicular (0.7.0)
+
+- Preparar consulta por placa somente no `MOTOR_V1`, com preenchimento assistido, confirmação manual de potência e alternativa manual.
+- Migration 014 aplicada e verificada pelo proprietário; a integração permanece desabilitada até ativação autorizada. O cache guarda somente potência, cilindrada e combustível técnicos diretos.
+- Entregar SQL Hostinger, testes com mocks e painel administrativo de integração sem expor a chave.
+- Não iniciar a Fase 5, não armazenar orçamentos e não realizar consultas reais nesta etapa.
+
 ## Fase 3.21 — configuração administrativa híbrida (0.6.0)
 
 - Reorganizar o painel em Serviços e preços, catálogo, comissões, configurações gerais e integrações.

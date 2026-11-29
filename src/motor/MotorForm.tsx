@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { friendlyApiDetails, friendlyApiMessage } from '../error-messages'
 import { ServiceResultView } from '../simulator/ServiceResultView'
 import { normalizePlateInput } from '../simulator/normalizers'
@@ -41,11 +41,45 @@ export function MotorForm({ apiBase, title = 'Regularização de motor' }: Props
   const [result, setResult] = useState<Record<string, unknown> | null>(null)
   const [error, setError] = useState('')
   const [issues, setIssues] = useState<Issue[]>([])
+  const [lookupLoading, setLookupLoading] = useState<Record<string, boolean>>({})
+  const [lookupNotes, setLookupNotes] = useState<Record<string, string>>({})
+  const lookupGeneration = useRef<Record<string, number>>({ target: 0, donor: 0 })
   useEffect(() => { void request<Definition>(`${apiBase}/definition`).then(setDefinition).catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível carregar o formulário.')) }, [apiBase])
   const fields = useMemo(() => new Map((definition?.fields || []).map((field) => [field.field_key, field])), [definition])
-  const update = (key: string, value: unknown) => { setAnswers((current) => ({ ...current, [key]: value })); setResult(null); setIssues((current) => current.filter((issue) => issue.field !== key)) }
+  const update = (key: string, value: unknown) => {
+    const scope = key === 'vehicle_target.plate' ? 'target' : key === 'vehicle_donor.plate' ? 'donor' : null
+    if (scope) {
+      lookupGeneration.current[scope] += 1
+      const prefix = scope === 'target' ? 'vehicle_target' : 'vehicle_donor'
+      setAnswers((current) => { const next = { ...current, [key]: value }; delete next[`${prefix}.power_cv`]; delete next[`${prefix}.engine_cc`]; delete next[`${prefix}.fuel`]; return next })
+      setLookupLoading((current) => ({ ...current, [scope]: false }))
+      setLookupNotes((current) => ({ ...current, [scope]: '' }))
+    } else setAnswers((current) => ({ ...current, [key]: value }))
+    setResult(null); setIssues((current) => current.filter((issue) => issue.field !== key))
+  }
   const visible = (key: string) => { const field = fields.get(key); return Boolean(field && fieldIsVisible(field, answers)) }
   const issueFor = (key: string) => issues.find((issue) => issue.field === key)
+  const lookupVehicle = async (scope: 'target' | 'donor') => {
+    const plateKey = scope === 'target' ? 'vehicle_target.plate' : 'vehicle_donor.plate'; const plate = String(answers[plateKey] || '')
+    const generation = lookupGeneration.current[scope] + 1
+    lookupGeneration.current[scope] = generation
+    setLookupLoading((current) => ({ ...current, [scope]: true })); setError(''); setLookupNotes((current) => ({ ...current, [scope]: '' }))
+    try {
+      const category = String(answers['vehicle_target.category'] || '').toUpperCase()
+      if (!['AUTOMOBILE', 'TRUCK', 'BUS'].includes(category)) throw new Error('Selecione Automóvel, Caminhão ou Ônibus antes de consultar a placa.')
+      const response = await request<{ data?: { technical?: { power_cv?: number | null; engine_cc?: number | null; fuel?: string | null }; provenance?: Record<string, unknown> }; cached?: boolean; source?: string }>(`${apiBase}/lookup`, { method: 'POST', body: JSON.stringify({ plate, category }) })
+      const data = response.data; const technical = data?.technical || {}; const prefix = scope === 'target' ? 'vehicle_target' : 'vehicle_donor'
+      const next: Record<string, unknown> = {}
+      if (technical.engine_cc) next[`${prefix}.engine_cc`] = String(technical.engine_cc)
+      if (technical.fuel && ['ALCOHOL', 'GASOLINE', 'DIESEL', 'FLEX'].includes(technical.fuel)) next[`${prefix}.fuel`] = technical.fuel
+      if (technical.power_cv) next[`${prefix}.power_cv`] = String(technical.power_cv)
+      if (lookupGeneration.current[scope] !== generation) return
+      setAnswers((current) => { if (lookupGeneration.current[scope] !== generation || String(current[plateKey] || '').toUpperCase().replace(/[^A-Z0-9]/g, '') !== String(plate).toUpperCase().replace(/[^A-Z0-9]/g, '')) return current; return { ...current, ...next } })
+      const missing = [technical.power_cv ? '' : 'potência', technical.engine_cc ? '' : 'cilindrada', technical.fuel ? '' : 'combustível'].filter(Boolean)
+      const referenceNote = data?.provenance?.power_is_reference ? 'Potência de referência. Confira com o documento do veículo. ' : ''
+      setLookupNotes((current) => ({ ...current, [scope]: `${response.cached ? 'Dados reaproveitados do cache. ' : ''}${referenceNote}${missing.length ? `Informe manualmente: ${missing.join(', ')}.` : 'Dados técnicos preenchidos. Todos os campos permanecem editáveis.'}` }))
+    } catch (err) { if (lookupGeneration.current[scope] === generation) setError(err instanceof Error ? err.message : 'Não foi possível consultar a placa. O preenchimento manual continua disponível.') } finally { if (lookupGeneration.current[scope] === generation) setLookupLoading((current) => ({ ...current, [scope]: false })) }
+  }
   const renderField = (key: string) => {
     const field = fields.get(key)
     if (!field || !visible(key)) return null
@@ -58,5 +92,6 @@ export function MotorForm({ apiBase, title = 'Regularização de motor' }: Props
   useEffect(() => { if (!issues.length) return; const first = document.querySelector<HTMLElement>('[data-field-error="true"]'); first?.scrollIntoView({ behavior: 'smooth', block: 'center' }); first?.focus() }, [issues])
   const submit = async (event: FormEvent) => { event.preventDefault(); setError(''); setIssues([]); try { const response = await request<{ result: Record<string, unknown> }>(`${apiBase}/simulate`, { method: 'POST', body: JSON.stringify({ answers }) }); setResult(response.result) } catch (err) { const typed = err as Error & { details?: unknown; code?: string }; setIssues(Array.isArray(typed.details) ? typed.details as Issue[] : []); setError(friendlyApiDetails(typed.code, typed.details) || typed.message || 'Não foi possível simular.') } }
   if (!definition) return <section className="service-builder"><p className="auth-muted" role="status">{error || 'Carregando formulário…'}</p></section>
-  return <section className="service-builder motor-form"><div className="builder-heading"><div><p className="auth-kicker">FORMULÁRIO OPERACIONAL</p><h2>{title}</h2><p className="auth-muted">Informe os dados disponíveis. A análise é orientativa e os valores são calculados pelo servidor.</p></div></div>{error && <p className="builder-error-summary" role="alert">{error}</p>}<form className="builder-simulator" noValidate onSubmit={submit}><section className="suspension-section"><h3>1. Identificação do veículo</h3>{renderField('vehicle_target.plate')}{renderField('vehicle_target.category')}{renderField('vehicle_target.state')}{renderField('engine.has_invoice')}</section>{answers['vehicle_target.category'] === 'MOTORCYCLE' ? <section className="suspension-section"><h3>2. Compatibilidade da motocicleta</h3><div className="motor-compatibility-notice" role="note"><div className="motor-compatibility-heading"><span className="motor-compatibility-icon" aria-hidden="true">!</span><h4>Atenção à cilindrada do motor</h4></div><p>Motocicletas somente podem ser cadastradas quando a cilindrada do motor instalado for igual à do motor original.</p><ul><li className="is-compatible"><span aria-hidden="true">✓</span> 125 cc para 125 cc: compatível.</li><li className="is-compatible"><span aria-hidden="true">✓</span> 160 cc para 160 cc: compatível.</li><li className="is-incompatible"><span aria-hidden="true">✕</span> 125 cc para 150 cc: Não é possível cadastrar.</li><li className="is-incompatible"><span aria-hidden="true">✕</span> 160 cc para 125 cc: Não é possível cadastrar.</li></ul></div>{renderField('motorcycle.compatibility_declaration')}</section> : <section className="suspension-section"><h3>2. Dados técnicos do motor</h3>{renderField('vehicle_target.power_cv')}{renderField('vehicle_target.engine_cc')}{renderField('vehicle_target.fuel')}{renderField('engine.identification_mode')}{renderField('vehicle_donor.plate')}{renderField('vehicle_donor.power_cv')}{renderField('vehicle_donor.engine_cc')}{renderField('vehicle_donor.fuel')}</section>}<button className="auth-button" type="submit">Executar análise</button></form>{result && <ServiceResultView serviceName={definition.service.name} simulation={result} fields={definition.fields as Array<Record<string, unknown>>} />}</section>
+  const lookupCategory = String(answers['vehicle_target.category'] || '').toUpperCase(); const canLookup = ['AUTOMOBILE', 'TRUCK', 'BUS'].includes(lookupCategory)
+  return <section className="service-builder motor-form"><div className="builder-heading"><div><p className="auth-kicker">FORMULÁRIO OPERACIONAL</p><h2>{title}</h2><p className="auth-muted">Informe os dados disponíveis. A análise é orientativa e os valores são calculados pelo servidor.</p></div></div>{error && <p className="builder-error-summary" role="alert">{error}</p>}<form className="builder-simulator" noValidate onSubmit={submit}><section className="suspension-section"><h3>1. Identificação do veículo</h3>{renderField('vehicle_target.plate')}{renderField('vehicle_target.category')}{canLookup && <button className="lookup-button" type="button" disabled={!answers['vehicle_target.plate'] || Boolean(lookupLoading.target)} onClick={() => void lookupVehicle('target')}>{lookupLoading.target ? 'Consultando…' : 'Consultar placa do veículo'}</button>}{lookupNotes.target && <p className="lookup-note" role="status">{lookupNotes.target}</p>}{renderField('vehicle_target.state')}{renderField('engine.has_invoice')}</section>{answers['vehicle_target.category'] === 'MOTORCYCLE' ? <section className="suspension-section"><h3>2. Compatibilidade da motocicleta</h3><div className="motor-compatibility-notice" role="note"><div className="motor-compatibility-heading"><span className="motor-compatibility-icon" aria-hidden="true">!</span><h4>Atenção à cilindrada do motor</h4></div><p>Motocicletas somente podem ser cadastradas quando a cilindrada do motor instalado for igual à do motor original.</p><ul><li className="is-compatible"><span aria-hidden="true">✓</span> 125 cc para 125 cc: compatível.</li><li className="is-compatible"><span aria-hidden="true">✓</span> 160 cc para 160 cc: compatível.</li><li className="is-incompatible"><span aria-hidden="true">✕</span> 125 cc para 150 cc: Não é possível cadastrar.</li><li className="is-incompatible"><span aria-hidden="true">✕</span> 160 cc para 125 cc: Não é possível cadastrar.</li></ul></div>{renderField('motorcycle.compatibility_declaration')}</section> : <section className="suspension-section"><h3>2. Dados técnicos do motor</h3>{renderField('vehicle_target.power_cv')}{renderField('vehicle_target.engine_cc')}{renderField('vehicle_target.fuel')}{renderField('engine.identification_mode')}{renderField('vehicle_donor.plate')}{answers['engine.identification_mode'] === 'PLATE' && canLookup && <button className="lookup-button" type="button" disabled={!answers['vehicle_donor.plate'] || Boolean(lookupLoading.donor)} onClick={() => void lookupVehicle('donor')}>{lookupLoading.donor ? 'Consultando…' : 'Consultar placa do motor de origem'}</button>}{lookupNotes.donor && <p className="lookup-note" role="status">{lookupNotes.donor}</p>}{renderField('vehicle_donor.power_cv')}{renderField('vehicle_donor.engine_cc')}{renderField('vehicle_donor.fuel')}</section>}<button className="auth-button" type="submit">Executar análise</button></form>{result && <ServiceResultView serviceName={definition.service.name} simulation={result} fields={definition.fields as Array<Record<string, unknown>>} />}</section>
 }
