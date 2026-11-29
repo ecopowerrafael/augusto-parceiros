@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Fase 3.20 C.4 — versão 0.5.10 em validação
+
+- Implementados componentes compartilhados para PCD, autoescola, lotação, carroceria, chassi, eixos, motorcasa, dispositivo de carga e outras espécies.
+- A decisão de análise manual utiliza a categoria validada de `vehicle_target.category`; não usa categoria arbitrária dentro do item.
+- O diagnóstico estático não encontrou registro persistido `OTHER_MODIFICATIONS` nem seed de cobrança específico no `database/install.sql`; o fluxo atual é `MODIFICATIONS_V1`, com cobrança somente quando retornada pela configuração comercial consultada em runtime.
+- Não houve migration, SQL remoto, alteração de preços/comissões, reativação da Migration 013 ou chamada à Simples API.
+- Pendente: conferir no painel administrativo se existe serviço/versão comercial publicada, cobrança, comissão e disponibilidade para parceiro; homologação visual online permanece pendente.
+
 ## Fase 3.20 C.3 — versão 0.5.9 publicada para homologação
 
 - Implementação local: componentes compartilhados para potência/cilindrada, coleção e competição nos fluxos de suspensão e Outras Modificações.

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.10] — Fase 3.20 C.4 — demais modificações
+
+- Adicionados formulários compartilhados para PCD, comandos de autoescola, lotação, carroceria, chassi, eixos, motorcasa, dispositivo de carga e outras espécies.
+- Centralizada a decisão de análise manual com a categoria validada do veículo e limpeza de itens comerciais quando o resultado é manual.
+- Mantidos preços, comissões, catálogo persistido, `MOTOR_V1` e `SUSPENSION_V1` sem migration ou SQL remoto.
+
 ## [0.5.9] — Fase 3.20 C.3 — potência, cilindrada e espécies
 
 - Adicionados componentes compartilhados para alteração de potência/cilindrada, veículo de coleção e veículo de competição.
