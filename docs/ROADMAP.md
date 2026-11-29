@@ -2,7 +2,7 @@
 
 ## Hotfix 0.7.5 — contrato do cache e apresentação veicular
 
-Implementação local pronta para publicação: cache e consulta externa usam o mesmo contrato HTTP, cache legado continua compatível e a interface operacional não expõe a origem dos dados. Nenhuma migration ou consulta real foi necessária; homologação visual aguarda o proprietário.
+Publicada na `main` pelo commit `669fe37`, com rollback `rollback-before-0-7-5` → `8c32d46`. Cache e consulta externa usam o mesmo contrato HTTP, cache legado continua compatível e a interface operacional não expõe a origem dos dados. Deploy 0.7.5 confirmado na Hostinger; homologação visual aguarda o proprietário. Nenhuma migration ou consulta real foi necessária.
 
 ## Fase 5.2 — identificação visual veicular — versão 0.7.4
 

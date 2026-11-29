@@ -1,8 +1,8 @@
 # Deploy na Hostinger
 
-## Hotfix 0.7.5 — publicação pendente de validação online
+## Hotfix 0.7.5 — publicação confirmada
 
-Alteração exclusiva de backend/frontend e contrato de resposta; não executar migration, SQL remoto, limpeza de `vehicle_lookup_cache` ou consulta real à Simples API. Após o deploy, conferir `/api/health`, `/api/runtime-config`, `/manifest.json`, consulta por placa com cache válido e consulta manual. Confirmar `staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex, nofollow` e os headers de segurança. A origem do cache não deve aparecer no formulário; ela deve continuar no diagnóstico administrativo.
+Alteração exclusiva de backend/frontend e contrato de resposta; não foi executada migration, SQL remoto, limpeza de `vehicle_lookup_cache` ou consulta real à Simples API. Publicação confirmada em 29/11/2026 pelo commit `669fe37`; rollback `rollback-before-0-7-5` → `8c32d46`. `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200 e versão `0.7.5`; runtime em staging, `allowIndexing=false`, `X-Robots-Tag: noindex, nofollow` e `robots.txt` com `Disallow: /`. A origem do cache não aparece no formulário e continua disponível no diagnóstico administrativo.
 
 ## Fase 5.2 — versão 0.7.4 publicada
 

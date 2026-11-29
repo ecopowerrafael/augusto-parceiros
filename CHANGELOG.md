@@ -6,6 +6,7 @@
 - Removidas da interface operacional as mensagens sobre origem/reaproveitamento do cache; diagnóstico administrativo e auditoria continuam preservando a procedência interna.
 - Reformulado o cartão de identificação com estado neutro de sucesso, informações responsivas e tradução comercial de combustíveis, sem placeholders para dados ausentes.
 - Adicionadas regressões de endpoint e interação para cache antigo, cache completo, consulta externa e preenchimento do formulário.
+- Publicação online confirmada em 29/11/2026 na Hostinger com staging e bloqueio de indexação preservados.
 
 ## [0.7.4] — Fase 5.2 — identificação visual veicular
 

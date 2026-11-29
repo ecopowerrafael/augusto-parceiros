@@ -1,11 +1,13 @@
 # Status do projeto
 
-## Hotfix 0.7.5 — pronto para publicação; homologação visual pendente
+## Hotfix 0.7.5 — publicado; homologação visual pendente
 
+- Publicado na `main` pelo commit `669fe37`; rollback `rollback-before-0-7-5` aponta para `8c32d46`. `main` e `origin/main` estão sincronizadas.
 - Corrigido o contrato do endpoint de consulta veicular para que cache e consulta externa preencham o formulário pela mesma estrutura, incluindo registros antigos sem dados de identificação complementar.
 - A interface operacional não informa mais se os dados vieram do cache; procedência, data e auditoria permanecem disponíveis somente nos diagnósticos administrativos autorizados.
 - Cartão veicular reformulado com estado verde/azul, layout responsivo, campos ausentes omitidos e combustíveis traduzidos.
-- Nenhuma migration, alteração remota de banco ou chamada real à Simples API foi executada. A homologação online/visual desta versão permanece pendente.
+- Deploy Hostinger confirmado por HTTP em 29/11/2026: `/api/health`, `/api/runtime-config` e `/manifest.json` retornam `0.7.5`; staging, `allowIndexing=false`, `X-Robots-Tag: noindex, nofollow` e `robots.txt` bloqueado.
+- Nenhuma migration, alteração remota de banco ou chamada real à Simples API foi executada. A homologação visual pelo proprietário permanece pendente.
 
 ## Fase 5.2 — versão 0.7.4 publicada; homologação pendente
 
