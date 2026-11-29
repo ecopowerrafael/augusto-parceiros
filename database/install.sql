@@ -552,12 +552,12 @@ VALUES ('37000000-0000-4000-8000-000000000001', '36000000-0000-4000-8000-0000000
 ON DUPLICATE KEY UPDATE option_label = VALUES(option_label), display_order = VALUES(display_order);
 
 INSERT INTO `u891593158_doc`.`billing_items` (id, code, name, description, financial_category, default_amount_cents, status, charge_nature, amount_status, payment_mode, is_public_fee)
-VALUES ('39000000-0000-0000-8000-000000000001', 'TRANSFER_FEE', 'Taxa de transferência', 'Valor comercial informado pelo proprietário; confirmar vigência e natureza antes da publicação.', 'DOCUMENTATION', 29580, 'DRAFT', 'PUBLIC_FEE', 'INFORMED', 'CLIENT_DIRECT', 0),
-       ('39000000-0000-0000-8000-000000000002', 'SERVICE_FEE', 'Honorário', 'Honorário comercial informado pelo proprietário.', 'HONORARY', 16000, 'DRAFT', 'HONORARY', 'INFORMED', 'DOC_MOTOR', 0),
-       ('39000000-0000-0000-8000-000000000003', 'ENGINE_REGISTRATION', 'Cadastro de motor', 'Serviço próprio informado pelo proprietário.', 'ENGINE', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0),
-       ('39000000-0000-0000-8000-000000000004', 'ENGINE_NO_INVOICE', 'Adicional sem nota fiscal', 'Aplicável somente quando configurado pela regra do serviço.', 'ENGINE', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0),
-       ('39000000-0000-0000-8000-000000000005', 'MERCOSUR_PLATE_AUTHORIZATION', 'Autorização de emplacamento Mercosul', 'Aplicabilidade depende do padrão da placa principal e confirmação administrativa.', 'DOCUMENTATION', 22000, 'DRAFT', 'ADDITIONAL_EXPENSE', 'INFORMED', 'CLIENT_DIRECT', 0),
-       ('39000000-0000-0000-8000-000000000006', 'MODIFICATION_REQUEST', 'Solicitação de modificação', 'Aplicabilidade depende da categoria e da regra técnica publicada.', 'TECHNICAL', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0)
+VALUES ('39000000-0000-0000-8000-000000000001', 'TRANSFER_FEE', 'Taxa de modificação', 'Valor comercial da modificação veicular.', 'DOCUMENTATION', 29580, 'PUBLISHED', 'PUBLIC_FEE', 'FIXED', 'DOC_MOTOR', 0),
+       ('39000000-0000-0000-8000-000000000002', 'SERVICE_FEE', 'Honorário', 'Honorário comercial informado pelo proprietário.', 'HONORARY', 16000, 'PUBLISHED', 'HONORARY', 'FIXED', 'DOC_MOTOR', 0),
+       ('39000000-0000-0000-8000-000000000003', 'ENGINE_REGISTRATION', 'Cadastro de motor', 'Serviço próprio informado pelo proprietário.', 'ENGINE', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0),
+       ('39000000-0000-0000-8000-000000000004', 'ENGINE_NO_INVOICE', 'Adicional sem nota fiscal', 'Aplicável somente quando configurado pela regra do serviço.', 'ENGINE', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0),
+       ('39000000-0000-0000-8000-000000000005', 'MERCOSUR_PLATE_AUTHORIZATION', 'Autorização de emplacamento Mercosul', 'Aplicabilidade depende do padrão da placa principal.', 'DOCUMENTATION', 22000, 'PUBLISHED', 'ADDITIONAL_EXPENSE', 'FIXED', 'DOC_MOTOR', 0),
+       ('39000000-0000-0000-8000-000000000006', 'MODIFICATION_REQUEST', 'Solicitação de modificação', 'Aplicabilidade depende da categoria e da regra técnica publicada.', 'TECHNICAL', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0)
 ON DUPLICATE KEY UPDATE name = VALUES(name), default_amount_cents = VALUES(default_amount_cents), updated_at = CURRENT_TIMESTAMP;
 
 INSERT INTO `u891593158_doc`.`service_billing_items` (id, service_version_id, billing_item_id, billing_mode, display_order, condition_expression)
@@ -644,7 +644,7 @@ INSERT INTO `u891593158_doc`.`service_field_options` (id, field_id, option_value
 ON DUPLICATE KEY UPDATE option_label = VALUES(option_label), display_order = VALUES(display_order);
 
 INSERT INTO `u891593158_doc`.`billing_items` (id, code, name, description, financial_category, default_amount_cents, status, charge_nature, amount_status, payment_mode, is_public_fee)
-VALUES ('3F000000-0000-4000-8000-000000000001', 'ITL_CSV_INSPECTION', 'Inspeção ITL / CSV', 'Valor não definido; exigir confirmação administrativa antes de qualquer publicação comercial.', 'TECHNICAL', NULL, 'DRAFT', 'THIRD_PARTY', 'NOT_DEFINED', 'UNDEFINED', 0)
+VALUES ('3F000000-0000-4000-8000-000000000001', 'ITL_CSV_INSPECTION', 'Inspeção ITL / CSV', 'Valor não definido; despesa externa não inclusa no orçamento Doc Motor.', 'TECHNICAL', NULL, 'PUBLISHED', 'THIRD_PARTY', 'NOT_DEFINED', 'UNDEFINED', 0)
 ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), default_amount_cents = VALUES(default_amount_cents), status = VALUES(status), amount_status = VALUES(amount_status), updated_at = CURRENT_TIMESTAMP;
 
 INSERT INTO `u891593158_doc`.`service_billing_items` (id, service_version_id, billing_item_id, billing_mode, display_order, condition_expression)
@@ -1028,9 +1028,9 @@ UPDATE `u891593158_doc`.`services` SET name = 'Regularização de suspensão', s
 
 INSERT INTO `u891593158_doc`.`billing_items` (id, code, name, description, financial_category, default_amount_cents, status, charge_nature, amount_status, payment_mode, is_public_fee)
 VALUES
-('59000000-0000-4000-8000-000000000001', 'SUSPENSION_REGULARIZATION', 'Regularização de suspensão', 'Valor comercial de referência, sujeito à configuração administrativa.', 'SUSPENSION', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0),
-('59000000-0000-4000-8000-000000000002', 'WHEELS_TIRES_REGULARIZATION', 'Regularização de rodas e pneus', 'Uma modificação comercial para rodas, pneus ou ambos.', 'WHEELS_TIRES', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0),
-('59000000-0000-4000-8000-000000000003', 'ADDITIONAL_MODIFICATION', 'Modificação adicional', 'Cobrança por modificação adicional válida.', 'MODIFICATION', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0)
+('59000000-0000-4000-8000-000000000001', 'SUSPENSION_REGULARIZATION', 'Regularização de suspensão', 'Valor comercial de referência, sujeito à configuração administrativa.', 'SUSPENSION', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0),
+('59000000-0000-4000-8000-000000000002', 'WHEELS_TIRES_REGULARIZATION', 'Regularização de rodas e pneus', 'Uma modificação comercial para rodas, pneus ou ambos.', 'WHEELS_TIRES', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0),
+('59000000-0000-4000-8000-000000000003', 'ADDITIONAL_MODIFICATION', 'Modificação adicional', 'Cobrança por modificação adicional válida.', 'MODIFICATION', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0)
 ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), default_amount_cents = VALUES(default_amount_cents), updated_at = UTC_TIMESTAMP();
 
 INSERT INTO `u891593158_doc`.`vehicle_modifications` (id, code, name, category, description, status, display_order, billing_item_id, requires_prior_authorization, requires_csv, requires_ecv, requires_manual_review, requires_description, official_reference_url, guidance, legal_status)
