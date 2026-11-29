@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { consumeRateLimit, requireCsrf, requireRole, writeAudit, validationError } from './auth.js'
 import { actionSchema, billingItemSchema, documentSchema, evaluateService, externalQuerySchema, fieldSchema, messageSchema, optionSchema, queryMappingSchema, ruleSchema, sectionSchema, serviceBillingSchema, serviceSchema, simulationRequestSchema, validateConfiguration, vehicleModificationDocumentSchema, vehicleModificationMessageSchema, vehicleModificationSchema } from './service-config.js'
-import { validateHybridPublication } from './commercial-config.js'
+import { HYBRID_SERVICES, isCommercialBillingReady, validateHybridPublication } from './commercial-config.js'
 
 const router = express.Router()
 const JSON_COLUMNS = new Set(['conditions', 'technical_limits', 'calculation', 'condition_expression', 'visibility_condition', 'required_condition', 'editability_condition', 'default_value', 'payload', 'supported_fields'])
@@ -283,7 +283,10 @@ export function createPublicServiceRouter({ databaseRequired }) {
   const publicSimulationWindowSeconds = 900
   const clientVisibleService = async (serviceCode) => {
     const [[service]] = await getDatabasePool().execute(`SELECT s.id, s.code, s.name, s.slug, s.short_description, s.detailed_description, s.category, s.service_type, s.display_order, v.id AS version_id FROM services s JOIN service_versions v ON v.service_id = s.id WHERE s.code = ? AND s.is_active = 1 AND s.available_to_client = 1 AND v.status = 'PUBLISHED' ORDER BY v.version_number DESC LIMIT 1`, [serviceCode])
-    return service || null
+    if (!service) return null
+    const [billing] = await getDatabasePool().execute('SELECT sbi.amount_override_cents, sbi.include_in_total, bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ? AND sbi.visible_to_client = 1 AND bi.status NOT IN (\'INACTIVE\', \'ARCHIVED\')', [service.version_id])
+    const spec = HYBRID_SERVICES.find((item) => item.code === service.code)
+    return isCommercialBillingReady(spec, billing) ? service : null
   }
   const publicVersion = async (serviceCode) => {
     const service = await clientVisibleService(serviceCode)
@@ -304,7 +307,12 @@ export function createPublicServiceRouter({ databaseRequired }) {
     return { service, editor: publicEditor }
   }
   publicRouter.get('/catalog', async (_request, response) => {
-    const [items] = await getDatabasePool().execute(`SELECT s.id, s.code, s.name, s.slug, s.short_description, s.detailed_description, s.category, s.service_type, s.display_order FROM services s WHERE s.is_active = 1 AND s.available_to_client = 1 AND EXISTS (SELECT 1 FROM service_versions v WHERE v.service_id = s.id AND v.status = 'PUBLISHED') ORDER BY s.display_order, s.name`)
+    const [candidates] = await getDatabasePool().execute(`SELECT s.code FROM services s WHERE s.is_active = 1 AND s.available_to_client = 1 AND EXISTS (SELECT 1 FROM service_versions v WHERE v.service_id = s.id AND v.status = 'PUBLISHED') ORDER BY s.display_order, s.name`)
+    const items = []
+    for (const candidate of candidates) {
+      const service = await clientVisibleService(candidate.code)
+      if (service) items.push(service)
+    }
     response.json({ items })
   })
   publicRouter.get('/:serviceCode/editor', asyncRoute(async (request, response) => {

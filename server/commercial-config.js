@@ -31,6 +31,11 @@ export function billingAmountIsMissing(item) {
   return isDocMotorCharge(item) && (effectiveBillingAmount(item) === null || String(item?.amount_status || '').toUpperCase() === 'NOT_DEFINED')
 }
 
+export function isCommercialBillingReady(spec, billing) {
+  const codes = new Set(billing.map((item) => item.code))
+  return Boolean(spec) && spec.requiredBilling.every((code) => codes.has(code)) && billing.every((item) => !billingAmountIsMissing(item))
+}
+
 export function diagnoseService(service, version, billing, commission, catalogPending, spec) {
   const issues = []
   if (!service) issues.push(diagnostic('SERVICE_MISSING', 'Serviço ainda não cadastrado.'))
@@ -41,9 +46,7 @@ export function diagnoseService(service, version, billing, commission, catalogPe
   if (!version) issues.push(diagnostic('VERSION_MISSING', 'Nenhuma versão comercial cadastrada.'))
   else if (version.status !== 'PUBLISHED') issues.push(diagnostic('VERSION_NOT_PUBLISHED', 'Não existe versão publicada para uso operacional.'))
   const codes = new Set(billing.map((item) => item.code))
-  for (const code of spec.requiredBilling) {
-    if (!codes.has(code)) issues.push(diagnostic('BILLING_LINK_MISSING', `Cobrança ${code} não está vinculada à versão analisada.`))
-  }
+  for (const code of spec.requiredBilling) if (!codes.has(code)) issues.push(diagnostic('BILLING_LINK_MISSING', `Cobrança ${code} não está vinculada à versão analisada.`))
   for (const item of billing) if (billingAmountIsMissing(item)) issues.push(diagnostic('BILLING_AMOUNT_MISSING', `Valor não definido para ${item.code}.`))
   if (!commission) issues.push(diagnostic('COMMISSION_MISSING', 'Configuração padrão de comissão não encontrada.'))
   if (catalogPending > 0 && spec.code === 'OTHER_MODIFICATIONS') issues.push(diagnostic('CATALOG_PENDING', `${catalogPending} item(ns) do catálogo ainda exigem homologação ou análise manual.`, 'INFO'))

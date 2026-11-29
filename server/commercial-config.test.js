@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HYBRID_SERVICES, billingAmountIsMissing, diagnoseService, isDocMotorCharge, previewOtherModifications } from './commercial-config.js'
+import { HYBRID_SERVICES, billingAmountIsMissing, diagnoseService, isCommercialBillingReady, isDocMotorCharge, previewOtherModifications } from './commercial-config.js'
 
 describe('configuração comercial híbrida', () => {
   it('declara os três serviços operacionais e as cobranças necessárias sem fallback de preço', () => {
@@ -34,5 +34,11 @@ describe('configuração comercial híbrida', () => {
     const billing = HYBRID_SERVICES[0].requiredBilling.map((code) => ({ code, default_amount_cents: null, amount_override_cents: 100, amount_status: 'FIXED', include_in_total: 1, charge_nature: 'OWN_SERVICE' }))
     const issues = diagnoseService(service, { status: 'PUBLISHED' }, billing, { default_model: 'FIXED' }, 4, HYBRID_SERVICES[0])
     expect(issues).toEqual([])
+  })
+
+  it('exige somente cobranças próprias para liberar o catálogo público', () => {
+    const required = HYBRID_SERVICES[0].requiredBilling.map((code) => ({ code, default_amount_cents: 100, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', include_in_total: 1 }))
+    expect(isCommercialBillingReady(HYBRID_SERVICES[0], [...required, { code: 'ITL_CSV_INSPECTION', default_amount_cents: null, amount_status: 'NOT_DEFINED', charge_nature: 'THIRD_PARTY', include_in_total: 0 }])).toBe(true)
+    expect(isCommercialBillingReady(HYBRID_SERVICES[0], required.slice(1))).toBe(false)
   })
 })
