@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.2] — Hotfix — compatibilidade das cobranças legadas
+
+- Adicionada prévia e regularização administrativa idempotente das nove cobranças comerciais legadas, com confirmação explícita, transação e auditoria.
+- Valores persistidos e vínculos por serviço são preservados; `TRANSFER_FEE` passa a ser exibida como `Taxa de modificação`, e `TRANSFER_FEE`/`MERCOSUR_PLATE_AUTHORIZATION` são normalizadas para `DOC_MOTOR`.
+- ITL/CSV permanece `THIRD_PARTY`, sem preço, sem total, sem comissão e sem bloqueio comercial.
+- Diagnósticos de publicação agora identificam status, vigência, visibilidade, classificação, vínculo e valor ausentes separadamente.
+- Seeds de instalação nova foram alinhados à configuração comercial normalizada; migrations históricas e banco remoto não foram alterados.
+- Versão local: `0.8.2`. Homologação e publicação aguardam autorização explícita para merge.
+
 ## [0.8.1] — Publicação definitiva — consistência operacional
 
 - Publicada na `main` pelo commit `76f0954`; rollback `rollback-before-0-8-1` permanece apontando para `af46919`.

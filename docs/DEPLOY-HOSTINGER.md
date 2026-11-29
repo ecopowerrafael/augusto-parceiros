@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## Hotfix 0.8.2 — regularização comercial legada
+
+- Não executar SQL remoto nem migrations. No painel, acessar `Administração → Serviços e preços → Revisar cobranças legadas`.
+- Conferir a prévia dos nove códigos, valores preservados, status `DRAFT → PUBLISHED`, situação `INFORMED → FIXED`, `DOC_MOTOR` para `TRANSFER_FEE`/`MERCOSUR_PLATE_AUTHORIZATION` e nome `Taxa de modificação` para `TRANSFER_FEE`.
+- Confirmar somente após revisar os serviços afetados. A operação não publica Motor, Suspensão ou Outras Modificações.
+- Depois, em cada cartão de serviço, revisar a versão, cobranças visíveis e publicar explicitamente o rascunho/versão conforme a validação do backend.
+- ITL/CSV deve permanecer sem valor e fora do orçamento.
+
 ## Publicação definitiva 0.8.1 — checklist operacional
 
 - Publicação confirmada em 29/11/2026 pelo commit final `76f0954`; rollback `rollback-before-0-8-1` → `af46919`.

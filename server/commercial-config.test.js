@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HYBRID_SERVICES, billingAmountIsMissing, diagnoseService, isCommercialBillingReady, isDocMotorCharge, previewOtherModifications } from './commercial-config.js'
+import { HYBRID_SERVICES, LEGACY_COMMERCIAL_CODES, billingAmountIsMissing, diagnoseService, isCommercialBillingReady, isDocMotorCharge, previewLegacyCommercialRepair, previewOtherModifications } from './commercial-config.js'
 
 describe('configuração comercial híbrida', () => {
   it('declara os três serviços operacionais e as cobranças necessárias sem fallback de preço', () => {
@@ -47,5 +47,19 @@ describe('configuração comercial híbrida', () => {
     expect(isCommercialBillingReady(HYBRID_SERVICES[0], required.map((item, index) => index === 0 ? { ...item, item_status: 'INACTIVE' } : item))).toBe(false)
     expect(isCommercialBillingReady(HYBRID_SERVICES[0], required.map((item, index) => index === 0 ? { ...item, valid_from: '2099-01-01' } : item), new Date('2026-01-01'))).toBe(false)
     expect(isCommercialBillingReady(HYBRID_SERVICES[0], required.map((item, index) => index === 0 ? { ...item, visible_to_client: 0, visible_to_partner: 1 } : item), new Date('2026-01-01'), 'client')).toBe(false)
+  })
+
+  it('reproduz os dez registros legados e propõe normalização sem alterar valores', async () => {
+    const legacyAmounts = { TRANSFER_FEE: 29580, SERVICE_FEE: 16000, ENGINE_REGISTRATION: 30000, ENGINE_NO_INVOICE: 30000, MERCOSUR_PLATE_AUTHORIZATION: 22000, MODIFICATION_REQUEST: 30000, SUSPENSION_REGULARIZATION: 30000, WHEELS_TIRES_REGULARIZATION: 30000, ADDITIONAL_MODIFICATION: 30000 }
+    const rows = LEGACY_COMMERCIAL_CODES.map((code) => ({ code, name: code === 'TRANSFER_FEE' ? 'Taxa de transferência' : code, default_amount_cents: legacyAmounts[code], status: 'DRAFT', charge_nature: code === 'TRANSFER_FEE' ? 'PUBLIC_FEE' : code === 'MERCOSUR_PLATE_AUTHORIZATION' ? 'ADDITIONAL_EXPENSE' : code === 'SERVICE_FEE' ? 'HONORARY' : 'OWN_SERVICE', amount_status: 'INFORMED', payment_mode: code === 'TRANSFER_FEE' || code === 'MERCOSUR_PLATE_AUTHORIZATION' ? 'CLIENT_DIRECT' : 'DOC_MOTOR' }))
+    rows.splice(4, 0, { code: 'ITL_CSV_INSPECTION', name: 'Inspeção ITL / CSV', default_amount_cents: null, status: 'DRAFT', charge_nature: 'THIRD_PARTY', amount_status: 'NOT_DEFINED', payment_mode: 'UNDEFINED' })
+    const pool = { execute: async () => rows.length ? [rows.splice(0, rows.length), []] : [[], []] }
+    const preview = await previewLegacyCommercialRepair(pool)
+    expect(preview.operations).toHaveLength(9)
+    expect(preview.operations.find((item) => item.code === 'TRANSFER_FEE')?.proposed).toMatchObject({ name: 'Taxa de modificação', status: 'PUBLISHED', amount_status: 'FIXED', payment_mode: 'DOC_MOTOR' })
+    expect(preview.operations.find((item) => item.code === 'TRANSFER_FEE')?.current?.amount_cents).toBe(29580)
+    expect(preview.operations.find((item) => item.code === 'MERCOSUR_PLATE_AUTHORIZATION')?.current?.amount_cents).toBe(22000)
+    expect(isDocMotorCharge({ code: 'TRANSFER_FEE', include_in_total: 1, charge_nature: 'PUBLIC_FEE', payment_mode: 'DOC_MOTOR', amount_status: 'FIXED', default_amount_cents: 29580 })).toBe(true)
+    expect(isDocMotorCharge({ code: 'ITL_CSV_INSPECTION', include_in_total: 0, charge_nature: 'THIRD_PARTY', payment_mode: 'UNDEFINED', amount_status: 'NOT_DEFINED', default_amount_cents: null })).toBe(false)
   })
 })

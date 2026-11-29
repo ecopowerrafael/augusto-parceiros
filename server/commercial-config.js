@@ -2,7 +2,7 @@ import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireCsrf, requireRole, writeAudit } from './auth.js'
-import { billingAmountIsMissing, isCommercialBillingReady } from './commercial-rules.js'
+import { billingAmountIsMissing, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
 
 export { billingAmountIsMissing, effectiveBillingAmount, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
 
@@ -15,6 +15,8 @@ export const HYBRID_SERVICES = Object.freeze([
 const id = () => randomUUID()
 const serviceSpec = (code) => HYBRID_SERVICES.find((item) => item.code === code)
 const diagnostic = (code, message, severity = 'WARNING') => ({ code, message, severity })
+export const LEGACY_COMMERCIAL_CODES = Object.freeze(['TRANSFER_FEE', 'SERVICE_FEE', 'ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'MERCOSUR_PLATE_AUTHORIZATION', 'MODIFICATION_REQUEST', 'SUSPENSION_REGULARIZATION', 'WHEELS_TIRES_REGULARIZATION', 'ADDITIONAL_MODIFICATION'])
+const LEGACY_DOC_MOTOR_CODES = new Set(['TRANSFER_FEE', 'MERCOSUR_PLATE_AUTHORIZATION'])
 
 export function diagnoseService(service, version, billing, commission, catalogPending, spec) {
   const issues = []
@@ -27,7 +29,14 @@ export function diagnoseService(service, version, billing, commission, catalogPe
   else if (version.status !== 'PUBLISHED') issues.push(diagnostic('VERSION_NOT_PUBLISHED', 'Não existe versão publicada para uso operacional.'))
   const codes = new Set(billing.map((item) => item.code))
   for (const code of spec.requiredBilling) if (!codes.has(code)) issues.push(diagnostic('BILLING_LINK_MISSING', `Cobrança ${code} não está vinculada à versão analisada.`))
-  for (const item of billing) if (billingAmountIsMissing(item)) issues.push(diagnostic('BILLING_AMOUNT_MISSING', `Valor não definido para ${item.code}.`))
+  for (const item of billing) {
+    if (String(item.item_status || '').toUpperCase() && String(item.item_status).toUpperCase() !== 'PUBLISHED') issues.push(diagnostic('BILLING_ITEM_NOT_PUBLISHED', `${item.code} está com status ${item.item_status}.`))
+    if (item.visible_to_client !== undefined && item.visible_to_partner !== undefined && Number(item.visible_to_client) !== 1 && Number(item.visible_to_partner) !== 1) issues.push(diagnostic('BILLING_NOT_VISIBLE', `${item.code} não está visível para clientes ou parceiros.`))
+    if (item.valid_from && new Date(item.valid_from).getTime() > Date.now()) issues.push(diagnostic('BILLING_NOT_YET_VALID', `${item.code} ainda não está vigente.`))
+    if (item.valid_until && new Date(item.valid_until).getTime() < Date.now()) issues.push(diagnostic('BILLING_EXPIRED', `${item.code} está fora da vigência.`))
+    if (billingAmountIsMissing(item)) issues.push(diagnostic('BILLING_AMOUNT_MISSING', `Valor não definido para ${item.code}.`))
+    if (!isDocMotorCharge(item) && item.code !== 'ITL_CSV_INSPECTION') issues.push(diagnostic('BILLING_CLASSIFICATION_INCOMPATIBLE', `${item.code} está classificada como despesa externa, mas integra o orçamento.`))
+  }
   if (!commission) issues.push(diagnostic('COMMISSION_MISSING', 'Configuração padrão de comissão não encontrada.'))
   if (catalogPending > 0 && spec.code === 'OTHER_MODIFICATIONS') issues.push(diagnostic('CATALOG_PENDING', `${catalogPending} item(ns) do catálogo ainda exigem homologação ou análise manual.`, 'INFO'))
   return issues
@@ -49,7 +58,9 @@ export async function readCommercialServices(pool = getDatabasePool()) {
     const versionBilling = operationalVersion ? billing.filter((item) => item.version_id === operationalVersion.id) : []
     const publishedBilling = publishedVersion ? billing.filter((item) => item.version_id === publishedVersion.id) : []
     const draftBilling = draftVersion ? billing.filter((item) => item.version_id === draftVersion.id) : []
-    return { ...spec, service, version: operationalVersion, publishedVersion, draftVersion, operationalVersion, versions: serviceVersions, billing: versionBilling, publishedBilling, draftBilling, commission: commission || null, diagnostics: diagnoseService(service, publishedVersion, publishedBilling, commission, catalogPending, spec) }
+    const diagnosticVersion = publishedVersion || draftVersion
+    const diagnosticBilling = publishedVersion ? publishedBilling : draftBilling
+    return { ...spec, service, version: operationalVersion, publishedVersion, draftVersion, operationalVersion, versions: serviceVersions, billing: versionBilling, publishedBilling, draftBilling, commission: commission || null, diagnostics: diagnoseService(service, diagnosticVersion, diagnosticBilling, commission, catalogPending, spec) }
   })
 }
 
@@ -63,8 +74,48 @@ export async function validateHybridPublication(pool = getDatabasePool(), versio
   if (!service.available_to_client && !service.available_to_partner) issues.push({ code: 'SERVICE_UNAVAILABLE', message: 'Habilite o serviço para clientes ou parceiros antes da publicação comercial.' })
   const codes = new Set(billing.map((item) => item.code))
   for (const code of spec.requiredBilling) if (!codes.has(code)) issues.push({ code: 'BILLING_LINK_MISSING', message: `Vincule a cobrança ${code} à versão.` })
-  if (!isCommercialBillingReady(spec, billing, new Date(), 'client')) issues.push({ code: 'BILLING_CONFIGURATION_INCOMPLETE', message: 'A versão não atende aos critérios de status, vigência, visibilidade e valor efetivo do catálogo público.' })
+  for (const code of spec.requiredBilling) {
+    const item = billing.find((candidate) => candidate.code === code)
+    if (!item) continue
+    if (String(item.item_status).toUpperCase() !== 'PUBLISHED') issues.push({ code: 'BILLING_ITEM_NOT_PUBLISHED', item: code, message: `${code} está com status ${item.item_status || 'não definido'}; publique a cobrança antes de publicar a versão.` })
+    if (Number(item.visible_to_client) !== 1) issues.push({ code: 'BILLING_NOT_VISIBLE_TO_CLIENT', item: code, message: `${code} não está visível para o cliente.` })
+    if (item.valid_from && new Date(item.valid_from).getTime() > Date.now()) issues.push({ code: 'BILLING_NOT_YET_VALID', item: code, message: `${code} ainda não está vigente.` })
+    if (item.valid_until && new Date(item.valid_until).getTime() < Date.now()) issues.push({ code: 'BILLING_EXPIRED', item: code, message: `${code} está fora da vigência.` })
+    if (billingAmountIsMissing(item)) issues.push({ code: 'BILLING_AMOUNT_MISSING', item: code, message: `Defina o valor efetivo de ${code} antes da publicação.` })
+    if (!isDocMotorCharge(item)) issues.push({ code: 'BILLING_CLASSIFICATION_INCOMPATIBLE', item: code, message: `${code} está classificada como despesa externa, mas integra o orçamento Doc Motor.` })
+  }
+  if (!isCommercialBillingReady(spec, billing, new Date(), 'client') && issues.length === 0) issues.push({ code: 'BILLING_CONFIGURATION_INCOMPLETE', message: 'A configuração comercial não atende aos critérios do catálogo público.' })
   return { service, issues }
+}
+
+async function readLegacyCommercialRepair(pool) {
+  const placeholders = LEGACY_COMMERCIAL_CODES.map(() => '?').join(', ')
+  const [items] = await pool.execute(`SELECT id, code, name, default_amount_cents, status, charge_nature, amount_status, payment_mode FROM billing_items WHERE code IN (${placeholders}) ORDER BY FIELD(code, ${placeholders})`, [...LEGACY_COMMERCIAL_CODES, ...LEGACY_COMMERCIAL_CODES])
+  const [links] = await pool.execute(`SELECT bi.code, s.code AS service_code, v.version_number, v.status AS version_status, sbi.visible_to_client, sbi.visible_to_partner, sbi.include_in_total, sbi.amount_override_cents FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id WHERE bi.code IN (${placeholders})`, LEGACY_COMMERCIAL_CODES)
+  const byCode = new Map(items.map((item) => [item.code, item]))
+  const operations = LEGACY_COMMERCIAL_CODES.map((code) => {
+    const item = byCode.get(code)
+    if (!item) return { code, type: 'MISSING', current: null, proposed: null, affectedServices: [] }
+    const proposed = { status: 'PUBLISHED', amount_status: 'FIXED', charge_nature: item.charge_nature, payment_mode: LEGACY_DOC_MOTOR_CODES.has(code) ? 'DOC_MOTOR' : item.payment_mode, name: code === 'TRANSFER_FEE' ? 'Taxa de modificação' : item.name }
+    const affectedServices = links.filter((link) => link.code === code).map((link) => ({ code: link.service_code, version: link.version_number, status: link.version_status }))
+    const changed = Object.entries(proposed).some(([key, value]) => String(item[key]) !== String(value))
+    return { code, type: changed ? 'UPDATE' : 'ALREADY_NORMALIZED', current: { name: item.name, status: item.status, charge_nature: item.charge_nature, amount_status: item.amount_status, payment_mode: item.payment_mode, amount_cents: item.default_amount_cents }, proposed: { ...proposed, amount_cents: item.default_amount_cents }, affectedServices }
+  })
+  return { codes: LEGACY_COMMERCIAL_CODES, operations, missing: operations.filter((item) => item.type === 'MISSING').map((item) => item.code), canExecute: operations.every((item) => item.type !== 'MISSING') }
+}
+
+export async function previewLegacyCommercialRepair(pool = getDatabasePool()) { return readLegacyCommercialRepair(pool) }
+
+export async function repairLegacyCommercial(actorId) {
+  const result = await withTransaction(async (connection) => {
+    const placeholders = LEGACY_COMMERCIAL_CODES.map(() => '?').join(', ')
+    const [rows] = await connection.execute(`SELECT id, code, name, status, amount_status, payment_mode FROM billing_items WHERE code IN (${placeholders}) FOR UPDATE`, LEGACY_COMMERCIAL_CODES)
+    if (rows.length !== LEGACY_COMMERCIAL_CODES.length) { const error = new Error('LEGACY_COMMERCIAL_ITEMS_MISSING'); error.code = 'LEGACY_COMMERCIAL_ITEMS_MISSING'; error.details = LEGACY_COMMERCIAL_CODES.filter((code) => !rows.some((row) => row.code === code)); throw error }
+    for (const item of rows) await connection.execute('UPDATE billing_items SET name = ?, status = \'PUBLISHED\', amount_status = \'FIXED\', payment_mode = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [item.code === 'TRANSFER_FEE' ? 'Taxa de modificação' : item.name, LEGACY_DOC_MOTOR_CODES.has(item.code) ? 'DOC_MOTOR' : item.payment_mode, actorId, item.id])
+    return { updatedCodes: rows.map((row) => row.code), preservedValues: true, publishedServices: false }
+  })
+  await writeAudit(actorId, 'LEGACY_COMMERCIAL_CONFIGURATION_REPAIRED', 'billing_items', null, { codes: result.updatedCodes, preservedValues: true })
+  return result
 }
 
 const preparationBilling = [
@@ -126,6 +177,8 @@ export function createCommercialConfigRouter({ databaseRequired, activeAccount }
   const router = express.Router(); router.use(databaseRequired, requireRole('ADMINISTRATOR'), activeAccount)
   router.get('/', async (_request, response) => response.json({ services: await readCommercialServices() }))
   router.get('/other-modifications/preview', async (_request, response) => response.json(await previewOtherModifications()))
+  router.get('/legacy-repair/preview', async (_request, response) => response.json(await previewLegacyCommercialRepair()))
+  router.post('/legacy-repair/confirm', requireCsrf, async (request, response) => { if (request.body?.confirm !== true) return response.status(400).json({ error: 'EXPLICIT_CONFIRMATION_REQUIRED' }); try { response.json(await repairLegacyCommercial(request.auth.user.id)) } catch (error) { if (error.code === 'LEGACY_COMMERCIAL_ITEMS_MISSING') return response.status(409).json({ error: error.code, details: error.details }); throw error } })
   router.post('/other-modifications/prepare', requireCsrf, async (request, response) => { if (request.body?.confirm !== true) return response.status(400).json({ error: 'EXPLICIT_CONFIRMATION_REQUIRED' }); try { response.status(201).json(await prepareOtherModifications(request)) } catch (error) { if (error.code === 'COMMERCIAL_PREREQUISITES_MISSING') return response.status(409).json({ error: error.code, details: error.details }); throw error } })
   return router
 }

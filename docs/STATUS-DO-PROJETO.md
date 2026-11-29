@@ -1,5 +1,14 @@
 # Status do projeto
 
+## Atualização — Hotfix 0.8.2 — pronto para publicação da branch
+
+- Implementada regularização administrativa das nove cobranças legadas, com prévia, confirmação explícita, transação, idempotência e auditoria.
+- A operação preserva valores e vínculos, não publica serviços automaticamente e mantém ITL/CSV como despesa externa.
+- O painel agora permite revisar a classificação atual/proposta, status, valor preservado e serviços afetados antes da confirmação.
+- `database/install.sql` foi alinhado para instalações novas; nenhuma migration histórica ou operação remota foi executada.
+- Validação direcionada: 47 testes aprovados, lint, typecheck, build, sintaxe Node.js, `git diff --check` e validador SQL estático da Migration 001.
+- Versão `0.8.2`; merge na `main`, deploy e homologação ainda aguardam autorização.
+
 ## Atualização — Publicação definitiva 0.8.1
 
 - Publicação concluída na `main` pelo commit `76f0954`; `main` e `origin/main` sincronizadas. Rollback: `rollback-before-0-8-1` → `af46919`.
