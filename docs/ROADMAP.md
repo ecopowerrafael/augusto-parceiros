@@ -3,7 +3,7 @@
 ## Fase 4.1 — Simples API e cache veicular (0.7.0)
 
 - Preparar consulta por placa somente no `MOTOR_V1`, com preenchimento assistido, confirmação manual de potência e alternativa manual.
-- Criar cache técnico persistente e limites de consumo pela Migration 014, inicialmente desabilitados e aguardando revisão/importação manual.
+- Migration 014 aplicada e verificada pelo proprietário; a integração permanece desabilitada até ativação autorizada. O cache guarda somente potência, cilindrada e combustível técnicos diretos.
 - Entregar SQL Hostinger, testes com mocks e painel administrativo de integração sem expor a chave.
 - Não iniciar a Fase 5, não armazenar orçamentos e não realizar consultas reais nesta etapa.
 

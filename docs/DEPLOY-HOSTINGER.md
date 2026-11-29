@@ -2,7 +2,7 @@
 
 ## Fase 4.1 — versão 0.7.0 em branch, sem publicação na main
 
-A integração foi preparada em `feature/fase-4-1-simples-api-cache` e requer a importação manual da Migration 014 antes de funcionar com persistência. Entregar ao proprietário, nesta ordem: `014_simples_api_vehicle_lookup_cache_precheck.sql`, `014_simples_api_vehicle_lookup_cache.sql`, `014_simples_api_vehicle_lookup_cache_verify.sql`. Não executar SQL remoto pelo Codex. A flag inicia desabilitada e nenhuma consulta real deve ser feita antes da revisão contratual e autorização explícita.
+A integração foi preparada em `feature/fase-4-1-simples-api-cache`; a Migration 014 foi importada e verificada pelo proprietário. Não reimportar SQL nem executar SQL remoto pelo Codex. A flag permanece desabilitada e nenhuma consulta real deve ser feita antes da revisão contratual e autorização explícita.
 
 Após eventual importação autorizada, conferir no painel `Integrações e APIs` a chave configurada sem exibição do valor, a flag desabilitada, TTLs e limites. Testar primeiro somente com mocks/local; a homologação online de uma consulta real exige dados fictícios, saldo aprovado e confirmação separada. O endpoint `/api/health` não comprova a importação da Migration 014.
 

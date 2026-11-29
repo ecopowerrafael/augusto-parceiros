@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fetchSimplesVehicle, SimplesApiError } from './integrations/simples-api.js'
 import { lookupVehicleByPlate, normalizeVehicleResponse, normalizeVehiclePlate } from './integrations/vehicle-lookup.js'
-import { simplesApiMissingFipeFixture } from './fixtures/simples-api-contract.js'
+import { simplesApiDirectTechnicalFixture, simplesApiMissingFipeFixture } from './fixtures/simples-api-contract.js'
 
 const response = (status, body, headers = {}) => ({ ok: status >= 200 && status < 300, status, headers: { get: (name) => headers[name] || null }, json: async () => body })
 const settings = { enabled: true, foundTtlSeconds: 2592000, negativeTtlSeconds: 86400 }
@@ -12,12 +12,16 @@ describe('integração veicular Simples API', () => {
     expect(normalizeVehiclePlate('abc1d23')).toMatchObject({ value: 'ABC1D23', pattern: 'MERCOSUR', valid: true })
   })
 
-  it('separa dados cadastrais, categoria e potência de referência sem escolher múltiplos valores', () => {
-    const data = normalizeVehicleResponse({ plate: 'ABC1D23', vehicle_info: { brand: 'Marca', model: 'Modelo', fuel: 'Flex', vehicle_type: 'Automóvel', species: 'Passageiro', engine_cc: 1600, state: 'SP' }, fipe: { code: 'x', specs: { power_cv: { GASOLINE: 100, ETHANOL: 105 } } }, battery: { options: [{ model: 'não armazenar' }] } }, 'ABC1D23')
-    expect(data.vehicle).toMatchObject({ brand: 'Marca', category: 'AUTOMOBILE', fuel: 'FLEX', engine_cc: 1600, state: 'SP' })
-    expect(data.technical_reference.requires_power_confirmation).toBe(true)
-    expect(data.technical_reference.power_cv_candidates).toHaveLength(2)
-    expect(JSON.stringify(data)).not.toContain('bateria')
+  it('normaliza somente os três dados técnicos diretos e ignora FIPE/bateria', () => {
+    const data = normalizeVehicleResponse(simplesApiDirectTechnicalFixture, 'DEF1G23')
+    expect(data.technical).toEqual({ power_cv: 150, engine_cc: 2000, fuel: 'GASOLINE' })
+    expect(JSON.stringify(data)).not.toContain('999')
+    expect(JSON.stringify(data)).not.toContain('battery')
+  })
+
+  it('mantém dados ausentes disponíveis para preenchimento manual', () => {
+    const data = normalizeVehicleResponse(simplesApiMissingFipeFixture, 'ABC1234')
+    expect(data.technical).toEqual({ power_cv: null, engine_cc: null, fuel: 'DIESEL' })
   })
 
   it('mapeia 404 como veículo não encontrado e preserva request id sem expor a chave', async () => {
@@ -38,34 +42,40 @@ describe('integração veicular Simples API', () => {
   it('reutiliza cache válido sem chamar o provedor', async () => {
     const pool = { execute: vi.fn().mockResolvedValue([[{ id: 'cache-1', status: 'FOUND', normalized_data: JSON.stringify({ vehicle: { category: 'AUTOMOBILE' } }), provenance: '{}', expires_at: new Date(Date.now() + 10000) }], []]) }
     const externalClient = vi.fn()
-    const result = await lookupVehicleByPlate('abc-1234', { pool, settings, externalClient })
+    const result = await lookupVehicleByPlate('abc-1234', { category: 'AUTOMOBILE', pool, settings, externalClient })
     expect(result.cached).toBe(true); expect(externalClient).not.toHaveBeenCalled()
   })
 
   it('não chama a API com cache expirado quando a integração está desabilitada', async () => {
     const pool = { execute: vi.fn().mockResolvedValue([[], []]) }
-    await expect(lookupVehicleByPlate('ABC1234', { pool, settings: { ...settings, enabled: false }, externalClient: vi.fn() })).rejects.toMatchObject({ code: 'SIMPLES_API_DISABLED' })
+    await expect(lookupVehicleByPlate('ABC1234', { category: 'AUTOMOBILE', pool, settings: { ...settings, enabled: false }, externalClient: vi.fn() })).rejects.toMatchObject({ code: 'SIMPLES_API_DISABLED' })
   })
 
   it('não duplica consulta concorrente quando existe uma linha IN_FLIGHT persistida', async () => {
     const pool = { execute: vi.fn().mockResolvedValue([[], []]) }
     const transactionRunner = async (callback) => callback({ execute: vi.fn().mockResolvedValue([[{ id: 'cache-1', status: 'IN_FLIGHT', updated_at: new Date() }], []]) })
-    await expect(lookupVehicleByPlate('ABC1234', { pool, settings, transactionRunner, externalClient: vi.fn() })).rejects.toMatchObject({ code: 'VEHICLE_LOOKUP_IN_PROGRESS' })
+    await expect(lookupVehicleByPlate('ABC1234', { category: 'AUTOMOBILE', pool, settings, transactionRunner, externalClient: vi.fn() })).rejects.toMatchObject({ code: 'VEHICLE_LOOKUP_IN_PROGRESS' })
   })
 
   it('conserva ausência de dados técnicos sem inventar cilindrada ou potência', async () => {
     const pool = { execute: vi.fn().mockImplementation(async (sql) => sql.startsWith('SELECT id, status') ? [[], []] : [{ affectedRows: 1 }, []]) }
     const transactionRunner = async (callback) => callback({ execute: vi.fn().mockResolvedValueOnce([[], []]).mockResolvedValueOnce([[{ id: 'cache-1', status: 'IN_FLIGHT', updated_at: new Date(Date.now() - 180000) }], []]).mockResolvedValueOnce([{ affectedRows: 1 }, []]) })
-    const result = await lookupVehicleByPlate('ABC1234', { pool, settings, transactionRunner, externalClient: vi.fn().mockResolvedValue({ body: simplesApiMissingFipeFixture, requestId: 'req-2' }) })
-    expect(result.data.vehicle.engine_cc).toBeNull(); expect(result.data.technical_reference.power_cv_candidates).toEqual([])
+    const result = await lookupVehicleByPlate('ABC1234', { category: 'TRUCK', pool, settings, transactionRunner, externalClient: vi.fn().mockResolvedValue({ body: simplesApiMissingFipeFixture, requestId: 'req-2' }) })
+    expect(result.data.technical).toEqual({ power_cv: null, engine_cc: null, fuel: 'DIESEL' })
   })
 
   it('registra 404 como cache negativo, sem converter timeout em veículo inexistente', async () => {
     const pool = { execute: vi.fn().mockImplementation(async (sql) => sql.startsWith('SELECT id, status') ? [[], []] : [{ affectedRows: 1 }, []]) }
     const transactionRunner = async (callback) => callback({ execute: vi.fn().mockResolvedValueOnce([[], []]).mockResolvedValueOnce([[{ id: 'cache-2', status: 'IN_FLIGHT', updated_at: new Date(Date.now() - 180000) }], []]).mockResolvedValueOnce([{ affectedRows: 1 }, []]) })
     const notFound = Object.assign(new Error('VEHICLE_NOT_FOUND'), { code: 'VEHICLE_NOT_FOUND', charged: true })
-    await expect(lookupVehicleByPlate('ABC1234', { pool, settings, transactionRunner, externalClient: vi.fn().mockRejectedValue(notFound) })).rejects.toMatchObject({ code: 'VEHICLE_NOT_FOUND' })
+    await expect(lookupVehicleByPlate('ABC1234', { category: 'AUTOMOBILE', pool, settings, transactionRunner, externalClient: vi.fn().mockRejectedValue(notFound) })).rejects.toMatchObject({ code: 'VEHICLE_NOT_FOUND' })
     expect(pool.execute.mock.calls[1][0]).toContain("status = ?")
     expect(pool.execute.mock.calls[1][1][0]).toBe('NOT_FOUND')
+  })
+
+  it('bloqueia motocicletas antes do cache ou do provedor', async () => {
+    const pool = { execute: vi.fn() }
+    await expect(lookupVehicleByPlate('ABC1234', { category: 'MOTORCYCLE', pool, settings, externalClient: vi.fn() })).rejects.toMatchObject({ code: 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED' })
+    expect(pool.execute).not.toHaveBeenCalled()
   })
 })

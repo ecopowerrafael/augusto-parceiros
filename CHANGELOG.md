@@ -400,3 +400,9 @@
 - Não houve SQL remoto, Migration 014 ou chamada à Simples API.
 - Publicada na `main` pelo merge `b039b77f0ddef8f31ddb4ca44c16417d8877b504`; homologação visual online permanece pendente.
 
+## 0.7.0 — Fase 4.2
+
+- Simplificada a consulta veicular para potência, cilindrada e combustível diretos de `vehicle_info`.
+- FIPE, ficha técnica FIPE, bateria e demais campos são ignorados; motocicletas não consultam provedor nem cache.
+- Corrigida a aquisição inicial e a recuperação do cache persistente sem nova migration.
+

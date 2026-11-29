@@ -1,6 +1,6 @@
 # Integração Simples API
 
-## Fase 4.1 — versão 0.7.0
+## Fase 4.2 — versão 0.7.0
 
 A integração foi preparada exclusivamente para o `MOTOR_V1`, na branch `feature/fase-4-1-simples-api-cache`. O contrato de referência é a [documentação oficial](https://simplesapi.com.br/docs), a [consulta por placa](https://simplesapi.com.br/consulta-placa/) e os [termos de uso](https://simplesapi.com.br/termos-de-uso/). A consulta é `POST /v1/vehicle/plate` e o saldo usa `GET /v1/billing/balance`.
 
@@ -10,9 +10,11 @@ A integração foi preparada exclusivamente para o `MOTOR_V1`, na branch `featur
 
 Nenhuma consulta real foi realizada durante o desenvolvimento. Os testes usam mocks do `fetch`; a Hostinger só deve receber a funcionalidade para homologação depois da importação manual e da autorização explícita para ativar consultas.
 
-### Dados e procedência
+### Dados técnicos e procedência
 
-`vehicle_info` é tratado como dado cadastral retornado pelo fornecedor. `fipe.specs.power_cv` é tratado como referência técnica, pode conter mais de uma potência por combustível e nunca é escolhido silenciosamente. FIPE, preço, histórico de preços e bateria não são armazenados nem usados no cadastro de motor. Valores ausentes permanecem ausentes; a interface informa quando é necessária confirmação ou correção por CRLV/documentação.
+O cache guarda somente `power_cv`, `engine_cc` e `fuel` quando retornados diretamente em `vehicle_info`, além da procedência e dos metadados de controle. O objeto FIPE, ficha técnica FIPE, preço, histórico, alternativas e bateria são ignorados integralmente e nunca preenchem o formulário. Combustível é normalizado pelos valores do MOTOR_V1 (`GASOLINE`, `ALCOHOL`, `DIESEL`, `FLEX`); valor ausente ou não suportado permanece disponível para preenchimento manual.
+
+O usuário escolhe a categoria antes da consulta. O backend permite consultas somente para `AUTOMOBILE`, `TRUCK` e `BUS`; motocicletas não consultam o provedor nem o cache e preservam a declaração de compatibilidade existente. Todos os campos preenchidos permanecem editáveis.
 
 ### Cache e consumo
 
@@ -32,4 +34,4 @@ Importar manualmente, somente após revisar o precheck:
 2. `database/updates/014_simples_api_vehicle_lookup_cache.sql`
 3. `database/updates/014_simples_api_vehicle_lookup_cache_verify.sql`
 
-Não executar SQL remoto pelo Codex, não reutilizar a Migration 013 suspensa e não registrar a Migration 014 manualmente. Se o banco não possuir `application_settings` ou `schema_migrations`, interromper e corrigir a instalação-base antes da importação.
+Não executar SQL remoto pelo Codex, não reutilizar a Migration 013 suspensa e não reimportar a Migration 014 já aplicada. A alteração é somente de código e usa a estrutura JSON existente. Se o banco não possuir `application_settings` ou `schema_migrations`, interromper e corrigir a instalação-base antes da ativação.

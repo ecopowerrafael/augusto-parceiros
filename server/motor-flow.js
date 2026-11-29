@@ -59,7 +59,7 @@ const MOTOR_DOCUMENTS = [
 const MOTOR_MESSAGES = [{ message_key: 'DISCLAIMER', severity: 'INFO', content: 'Este resultado é orientativo e não representa garantia de aprovação pelo Detran.' }]
 
 const motorRequestSchema = z.object({ answers: z.record(z.unknown()).default({}), fixtureContext: z.record(z.unknown()).default({}) }).strict()
-const vehicleLookupRequestSchema = z.object({ plate: z.string().trim().min(1).max(12) }).strict()
+const vehicleLookupRequestSchema = z.object({ plate: z.string().trim().min(1).max(12), category: z.enum(['AUTOMOBILE', 'TRUCK', 'BUS', 'MOTORCYCLE', 'OTHER']) }).strict()
 
 export function motorFormDefinition() { return { implementation: MOTOR_IMPLEMENTATION, rulesVersion: MOTOR_RULES_VERSION, version: 1, service: { code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor' }, fields: MOTOR_FIELDS, options: MOTOR_OPTIONS, externalCalls: 0 } }
 
@@ -121,6 +121,7 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
   router.post('/lookup', requireCsrf, asyncRoute(async (request, response) => {
     const parsed = vehicleLookupRequestSchema.safeParse(request.body || {})
     if (!parsed.success) return response.status(422).json({ error: 'INVALID_PLATE' })
+    if (!['AUTOMOBILE', 'TRUCK', 'BUS'].includes(parsed.data.category)) return response.status(422).json({ error: 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED' })
     if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' })
     const pool = getDatabasePool(); const settings = await readLookupSettings(pool)
     if (!settings) return response.status(409).json({ error: 'VEHICLE_LOOKUP_MIGRATION_REQUIRED' })
@@ -137,11 +138,11 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
     limitChecks.push(['simples-vehicle:application', settings.appDailyLimit])
     for (const [bucket, limit] of limitChecks) if (!(await consumeRateLimit(bucket, Math.max(1, limit), 86400))) return response.status(429).json({ error: 'VEHICLE_LOOKUP_LIMIT_REACHED' })
     try {
-      const result = await lookupVehicleByPlate(normalized.value, { pool, apiKey: process.env.SIMPLES_API_KEY, settings })
+      const result = await lookupVehicleByPlate(normalized.value, { category: parsed.data.category, pool, apiKey: process.env.SIMPLES_API_KEY, settings })
       await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_COMPLETED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', cached: false, status: result.status, lookupType: 'PLATE' })
       response.json({ ...result, source: 'SIMPLES_API' })
     } catch (error) {
-      const publicCodes = new Set(['VEHICLE_NOT_FOUND', 'INVALID_PLATE', 'SIMPLES_API_DISABLED', 'VEHICLE_LOOKUP_IN_PROGRESS', 'VEHICLE_LOOKUP_MIGRATION_REQUIRED', 'VEHICLE_LOOKUP_LIMIT_REACHED'])
+      const publicCodes = new Set(['VEHICLE_NOT_FOUND', 'INVALID_PLATE', 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED', 'SIMPLES_API_DISABLED', 'VEHICLE_LOOKUP_IN_PROGRESS', 'VEHICLE_LOOKUP_MIGRATION_REQUIRED', 'VEHICLE_LOOKUP_LIMIT_REACHED'])
       const code = publicCodes.has(error.code) ? error.code : role === 'ADMINISTRATOR' ? error.code || 'SIMPLES_API_ERROR' : 'VEHICLE_LOOKUP_UNAVAILABLE'
       const status = error.code === 'VEHICLE_NOT_FOUND' ? 404 : error.code === 'VEHICLE_LOOKUP_IN_PROGRESS' ? 409 : error.code === 'INVALID_PLATE' ? 422 : [401, 402, 403, 429, 503].includes(error.status) ? error.status : 503
       await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_FAILED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', code, charged: Boolean(error.charged), status })

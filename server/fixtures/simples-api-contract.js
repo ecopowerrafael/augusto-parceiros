@@ -6,3 +6,5 @@ export const simplesApiAutomobileFixture = Object.freeze({
 })
 
 export const simplesApiMissingFipeFixture = Object.freeze({ plate: 'ABC1234', vehicle_info: { brand: 'MARCA', model: 'MODELO', fuel: 'DIESEL', vehicle_type: 'CAMINHAO', state: 'SP' } })
+
+export const simplesApiDirectTechnicalFixture = Object.freeze({ plate: 'DEF1G23', vehicle_info: { fuel: 'Gasolina', engine_cc: 2000, power_cv: 150, vehicle_type: 'AUTOMOVEL' }, fipe: { specs: { power_cv: { ETHANOL: 999 } } } })

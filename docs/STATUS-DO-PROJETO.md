@@ -1,12 +1,14 @@
 # Status do projeto
 
-## Fase 4.1 — versão 0.7.0 — preparada em branch
+## Fase 4.2 — versão 0.7.0 — correção preparada em branch
 
-- Implementado o adaptador de consulta por placa da Simples API, normalização seletiva, procedência cadastral/ficha técnica, timeout e mapeamento de erros; nenhuma chamada real foi realizada.
+- Simplificada a normalização para potência, cilindrada e combustível diretos de `vehicle_info`; FIPE, ficha técnica FIPE, bateria e demais campos são ignorados. Combustível usa os normalizadores existentes do MOTOR_V1.
+- A consulta exige categoria e é aceita somente para automóveis, caminhões e ônibus. Motocicletas não consultam provedor nem cache; o fluxo de compatibilidade permanece inalterado.
 - Implementado cache MySQL com estados `FOUND`, `NOT_FOUND`, `FAILED` e `IN_FLIGHT`, deduplicação persistida, TTL configurável, limites diários e auditoria.
 - Integrado o botão explícito de consulta ao `MotorForm` para veículo principal e doador; o preenchimento manual permanece disponível. Suspensão e Outras Modificações não usam a integração.
-- Criada a Migration 014 e os três SQLs Hostinger; a flag começa desabilitada. Não executar remotamente, não importar sem revisão do proprietário e não reativar a Migration 013.
-- Branch: `feature/fase-4-1-simples-api-cache`. Homologação, importação da Migration 014, ativação e consultas reais permanecem pendentes.
+- Corrigido o claim inicial do cache para que a primeira consulta seja proprietária da linha e aquisições abandonadas recebam novo identificador, impedindo respostas antigas de sobrescreverem aquisições posteriores. Não houve alteração de schema ou nova migration.
+- A Migration 014 já foi aplicada pelo proprietário; a flag continua desabilitada e não deve ser reimportada.
+- Branch: `feature/fase-4-1-simples-api-cache`. Homologação, ativação e consultas reais permanecem pendentes; a Migration 014 foi confirmada como aplicada pelo proprietário.
 
 ## Fase 3.21 — versão 0.6.0 — configuração administrativa
 
