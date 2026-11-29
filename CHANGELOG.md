@@ -2,6 +2,8 @@
 
 ## [0.8.1] — Publicação definitiva — consistência operacional
 
+- Publicada na `main` pelo commit `76f0954`; rollback `rollback-before-0-8-1` permanece apontando para `af46919`.
+- Deploy Hostinger confirmado em 29/11/2026 por HTTP: `/api/health`, `/api/runtime-config` e `/manifest.json` retornam `0.8.1`; `/api/services/catalog` retorna HTTP 200.
 - Endpoints públicos de Motor, Suspensão e Outras Modificações passaram a reutilizar `isCommercialBillingReady` antes de gerar orçamento.
 - Vínculos de cobrança associados a versões `PUBLISHED` agora são somente leitura; alterações exigem rascunho.
 - `validateHybridPublication` passou a aplicar os mesmos critérios de status, vigência, visibilidade e valor efetivo do catálogo público.

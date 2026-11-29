@@ -2,6 +2,8 @@
 
 ## Atualização — Publicação definitiva 0.8.1
 
+- Publicação concluída na `main` pelo commit `76f0954`; `main` e `origin/main` sincronizadas. Rollback: `rollback-before-0-8-1` → `af46919`.
+- Deploy online confirmado em 29/11/2026: `/api/health`, `/api/runtime-config` e `/manifest.json` em `0.8.1`; catálogo público HTTP 200. Ambiente `staging`, indexação bloqueada e headers de segurança preservados.
 - Corrigida a consistência entre catálogo público e endpoints operacionais dos serviços de Motor, Suspensão e Outras Modificações.
 - Orçamentos públicos não são gerados quando faltam cobranças próprias válidas; cobranças externas continuam fora do total e não bloqueiam por ausência de preço.
 - Alterações em vínculos de cobrança publicados foram bloqueadas no backend; a edição comercial deve ocorrer em versão DRAFT.
