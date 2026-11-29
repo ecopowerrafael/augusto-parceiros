@@ -1,5 +1,9 @@
 # Deploy na Hostinger
 
+## Hotfix 0.7.2 — validação de placas
+
+Correção exclusivamente de código no endpoint de consulta veicular. Não executar SQL, não criar migration e não reimportar migrations. Após publicação, validar `DPS3654`, `DPS3G54`, `DPS-3654`, `dps3654`, `EVL5171`, `EVL5B71`, placas inválidas e bloqueio de motocicletas. A integração deve permanecer desabilitada durante a homologação.
+
 ## Hotfix 0.7.1 — Migration 015 aplicada e publicação realizada
 
 O proprietário importou manualmente os três arquivos pelo phpMyAdmin e confirmou: banco `u891593158_doc`, MariaDB `11.8.9`, `schema_migrations_table_present=1`, `migration_015_count=1`, `duplicate_integration_codes=0`, tabela `integration_credentials` presente e inicialmente vazia. Não reimportar a Migration 015 nem a Migration 014.

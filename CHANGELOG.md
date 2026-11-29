@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2] — Hotfix — validação de placas
+
+- Corrigida a validação do endpoint `POST /api/admin/motor/lookup`, que usava um normalizador sem a propriedade `valid`.
+- Preservada a normalização de placas antigas, Mercosul, letras minúsculas, hífens e equivalência comercial/cache.
+- Adicionados testes integrados do router para placas válidas, inválidas, motocicletas, cache, fornecedor simulado e resolução de credencial.
+- Nenhuma migration, operação SQL remota, chamada real à Simples API, alteração de preço, comissão ou regra técnica foi realizada.
+
 ## [0.7.1] — Hotfix — gerenciamento seguro de chaves API
 
 - Adicionado armazenamento administrativo reutilizável de credenciais com AES-256-GCM, IV/tag aleatórios e chave mestra em `API_CREDENTIALS_ENCRYPTION_KEY`.
