@@ -2,6 +2,9 @@ import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireCsrf, requireRole, writeAudit } from './auth.js'
+import { billingAmountIsMissing } from './commercial-rules.js'
+
+export { billingAmountIsMissing, effectiveBillingAmount, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
 
 export const HYBRID_SERVICES = Object.freeze([
   { code: 'ENGINE_REGISTRATION', name: 'Regularização de motor', requiredBilling: ['TRANSFER_FEE', 'SERVICE_FEE', 'ENGINE_REGISTRATION', 'MERCOSUR_PLATE_AUTHORIZATION'] },
@@ -12,29 +15,6 @@ export const HYBRID_SERVICES = Object.freeze([
 const id = () => randomUUID()
 const serviceSpec = (code) => HYBRID_SERVICES.find((item) => item.code === code)
 const diagnostic = (code, message, severity = 'WARNING') => ({ code, message, severity })
-
-const THIRD_PARTY_NATURES = new Set(['THIRD_PARTY', 'CLIENT_DIRECT'])
-
-export function effectiveBillingAmount(item) {
-  return item?.amount_override_cents ?? item?.default_amount_cents ?? null
-}
-
-export function isDocMotorCharge(item) {
-  if (Number(item?.include_in_total ?? 1) !== 1) return false
-  if (THIRD_PARTY_NATURES.has(String(item?.charge_nature || '').toUpperCase())) return false
-  if (String(item?.amount_status || '').toUpperCase() === 'CLIENT_DIRECT') return false
-  if (String(item?.payment_mode || '').toUpperCase() === 'CLIENT_DIRECT') return false
-  return true
-}
-
-export function billingAmountIsMissing(item) {
-  return isDocMotorCharge(item) && (effectiveBillingAmount(item) === null || String(item?.amount_status || '').toUpperCase() === 'NOT_DEFINED')
-}
-
-export function isCommercialBillingReady(spec, billing) {
-  const codes = new Set(billing.map((item) => item.code))
-  return Boolean(spec) && spec.requiredBilling.every((code) => codes.has(code)) && billing.every((item) => !billingAmountIsMissing(item))
-}
 
 export function diagnoseService(service, version, billing, commission, catalogPending, spec) {
   const issues = []
@@ -63,9 +43,13 @@ export async function readCommercialServices(pool = getDatabasePool()) {
   return HYBRID_SERVICES.map((spec) => {
     const service = services.find((item) => item.code === spec.code) || null
     const serviceVersions = versions.filter((item) => item.service_id === service?.id)
-    const version = serviceVersions[0] || null
-    const versionBilling = version ? billing.filter((item) => item.version_id === version.id) : []
-    return { ...spec, service, version, versions: serviceVersions, billing: versionBilling, commission: commission || null, diagnostics: diagnoseService(service, version, versionBilling, commission, catalogPending, spec) }
+    const publishedVersion = serviceVersions.find((item) => item.status === 'PUBLISHED') || null
+    const draftVersion = serviceVersions.find((item) => item.status === 'DRAFT') || null
+    const operationalVersion = publishedVersion || draftVersion || serviceVersions[0] || null
+    const versionBilling = operationalVersion ? billing.filter((item) => item.version_id === operationalVersion.id) : []
+    const publishedBilling = publishedVersion ? billing.filter((item) => item.version_id === publishedVersion.id) : []
+    const draftBilling = draftVersion ? billing.filter((item) => item.version_id === draftVersion.id) : []
+    return { ...spec, service, version: operationalVersion, publishedVersion, draftVersion, operationalVersion, versions: serviceVersions, billing: versionBilling, publishedBilling, draftBilling, commission: commission || null, diagnostics: diagnoseService(service, publishedVersion, publishedBilling, commission, catalogPending, spec) }
   })
 }
 

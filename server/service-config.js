@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { normalizePlate as normalizePlateInput, normalizeSimulationAnswers } from './simulator-normalizers.js'
 import { blocksModificationAutomatically, buildModificationDescription, chargeableAdditionalEntries, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
+import { billingAmountIsMissing, isDocMotorCharge } from './commercial-rules.js'
 
 export const FIELD_TYPES = ['TEXT', 'LONG_TEXT', 'INTEGER', 'DECIMAL', 'MONEY', 'PERCENT', 'DATE', 'PHONE', 'EMAIL', 'CPF_CNPJ', 'VEHICLE_PLATE', 'SINGLE_SELECT', 'MULTI_SELECT', 'REPEATABLE_MODIFICATIONS', 'RADIO', 'CHECKBOX', 'YES_NO', 'CALCULATED', 'API_FIELD', 'INFO', 'DOCUMENT_REQUIREMENT']
 export const DATA_ORIGINS = ['MANUAL', 'EXTERNAL', 'CALCULATED', 'ADMIN_CONFIRMED', 'UNAVAILABLE']
@@ -363,11 +364,16 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
   const onlyNonChargeableChange = Array.isArray(values['modifications.additional']) && values['modifications.additional'].length > 0 && chargeableAdditionalEntries(values['modifications.additional']).length === 0 && values['modifications.additional'].every((entry) => ['COLOR_CHANGE', 'WRAPPING', 'POWER_CHANGE', 'CYLINDER_CHANGE'].includes(String(entry?.code || '').toUpperCase())) && !values['suspension.change_type'] && !values['wheels.include']
   if (onlyNonChargeableChange) { appliedItems.delete('TRANSFER_FEE'); appliedItems.delete('SERVICE_FEE') }
   const items = [...appliedItems.values()].map((item) => { const quantity = quantityFor(item, values); return { ...item, quantity, amount_cents: item.amount_override_cents ?? item.default_amount_cents, total_cents: item.amount_override_cents !== null && item.amount_override_cents !== undefined ? Number(item.amount_override_cents) * quantity : (item.default_amount_cents === null ? null : Number(item.default_amount_cents) * quantity) } })
-  const commercialAvailable = !blocked && !manualReview && (viability === 'VIABLE' || viability === 'VIABLE_WITH_REQUIREMENTS')
-  const commercialItems = commercialAvailable ? items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION' || Number(item.quantity || 0) > 0) : []
+  const viable = viability === 'VIABLE' || viability === 'VIABLE_WITH_REQUIREMENTS'
+  const applicableItems = items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION' || Number(item.quantity || 0) > 0)
+  const ownCommercialItems = applicableItems.filter(isDocMotorCharge)
+  const missingOwnAmounts = ownCommercialItems.filter(billingAmountIsMissing).map((item) => item.code)
+  const commercialAvailable = !blocked && !manualReview && viable && missingOwnAmounts.length === 0
+  const commercialItems = commercialAvailable ? ownCommercialItems : []
   const finalViability = blocked ? 'OUT_OF_CRITERIA' : manualReview ? 'MANUAL_REVIEW' : viability || 'UNCLASSIFIED'
   const messagesResult = messages.filter((message) => { const condition = message.condition_expression ? (typeof message.condition_expression === 'string' ? JSON.parse(message.condition_expression) : message.condition_expression) : null; if (condition && !evaluateCondition(condition, values)) return false; const key = String(message.message_key || ''); if (key.startsWith('MANUAL_REVIEW_')) return !commercialAvailable; return commercialAvailable || !key.startsWith('OUT_OF_CRITERIA_') })
+  if (commercialAvailable && applicableItems.some((item) => !isDocMotorCharge(item))) messagesResult.push({ message_key: 'EXTERNAL_INSPECTION_NOTICE', severity: 'INFO', content: 'Os valores das vistorias e inspeções veiculares não estão inclusos neste orçamento.' })
   const commercialDisplayItems = commercialAvailable ? presentCommercialItems(displayItems(commercialItems, values, modificationCatalog), values) : []
   const publicItems = commercialAvailable ? presentCommercialItems(commercialItems, values) : []
-  return { values, items: publicItems, display_items: commercialDisplayItems, total_cents: commercialAvailable ? commercialItems.reduce((sum, item) => sum + (item.include_in_total && item.total_cents !== null ? item.total_cents : 0), 0) : null, missing_amount_items: commercialAvailable ? items.filter((item) => item.total_cents === null).map((item) => item.code) : [], documents: uniqueDocuments, messages: messagesResult, presentation: presentationMetadata(fields, options, modificationCatalog), actions, trace, reasons: trace.filter((item) => item.matched && item.description).map((item) => item.description), blocked, manual_review: manualReview, commercial_available: commercialAvailable, viability: finalViability }
+  return { values, items: publicItems, display_items: commercialDisplayItems, total_cents: commercialAvailable ? commercialItems.reduce((sum, item) => sum + (item.total_cents !== null ? item.total_cents : 0), 0) : null, missing_amount_items: commercialAvailable ? [] : missingOwnAmounts, documents: uniqueDocuments, messages: messagesResult, presentation: presentationMetadata(fields, options, modificationCatalog), actions, trace, reasons: trace.filter((item) => item.matched && item.description).map((item) => item.description), blocked, manual_review: manualReview, commercial_available: commercialAvailable, viability: finalViability }
 }

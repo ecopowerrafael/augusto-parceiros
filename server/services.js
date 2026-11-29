@@ -284,9 +284,9 @@ export function createPublicServiceRouter({ databaseRequired }) {
   const clientVisibleService = async (serviceCode) => {
     const [[service]] = await getDatabasePool().execute(`SELECT s.id, s.code, s.name, s.slug, s.short_description, s.detailed_description, s.category, s.service_type, s.display_order, v.id AS version_id FROM services s JOIN service_versions v ON v.service_id = s.id WHERE s.code = ? AND s.is_active = 1 AND s.available_to_client = 1 AND v.status = 'PUBLISHED' ORDER BY v.version_number DESC LIMIT 1`, [serviceCode])
     if (!service) return null
-    const [billing] = await getDatabasePool().execute('SELECT sbi.amount_override_cents, sbi.include_in_total, bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ? AND sbi.visible_to_client = 1 AND bi.status NOT IN (\'INACTIVE\', \'ARCHIVED\')', [service.version_id])
+    const [billing] = await getDatabasePool().execute('SELECT sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.valid_from, bi.valid_until, bi.status AS item_status FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ? AND sbi.visible_to_client = 1 AND bi.status NOT IN (\'INACTIVE\', \'ARCHIVED\')', [service.version_id])
     const spec = HYBRID_SERVICES.find((item) => item.code === service.code)
-    return isCommercialBillingReady(spec, billing) ? service : null
+    return isCommercialBillingReady(spec, billing, new Date(), 'client') ? service : null
   }
   const publicVersion = async (serviceCode) => {
     const service = await clientVisibleService(serviceCode)

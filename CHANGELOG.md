@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1] — Hotfix final — consistência comercial efetiva
+
+- O avaliador compartilhado passou a excluir cobranças `THIRD_PARTY`, `CLIENT_DIRECT` e `include_in_total=0` do total, pendências, comissão e bloqueio de orçamento; quando aplicável, exibe somente o aviso sobre valores de vistorias e inspeções não inclusos.
+- Catálogo público e publicação comercial passaram a considerar status, visibilidade, validade e valor efetivo da cobrança, preservando serviços publicados enquanto existe rascunho mais novo.
+- Painel comercial separado entre versão publicada e rascunho, com edição protegida por rascunho, publicação explícita, preservação de descrição curta existente e conversão correta de `300`, `300,00` e `1.300,00`.
+- Adicionados testes efetivos para cobrança externa, cobrança própria sem preço, validade/visibilidade, versões publicadas/rascunhos e valores monetários brasileiros.
+- Suíte final local: 42 arquivos e 300 testes aprovados; lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- Nenhuma migration, SQL remoto, alteração de preços/comissões, limpeza de cache ou chamada real à Simples API foi executada. A integração permanece desabilitada e o deploy online/homologação visual aguardam autorização e conferência do proprietário.
+
 ## [0.8.1] — Hotfix — administração comercial e orçamentos públicos
 
 - Corrigida a validação de publicação para distinguir cobranças próprias do Doc Motor de despesas de terceiros/clientes, como ITL/CSV; essas despesas não exigem preço, não entram no total, não geram comissão e não bloqueiam o orçamento.

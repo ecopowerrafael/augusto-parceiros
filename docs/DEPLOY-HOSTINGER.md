@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## Hotfix final 0.8.1 — aguardando autorização de publicação
+
+- Branch de trabalho: `fix/0-8-1-orcamentos-publicos`; a integração na `main` ainda não foi autorizada nesta etapa.
+- A aplicação deve continuar em `staging`, com `ALLOW_INDEXING=false`, `APP_DEBUG=false`, `X-Robots-Tag: noindex, nofollow` e headers de segurança existentes.
+- Não executar migrations ou SQL remoto. Não limpar `vehicle_lookup_cache` nem alterar credenciais, preços, comissões ou configurações comerciais persistidas.
+- Após autorização e deploy, verificar `/api/health`, `/api/runtime-config`, `/manifest.json`, `/api/services/catalog`, `/api/services/*/editor` e `/api/services/*/simulate` para Motor, Suspensão e Outras Modificações. Confirmar que serviço publicado continua disponível enquanto houver rascunho e que cobranças externas não bloqueiam orçamento nem aparecem como cobrança Doc Motor.
+- No painel administrativo, acessar `Administração → Serviços e preços`, criar/revisar rascunho antes de editar valores, validar prévia, publicar explicitamente e confirmar a disponibilidade pública. A conferência visual e online deve ser registrada somente após teste humano real.
+
 ## Hotfix 0.8.1 — preparado para homologação
 
 - Branch: `fix/0-8-1-orcamentos-publicos`.

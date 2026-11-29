@@ -1,5 +1,14 @@
 # Status do projeto
 
+## Atualização — Hotfix final 0.8.1 — pronto na branch dedicada
+
+- A branch `fix/0-8-1-orcamentos-publicos` recebeu a correção final do avaliador comercial compartilhado e da separação entre versão publicada e rascunho; nenhum merge na `main` foi realizado nesta missão.
+- Cobranças externas/cliente-direto não entram no total, comissão, `missing_amount_items`, exigência de preço ou bloqueio do orçamento. O resultado preserva documentos/requisitos técnicos e mostra apenas o aviso comercial previsto quando uma inspeção aplicável estiver presente.
+- A disponibilidade pública valida cobrança própria efetiva, status, visibilidade e validade. Um rascunho novo não substitui a versão publicada até publicação explícita e validada pelo backend.
+- O painel comercial edita somente vínculos de rascunho, oferece criação de rascunho a partir da versão publicada, mantém descrição curta quando o campo é deixado vazio e interpreta valores brasileiros corretamente.
+- Validação real local: 42 arquivos/300 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- Não foram executados SQL remoto, migrations, chamadas à Simples API, alterações em banco/cache/credenciais/preços/comissões ou deploy. A homologação visual e online permanece pendente.
+
 ## Atualização — Hotfix 0.8.1 — administração comercial e orçamentos públicos
 
 - Implementado na branch `fix/0-8-1-orcamentos-publicos`, partindo de `origin/main` em `af46919`; commits `9472809`, `aa11d73`, `b547cd6`, `5b319fb` e `74278df` publicados no GitHub.

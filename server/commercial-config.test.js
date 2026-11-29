@@ -41,4 +41,11 @@ describe('configuração comercial híbrida', () => {
     expect(isCommercialBillingReady(HYBRID_SERVICES[0], [...required, { code: 'ITL_CSV_INSPECTION', default_amount_cents: null, amount_status: 'NOT_DEFINED', charge_nature: 'THIRD_PARTY', include_in_total: 0 }])).toBe(true)
     expect(isCommercialBillingReady(HYBRID_SERVICES[0], required.slice(1))).toBe(false)
   })
+
+  it('não libera cobrança própria inativa, futura ou fora da validade', () => {
+    const required = HYBRID_SERVICES[0].requiredBilling.map((code) => ({ code, default_amount_cents: 100, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', include_in_total: 1, item_status: 'ACTIVE', visible_to_client: 1 }))
+    expect(isCommercialBillingReady(HYBRID_SERVICES[0], required.map((item, index) => index === 0 ? { ...item, item_status: 'INACTIVE' } : item))).toBe(false)
+    expect(isCommercialBillingReady(HYBRID_SERVICES[0], required.map((item, index) => index === 0 ? { ...item, valid_from: '2099-01-01' } : item), new Date('2026-01-01'))).toBe(false)
+    expect(isCommercialBillingReady(HYBRID_SERVICES[0], required.map((item, index) => index === 0 ? { ...item, visible_to_client: 0, visible_to_partner: 1 } : item), new Date('2026-01-01'), 'client')).toBe(false)
+  })
 })
