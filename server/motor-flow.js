@@ -1,4 +1,3 @@
-/* global process */
 import express from 'express'
 import { z } from 'zod'
 import { getDatabasePool } from './database.js'
@@ -6,6 +5,7 @@ import { consumeRateLimit, requireCsrf, requireRole, writeAudit } from './auth.j
 import { evaluateService, normalizePlate } from './service-config.js'
 import { normalizeSimulationAnswers } from './simulator-normalizers.js'
 import { findValidCachedVehicle, lookupVehicleByPlate, readLookupSettings } from './integrations/vehicle-lookup.js'
+import { resolveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
 
 export const MOTOR_IMPLEMENTATION = 'MOTOR_V1'
 export const MOTOR_RULES_VERSION = 'motor-v1'
@@ -138,7 +138,8 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
     limitChecks.push(['simples-vehicle:application', settings.appDailyLimit])
     for (const [bucket, limit] of limitChecks) if (!(await consumeRateLimit(bucket, Math.max(1, limit), 86400))) return response.status(429).json({ error: 'VEHICLE_LOOKUP_LIMIT_REACHED' })
     try {
-      const result = await lookupVehicleByPlate(normalized.value, { category: parsed.data.category, pool, apiKey: process.env.SIMPLES_API_KEY, settings })
+      const apiKey = await resolveIntegrationCredential(SIMPLES_API_INTEGRATION, { pool })
+      const result = await lookupVehicleByPlate(normalized.value, { category: parsed.data.category, pool, apiKey, settings })
       await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_COMPLETED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', cached: false, status: result.status, lookupType: 'PLATE' })
       response.json({ ...result, source: 'SIMPLES_API' })
     } catch (error) {

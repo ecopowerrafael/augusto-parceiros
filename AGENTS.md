@@ -8,6 +8,12 @@ O cache `vehicle_lookup_cache` guarda somente potência, cilindrada e combustív
 
 Toda consulta externa exige autenticação, conta ativa, autorização do serviço, CSRF, limites persistidos por usuário/parceiro/aplicação e auditoria. Cache válido não consome créditos; timeout/503 não vira cache negativo e não há retry automático. Testes usam mocks e nunca a chave ou endpoint real. Não publicar na `main`, ativar a integração ou executar SQL remoto sem autorização explícita e confirmação da Migration 014.
 
+## Hotfix 0.7.1 — credenciais de integrações
+
+O módulo `server/integrations/credentials.js` é a única resolução de credenciais para a Simples API: primeiro lê `integration_credentials` e, somente quando não houver linha, usa `SIMPLES_API_KEY`. Credencial cadastrada inválida ou corrompida não pode fazer fallback silencioso. O valor é criptografado com AES-256-GCM usando a chave mestra privada `API_CREDENTIALS_ENCRYPTION_KEY`; nenhuma dessas chaves pode aparecer em logs, respostas, frontend ou commits.
+
+A Migration 015 (`015_integration_credentials.sql`) aguarda importação manual e verificação pelo proprietário. Não reexecutar a Migration 014, não executar SQL remoto e não integrar a branch na `main` antes da confirmação da Migration 015. A flag `simples_api_enabled` continua independente da existência da credencial.
+
 ## Fase 3.21 — configuração administrativa híbrida
 
 `/admin/servicos-e-precos` é a entrada principal para serviços, preços e diagnóstico comercial. O construtor no-code permanece somente para compatibilidade/rollback em `/admin/configuracao-servicos`. A preparação de `OTHER_MODIFICATIONS` deve sempre mostrar prévia, exigir confirmação explícita, reutilizar `billing_items` existentes e criar apenas DRAFT; nunca sobrescrever preços, publicar automaticamente ou usar fallback em código. A autoridade é o backend, com administrador, conta ativa, CSRF, transação, idempotência e auditoria.

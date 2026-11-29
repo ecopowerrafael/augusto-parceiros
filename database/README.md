@@ -1,5 +1,11 @@
 # Instalação manual do banco Doc Motor
 
+## Migration 015 — credenciais de integrações
+
+A Migration 015 cria `integration_credentials` para armazenar credenciais administrativas criptografadas. Execute manualmente pelo phpMyAdmin, nesta ordem: `database/updates/015_integration_credentials_precheck.sql`, `database/updates/015_integration_credentials.sql` e `database/updates/015_integration_credentials_verify.sql`. Não execute pelo Codex, não reexecute a Migration 014 e não considere a instalação concluída sem o `verify` retornar `migration_015_count = 1`.
+
+Antes de cadastrar a primeira chave, configure na Hostinger a variável privada `API_CREDENTIALS_ENCRYPTION_KEY` com 32 bytes aleatórios (64 caracteres hexadecimais). O valor não deve ser salvo no repositório, no SQL, em logs ou no frontend. A tabela registra apenas o material criptografado e metadados de auditoria.
+
 Esta pasta prepara a instalação da Fase 2 pelo phpMyAdmin. A comunicação com o MySQL da Hostinger já foi comprovada pelos logs do backend usando `127.0.0.1`; o banco estava inicialmente vazio. Os arquivos não executam operações remotas automaticamente.
 
 ## Ordem exata
