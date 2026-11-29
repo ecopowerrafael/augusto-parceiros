@@ -13,6 +13,8 @@
 - Nenhuma migration, consulta SQL remota, chamada real à Simples API ou pagamento foi executado.
 - Complementação da Fase 6.1: removido o entrypoint comercial legado, incluído conteúdo específico para cadastro de motor sem nota fiscal e mantida a distinção entre disponibilidade temporária e indisponibilidade comercial.
 - Suíte final: 290 testes aprovados; homologação visual e online permanecem pendentes do proprietário.
+- Ajuste final da apresentação: formulários operacionais e públicos propagam contexto `budget`; somente o construtor interno mantém `simulation`.
+- PDFs comerciais sem persistência não exibem ID fictício nem a identificação de simulação; observações e mensagens específicas do serviço continuam preservadas.
 
 ## [0.7.6] — Fase 5.3 — design system e experiência do usuário
 

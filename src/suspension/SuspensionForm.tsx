@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { ServiceResultView } from '../simulator/ServiceResultView'
+import { ServiceResultView, PresentationMode } from '../simulator/ServiceResultView'
 import { normalizePlateInput } from '../simulator/normalizers'
 import { friendlyApiDetails, friendlyApiMessage } from '../error-messages'
 import { ModificationEntry, ModificationIssue, ModificationList } from './ModificationList'
@@ -11,7 +11,7 @@ type Field = { field_key: string; label: string; description?: string; is_requir
 type CatalogItem = { code: string; name: string; category?: string; description?: string; requires_description?: number; vehicle_category_codes?: string[]; ufs?: string[] }
 type Definition = { fields: Field[]; options: Record<string, Option[]>; service: { name: string }; modificationCatalog: CatalogItem[]; allowedAdditionalCodes?: string[] }
 type Issue = ModificationIssue
-type Props = { apiBase: '/api/admin/suspension' | '/api/partner/suspension' | '/api/public/suspension'; title?: string }
+type Props = { apiBase: '/api/admin/suspension' | '/api/partner/suspension' | '/api/public/suspension'; title?: string; presentationMode?: PresentationMode }
 
 const csrf = () => sessionStorage.getItem('doc_motor_csrf') || ''
 const request = async <T,>(path: string, options: RequestInit = {}) => {
@@ -26,7 +26,7 @@ const request = async <T,>(path: string, options: RequestInit = {}) => {
   return body
 }
 
-export function SuspensionForm({ apiBase, title = 'Regularização de suspensão' }: Props) {
+export function SuspensionForm({ apiBase, title = 'Regularização de suspensão', presentationMode = 'budget' }: Props) {
   const [definition, setDefinition] = useState<Definition | null>(null)
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [result, setResult] = useState<Record<string, unknown> | null>(null)
@@ -43,7 +43,7 @@ export function SuspensionForm({ apiBase, title = 'Regularização de suspensão
   const issueFor = (field: string) => issues.find((issue) => issue.field === field)
   const select = (key: string, label: string, options: Option[], required = true) => { const issue = issueFor(key); return <label className={`builder-field${issue ? ' has-error' : ''}`} data-field-key={key}><span>{label}{required ? ' *' : ''}</span><select aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} required={false} value={String(answers[key] ?? '')} onChange={(event) => set(key, event.target.value)}><option value="">Selecione</option>{options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select>{issue && <small className="builder-field-error" role="alert">{issue.message}</small>}</label> }
   const text = (key: string, label: string, plate = false, required = true) => { const issue = issueFor(key); return <label className={`builder-field${issue ? ' has-error' : ''}`} data-field-key={key}><span>{label}{required ? ' *' : ''}</span><input aria-invalid={Boolean(issue)} data-field-error={issue ? 'true' : undefined} required={false} value={String(answers[key] ?? '')} maxLength={plate ? 7 : undefined} onChange={(event) => set(key, plate ? normalizePlateInput(event.target.value) : event.target.value)} />{issue && <small className="builder-field-error" role="alert">{issue.message}</small>}</label> }
-  const submit = async (event: FormEvent) => { event.preventDefault(); setError(''); setIssues([]); const payload = { ...answers }; if (!includeAdditional) delete payload['modifications.additional']; try { const response = await request<{ result: Record<string, unknown> }>(`${apiBase}/simulate`, { method: 'POST', body: JSON.stringify({ answers: payload }) }); setResult(response.result) } catch (err) { const typed = err as Error & { details?: unknown; code?: string }; setIssues(Array.isArray(typed.details) ? typed.details as Issue[] : []); setError(friendlyApiDetails(typed.code, typed.details) || typed.message || 'Não foi possível simular.') } }
+  const submit = async (event: FormEvent) => { event.preventDefault(); setError(''); setIssues([]); const payload = { ...answers }; if (!includeAdditional) delete payload['modifications.additional']; try { const response = await request<{ result: Record<string, unknown> }>(`${apiBase}/simulate`, { method: 'POST', body: JSON.stringify({ answers: payload }) }); setResult({ ...response.result, __presentationMode: presentationMode }) } catch (err) { const typed = err as Error & { details?: unknown; code?: string }; setIssues(Array.isArray(typed.details) ? typed.details as Issue[] : []); setError(friendlyApiDetails(typed.code, typed.details) || typed.message || 'Não foi possível simular.') } }
   if (!definition) return <section className="service-builder"><p className="auth-muted" role="status">{error || 'Carregando formulário…'}</p></section>
   const options = definition.options
   const warning = answers['suspension.already_done'] === 'YES' && answers['suspension.installation_invoice'] === 'NOT_PERFORMED' ? 'A modificação foi marcada como realizada, mas a instalação foi informada como ainda não realizada. Confirme essas respostas.' : ''

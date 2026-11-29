@@ -563,6 +563,13 @@ Próxima missão: homologar manualmente os dois simuladores, PDF, impressão e W
 - Homologação visual e HTTP na Hostinger permanecem pendentes: o navegador automatizado e a resolução DNS não estão disponíveis de forma confiável neste ambiente. A conferência deve ser feita manualmente pelo proprietário.
 
 Próxima missão: homologar visualmente a home, catálogo, páginas de serviço, orçamento público, resultado, PDF e parceria na Hostinger. Aguardar autorização explícita antes de integrar na `main`.
+
+### Atualização — correção final de apresentação comercial
+
+- `ServiceResultView` passou a resolver o contexto explicitamente: `budget` é usado por visitantes, clientes, parceiros e administradores operacionais; `simulation` fica restrito ao construtor interno.
+- Orçamentos sem persistência não exibem número/ID fictício, marcador de simulação ou ressalvas comerciais inadequadas. O PDF mantém documentos, condições específicas e despesas não incluídas.
+- Foram adicionados testes para contexto explícito, marcador interno, padrão operacional e geração do PDF.
+- Homologação online, verificação de endpoints e conferência visual continuam pendentes; nenhuma publicação na `main` ou deploy foi realizado nesta correção.
 # Fase 3.18 — fundação híbrida e regularização de motor — publicada na main — versão 0.5.0
 
 - Branch de implementação: `feature/fase-3-18-arquitetura-hibrida-motor`; integração na `main` pelo merge `b039b77f0ddef8f31ddb4ca44c16417d8877b504`.
