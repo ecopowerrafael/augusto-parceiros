@@ -2,6 +2,7 @@
 
 ## Hotfix 0.8.2 — regularização comercial legada
 
+- Código integrado na `main` pelo commit `9aa53b7`; rollback `rollback-before-0-8-2` → `841a4a4`. Na conferência de 29/11/2026, os endpoints ainda retornavam `0.8.1`, aguardando atualização automática da Hostinger.
 - Não executar SQL remoto nem migrations. No painel, acessar `Administração → Serviços e preços → Revisar cobranças legadas`.
 - Conferir a prévia dos nove códigos, valores preservados, status `DRAFT → PUBLISHED`, situação `INFORMED → FIXED`, `DOC_MOTOR` para `TRANSFER_FEE`/`MERCOSUR_PLATE_AUTHORIZATION` e nome `Taxa de modificação` para `TRANSFER_FEE`.
 - Confirmar somente após revisar os serviços afetados. A operação não publica Motor, Suspensão ou Outras Modificações.

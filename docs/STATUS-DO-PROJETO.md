@@ -2,6 +2,8 @@
 
 ## Atualização — Hotfix 0.8.2 — pronto para publicação da branch
 
+- Branch integrada na `main` pelo commit `9aa53b7`; rollback `rollback-before-0-8-2` → `841a4a4`. A regularização administrativa não foi executada.
+- Deploy Hostinger ainda reporta `0.8.1` na última consulta; atualização online pendente de propagação/redeploy.
 - Implementada regularização administrativa das nove cobranças legadas, com prévia, confirmação explícita, transação, idempotência e auditoria.
 - A operação preserva valores e vínculos, não publica serviços automaticamente e mantém ITL/CSV como despesa externa.
 - O painel agora permite revisar a classificação atual/proposta, status, valor preservado e serviços afetados antes da confirmação.
