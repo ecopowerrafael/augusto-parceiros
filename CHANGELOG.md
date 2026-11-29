@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] — Fase 4.1 — Simples API e cache veicular (branch)
+
+- Preparado adaptador backend para consulta por placa no `MOTOR_V1`, com normalização, procedência, timeout, erros e alternativa manual.
+- Criado cache MySQL e controle persistido de TTL, concorrência, limites e auditoria pela Migration 014.
+- Adicionado painel administrativo de integração e preenchimento assistido do veículo principal/doador.
+- Integração desabilitada por padrão; nenhum crédito consumido, SQL remoto executado ou consulta real realizada. Não publicado na `main`.
+
 ## [0.6.0] — Fase 3.21 — configuração administrativa híbrida
 
 - Criada a área administrativa `Serviços e preços` com diagnóstico dos três serviços híbridos, versões, cobranças, comissão e pendências do catálogo.

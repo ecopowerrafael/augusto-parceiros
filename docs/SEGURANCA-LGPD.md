@@ -1,5 +1,11 @@
 # Segurança e LGPD
 
+## Fase 4.1 — consultas veiculares
+
+A chave da Simples API permanece somente em `SIMPLES_API_KEY` no backend; não aparece em logs, respostas, documentação ou frontend. A consulta exige sessão, perfil permitido, conta ativa, CSRF e limites persistidos. O endpoint não é público e não aceita URL de provedor ou `fixtureContext` controlados pelo cliente.
+
+O cache armazena placa normalizada, status, dados técnicos selecionados, procedência, validade e identificador de requisição; não armazena CPF, nome, telefone, endereço, FIPE, bateria ou resposta bruta. O uso compartilhado do cache em produção depende de confirmar autorização contratual e finalidade compatível com LGPD. Correções manuais em atendimentos não alteram o cache global automaticamente.
+
 Na Fase 2, dados cadastrais de usuários e parceiros são persistidos no MySQL com consentimento de termos/privacidade, controle por perfil e auditoria. Senhas usam bcrypt; sessões usam tokens aleatórios armazenados somente como hash; cookies são HttpOnly e Secure em produção; mutações autenticadas exigem CSRF.
 
 O reset usa token de uso único com expiração e SMTP configurável. Sem SMTP, a API informa explicitamente que a recuperação está indisponível e não simula envio. Com SMTP, a resposta de solicitação é genérica para não revelar se um e-mail existe. Credenciais ficam somente nas variáveis da Hostinger.

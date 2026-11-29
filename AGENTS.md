@@ -1,5 +1,13 @@
 # Doc Motor — instruções para futuras sessões
 
+## Fase 4.1 — Simples API e cache veicular
+
+`MOTOR_V1` pode consultar a Simples API somente pelo backend, com botão explícito e a chave exclusiva em `SIMPLES_API_KEY`. Suspensão e Outras Modificações não podem chamar o provedor. A flag persistida `simples_api_enabled` começa desabilitada; sem a Migration 014, o formulário permanece manual e a API informa configuração pendente.
+
+O cache `vehicle_lookup_cache` guarda somente dados técnicos normalizados, nunca CPF, nome, telefone, endereço, FIPE, bateria ou resposta bruta. A retenção compartilhada depende de revisão contratual; dados cadastrais e potência de ficha técnica devem manter procedência distinta. Não escolher potência quando houver múltiplos combustíveis e não preencher ausências por suposição.
+
+Toda consulta externa exige autenticação, conta ativa, autorização do serviço, CSRF, limites persistidos por usuário/parceiro/aplicação e auditoria. Cache válido não consome créditos; timeout/503 não vira cache negativo e não há retry automático. Testes usam mocks e nunca a chave ou endpoint real. Não publicar na `main`, ativar a integração ou executar SQL remoto sem autorização explícita e confirmação da Migration 014.
+
 ## Fase 3.21 — configuração administrativa híbrida
 
 `/admin/servicos-e-precos` é a entrada principal para serviços, preços e diagnóstico comercial. O construtor no-code permanece somente para compatibilidade/rollback em `/admin/configuracao-servicos`. A preparação de `OTHER_MODIFICATIONS` deve sempre mostrar prévia, exigir confirmação explícita, reutilizar `billing_items` existentes e criar apenas DRAFT; nunca sobrescrever preços, publicar automaticamente ou usar fallback em código. A autoridade é o backend, com administrador, conta ativa, CSRF, transação, idempotência e auditoria.

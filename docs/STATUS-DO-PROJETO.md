@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Fase 4.1 — versão 0.7.0 — preparada em branch
+
+- Implementado o adaptador de consulta por placa da Simples API, normalização seletiva, procedência cadastral/ficha técnica, timeout e mapeamento de erros; nenhuma chamada real foi realizada.
+- Implementado cache MySQL com estados `FOUND`, `NOT_FOUND`, `FAILED` e `IN_FLIGHT`, deduplicação persistida, TTL configurável, limites diários e auditoria.
+- Integrado o botão explícito de consulta ao `MotorForm` para veículo principal e doador; o preenchimento manual permanece disponível. Suspensão e Outras Modificações não usam a integração.
+- Criada a Migration 014 e os três SQLs Hostinger; a flag começa desabilitada. Não executar remotamente, não importar sem revisão do proprietário e não reativar a Migration 013.
+- Branch: `feature/fase-4-1-simples-api-cache`. Homologação, importação da Migration 014, ativação e consultas reais permanecem pendentes.
+
 ## Fase 3.21 — versão 0.6.0 — configuração administrativa
 
 - Implementada a área `Serviços e preços` para diagnosticar `ENGINE_REGISTRATION`, `LOWERED_SUSPENSION` e `OTHER_MODIFICATIONS` sem expor JSON ao administrador.

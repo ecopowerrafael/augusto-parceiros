@@ -20,4 +20,9 @@ describe('mensagens amigáveis da API', () => {
   it('apresenta referência inválida de configuração', () => {
     expect(friendlyApiDetails('INVALID_SERVICE_CONFIGURATION', ['A configuração referencia o campo inexistente: vehicle_target.plate_pattern.'])).toContain('Configuração inválida')
   })
+
+  it('orienta o preenchimento manual quando a consulta veicular não está disponível', () => {
+    expect(friendlyApiMessage('SIMPLES_API_DISABLED')).toContain('manualmente')
+    expect(friendlyApiMessage('VEHICLE_NOT_FOUND')).toContain('placa')
+  })
 })

@@ -25,6 +25,14 @@ const messages: Record<string, string> = {
   INVALID_PLATE: 'Informe uma placa válida no padrão antigo ou Mercosul.',
   INVALID_FUEL: 'Selecione um combustível válido.',
   INVALID_CYLINDER: 'Informe uma cilindrada positiva em litros ou cm³.',
+  SIMPLES_API_DISABLED: 'A consulta automática está desabilitada. Você pode informar os dados manualmente.',
+  VEHICLE_LOOKUP_MIGRATION_REQUIRED: 'A consulta automática ainda precisa ser preparada pelo administrador.',
+  VEHICLE_LOOKUP_IN_PROGRESS: 'Esta placa já está sendo consultada. Aguarde alguns instantes e tente novamente.',
+  VEHICLE_NOT_FOUND: 'Não encontramos dados para esta placa. Confira a informação ou continue o preenchimento manual.',
+  VEHICLE_LOOKUP_LIMIT_REACHED: 'O limite diário de consultas foi atingido. Continue manualmente ou tente amanhã.',
+  VEHICLE_LOOKUP_UNAVAILABLE: 'A consulta automática está indisponível. O preenchimento manual continua disponível.',
+  SIMPLES_API_INSUFFICIENT_BALANCE: 'A consulta automática está temporariamente indisponível. O preenchimento manual continua disponível.',
+  SIMPLES_API_RATE_LIMITED: 'A consulta automática atingiu o limite do provedor. Aguarde e tente novamente mais tarde.',
 }
 
 export function friendlyApiMessage(code: unknown, status?: number) {
