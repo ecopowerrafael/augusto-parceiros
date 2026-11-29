@@ -11,6 +11,7 @@ import { createPartnerServiceRouter, createPublicServiceRouter, createServiceRou
 import { createMotorRouter } from './motor-flow.js'
 import { createSuspensionRouter } from './suspension-flow.js'
 import { createModificationsRouter } from './modifications-flow.js'
+import { createCommercialConfigRouter } from './commercial-config.js'
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import {
@@ -455,6 +456,7 @@ app.use('/api/partner/motor', createMotorRouter({ databaseRequired, activeAccoun
 app.use('/api/admin/suspension', createSuspensionRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))
 app.use('/api/partner/suspension', createSuspensionRouter({ databaseRequired, activeAccount, role: 'PARTNER' }))
 app.use('/api/admin/modifications', createModificationsRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))
+app.use('/api/admin/commercial-config', createCommercialConfigRouter({ databaseRequired, activeAccount }))
 app.use('/api/partner/modifications', createModificationsRouter({ databaseRequired, activeAccount, role: 'PARTNER' }))
 
 app.use(express.static(dist, { index: false }))

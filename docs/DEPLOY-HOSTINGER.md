@@ -1,5 +1,11 @@
 # Deploy na Hostinger
 
+## Versão 0.6.0 — Fase 3.21
+
+Alteração de código e interface administrativa, sem migration e sem SQL remoto. Após o deploy, conferir `/admin/servicos-e-precos` com administrador fictício: o diagnóstico deve exibir os três serviços, cobranças efetivamente persistidas e pendências sem inventar valores. Em `OTHER_MODIFICATIONS`, usar primeiro a prévia e confirmar somente se as cobranças existentes estiverem corretas; a operação cria DRAFT e não publica automaticamente.
+
+O construtor legado permanece em `/admin/configuracao-servicos` para compatibilidade. Se o navegador mostrar a interface anterior, invalidar os assets/cache da Hostinger e recarregar; não há migration ou alteração de banco para resolver cache. Ambiente deve permanecer `APP_ENV=staging`, `ALLOW_INDEXING=false` e `APP_DEBUG=false`. Homologação visual não é comprovada pelo build local.
+
 ## Fase 3.20 C.2 — versão 0.5.8 publicada
 
 Commit da `main`: `4debc8e`. Rollback: `rollback-before-0-5-8-20261128` aponta para `e72787e9797a45d89a33476d18ffce0c17a2b058`. Alterações exclusivamente de código e apresentação. Não executar SQL, não importar migrations e não reativar a Migration 013. Após o deploy, conferir os componentes de GNV, combustível e blindagem nos serviços de suspensão e Outras Modificações, mantendo o ambiente staging e o bloqueio de indexação.

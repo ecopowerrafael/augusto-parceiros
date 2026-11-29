@@ -1,5 +1,11 @@
 # Arquitetura
 
+## Fase 3.21 — configuração administrativa híbrida
+
+`server/commercial-config.js` concentra a leitura dos serviços comerciais, diagnóstico dos pré-requisitos e preparação idempotente de `OTHER_MODIFICATIONS`. A nova rota administrativa exige sessão de administrador, conta ativa e CSRF; sua operação de preparação usa transação, reutiliza `billing_items` existentes e cria somente serviço/versão DRAFT quando necessário. Não há fallback de preços em código.
+
+`CommercialServicesPage` é a interface simplificada para status, versão, disponibilidade, cobranças e pendências. O `ServiceBuilder` continua em `/admin/configuracao-servicos` por compatibilidade, mas foi retirado da navegação principal. A publicação de versões híbridas valida requisitos comerciais no backend e não depende do carregamento de campos no-code; os fluxos `MOTOR_V1`, `SUSPENSION_V1` e `MODIFICATIONS_V1` permanecem preservados.
+
 ## Fase 3.20 — fluxo independente de modificações
 
 O serviço `MODIFICATIONS_V1` é um fluxo operacional React/Express independente que consulta o catálogo persistido em `vehicle_modifications`. `src/suspension/ModificationList.tsx` é o componente compartilhado de cartões, seleção, descrição, conformidade, adição e remoção; ele não contém catálogo comercial fixo. `server/modifications-flow.js` reutiliza normalização de placa, avaliação, catálogo e resultado existentes. Se não houver cobrança persistida para o serviço, o resultado não inventa valores; itens sem confirmação técnica permanecem em análise manual.

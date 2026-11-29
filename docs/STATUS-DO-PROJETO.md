@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Fase 3.21 — versão 0.6.0 — configuração administrativa
+
+- Implementada a área `Serviços e preços` para diagnosticar `ENGINE_REGISTRATION`, `LOWERED_SUSPENSION` e `OTHER_MODIFICATIONS` sem expor JSON ao administrador.
+- `OTHER_MODIFICATIONS` pode ser preparado somente após prévia e confirmação explícita; a preparação reaproveita cobranças existentes, cria apenas DRAFT e não substitui valores, comissões ou configurações.
+- A publicação de versões híbridas valida requisitos comerciais no backend; `MOTOR_V1`, `SUSPENSION_V1`, `MODIFICATIONS_V1` e o editor legado permanecem regressáveis.
+- Nenhuma migration foi necessária; não houve SQL remoto nem chamada à Simples API. Homologação visual e confirmação do deploy na Hostinger permanecem pendentes.
+- Branch: `feature/fase-3-21-configuracao-administrativa`. O commit e a tag de rollback serão registrados após as validações e publicação autorizada.
+
 ## Fase 3.20 C.5 — versão 0.5.11 publicada para homologação
 
 - Separados no backend os contextos `SUSPENSION_V1` e `MODIFICATIONS_V1`; `WHEELS_TIRES` é válido no serviço independente e continua reservado à seção própria da suspensão.

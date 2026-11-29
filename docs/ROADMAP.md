@@ -1,5 +1,12 @@
 # Roadmap
 
+## Fase 3.21 — configuração administrativa híbrida (0.6.0)
+
+- Reorganizar o painel em Serviços e preços, catálogo, comissões, configurações gerais e integrações.
+- Entregar diagnóstico e preparação segura de `OTHER_MODIFICATIONS`, sem publicação automática, sem fallback de preço e sem migration.
+- Manter o editor no-code apenas como compatibilidade/rollback e preservar os três fluxos operacionais híbridos.
+- Homologação visual e confirmação da configuração comercial online ainda pendentes.
+
 ## Fase 3.20 C.5 — integração comercial (0.5.11)
 
 - Integração contextual entre suspensão e Outras Modificações concluída no código, preservando `MOTOR_V1` e o catálogo persistido.
