@@ -9,6 +9,15 @@ import { ArmorFields } from './ArmorFields'
 import { EnginePerformanceFields } from './EnginePerformanceFields'
 import { CollectionFields } from './CollectionFields'
 import { CompetitionFields } from './CompetitionFields'
+import { AccessibilityFields } from './AccessibilityFields'
+import { DrivingSchoolFields } from './DrivingSchoolFields'
+import { PassengerCapacityFields } from './PassengerCapacityFields'
+import { BodyChangeFields } from './BodyChangeFields'
+import { ChassisChangeFields } from './ChassisChangeFields'
+import { AxleChangeFields } from './AxleChangeFields'
+import { MotorhomeFields } from './MotorhomeFields'
+import { LoadDeviceFields } from './LoadDeviceFields'
+import { OtherSpeciesFields } from './OtherSpeciesFields'
 
 describe('checklists específicos de modificações', () => {
   afterEach(() => { document.body.innerHTML = '' })
@@ -42,5 +51,16 @@ describe('checklists específicos de modificações', () => {
     expect(screen.getByText('Ano de fabricação *')).toBeTruthy()
     expect(screen.getByText(/restrições de circulação/)).toBeTruthy()
     expect((screen.getAllByRole('checkbox')[0] as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('renderiza as modalidades restantes pelo mesmo conjunto de campos compartilhados', () => {
+    const onChange = vi.fn()
+    render(<><AccessibilityFields entry={{ id: '1', code: 'PCD_ADAPTATION' }} onChange={onChange} /><DrivingSchoolFields entry={{ id: '2', code: 'DRIVING_SCHOOL_CONTROLS_INSTALLATION' }} onChange={onChange} /><PassengerCapacityFields entry={{ id: '3', code: 'PASSENGER_CAPACITY_CHANGE' }} onChange={onChange} /><BodyChangeFields entry={{ id: '4', code: 'BODY_CHANGE' }} onChange={onChange} /><ChassisChangeFields entry={{ id: '5', code: 'CHASSIS_LENGTHENING' }} onChange={onChange} /><AxleChangeFields entry={{ id: '6', code: 'AXLE_ADDITION' }} onChange={onChange} /><MotorhomeFields entry={{ id: '7', code: 'MOTORHOME_CONVERSION' }} onChange={onChange} /><LoadDeviceFields entry={{ id: '8', code: 'LOAD_DEVICE_CHANGE' }} onChange={onChange} /><OtherSpeciesFields entry={{ id: '9', code: 'SPECIES_OTHER' }} onChange={onChange} /></>)
+    expect(screen.getByText('Finalidade *')).toBeTruthy()
+    expect(screen.getByText('Quantidade atual de lugares *')).toBeTruthy()
+    expect(screen.getByText('Tipo de carroceria atual *')).toBeTruthy()
+    expect(screen.getByText('Tipo de dispositivo *')).toBeTruthy()
+    expect(screen.getByText('Espécie atual *')).toBeTruthy()
+    expect(screen.getAllByText('Ainda não comprei').length).toBeGreaterThan(0)
   })
 })

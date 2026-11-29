@@ -82,11 +82,11 @@ Coleção, competição, potência, cilindrada, PCD, comandos de autoescola, lot
 | `SECURITY_ARMOR_REMOVAL` — Retirada de blindagem | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Documentos da retirada e inspeção: A confirmar | Situação original, retirada e atualização cadastral | A_CONFIRMAR |
 | `POWER_CHANGE` — Alteração de potência | Modificação ou transformação: A confirmar; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Anexo IV/V, CAT/CCT e limites: A confirmar | Potência original/pretendida, combustível e motor; combinação: A confirmar | A_CONFIRMAR; não confundir com cadastro de motor |
 | `CYLINDER_CHANGE` — Alteração de cilindrada | Modificação ou transformação: A confirmar; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, NF e limites: A confirmar | Cilindrada original/pretendida e conjunto mecânico | A_CONFIRMAR |
-| `BODY_CHANGE` — Alteração de carroceria | Transformação: provável, confirmar no Anexo IV/V; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Carroceria original/nova, PBT, lotação e processo separado | A_CONFIRMAR |
-| `MOTORHOME_CONVERSION` — Conversão para motorcasa | Transformação; categoria e classificação: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Estrutura, lotação, PBT e transformação simultânea | A_CONFIRMAR |
-| `CHASSIS_LENGTHENING` — Alongamento de chassi | Transformação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Medidas, PBT/CMT, eixos e processo separado | A_CONFIRMAR |
-| `CHASSIS_SHORTENING` — Encurtamento de chassi | Transformação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Medidas, PBT/CMT, eixos e processo separado | A_CONFIRMAR |
-| `AXLE_ADDITION` — Inclusão de eixo | Transformação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | CAT/CCT, projeto, NF e limites: A confirmar | Quantidade, posicionamento, PBT/CMT e processo separado | A_CONFIRMAR |
+| `BODY_CHANGE` — Alteração de carroceria | Inclusão/substituição ou transformação conforme o equipamento e a classificação resultante; não classificar genericamente | Autorização/CSV/ECV: Condicional | Documentação do equipamento, projeto e limites: A confirmar; data de 07/05/2002 depende do art. 15 | Carroceria atual/nova, condição, homologação e processo separado | A_CONFIRMAR |
+| `MOTORHOME_CONVERSION` — Conversão para motorcasa | Transformação somente quando o enquadramento aplicável assim caracterizar; não confundir com camper removível | Autorização/CSV/ECV: Condicional | CAT, equipamentos e limites: A confirmar | Empresa especializada, CAT, equipamentos e processo separado | A_CONFIRMAR |
+| `CHASSIS_LENGTHENING` — Alongamento de chassi | Alteração de chassi abrangida ou não pelo item 39; não classificar todo caso como transformação | Autorização/CSV/ECV: Condicional | Medidas, construção, materiais e limites: A confirmar | Chassi independente/monobloco, medidas conhecidas e processo separado | A_CONFIRMAR |
+| `CHASSIS_SHORTENING` — Encurtamento de chassi | Alteração de chassi abrangida ou não pelo item 39; não classificar todo caso como transformação | Autorização/CSV/ECV: Condicional | Medidas, construção, materiais e limites: A confirmar | Chassi independente/monobloco, medidas conhecidas e processo separado | A_CONFIRMAR |
+| `AXLE_ADDITION` — Inclusão de eixo | Inclusão de eixo sujeita ao art. 12/item 42 quando aplicável; não classificar todo caso como transformação | Autorização/CSV/ECV: Condicional | Eixo novo/usado, comprimento e limites: A confirmar | Quantidades, tipo, condição, semirreboque e processo separado | A_CONFIRMAR |
 | `PCD_ADAPTATION` — Adaptação para PCD | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Projeto, NF, laudo e documentos: A confirmar | Adaptação, condutor, equipamento e compatibilidade | A_CONFIRMAR |
 | `DRIVING_SCHOOL_CONTROLS_INSTALLATION` — Comandos de autoescola | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | NF, laudo e documentos: A confirmar | Equipamento, instalação e finalidade | A_CONFIRMAR |
 | `DRIVING_SCHOOL_CONTROLS_REMOVAL` — Retirada de comandos de autoescola | Modificação; categorias: A confirmar | Autorização/CSV/ECV: Condicional | Comprovação da retirada: A confirmar | Situação anterior e atualização cadastral | A_CONFIRMAR |
@@ -98,6 +98,26 @@ Coleção, competição, potência, cilindrada, PCD, comandos de autoescola, lot
 | `SPECIES_COMPETITION` — Alteração para competição | Modificação; categorias e requisitos: A confirmar | Autorização: Condicional; CSV: Dispensado no exemplo geral; ECV: Condicional | Documentos e critérios de competição: A confirmar | Espécie, finalidade e uso | Parcialmente confirmado |
 | `SPECIES_OTHER` — Outras alterações de espécie | Modificação ou transformação: A confirmar | Autorização/CSV/ECV: A confirmar | Documentação, CAT/CCT e limites: A confirmar | Espécie atual/nova e processo separado | A_CONFIRMAR |
 | `OTHER_MODIFICATION` — Outra modificação | Enquadramento por descrição; não presumir | Autorização/CSV/ECV/CAT/CCT: A confirmar | Descrição e documentos conforme análise | Descrição distinta e incompatibilidades; sempre análise manual | A_CONFIRMAR |
+
+## Complemento da Fase 3.20 C.4 — formulários restantes
+
+Os componentes React são formulários de coleta preliminar e não alteram o enquadramento jurídico do catálogo. Todos os códigos abaixo permanecem em análise especializada/manual, com descrições e documentos sujeitos à configuração persistida e ao caso concreto:
+
+- `PCD_ADAPTATION`: finalidade, instalação/retirada, estrutura, segurança, notas fiscais e descrição; não coleta a deficiência do cliente.
+- `DRIVING_SCHOOL_CONTROLS_INSTALLATION` e `DRIVING_SCHOOL_CONTROLS_REMOVAL`: operação definida pelo código; não presume duplo comando para todo veículo.
+- `PASSENGER_CAPACITY_CHANGE`: lotação atual/pretendida, rearranjo, cintos, notas e descrição; igualdade não é tratada como alteração automática.
+- `BODY_CHANGE`: carroceria atual/nova, condição, data do equipamento, notas, homologação e descrição; a data do equipamento não é o ano do veículo.
+- `CHASSIS_LENGTHENING` e `CHASSIS_SHORTENING`: construção, medidas opcionais, materiais e serviço; monobloco não recebe regra automática de caminhão.
+- `AXLE_ADDITION`: quantidade, condição, tipo, notas e comprimento de semirreboque quando pertinente; eixo usado não é aprovado automaticamente.
+- `MOTORHOME_CONVERSION`: empresa especializada, CAT, equipamentos, serviço e descrição; não é combinado automaticamente com processos distintos.
+- `LOAD_DEVICE_CHANGE`: comercializado como “Regularização de dispositivo de carga — Motofrete” para coleta orientada; categoria de automóvel/caminhão não recebe aprovação por esse escopo.
+- `SPECIES_OTHER`: espécie atual, pretendida e descrição livre; não presume dispensa de homologação.
+
+Status da fase: formulário implementado; requisitos jurídicos, disponibilidade comercial, preços, comissões e publicação do serviço permanecem `A_CONFIRMAR` até conferência administrativa. As fontes oficiais continuam sendo [Resolução CONTRAN 916/2022 e Anexo V](https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-contran/resolucoes/Resolucao9162022ANEXO.pdf), [Resolução CONTRAN 957/2022](https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-contran/resolucoes/Resolucao9572022.pdf) e [Código de Trânsito Brasileiro](https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm); a matriz não constitui parecer jurídico.
+
+### Atualizações normativas verificadas
+
+Na lista oficial consultada do CONTRAN, a Resolução 1020/2025 aparece como vigente para formação de condutores e revoga normas anteriores sobre aprendizagem, e a Resolução 1021/2026 aparece como alteração do Anexo IV da Resolução 916/2022. Por isso, comandos de autoescola, carroceria, chassi, eixos e demais enquadramentos continuam `A_CONFIRMAR` até a conferência da redação vigente aplicável ao caso concreto; nenhum formulário desta fase converte essas referências em aprovação automática.
 
 ## Transformação e modificação no mesmo processo
 

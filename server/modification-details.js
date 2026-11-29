@@ -7,13 +7,14 @@ const FUEL_CODE = 'FUEL_CHANGE'
 const ARMOR_CODES = new Set(['SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL'])
 const PERFORMANCE_CODES = new Set(['POWER_CHANGE', 'CYLINDER_CHANGE'])
 const SPECIES_CODES = new Set(['SPECIES_COLLECTION', 'SPECIES_COMPETITION'])
+const ADDITIONAL_CODES = new Set(['PCD_ADAPTATION', 'DRIVING_SCHOOL_CONTROLS_INSTALLATION', 'DRIVING_SCHOOL_CONTROLS_REMOVAL', 'PASSENGER_CAPACITY_CHANGE', 'BODY_CHANGE', 'CHASSIS_LENGTHENING', 'CHASSIS_SHORTENING', 'AXLE_ADDITION', 'MOTORHOME_CONVERSION', 'LOAD_DEVICE_CHANGE', 'SPECIES_OTHER', 'OTHER_MODIFICATION'])
 
 const text = (value) => String(value ?? '').trim()
 const upper = (value) => text(value).toUpperCase()
 
 export const COLOR_MODIFICATION_CODES = COLOR_CODES
 export const WHEELS_MODIFICATION_CODE = WHEELS_CODE
-export const SPECIALIZED_MODIFICATION_CODES = new Set([...COLOR_CODES, WHEELS_CODE, ...GNV_CODES, FUEL_CODE, ...ARMOR_CODES, ...PERFORMANCE_CODES, ...SPECIES_CODES])
+export const SPECIALIZED_MODIFICATION_CODES = new Set([...COLOR_CODES, WHEELS_CODE, ...GNV_CODES, FUEL_CODE, ...ARMOR_CODES, ...PERFORMANCE_CODES, ...SPECIES_CODES, ...ADDITIONAL_CODES])
 
 const options = {
   yesNoUnknown: ['YES', 'NO', 'UNKNOWN'],
@@ -44,6 +45,17 @@ export function buildModificationDescription(code, details = {}, fallback = '') 
   if (normalizedCode === 'CYLINDER_CHANGE' && (detailText(details, 'original_cylinder') || detailText(details, 'new_cylinder'))) parts.push(`${detailText(details, 'original_cylinder')} para ${detailText(details, 'new_cylinder')} cm³`)
   if (normalizedCode === 'SPECIES_COLLECTION' && detailText(details, 'condition')) parts.push(upper(details.condition) === 'MODIFIED' ? 'veículo modificado' : upper(details.condition) === 'ORIGINAL' ? 'veículo original' : 'condição não informada')
   if (normalizedCode === 'SPECIES_COMPETITION' && detailText(details, 'competition_modality')) parts.push(detailText(details, 'competition_modality'))
+  if (normalizedCode === 'PCD_ADAPTATION') parts.push('Adaptação para PCD')
+  if (normalizedCode === 'DRIVING_SCHOOL_CONTROLS_INSTALLATION') parts.push('Instalação de comandos de autoescola')
+  if (normalizedCode === 'DRIVING_SCHOOL_CONTROLS_REMOVAL') parts.push('Retirada de comandos de autoescola')
+  if (normalizedCode === 'PASSENGER_CAPACITY_CHANGE') parts.push('Alteração da capacidade de passageiros')
+  if (normalizedCode === 'BODY_CHANGE') parts.push('Alteração de carroceria')
+  if (normalizedCode === 'CHASSIS_LENGTHENING') parts.push('Alongamento de chassi')
+  if (normalizedCode === 'CHASSIS_SHORTENING') parts.push('Encurtamento de chassi')
+  if (normalizedCode === 'AXLE_ADDITION') parts.push('Inclusão de eixo')
+  if (normalizedCode === 'MOTORHOME_CONVERSION') parts.push('Transformação em motorcasa')
+  if (normalizedCode === 'LOAD_DEVICE_CHANGE') parts.push('Regularização de dispositivo de carga — Motofrete')
+  if (normalizedCode === 'SPECIES_OTHER') parts.push('Outra alteração de espécie')
   if (detailText(details, 'complementary_description')) parts.push(detailText(details, 'complementary_description'))
   return parts.filter(Boolean).join(' — ') || text(fallback)
 }
@@ -135,6 +147,75 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     required('competition_description', 'Descreva as modificações realizadas ou pretendidas.')
     if (details.competition_acknowledgement !== true) errors.push({ ...field('competition_acknowledgement'), code: 'COMPETITION_ACK_REQUIRED', message: 'Confirme ciência das restrições de circulação em vias públicas.' })
   }
+  if (code === 'PCD_ADAPTATION') {
+    requireOne(details, 'purpose', ['DRIVING', 'PASSENGER_TRANSPORT'], 'Informe a finalidade da adaptação.', 'PCD_PURPOSE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'change_type', ['INSTALLATION', 'REMOVAL'], 'Informe se a adaptação será instalada ou retirada.', 'PCD_CHANGE_TYPE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'structural_change', options.yesNoUnknown, 'Informe se existe alteração estrutural.', 'PCD_STRUCTURE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'safety_components_change', options.yesNoUnknown, 'Informe se há alteração em componentes de segurança.', 'PCD_SAFETY_REQUIRED', entryIndex, errors)
+    requireOne(details, 'parts_invoice', options.partsInvoice, 'Informe a situação da nota fiscal das peças.', 'PCD_PARTS_INVOICE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'PCD_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
+    required('complementary_description', 'Descreva a adaptação.')
+  }
+  if (code === 'DRIVING_SCHOOL_CONTROLS_INSTALLATION' || code === 'DRIVING_SCHOOL_CONTROLS_REMOVAL') {
+    requireOne(details, 'parts_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos componentes.', 'DRIVING_PARTS_INVOICE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'DRIVING_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
+    required('complementary_description', 'Descreva a instalação ou retirada.')
+  }
+  if (code === 'PASSENGER_CAPACITY_CHANGE') {
+    const positiveInteger = (key, errorCode, message) => { const value = Number(details[key]); if (!Number.isInteger(value) || value <= 0) errors.push({ ...field(key), code: errorCode, message }) }
+    positiveInteger('current_seats', 'SEATS_CURRENT_INVALID', 'Informe a lotação atual como número inteiro positivo.')
+    positiveInteger('new_seats', 'SEATS_NEW_INVALID', 'Informe a nova lotação como número inteiro positivo.')
+    requireOne(details, 'interior_rearrangement', options.yesNoUnknown, 'Informe se haverá rearranjo interno dos bancos.', 'SEATS_REARRANGEMENT_REQUIRED', entryIndex, errors)
+    requireOne(details, 'safety_belts_change', options.yesNoUnknown, 'Informe se haverá alteração dos cintos de segurança.', 'SEATS_BELTS_REQUIRED', entryIndex, errors)
+    requireOne(details, 'parts_invoice', options.partsInvoice, 'Informe a situação da nota fiscal das peças.', 'SEATS_PARTS_INVOICE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'SEATS_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
+    required('complementary_description', 'Descreva a alteração da lotação.')
+  }
+  if (code === 'BODY_CHANGE') {
+    required('current_body_type', 'Informe a carroceria atual.')
+    required('new_body_type', 'Informe a nova carroceria.')
+    requireOne(details, 'body_condition', ['NEW', 'USED', 'REFURBISHED', 'NOT_ACQUIRED'], 'Informe a condição da carroceria.', 'BODY_CONDITION_REQUIRED', entryIndex, errors)
+    requireOne(details, 'body_invoice', options.partsInvoice, 'Informe a situação da nota fiscal da carroceria.', 'BODY_INVOICE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'BODY_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'homologation_document', options.yesNoUnknown, 'Informe se existe documentação de homologação.', 'BODY_HOMOLOGATION_REQUIRED', entryIndex, errors)
+    required('complementary_description', 'Descreva a alteração da carroceria.')
+  }
+  if (code === 'CHASSIS_LENGTHENING' || code === 'CHASSIS_SHORTENING') {
+    requireOne(details, 'construction_type', ['INDEPENDENT', 'UNIBODY', 'UNKNOWN'], 'Informe o tipo de construção, quando conhecido.', 'CHASSIS_CONSTRUCTION_REQUIRED', entryIndex, errors)
+    for (const key of ['original_measure', 'new_measure']) if (text(details[key]) && (!Number.isFinite(Number(details[key])) || Number(details[key]) <= 0)) errors.push({ ...field(key), code: 'CHASSIS_MEASURE_INVALID', message: 'Informe uma medida positiva ou deixe em branco quando não souber.' })
+    requireOne(details, 'materials_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos materiais.', 'CHASSIS_MATERIALS_INVOICE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'CHASSIS_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
+    required('complementary_description', 'Descreva a alteração do chassi.')
+  }
+  if (code === 'AXLE_ADDITION') {
+    const positiveInteger = (key, errorCode, message) => { const value = Number(details[key]); if (!Number.isInteger(value) || value <= 0) errors.push({ ...field(key), code: errorCode, message }) }
+    positiveInteger('current_axles', 'AXLES_CURRENT_INVALID', 'Informe a quantidade atual de eixos.')
+    positiveInteger('new_axles', 'AXLES_NEW_INVALID', 'Informe a nova quantidade de eixos.')
+    requireOne(details, 'axle_condition', ['NEW', 'USED', 'NOT_PURCHASED'], 'Informe a condição do eixo.', 'AXLE_CONDITION_REQUIRED', entryIndex, errors)
+    requireOne(details, 'axle_type', ['CONVENTIONAL', 'DIRECTIONAL', 'SELF_DIRECTIONAL', 'UNKNOWN'], 'Informe o tipo de eixo.', 'AXLE_TYPE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'axle_invoice', options.partsInvoice, 'Informe a situação da nota fiscal do eixo.', 'AXLE_INVOICE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'AXLE_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
+    required('complementary_description', 'Descreva a inclusão do eixo.')
+  }
+  if (code === 'MOTORHOME_CONVERSION') {
+    requireOne(details, 'specialized_company', options.yesNoUnknown, 'Informe se a transformação será realizada por empresa especializada.', 'MOTORHOME_COMPANY_REQUIRED', entryIndex, errors)
+    requireOne(details, 'cat_document', options.yesNoUnknown, 'Informe se possui CAT referente à transformação.', 'MOTORHOME_CAT_REQUIRED', entryIndex, errors)
+    requireOne(details, 'equipment_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos equipamentos.', 'MOTORHOME_EQUIPMENT_INVOICE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'MOTORHOME_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
+    required('complementary_description', 'Descreva a transformação.')
+  }
+  if (code === 'LOAD_DEVICE_CHANGE') {
+    requireOne(details, 'device_type', ['BOX', 'RACK', 'SADDLEBAG', 'SIDE_BOX', 'OTHER'], 'Informe o tipo de dispositivo de carga.', 'LOAD_DEVICE_TYPE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'within_limits', options.yesNoUnknown, 'Informe se o dispositivo respeita os limites aplicáveis.', 'LOAD_DEVICE_LIMITS_REQUIRED', entryIndex, errors)
+    requireOne(details, 'device_invoice', options.partsInvoice, 'Informe a situação da nota fiscal do dispositivo.', 'LOAD_DEVICE_INVOICE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'LOAD_DEVICE_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
+    required('complementary_description', 'Descreva o dispositivo de carga.')
+  }
+  if (code === 'SPECIES_OTHER') {
+    required('current_species', 'Informe a espécie atual.')
+    required('new_species', 'Informe a espécie pretendida.')
+    required('complementary_description', 'Descreva a alteração de espécie.')
+  }
   if (GNV_CODES.has(code) || code === FUEL_CODE || ARMOR_CODES.has(code) || PERFORMANCE_CODES.has(code)) required('complementary_description', 'Descreva a alteração para análise.')
   if (code === 'SPECIES_COLLECTION' && upper(details.condition) === 'MODIFIED') required('complementary_description', 'Descreva as modificações do veículo.')
   return errors
@@ -178,6 +259,7 @@ export function requiresModificationManualReview(entry, category = '') {
     return age <= 30 || upper(details.condition) === 'UNKNOWN' || upper(details.has_certificate) === 'NO' || (upper(details.condition) === 'MODIFIED' && upper(details.modifications_regularized) !== 'YES')
   }
   if (code === 'SPECIES_COMPETITION') return true
+  if (ADDITIONAL_CODES.has(code)) return true
   return ['NO', 'UNKNOWN'].includes(effectiveModificationCompliance(entry))
 }
 

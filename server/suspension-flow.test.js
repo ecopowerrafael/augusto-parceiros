@@ -9,7 +9,8 @@ const billing = [
   { code: 'WHEELS_TIRES_REGULARIZATION', billing_mode: 'CONDITIONAL', default_amount_cents: 30000, quantity: 1, include_in_total: 1, condition_expression: { field: 'wheels.include', operator: 'EQUALS', value: 'YES' } },
   { code: 'ADDITIONAL_MODIFICATION', billing_mode: 'CONDITIONAL', default_amount_cents: 30000, quantity_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, include_in_total: 1, condition_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' } },
 ]
-const catalog = [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] }, { code: 'OTHER_MODIFICATION', name: 'Outra modificação', status: 'ACTIVE', requires_description: 1, vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] }]
+const catalog = [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] }, { code: 'OTHER_MODIFICATION', name: 'Outra modificação', status: 'ACTIVE', requires_description: 1, vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] }, { code: 'FUEL_CHANGE', name: 'Alteração de combustível', status: 'ACTIVE', vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] }]
+const fuel = { code: 'FUEL_CHANGE', details: { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'NO', service_invoice: 'YES', parts_invoice: 'YES', complementary_description: 'Conversão documentada.' } }
 const base = { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'suspension.change_type': 'LOWERING', 'suspension.type': 'FIXED', 'suspension.already_done': 'YES', 'suspension.prior_authorization': 'NO', 'suspension.compliance': 'YES', 'wheels.include': 'NO', 'modifications.include': 'NO', 'suspension.parts_invoice': 'YES', 'suspension.installation_invoice': 'YES' }
 const evaluateSuspension = (args) => {
   const entries = args.answers?.['modifications.additional']
@@ -40,12 +41,12 @@ describe('SUSPENSION_V1', () => {
     expect(evaluateSuspension({ answers: base, billingItems: billing, modificationCatalog: catalog }).total_cents).toBe(75580)
   })
   it('cobra placa antiga, rodas e duas modificações sem duplicar honorário', () => {
-    const result = evaluateSuspension({ answers: { ...base, 'vehicle_target.plate': 'ABC-1234', 'wheels.include': 'YES', 'wheels.compliance': 'YES', 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE' }, { code: 'OTHER_MODIFICATION', description: 'Alteração diversa' }] }, billingItems: billing, modificationCatalog: catalog })
+    const result = evaluateSuspension({ answers: { ...base, 'vehicle_target.plate': 'ABC-1234', 'wheels.include': 'YES', 'wheels.compliance': 'YES', 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE' }, fuel] }, billingItems: billing, modificationCatalog: catalog })
     expect(result.total_cents).toBe(187580)
     expect(result.items.filter((item) => item.code === 'SERVICE_FEE')).toHaveLength(1)
   })
   it('mantém os valores de referência de todos os cenários comerciais', () => {
-    const one = { code: 'COLOR_CHANGE' }; const two = { code: 'OTHER_MODIFICATION', description: 'Alteração diversa' }
+    const one = { code: 'COLOR_CHANGE' }; const two = fuel
     const scenarios = [
       [{ ...base, 'vehicle_target.plate': 'ABC-1234' }, 97580],
       [{ ...base, 'wheels.include': 'YES', 'wheels.compliance': 'YES' }, 105580],

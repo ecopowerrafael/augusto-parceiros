@@ -3,7 +3,6 @@ import { getDatabasePool } from './database.js'
 import { requireCsrf, requireRole } from './auth.js'
 import { evaluateService, normalizePlate } from './service-config.js'
 import { loadActiveModificationCatalog } from './services.js'
-import { requiresModificationManualReview } from './modification-details.js'
 
 export const MODIFICATIONS_IMPLEMENTATION = 'MODIFICATIONS_V1'
 export const MODIFICATIONS_RULES_VERSION = '2026-11-28'
@@ -33,10 +32,9 @@ export function evaluateModifications({ answers, billingItems = [], modification
   const result = evaluateService({ fields: fields.map((field) => ({ ...field, id: field.field_key })), options: [], billingItems, rules: [{ name: 'Modificação informada', conditions: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, expected_result: 'VIABLE', priority: 1 }], answers: input, modificationCatalog })
   const selectedCodes = new Set((Array.isArray(input['modifications.additional']) ? input['modifications.additional'] : []).map((entry) => String(entry?.code || '').toUpperCase()).filter(Boolean))
   const pendingCatalogItems = modificationCatalog.filter((item) => selectedCodes.has(String(item.code || '').toUpperCase()) && (item.legal_status !== 'CONFIRMED' || item.requires_manual_review))
-  const additionalEntries = Array.isArray(input['modifications.additional']) ? input['modifications.additional'] : []
-  const nonCompliant = additionalEntries.some((entry) => requiresModificationManualReview(entry))
-  const manualReasons = [...(pendingCatalogItems.length ? ['A modificação ainda depende de confirmação técnica e documental.'] : []), ...(nonCompliant ? ['A conformidade declarada exige análise manual.'] : []), ...(input['vehicle_target.state'] === 'OTHER_STATE' ? ['Veículos de outros estados seguem para análise manual.'] : [])]
-  if (manualReasons.length) { result.viability = 'MANUAL_REVIEW'; result.manual_review = true; result.commercial_available = false; result.total_cents = null; result.reasons = [...result.reasons, ...manualReasons] }
+  const manualReasons = [...(pendingCatalogItems.length ? ['A modificação ainda depende de confirmação técnica e documental.'] : []), ...(input['vehicle_target.state'] === 'OTHER_STATE' ? ['Veículos de outros estados seguem para análise manual.'] : [])]
+  if (manualReasons.length) { result.viability = 'MANUAL_REVIEW'; result.manual_review = true; result.commercial_available = false; result.total_cents = null; result.items = []; result.display_items = []; result.missing_amount_items = []; result.reasons = [...result.reasons, ...manualReasons] }
+  if (result.viability === 'MANUAL_REVIEW' || result.manual_review) { result.commercial_available = false; result.total_cents = null; result.items = []; result.display_items = []; result.missing_amount_items = [] }
   else if (result.viability === 'UNCLASSIFIED') result.viability = 'VIABLE'
   if (!billingItems.length && result.viability === 'VIABLE') { result.commercial_available = false; result.total_cents = null; result.items = []; result.display_items = [] }
   return result
