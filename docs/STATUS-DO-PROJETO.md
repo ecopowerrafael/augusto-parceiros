@@ -1,6 +1,6 @@
 # Status do projeto
 
-## Fase 4.2 — versão 0.7.0 — correção preparada em branch
+## Fase 4.2 — versão 0.7.0 — publicada para homologação
 
 - Normalização ajustada: cilindrada/combustível vêm de `vehicle_info`; potência prioriza `vehicle_info.power_cv` e usa `fipe.specs.power_cv` apenas para `exact` inequívoco e compatível com o combustível. FIPE não é armazenada; potência de ficha é marcada como referência editável.
 - Placa digitada permanece no formulário e no cálculo comercial. A equivalência antiga/Mercosul é usada somente na chave canônica do cache; emplacamento considera apenas a placa principal.
@@ -9,7 +9,10 @@
 - Integrado o botão explícito de consulta ao `MotorForm` para veículo principal e doador; o preenchimento manual permanece disponível. Suspensão e Outras Modificações não usam a integração.
 - Corrigido o claim inicial do cache para que a primeira consulta seja proprietária da linha e aquisições abandonadas recebam novo identificador, impedindo respostas antigas de sobrescreverem aquisições posteriores. Não houve alteração de schema ou nova migration.
 - A Migration 014 já foi aplicada pelo proprietário; a flag continua desabilitada e não deve ser reimportada.
-- Branch: `feature/fase-4-1-simples-api-cache`. Homologação, ativação e consultas reais permanecem pendentes; a Migration 014 foi confirmada como aplicada pelo proprietário.
+- Branch: `feature/fase-4-1-simples-api-cache`, implementação final `9c8262c`; merge publicado na `main` como `c129b75`.
+- Rollback: `rollback-before-0-7-0`, apontando para `6fbfc5cc90cf499869be9f9568ecdb517fa6d409`.
+- Validações: lint, typecheck, build, sintaxe Node.js, `git diff --check` e 37 arquivos/262 testes aprovados. A consulta HTTP online não pôde ser confirmada neste ambiente porque `docmotor.online` não resolveu DNS.
+- A integração permanece desabilitada, sem chamadas reais à Simples API. Homologação visual e confirmação do deploy na Hostinger continuam pendentes do proprietário.
 
 ## Fase 3.21 — versão 0.6.0 — configuração administrativa
 

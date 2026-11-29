@@ -1,10 +1,12 @@
 # Deploy na Hostinger
 
-## Fase 4.1 — versão 0.7.0 em branch, sem publicação na main
+## Fase 4.1 — versão 0.7.0 publicada para homologação
 
-A integração foi preparada em `feature/fase-4-1-simples-api-cache`; a Migration 014 foi importada e verificada pelo proprietário. Não reimportar SQL nem executar SQL remoto pelo Codex. A flag permanece desabilitada e nenhuma consulta real deve ser feita antes da revisão contratual e autorização explícita.
+A integração foi publicada na `main` pelo merge `c129b75`, a partir da implementação final `9c8262c`. Rollback: `rollback-before-0-7-0` aponta para `6fbfc5cc90cf499869be9f9568ecdb517fa6d409`. A Migration 014 foi importada e verificada pelo proprietário. Não reimportar SQL nem executar SQL remoto pelo Codex. A flag permanece desabilitada e nenhuma consulta real deve ser feita antes da revisão contratual e autorização explícita.
 
 Após eventual importação autorizada, conferir no painel `Integrações e APIs` a chave configurada sem exibição do valor, a flag desabilitada, TTLs e limites. Testar primeiro somente com mocks/local; a homologação online de uma consulta real exige dados fictícios, saldo aprovado e confirmação separada. O endpoint `/api/health` não comprova a importação da Migration 014.
+
+Na verificação pós-publicação de 29/11/2026, os endpoints `https://docmotor.online/`, `/api/health`, `/api/runtime-config` e `/manifest.json` não puderam ser consultados pelo ambiente do Codex porque o DNS retornou “host não conhecido”. Isso não comprova falha da Hostinger; o proprietário deve conferir os endpoints diretamente. O PWA deve ser atualizado com recarga forçada/limpeza de cache somente se a interface anterior persistir.
 
 ## Versão 0.6.0 — Fase 3.21
 
