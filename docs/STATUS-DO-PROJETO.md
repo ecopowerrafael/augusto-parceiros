@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Fase 3.20 C.3 — versão 0.5.9 em publicação para homologação
+
+- Implementação local: componentes compartilhados para potência/cilindrada, coleção e competição nos fluxos de suspensão e Outras Modificações.
+- Regras: valores são validados e normalizados no backend; percentual é recalculado no servidor; aumento acima de 10% em automóveis segue para análise manual; competição sempre exige ciência e análise especializada; coleção preserva incertezas para análise individual.
+- Banco: nenhuma migration necessária; não houve SQL remoto.
+- Preservados `MOTOR_V1`, `SUSPENSION_V1`, catálogo persistido, permissões e preços/comissões existentes.
+- Pendente: homologação visual online pelo proprietário e conferência da configuração comercial publicada para cada item do catálogo.
+
 ## Fase 3.20 C.2 — versão 0.5.8 publicada para homologação
 
 - Branch: `feature/fase-3-20-c2-gnv-combustivel-blindagem`, derivada da `main` `e72787e`.

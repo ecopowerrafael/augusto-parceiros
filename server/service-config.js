@@ -164,6 +164,7 @@ export function calculateFields(fields, input) {
 }
 
 function quantityFor(item, values) {
+  if (item.code === 'ADDITIONAL_MODIFICATION') return chargeableAdditionalEntries(values['modifications.additional']).length
   const expression = item.quantity_expression ? (typeof item.quantity_expression === 'string' ? JSON.parse(item.quantity_expression) : item.quantity_expression) : null
   if (!expression) return Number(item.quantity || 1)
   if (expression.operator === 'COUNT_FILLED') {
@@ -230,7 +231,7 @@ function validateModificationAnswers(values, catalog = []) {
     if (item && ufScopes.length && !ufScopes.includes(String(values['vehicle_target.state'] || '').toUpperCase())) errors.push({ field: 'modifications.additional', code: 'MODIFICATION_UF_NOT_ALLOWED', message: 'A modificação selecionada não está configurada para a UF informada.' })
     const generatedDescription = buildModificationDescription(code, entry?.details, description)
     if (!generatedDescription) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_DESCRIPTION_REQUIRED', message: 'Descreva a alteração para análise.' })
-    if (!['COLOR_CHANGE', 'WRAPPING', 'WHEELS_TIRES', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE', 'SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL'].includes(code) && !['YES', 'NO', 'UNKNOWN'].includes(compliance)) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_COMPLIANCE_REQUIRED', message: 'Informe se a modificação respeita as regras do Detran.' })
+    if (!['COLOR_CHANGE', 'WRAPPING', 'WHEELS_TIRES', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE', 'SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL', 'POWER_CHANGE', 'CYLINDER_CHANGE', 'SPECIES_COLLECTION', 'SPECIES_COMPETITION'].includes(code) && !['YES', 'NO', 'UNKNOWN'].includes(compliance)) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_COMPLIANCE_REQUIRED', message: 'Informe se a modificação respeita as regras do Detran.' })
     if (blocksModificationAutomatically(entry, values['vehicle_target.category'])) errors.push({ field: 'modifications.additional', entryIndex, code: 'MODIFICATION_OUT_OF_CRITERIA', message: 'Esta combinação não pode receber orçamento automático.' })
     errors.push(...validateModificationSpecificDetails(entry, entryIndex))
   }
@@ -259,12 +260,15 @@ function displayItems(items, values, catalog) {
   const rawAdditional = Array.isArray(values['modifications.additional']) ? values['modifications.additional'].filter((entry) => entry && typeof entry === 'object' && String(entry.code || '').trim() && isChargeableModification(entry)) : []
   const additional = []
   let colorPair = []
+  let performancePair = []
   for (const entry of rawAdditional) {
     const code = String(entry.code || '').toUpperCase()
     if (['COLOR_CHANGE', 'WRAPPING'].includes(code)) { colorPair.push(entry); continue }
+    if (['POWER_CHANGE', 'CYLINDER_CHANGE'].includes(code)) { performancePair.push(entry); continue }
     additional.push(entry)
   }
   if (colorPair.length) additional.push({ ...colorPair[0], code: 'COLOR_CHANGE_WRAPPING', description: colorPair.map((entry) => String(entry.description || '').trim()).filter(Boolean).join(' / ') })
+  if (performancePair.length) additional.push({ ...performancePair[0], code: 'POWER_CYLINDER_CHANGE', description: performancePair.map((entry) => String(entry.description || '').trim()).filter(Boolean).join(' / ') })
   if (!additional.length) return items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION')
   const base = items.find((item) => item.code === 'ADDITIONAL_MODIFICATION')
   if (!base) return items
@@ -272,7 +276,8 @@ function displayItems(items, values, catalog) {
   const expanded = additional.map((entry) => {
     const item = catalog.find((candidate) => candidate.code === entry.code)
     const color = entry.code === 'COLOR_CHANGE_WRAPPING'
-    return { ...base, code: `${base.code}:${entry.code}`, source_billing_code: base.code, modification_code: String(entry.code), name: color ? 'Mudança de cor / Envelopamento' : `Regularização de ${item?.name || entry.code}`, description: entry.description || null, quantity: 1, amount_cents: unit, unit_amount_cents: unit, total_cents: unit === null || unit === undefined ? null : Number(unit) }
+    const performance = entry.code === 'POWER_CYLINDER_CHANGE'
+    return { ...base, code: `${base.code}:${entry.code}`, source_billing_code: base.code, modification_code: String(entry.code), name: color ? 'Mudança de cor / Envelopamento' : performance ? 'Solicitação de alteração de potência e cilindrada do veículo' : `Regularização de ${item?.name || entry.code}`, description: entry.description || null, quantity: 1, amount_cents: unit, unit_amount_cents: unit, total_cents: unit === null || unit === undefined ? null : Number(unit) }
   })
   return [...items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION'), ...expanded]
 }
@@ -343,12 +348,12 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
   const selectedCatalogItems = modificationCatalog.filter((item) => selectedModificationCodes.has(String(item.code || '').trim().toUpperCase()))
   const legalStatusPending = selectedCatalogItems.some((item) => item.legal_status && !['CONFIRMED', 'NOT_APPLICABLE'].includes(String(item.legal_status).toUpperCase()))
   if (legalStatusPending) { manualReview = true; trace.push({ rule: 'Status jurídico da modificação ainda não confirmado', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'A modificação selecionada possui requisitos documentais ou jurídicos ainda pendentes de confirmação.' }) }
-  const nonCompliantAdditional = Array.isArray(values['modifications.additional']) && values['modifications.additional'].some((entry) => requiresModificationManualReview(entry))
+  const nonCompliantAdditional = Array.isArray(values['modifications.additional']) && values['modifications.additional'].some((entry) => requiresModificationManualReview(entry, values['vehicle_target.category']))
   if (nonCompliantAdditional) { manualReview = true; trace.push({ rule: 'Conformidade da modificação adicional não confirmada', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'Uma modificação adicional foi informada como não conforme ou sem confirmação.' }) }
   for (const item of modificationCatalog) for (const document of item.documents || []) if (selectedModificationCodes.has(String(item.code)) && document.requirement_type !== 'DISPENSED') { const condition = document.condition_expression ? (typeof document.condition_expression === 'string' ? JSON.parse(document.condition_expression) : document.condition_expression) : null; if (!condition || evaluateCondition(condition, values)) documentsResult.push(document) }
   const uniqueDocuments = [...new Map(documentsResult.map((document) => [String(document.document_code || document.name), document])).values()]
-  const onlyNonChargeableColor = Array.isArray(values['modifications.additional']) && values['modifications.additional'].length > 0 && chargeableAdditionalEntries(values['modifications.additional']).length === 0 && values['modifications.additional'].every((entry) => ['COLOR_CHANGE', 'WRAPPING'].includes(String(entry?.code || '').toUpperCase())) && !values['suspension.change_type'] && !values['wheels.include']
-  if (onlyNonChargeableColor) { appliedItems.delete('TRANSFER_FEE'); appliedItems.delete('SERVICE_FEE') }
+  const onlyNonChargeableChange = Array.isArray(values['modifications.additional']) && values['modifications.additional'].length > 0 && chargeableAdditionalEntries(values['modifications.additional']).length === 0 && values['modifications.additional'].every((entry) => ['COLOR_CHANGE', 'WRAPPING', 'POWER_CHANGE', 'CYLINDER_CHANGE'].includes(String(entry?.code || '').toUpperCase())) && !values['suspension.change_type'] && !values['wheels.include']
+  if (onlyNonChargeableChange) { appliedItems.delete('TRANSFER_FEE'); appliedItems.delete('SERVICE_FEE') }
   const items = [...appliedItems.values()].map((item) => { const quantity = quantityFor(item, values); return { ...item, quantity, amount_cents: item.amount_override_cents ?? item.default_amount_cents, total_cents: item.amount_override_cents !== null && item.amount_override_cents !== undefined ? Number(item.amount_override_cents) * quantity : (item.default_amount_cents === null ? null : Number(item.default_amount_cents) * quantity) } })
   const commercialAvailable = !blocked && !manualReview && (viability === 'VIABLE' || viability === 'VIABLE_WITH_REQUIREMENTS')
   const commercialItems = commercialAvailable ? items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION' || Number(item.quantity || 0) > 0) : []
