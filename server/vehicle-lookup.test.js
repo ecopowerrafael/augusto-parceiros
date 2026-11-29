@@ -73,6 +73,19 @@ describe('integração veicular Simples API', () => {
     expect(result.cached).toBe(true); expect(externalClient).not.toHaveBeenCalled()
   })
 
+  it('assume a primeira aquisição pelo UUID lido, mesmo quando affectedRows é zero', async () => {
+    let acquisitionId = ''
+    const pool = { execute: vi.fn().mockImplementation(async (sql) => sql.startsWith('SELECT id, status') ? [[], []] : [{ affectedRows: 1 }, []]) }
+    const transactionRunner = async (callback) => callback({ execute: vi.fn().mockImplementation(async (sql, params) => {
+      if (sql.startsWith('INSERT')) { acquisitionId = params[0]; return [{ affectedRows: 0 }, []] }
+      return [[{ id: acquisitionId, status: 'IN_FLIGHT', updated_at: new Date() }], []]
+    }) })
+    const externalClient = vi.fn().mockResolvedValue({ body: simplesApiMissingFipeFixture, requestId: 'req-initial' })
+    const result = await lookupVehicleByPlate('ABC1234', { category: 'TRUCK', pool, settings, transactionRunner, externalClient })
+    expect(result.status).toBe('FOUND')
+    expect(externalClient).toHaveBeenCalledTimes(1)
+  })
+
   it('não chama a API com cache expirado quando a integração está desabilitada', async () => {
     const pool = { execute: vi.fn().mockResolvedValue([[], []]) }
     await expect(lookupVehicleByPlate('ABC1234', { category: 'AUTOMOBILE', pool, settings: { ...settings, enabled: false }, externalClient: vi.fn() })).rejects.toMatchObject({ code: 'SIMPLES_API_DISABLED' })

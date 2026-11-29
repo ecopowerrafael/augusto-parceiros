@@ -66,4 +66,21 @@ describe('MotorForm — interação real do formulário', () => {
     expect(document.querySelector('[data-field-key="vehicle_target.plate"] input')?.getAttribute('aria-invalid')).toBe('true')
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()
   })
+
+  it('oculta a consulta para motocicletas e limpa dados quando a placa muda', async () => {
+    render(<MotorForm apiBase="/api/admin/motor" />)
+    await screen.findByText(/Identificação do veículo/)
+    fireEvent.change(screen.getByLabelText(/Categoria veicular/), { target: { value: 'MOTORCYCLE' } })
+    expect(screen.queryByRole('button', { name: /Consultar placa/ })).toBeNull()
+
+    fireEvent.change(screen.getByLabelText(/Categoria veicular/), { target: { value: 'AUTOMOBILE' } })
+    const targetPlate = document.querySelector('[data-field-key="vehicle_target.plate"] input') as HTMLInputElement
+    fireEvent.change(targetPlate, { target: { value: 'ABC1234' } })
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => path.endsWith('/lookup') ? { ok: true, json: async () => ({ data: { technical: { power_cv: 265, engine_cc: 3342, fuel: 'GASOLINE' }, provenance: {} } }) } : path.endsWith('/definition') ? { ok: true, json: async () => definition } : { ok: false, status: 422, json: async () => ({ error: 'INVALID_SIMULATION_INPUT', details: [] }) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar placa do veículo' }))
+    await waitFor(() => expect((screen.getByLabelText('Potência original (CV)') as HTMLInputElement).value).toBe('265'))
+    fireEvent.change(targetPlate, { target: { value: 'DEF1234' } })
+    expect((screen.getByLabelText('Potência original (CV)') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByText(/Dados técnicos preenchidos/)).toBeNull()
+  })
 })

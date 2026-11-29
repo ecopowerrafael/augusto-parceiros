@@ -96,13 +96,13 @@ async function claimCacheRow(plate, transactionRunner = withTransaction) {
   const cacheKey = canonicalPlateKey(plate)
   return transactionRunner(async (connection) => {
     const newId = randomUUID()
-    const [insertResult] = await connection.execute('INSERT INTO vehicle_lookup_cache (id, normalized_plate, provider, lookup_type, status, normalizer_version) VALUES (?, ?, ?, ?, \'IN_FLIGHT\', ?) ON DUPLICATE KEY UPDATE id = id', [newId, cacheKey, VEHICLE_LOOKUP_PROVIDER, VEHICLE_LOOKUP_TYPE, VEHICLE_NORMALIZER_VERSION])
+    await connection.execute('INSERT INTO vehicle_lookup_cache (id, normalized_plate, provider, lookup_type, status, normalizer_version) VALUES (?, ?, ?, ?, \'IN_FLIGHT\', ?) ON DUPLICATE KEY UPDATE id = id', [newId, cacheKey, VEHICLE_LOOKUP_PROVIDER, VEHICLE_LOOKUP_TYPE, VEHICLE_NORMALIZER_VERSION])
     const [[row]] = await connection.execute('SELECT id, status, normalized_data, provenance, external_request_id, expires_at, updated_at FROM vehicle_lookup_cache WHERE normalized_plate = ? AND provider = ? AND lookup_type = ? LIMIT 1 FOR UPDATE', [cacheKey, VEHICLE_LOOKUP_PROVIDER, VEHICLE_LOOKUP_TYPE])
     if (row.status === 'FOUND' || row.status === 'NOT_FOUND') {
       const expiresAt = new Date(row.expires_at).getTime()
       if (Number.isFinite(expiresAt) && expiresAt > Date.now()) return { kind: 'cache', row }
     }
-    if (insertResult.affectedRows === 1) return { kind: 'claim', id: newId }
+    if (String(row.id).toLowerCase() === newId.toLowerCase()) return { kind: 'claim', id: newId }
     if (row.status === 'IN_FLIGHT' && row.updated_at && Date.now() - new Date(row.updated_at).getTime() < 120000) return { kind: 'in_flight' }
     await connection.execute('UPDATE vehicle_lookup_cache SET id = ?, status = \'IN_FLIGHT\', normalized_data = NULL, provenance = NULL, last_error_code = NULL, updated_at = UTC_TIMESTAMP() WHERE id = ?', [newId, row.id])
     return { kind: 'claim', id: newId }
