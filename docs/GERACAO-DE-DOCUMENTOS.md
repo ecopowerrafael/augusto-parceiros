@@ -4,7 +4,7 @@
 
 O simulador administrativo recebe um resultado visual reutilizável, sem exibir JSON bruto como apresentação principal. O resultado é derivado exclusivamente da resposta validada pelo avaliador declarativo do backend.
 
-Todos os documentos desta fase são demonstrações e exibem `SIMULAÇÃO — SEM VALIDADE COMERCIAL`. Não são orçamentos persistidos, não recebem numeração comercial e não geram comissões.
+Documentos do simulador interno exibem `SIMULAÇÃO — SEM VALIDADE COMERCIAL`. Os fluxos operacionais e públicos usam `ORÇAMENTO`, mas continuam sem numeração enquanto não houver persistência; não geram pedido ou comissão automaticamente.
 
 ## Arquitetura
 

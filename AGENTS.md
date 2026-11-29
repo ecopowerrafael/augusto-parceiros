@@ -1,5 +1,11 @@
 # Doc Motor — instruções para futuras sessões
 
+## Fase 6.1 — frente comercial pública (0.8.0)
+
+As páginas comerciais usam `src/commercial/CommercialPages.tsx` e estilos com prefixo `commercial-`. A disponibilidade de serviços públicos deve vir de `/api/services/catalog`, nunca de preços ou regras hardcoded no frontend. Rotas de orçamento reutilizam `MotorForm`, `SuspensionForm`, `ModificationsForm`, `ServiceResultView` e o gerador de PDF existentes; não duplicar formulários ou criar persistência fictícia de orçamento, pedido ou pagamento.
+
+Serviços não publicados ou não disponíveis ao cliente devem oferecer atendimento especializado, sem CTA quebrado, preço inventado ou promessa de contratação. Manter `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex`, segurança de headers, permissões, dados, cache e a integração Simples API desabilitada durante homologação. A publicação na `main` e o deploy exigem autorização explícita após a validação da branch da fase.
+
 ## Fase 4.1 — Simples API e cache veicular
 
 `MOTOR_V1` pode consultar a Simples API somente pelo backend, com botão explícito e a chave exclusiva em `SIMPLES_API_KEY`. Suspensão e Outras Modificações não podem chamar o provedor. A flag persistida `simples_api_enabled` começa desabilitada; sem a Migration 014, o formulário permanece manual e a API informa configuração pendente.

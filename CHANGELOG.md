@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0] — Fase 6.1 — frente comercial pública
+
+- Home pública substituída pela experiência cliente-primeiro, com orçamento, atendimento, serviços, processo, diferenciais, FAQ e acesso às áreas existentes.
+- Páginas individuais receberam conteúdo, imagem, benefícios e FAQ específicos; rodas e pneus usam `OTHER_MODIFICATIONS` com modalidade de catálogo, sem serviço independente.
+- Disponibilidade pública passou a distinguir carregamento, falha temporária e serviço publicado.
+- Formulários públicos usam “Gerar orçamento”, e resultados públicos/PDF/WhatsApp usam linguagem de orçamento sem criar pedido fictício.
+- Adicionadas rotas comerciais amigáveis para serviços, cadastro de motor, suspensão, rodas/pneus, modificações e parceria.
+- Catálogo público baseado nos serviços ativos, publicados e disponíveis ao cliente; itens indisponíveis encaminham ao atendimento especializado.
+- Orçamento público reformulado sem login obrigatório para iniciar a análise, sem persistência fictícia e com apresentação comercial orientativa.
+- Mantidos os formulários, avaliadores, PDF, WhatsApp, permissões, preços, comissões, cache e integrações existentes.
+- Nenhuma migration, consulta SQL remota, chamada real à Simples API ou pagamento foi executado.
+- Complementação da Fase 6.1: removido o entrypoint comercial legado, incluído conteúdo específico para cadastro de motor sem nota fiscal e mantida a distinção entre disponibilidade temporária e indisponibilidade comercial.
+- Suíte final: 290 testes aprovados; homologação visual e online permanecem pendentes do proprietário.
+- Ajuste final da apresentação: formulários operacionais e públicos propagam contexto `budget`; somente o construtor interno mantém `simulation`.
+- PDFs comerciais sem persistência não exibem ID fictício nem a identificação de simulação; observações e mensagens específicas do serviço continuam preservadas.
+
 ## [0.7.6] — Fase 5.3 — design system e experiência do usuário
 
 - Consolidada a linguagem visual dos painéis e formulários com tokens CSS reutilizáveis para azul institucional, estados semânticos, tipografia, bordas, sombras e espaçamento.

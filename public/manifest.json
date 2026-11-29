@@ -5,9 +5,9 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f4f4f1",
-  "theme_color": "#d9282f",
+  "theme_color": "#1942e8",
   "lang": "pt-BR",
-  "version": "0.7.6",
+  "version": "0.8.0",
   "icons": [
     {
       "src": "/icons/icon-192x192.png?v=1.0.1",
