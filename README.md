@@ -80,3 +80,10 @@ Consulte `AGENTS.md`, `docs/STATUS-DO-PROJETO.md` e `docs/DEPLOY-HOSTINGER.md` a
 # Fase 3.19 em desenvolvimento
 
 O fluxo `SUSPENSION_V1` possui formulário React e avaliação backend próprios para administrador, parceiro e simulador do construtor. Perguntas e regras técnicas ficam no código versionado; preços, catálogo e permissões continuam sob autoridade do MySQL. Não há migration nova nesta fase. O cadastro de motor (`MOTOR_V1`) e o simulador declarativo legado permanecem preservados.
+# Doc Motor
+
+## Frente comercial pública — Fase 6.1
+
+A versão 0.8.0 prepara a experiência comercial pública com rotas amigáveis, catálogo baseado nos serviços publicados, páginas individuais e orçamento orientativo sem login obrigatório para iniciar. A implementação reutiliza os formulários e o gerador de PDF existentes; não persiste pedidos, pagamentos ou orçamentos nesta fase.
+
+Consulte [docs/ARQUITETURA-COMERCIAL.md](docs/ARQUITETURA-COMERCIAL.md) antes de alterar as rotas comerciais.

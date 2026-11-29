@@ -1,5 +1,31 @@
 # Deploy na Hostinger
 
+## Publicação definitiva 0.8.1 — checklist operacional
+
+- Antes de habilitar cada serviço, confirmar no painel `Administração → Serviços e preços` que existe versão `PUBLISHED`, cobranças próprias ativas, vigentes, visíveis ao cliente e com valor efetivo.
+- Para alterar valores ou visibilidade, criar um rascunho, editar o rascunho, revisar a prévia e publicar explicitamente. A API rejeita alterações diretas em vínculos publicados.
+- Testar os três orçamentos públicos: `/orcamento/cadastro-de-motor`, `/orcamento/suspensao` e `/orcamento/outras-modificacoes`. Se a configuração comercial estiver incompleta, o endpoint deve responder `SERVICE_COMMERCIAL_UNAVAILABLE`, sem orçamento parcial.
+- Após o deploy, verificar `/api/health`, `/api/runtime-config`, `/manifest.json`, `/api/services/catalog` e os headers de segurança. Manter `staging`, `ALLOW_INDEXING=false`, `APP_DEBUG=false` e `X-Robots-Tag: noindex, nofollow`.
+
+## Hotfix final 0.8.1 — aguardando autorização de publicação
+
+- Branch de trabalho: `fix/0-8-1-orcamentos-publicos`; a integração na `main` ainda não foi autorizada nesta etapa.
+- A aplicação deve continuar em `staging`, com `ALLOW_INDEXING=false`, `APP_DEBUG=false`, `X-Robots-Tag: noindex, nofollow` e headers de segurança existentes.
+- Não executar migrations ou SQL remoto. Não limpar `vehicle_lookup_cache` nem alterar credenciais, preços, comissões ou configurações comerciais persistidas.
+- Após autorização e deploy, verificar `/api/health`, `/api/runtime-config`, `/manifest.json`, `/api/services/catalog`, `/api/services/*/editor` e `/api/services/*/simulate` para Motor, Suspensão e Outras Modificações. Confirmar que serviço publicado continua disponível enquanto houver rascunho e que cobranças externas não bloqueiam orçamento nem aparecem como cobrança Doc Motor.
+- No painel administrativo, acessar `Administração → Serviços e preços`, criar/revisar rascunho antes de editar valores, validar prévia, publicar explicitamente e confirmar a disponibilidade pública. A conferência visual e online deve ser registrada somente após teste humano real.
+
+## Hotfix 0.8.1 — preparado para homologação
+
+- Branch: `fix/0-8-1-orcamentos-publicos`.
+- Commits publicados: `9472809`, `aa11d73`, `b547cd6`, `5b319fb` e `74278df`.
+- Base remota verificada: `origin/main` em `af46919`.
+- Versão: `0.8.1`.
+- Não executar SQL, migrations, limpeza de cache ou chamadas à Simples API para esta entrega.
+- Após publicação autorizada, conferir `/api/health`, `/api/runtime-config`, `/manifest.json`, `/api/services/catalog` e as rotas públicas de orçamento. Confirmar `APP_ENV=staging`, `ALLOW_INDEXING=false`, `APP_DEBUG=false`, `X-Robots-Tag: noindex, nofollow` e headers de segurança.
+- Se o PWA exibir bundle anterior, realizar recarga forçada e verificar o service worker/cache da hospedagem; não remover dados de banco nem invalidar o cache veicular.
+- Homologação visual e confirmação do deploy devem ser registradas somente após conferência humana real.
+
 ## Fase 5.3 — versão 0.7.6 publicada
 
 Alteração exclusivamente visual/frontend. Não foram executadas migrations, SQL remoto, limpeza de `vehicle_lookup_cache` ou chamadas reais à Simples API. Publicação confirmada em 29/11/2026 pelo commit `4b33acc`; rollback `rollback-before-0-7-6` → `4cd6ef4`. `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200 e versão `0.7.6`, com `staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex, nofollow` e `robots.txt` com `Disallow: /`. A revisão visual automatizada ficou pendente por limitação do ambiente e deve ser feita manualmente pelo proprietário.

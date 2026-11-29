@@ -130,5 +130,17 @@ describe('configuração no-code de serviços', () => {
     expect(result.display_items[0].description).toBe('Pintura — Preto')
   })
   it('classifica suspensão compatível como viável e exige checklist somente quando visível', () => { const suspensionFields = [{ field_key: 'vehicle_target.category', field_type: 'SINGLE_SELECT' }, { field_key: 'suspension.compliance', field_type: 'SINGLE_SELECT', is_required: true }, { field_key: 'wheels.include', field_type: 'YES_NO', is_required: true }, { field_key: 'wheels.compliance', field_type: 'SINGLE_SELECT', is_required: true, visibility_condition: { field: 'wheels.include', operator: 'EQUALS', value: 'YES' }, required_condition: { field: 'wheels.include', operator: 'EQUALS', value: 'YES' } }]; const result = evaluateService({ fields: suspensionFields, rules: [{ name: 'compatível', priority: 1, expected_result: 'VIABLE', conditions: { all: [{ field: 'vehicle_target.category', operator: 'IN_LIST', values: ['AUTOMOBILE', 'PICKUP'] }, { field: 'suspension.compliance', operator: 'EQUALS', value: 'YES' }, { field: 'wheels.include', operator: 'EQUALS', value: 'NO' }] }, actions: [] }], answers: { 'vehicle_target.category': 'AUTOMOBILE', 'suspension.compliance': 'YES', 'wheels.include': 'NO', 'wheels.compliance': 'NO' } }); expect(result.viability).toBe('VIABLE'); expect(result.values['wheels.compliance']).toBeUndefined() })
+  it('ignora inspeção externa no total e só bloqueia por cobrança própria sem valor', () => {
+    const base = { fields: [], rules: [{ name: 'viável', priority: 1, expected_result: 'VIABLE', conditions: { field: 'vehicle_target.category', operator: 'EQUALS', value: 'AUTOMOBILE' }, actions: [] }], answers: { 'vehicle_target.category': 'AUTOMOBILE' } }
+    const external = { code: 'ITL_CSV_INSPECTION', billing_mode: 'CONDITIONAL', condition_expression: { field: 'vehicle_target.category', operator: 'EQUALS', value: 'AUTOMOBILE' }, default_amount_cents: null, amount_status: 'NOT_DEFINED', charge_nature: 'THIRD_PARTY', include_in_total: 0 }
+    const result = evaluateService({ ...base, billingItems: [{ code: 'SERVICE_FEE', billing_mode: 'REQUIRED', default_amount_cents: 16000, include_in_total: 1 }, external] })
+    expect(result.commercial_available).toBe(true)
+    expect(result.total_cents).toBe(16000)
+    expect(result.items.some((item) => item.code === 'ITL_CSV_INSPECTION')).toBe(false)
+    expect(result.messages.some((message) => message.content === 'Os valores das vistorias e inspeções veiculares não estão inclusos neste orçamento.')).toBe(true)
+    const pending = evaluateService({ ...base, billingItems: [{ code: 'SERVICE_FEE', billing_mode: 'REQUIRED', default_amount_cents: null, amount_status: 'NOT_DEFINED', include_in_total: 1 }, external] })
+    expect(pending.commercial_available).toBe(false)
+    expect(pending.missing_amount_items).toEqual(['SERVICE_FEE'])
+  })
   it('rejeita checklist de rodas incompleto quando a condição o torna obrigatório', () => { expect(() => evaluateService({ fields: [{ field_key: 'wheels.include', field_type: 'YES_NO', is_required: true }, { field_key: 'wheels.compliance', field_type: 'SINGLE_SELECT', is_required: true, visibility_condition: { field: 'wheels.include', operator: 'EQUALS', value: 'YES' }, required_condition: { field: 'wheels.include', operator: 'EQUALS', value: 'YES' } }], answers: { 'wheels.include': 'YES' } })).toThrow('INVALID_SIMULATION_INPUT') })
 })

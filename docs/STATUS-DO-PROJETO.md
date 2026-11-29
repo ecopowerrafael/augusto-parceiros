@@ -1,5 +1,44 @@
 # Status do projeto
 
+## Atualização — Publicação definitiva 0.8.1
+
+- Corrigida a consistência entre catálogo público e endpoints operacionais dos serviços de Motor, Suspensão e Outras Modificações.
+- Orçamentos públicos não são gerados quando faltam cobranças próprias válidas; cobranças externas continuam fora do total e não bloqueiam por ausência de preço.
+- Alterações em vínculos de cobrança publicados foram bloqueadas no backend; a edição comercial deve ocorrer em versão DRAFT.
+- `validateHybridPublication` agora compartilha os critérios efetivos de prontidão comercial do catálogo.
+- Validações locais: 42 arquivos/300 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+
+## Atualização — Hotfix final 0.8.1 — pronto na branch dedicada
+
+- A branch `fix/0-8-1-orcamentos-publicos` recebeu a correção final do avaliador comercial compartilhado e da separação entre versão publicada e rascunho; nenhum merge na `main` foi realizado nesta missão.
+- Cobranças externas/cliente-direto não entram no total, comissão, `missing_amount_items`, exigência de preço ou bloqueio do orçamento. O resultado preserva documentos/requisitos técnicos e mostra apenas o aviso comercial previsto quando uma inspeção aplicável estiver presente.
+- A disponibilidade pública valida cobrança própria efetiva, status, visibilidade e validade. Um rascunho novo não substitui a versão publicada até publicação explícita e validada pelo backend.
+- O painel comercial edita somente vínculos de rascunho, oferece criação de rascunho a partir da versão publicada, mantém descrição curta quando o campo é deixado vazio e interpreta valores brasileiros corretamente.
+- Validação real local: 42 arquivos/300 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- Não foram executados SQL remoto, migrations, chamadas à Simples API, alterações em banco/cache/credenciais/preços/comissões ou deploy. A homologação visual e online permanece pendente.
+
+## Atualização — Hotfix 0.8.1 — administração comercial e orçamentos públicos
+
+- Implementado na branch `fix/0-8-1-orcamentos-publicos`, partindo de `origin/main` em `af46919`; commits `9472809`, `aa11d73`, `b547cd6`, `5b319fb` e `74278df` publicados no GitHub.
+- Diagnóstico comercial corrigido para não bloquear a publicação por ITL/CSV e outras despesas `THIRD_PARTY`/`CLIENT_DIRECT`; o valor efetivo considera `amount_override_cents` antes do valor padrão.
+- Disponibilidade para cliente e parceiro é tratada separadamente; pendências de catálogo informam o serviço de modificações sem bloquear os demais serviços.
+- Catálogo público usa o título “O que você precisa regularizar?” e mantém o fluxo cliente-primeiro, sem CTA de suporte humano antes da análise.
+- Versão local atualizada para `0.8.1` em `package.json`, lockfile e manifest PWA.
+- Validações reais locais: lint, typecheck, 41 arquivos/295 testes, build, sintaxe Node.js e `git diff --check` aprovados.
+- Não foram executados SQL remoto, migrations, alterações comerciais persistentes ou chamadas à Simples API.
+- Publicação da branch, deploy Hostinger e homologação visual online ainda aguardam a autorização/validação do proprietário; não declarar a homologação concluída.
+- O catálogo de modificações foi reorganizado para listar primeiro, pesquisar, filtrar por status, ordenar e abrir editor secundário, mantendo escopos, documentos e mensagens.
+- O catálogo público e o endpoint de disponibilidade agora exigem as cobranças próprias mínimas e valores válidos; despesas externas continuam fora do orçamento.
+
+## Atualização — Fase 6.1 / versão 0.8.0
+
+- Frente comercial pública implementada na branch `feature/fase-6-1-frontend-comercial`.
+- Complementação concluída: `/` usa `CommercialHomePage`, páginas individuais têm conteúdo específico e rodas/pneus encaminham para `OTHER_MODIFICATIONS` com modalidade `WHEELS_TIRES`.
+- Rotas comerciais, catálogo baseado em `/api/services/catalog`, página de parceiros e orçamento público sem login obrigatório para iniciar foram adicionados.
+- Formulários operacionais e gerador real de PDF permanecem compartilhados; nenhum orçamento, pedido ou pagamento é persistido nesta fase.
+- Não foram executados SQL remoto, migrations ou chamadas reais à Simples API.
+- Publicação na `main`, deploy Hostinger e homologação visual ainda pendentes de autorização/conferência do proprietário.
+
 ## Fase 5.3 — versão 0.7.6 publicada; homologação visual pendente
 
 - Publicada na `main` pelo commit `4b33acc`; rollback `rollback-before-0-7-6` aponta para `4cd6ef4`. `main` e `origin/main` estão sincronizadas.
@@ -543,6 +582,24 @@ Fase 3.9 — regras declarativas, simulador comercial e PDF profissional — ver
 - Auditoria para publicação: incompatibilidade semântica confirmada nas regras persistidas 002/006 da suspensão e corrigida pela Migration 012, aplicada/verificada pelo proprietário.
 
 Próxima missão: homologar manualmente os dois simuladores, PDF, impressão e WhatsApp com dados fictícios diretamente na Hostinger. Não iniciar a Fase 4.
+
+### Atualização — Fase 6.1 / versão 0.8.0 — complementação do front-end comercial
+
+- A branch `feature/fase-6-1-frontend-comercial` recebeu a complementação do front-end cliente-primeiro: home pública, catálogo, páginas específicas, parceria e orçamento sem login obrigatório para iniciar.
+- A página de rodas e pneus permanece vinculada a `OTHER_MODIFICATIONS` com pré-seleção de `WHEELS_TIRES`; não foi criado serviço, preço ou regra independente.
+- O componente comercial legado foi removido do entrypoint público; formulários e resultados públicos usam linguagem de orçamento, sem persistência fictícia ou pedido simulado.
+- Validação local final: 40 arquivos de teste e 290 testes aprovados; lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- O build apresentou apenas o aviso existente de chunk JavaScript acima de 500 kB. Não houve migration, SQL remoto, chamada real à Simples API ou alteração de banco/cache/credenciais.
+- Homologação visual e HTTP na Hostinger permanecem pendentes: o navegador automatizado e a resolução DNS não estão disponíveis de forma confiável neste ambiente. A conferência deve ser feita manualmente pelo proprietário.
+
+Próxima missão: homologar visualmente a home, catálogo, páginas de serviço, orçamento público, resultado, PDF e parceria na Hostinger. Aguardar autorização explícita antes de integrar na `main`.
+
+### Atualização — correção final de apresentação comercial
+
+- `ServiceResultView` passou a resolver o contexto explicitamente: `budget` é usado por visitantes, clientes, parceiros e administradores operacionais; `simulation` fica restrito ao construtor interno.
+- Orçamentos sem persistência não exibem número/ID fictício, marcador de simulação ou ressalvas comerciais inadequadas. O PDF mantém documentos, condições específicas e despesas não incluídas.
+- Foram adicionados testes para contexto explícito, marcador interno, padrão operacional e geração do PDF.
+- Homologação online, verificação de endpoints e conferência visual continuam pendentes; nenhuma publicação na `main` ou deploy foi realizado nesta correção.
 # Fase 3.18 — fundação híbrida e regularização de motor — publicada na main — versão 0.5.0
 
 - Branch de implementação: `feature/fase-3-18-arquitetura-hibrida-motor`; integração na `main` pelo merge `b039b77f0ddef8f31ddb4ca44c16417d8877b504`.

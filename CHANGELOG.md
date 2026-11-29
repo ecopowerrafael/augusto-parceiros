@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.8.1] — Publicação definitiva — consistência operacional
+
+- Endpoints públicos de Motor, Suspensão e Outras Modificações passaram a reutilizar `isCommercialBillingReady` antes de gerar orçamento.
+- Vínculos de cobrança associados a versões `PUBLISHED` agora são somente leitura; alterações exigem rascunho.
+- `validateHybridPublication` passou a aplicar os mesmos critérios de status, vigência, visibilidade e valor efetivo do catálogo público.
+- Validações finais: 42 arquivos e 300 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+
+## [0.8.1] — Hotfix final — consistência comercial efetiva
+
+- O avaliador compartilhado passou a excluir cobranças `THIRD_PARTY`, `CLIENT_DIRECT` e `include_in_total=0` do total, pendências, comissão e bloqueio de orçamento; quando aplicável, exibe somente o aviso sobre valores de vistorias e inspeções não inclusos.
+- Catálogo público e publicação comercial passaram a considerar status, visibilidade, validade e valor efetivo da cobrança, preservando serviços publicados enquanto existe rascunho mais novo.
+- Painel comercial separado entre versão publicada e rascunho, com edição protegida por rascunho, publicação explícita, preservação de descrição curta existente e conversão correta de `300`, `300,00` e `1.300,00`.
+- Adicionados testes efetivos para cobrança externa, cobrança própria sem preço, validade/visibilidade, versões publicadas/rascunhos e valores monetários brasileiros.
+- Suíte final local: 42 arquivos e 300 testes aprovados; lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- Nenhuma migration, SQL remoto, alteração de preços/comissões, limpeza de cache ou chamada real à Simples API foi executada. A integração permanece desabilitada e o deploy online/homologação visual aguardam autorização e conferência do proprietário.
+
+## [0.8.1] — Hotfix — administração comercial e orçamentos públicos
+
+- Corrigida a validação de publicação para distinguir cobranças próprias do Doc Motor de despesas de terceiros/clientes, como ITL/CSV; essas despesas não exigem preço, não entram no total, não geram comissão e não bloqueiam o orçamento.
+- A publicação cliente-only deixou de exigir disponibilidade para parceiros; o diagnóstico de itens pendentes do catálogo não bloqueia indevidamente Motor e Suspensão.
+- Catálogo público atualizado para “O que você precisa regularizar?” com orçamento online sem cadastro e CTAs de orçamento sem encaminhamento prematuro para WhatsApp.
+- Formulário público não exibe mais suporte humano como CTA principal antes da análise; o atendimento especializado permanece contextual ao resultado.
+- Nenhuma migration, SQL remoto, alteração de preços/comissões, limpeza de cache ou chamada real à Simples API foi executada.
+- Validações locais: 41 arquivos e 295 testes aprovados, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+- Painel `Serviços e preços` passou a permitir disponibilidade separada, edição da identificação, revisão de valores efetivos, preparação segura de `OTHER_MODIFICATIONS`, publicação explícita e acesso aos orçamentos; commit complementar `aa11d73`.
+- Catálogo administrativo reorganizado com listagem inicial, pesquisa, filtro por status, ordenação e editor secundário para preservar a operação sem expor o código como informação principal; commit `5b319fb`.
+- Catálogo público e disponibilidade administrativa passaram a validar a configuração comercial efetiva antes de liberar orçamento; commit `74278df`.
+
+## [0.8.0] — Fase 6.1 — frente comercial pública
+
+- Home pública substituída pela experiência cliente-primeiro, com orçamento, atendimento, serviços, processo, diferenciais, FAQ e acesso às áreas existentes.
+- Páginas individuais receberam conteúdo, imagem, benefícios e FAQ específicos; rodas e pneus usam `OTHER_MODIFICATIONS` com modalidade de catálogo, sem serviço independente.
+- Disponibilidade pública passou a distinguir carregamento, falha temporária e serviço publicado.
+- Formulários públicos usam “Gerar orçamento”, e resultados públicos/PDF/WhatsApp usam linguagem de orçamento sem criar pedido fictício.
+- Adicionadas rotas comerciais amigáveis para serviços, cadastro de motor, suspensão, rodas/pneus, modificações e parceria.
+- Catálogo público baseado nos serviços ativos, publicados e disponíveis ao cliente; itens indisponíveis encaminham ao atendimento especializado.
+- Orçamento público reformulado sem login obrigatório para iniciar a análise, sem persistência fictícia e com apresentação comercial orientativa.
+- Mantidos os formulários, avaliadores, PDF, WhatsApp, permissões, preços, comissões, cache e integrações existentes.
+- Nenhuma migration, consulta SQL remota, chamada real à Simples API ou pagamento foi executado.
+- Complementação da Fase 6.1: removido o entrypoint comercial legado, incluído conteúdo específico para cadastro de motor sem nota fiscal e mantida a distinção entre disponibilidade temporária e indisponibilidade comercial.
+- Suíte final: 290 testes aprovados; homologação visual e online permanecem pendentes do proprietário.
+- Ajuste final da apresentação: formulários operacionais e públicos propagam contexto `budget`; somente o construtor interno mantém `simulation`.
+- PDFs comerciais sem persistência não exibem ID fictício nem a identificação de simulação; observações e mensagens específicas do serviço continuam preservadas.
+
 ## [0.7.6] — Fase 5.3 — design system e experiência do usuário
 
 - Consolidada a linguagem visual dos painéis e formulários com tokens CSS reutilizáveis para azul institucional, estados semânticos, tipografia, bordas, sombras e espaçamento.

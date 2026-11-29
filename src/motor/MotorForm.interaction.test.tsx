@@ -61,7 +61,7 @@ describe('MotorForm — interação real do formulário', () => {
     expect(screen.getByText('125 cc para 150 cc: Não é possível cadastrar.')).toBeTruthy()
     expect(screen.getByText('160 cc para 125 cc: Não é possível cadastrar.')).toBeTruthy()
     expect(screen.getByText('Confirmo a mesma cilindrada')).toBeTruthy()
-    fireEvent.submit(screen.getByRole('button', { name: 'Executar análise' }).closest('form') as HTMLFormElement)
+    fireEvent.submit(screen.getByRole('button', { name: 'Gerar orçamento' }).closest('form') as HTMLFormElement)
     await waitFor(() => expect(screen.getByText('Preencha este campo para continuar.')).toBeTruthy())
     expect(document.querySelector('[data-field-key="vehicle_target.plate"] input')?.getAttribute('aria-invalid')).toBe('true')
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()

@@ -2,6 +2,9 @@ import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireCsrf, requireRole, writeAudit } from './auth.js'
+import { billingAmountIsMissing, isCommercialBillingReady } from './commercial-rules.js'
+
+export { billingAmountIsMissing, effectiveBillingAmount, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
 
 export const HYBRID_SERVICES = Object.freeze([
   { code: 'ENGINE_REGISTRATION', name: 'Regularização de motor', requiredBilling: ['TRANSFER_FEE', 'SERVICE_FEE', 'ENGINE_REGISTRATION', 'MERCOSUR_PLATE_AUTHORIZATION'] },
@@ -18,33 +21,35 @@ export function diagnoseService(service, version, billing, commission, catalogPe
   if (!service) issues.push(diagnostic('SERVICE_MISSING', 'Serviço ainda não cadastrado.'))
   else {
     if (!service.is_active) issues.push(diagnostic('SERVICE_INACTIVE', 'Serviço inativo.'))
-    if (!service.available_to_partner) issues.push(diagnostic('PARTNER_UNAVAILABLE', 'Serviço indisponível para parceiros.'))
+    if (!service.available_to_client && !service.available_to_partner) issues.push(diagnostic('SERVICE_UNAVAILABLE', 'Serviço indisponível para clientes e parceiros.'))
   }
   if (!version) issues.push(diagnostic('VERSION_MISSING', 'Nenhuma versão comercial cadastrada.'))
   else if (version.status !== 'PUBLISHED') issues.push(diagnostic('VERSION_NOT_PUBLISHED', 'Não existe versão publicada para uso operacional.'))
   const codes = new Set(billing.map((item) => item.code))
-  for (const code of spec.requiredBilling) {
-    if (!codes.has(code)) issues.push(diagnostic('BILLING_LINK_MISSING', `Cobrança ${code} não está vinculada à versão analisada.`))
-  }
-  for (const item of billing) if (item.default_amount_cents === null || item.amount_status === 'NOT_DEFINED') issues.push(diagnostic('BILLING_AMOUNT_MISSING', `Valor não definido para ${item.code}.`))
+  for (const code of spec.requiredBilling) if (!codes.has(code)) issues.push(diagnostic('BILLING_LINK_MISSING', `Cobrança ${code} não está vinculada à versão analisada.`))
+  for (const item of billing) if (billingAmountIsMissing(item)) issues.push(diagnostic('BILLING_AMOUNT_MISSING', `Valor não definido para ${item.code}.`))
   if (!commission) issues.push(diagnostic('COMMISSION_MISSING', 'Configuração padrão de comissão não encontrada.'))
-  if (catalogPending > 0) issues.push(diagnostic('CATALOG_PENDING', `${catalogPending} item(ns) do catálogo ainda exigem homologação ou análise manual.`))
+  if (catalogPending > 0 && spec.code === 'OTHER_MODIFICATIONS') issues.push(diagnostic('CATALOG_PENDING', `${catalogPending} item(ns) do catálogo ainda exigem homologação ou análise manual.`, 'INFO'))
   return issues
 }
 
 export async function readCommercialServices(pool = getDatabasePool()) {
   const [services] = await pool.execute("SELECT id, code, name, slug, is_active, available_to_client, available_to_partner FROM services WHERE code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') ORDER BY display_order, name")
   const [versions] = await pool.execute("SELECT v.id, v.service_id, v.version_number, v.status, v.published_at FROM service_versions v JOIN services s ON s.id = v.service_id WHERE s.code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') ORDER BY v.service_id, v.version_number DESC")
-  const [billing] = await pool.execute("SELECT s.code AS service_code, v.id AS version_id, v.version_number, v.status AS version_status, sbi.id AS link_id, bi.code, bi.name, bi.default_amount_cents, bi.amount_status, bi.status AS item_status FROM service_billing_items sbi JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE s.code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') ORDER BY s.code, v.version_number DESC, sbi.display_order")
+  const [billing] = await pool.execute("SELECT s.code AS service_code, v.id AS version_id, v.version_number, v.status AS version_status, sbi.id AS link_id, sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, sbi.visible_to_partner, bi.id AS billing_item_id, bi.code, bi.name, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.is_public_fee, bi.valid_from, bi.valid_until, bi.status AS item_status FROM service_billing_items sbi JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE s.code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') ORDER BY s.code, v.version_number DESC, sbi.display_order")
   const [[commission]] = await pool.execute('SELECT default_model, default_percentage, default_fixed_amount_cents, honorarium_only FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
   let catalogPending = 0
   try { const [[row]] = await pool.execute("SELECT COUNT(*) AS count FROM vehicle_modifications WHERE status = 'ACTIVE' AND (legal_status <> 'CONFIRMED' OR requires_manual_review = 1)"); catalogPending = Number(row?.count || 0) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
   return HYBRID_SERVICES.map((spec) => {
     const service = services.find((item) => item.code === spec.code) || null
     const serviceVersions = versions.filter((item) => item.service_id === service?.id)
-    const version = serviceVersions[0] || null
-    const versionBilling = version ? billing.filter((item) => item.version_id === version.id) : []
-    return { ...spec, service, version, versions: serviceVersions, billing: versionBilling, commission: commission || null, diagnostics: diagnoseService(service, version, versionBilling, commission, catalogPending, spec) }
+    const publishedVersion = serviceVersions.find((item) => item.status === 'PUBLISHED') || null
+    const draftVersion = serviceVersions.find((item) => item.status === 'DRAFT') || null
+    const operationalVersion = publishedVersion || draftVersion || serviceVersions[0] || null
+    const versionBilling = operationalVersion ? billing.filter((item) => item.version_id === operationalVersion.id) : []
+    const publishedBilling = publishedVersion ? billing.filter((item) => item.version_id === publishedVersion.id) : []
+    const draftBilling = draftVersion ? billing.filter((item) => item.version_id === draftVersion.id) : []
+    return { ...spec, service, version: operationalVersion, publishedVersion, draftVersion, operationalVersion, versions: serviceVersions, billing: versionBilling, publishedBilling, draftBilling, commission: commission || null, diagnostics: diagnoseService(service, publishedVersion, publishedBilling, commission, catalogPending, spec) }
   })
 }
 
@@ -52,13 +57,13 @@ export async function validateHybridPublication(pool = getDatabasePool(), versio
   const [[service]] = await pool.execute('SELECT s.id, s.code, s.is_active, s.available_to_partner, s.available_to_client FROM service_versions v JOIN services s ON s.id = v.service_id WHERE v.id = ? LIMIT 1', [versionId])
   const spec = serviceSpec(service?.code)
   if (!spec) return null
-  const [billing] = await pool.execute('SELECT bi.code, bi.default_amount_cents, bi.amount_status, bi.status AS item_status FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ?', [versionId])
+  const [billing] = await pool.execute('SELECT bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.valid_from, bi.valid_until, sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, sbi.visible_to_partner, bi.status AS item_status FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ?', [versionId])
   const issues = []
   if (!service.is_active) issues.push({ code: 'SERVICE_INACTIVE', message: 'Ative o serviço antes da publicação comercial.' })
-  if (!service.available_to_partner) issues.push({ code: 'PARTNER_UNAVAILABLE', message: 'Habilite o serviço para parceiros antes da publicação comercial.' })
+  if (!service.available_to_client && !service.available_to_partner) issues.push({ code: 'SERVICE_UNAVAILABLE', message: 'Habilite o serviço para clientes ou parceiros antes da publicação comercial.' })
   const codes = new Set(billing.map((item) => item.code))
   for (const code of spec.requiredBilling) if (!codes.has(code)) issues.push({ code: 'BILLING_LINK_MISSING', message: `Vincule a cobrança ${code} à versão.` })
-  for (const item of billing) if (item.default_amount_cents === null || item.amount_status === 'NOT_DEFINED') issues.push({ code: 'BILLING_AMOUNT_MISSING', message: `Defina o valor de ${item.code} antes da publicação.` })
+  if (!isCommercialBillingReady(spec, billing, new Date(), 'client')) issues.push({ code: 'BILLING_CONFIGURATION_INCOMPLETE', message: 'A versão não atende aos critérios de status, vigência, visibilidade e valor efetivo do catálogo público.' })
   return { service, issues }
 }
 
