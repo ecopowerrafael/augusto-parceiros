@@ -8,6 +8,7 @@
 - Antes da homologação, manter Mercado Pago em `TEST`, não habilitar produção e não registrar access token ou segredo em logs. O endpoint planejado de webhook é `/api/orders/webhooks/mercado-pago`.
 - O SMTP pode ser configurado pelo painel `Administração → Integrações e APIs → SMTP`. A senha é armazenada somente como credencial criptografada; use o botão `Testar envio` com um endereço autorizado e não registre a senha nos chamados ou logs.
 - Validar depois da publicação `/api/health`, `/api/runtime-config`, `/manifest.json`, login, recuperação do orçamento, revisão e criação idempotente do pedido. Pagamentos reais não fazem parte desta validação.
+- Validação local da branch: 341 testes aprovados, lint, typecheck, build, sintaxe Node.js, `git diff --check` e validador estático da Migration 017. A execução MariaDB real ainda depende do phpMyAdmin da Hostinger.
 
 ## Hotfix 0.9.1 — publicação confirmada
 

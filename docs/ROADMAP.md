@@ -2,7 +2,7 @@
 
 ## Fase 7 — contratação, pedidos e Mercado Pago — versão 0.9.2
 
-Em implementação na branch `feature/0-9-2-contratacao-pagamentos`. O núcleo de pedidos e a revisão autenticada foram preparados; a Migration 017 aguarda importação manual. Pagamentos permanecem em ambiente de teste, sem chamadas externas durante a validação. A integração na `main`, habilitação administrativa e cobrança real exigem autorização posterior.
+Em implementação na branch `feature/0-9-2-contratacao-pagamentos`. O núcleo de pedidos, a revisão autenticada, a vinculação explícita e os fluxos idempotentes de pagamento/webhook foram preparados; a Migration 017 aguarda importação manual. A suíte local está em 341 testes aprovados. Pagamentos permanecem em ambiente de teste, sem chamadas externas durante a validação. A integração na `main`, habilitação administrativa e cobrança real exigem autorização posterior.
 
 ## Fase 6.2 — orçamentos persistentes — versão 0.8.5
 

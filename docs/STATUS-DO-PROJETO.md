@@ -8,6 +8,7 @@
 - Não houve integração na `main`, deploy ou criação de cobrança real.
 - Pendentes: importação manual da Migration 017, teste SMTP real pelo painel, confirmação financeira definitiva via provedor, testes HTTP com MariaDB e homologação visual.
 - Atualização posterior: recuperação por e-mail/CPF/CNPJ, suporte configurado, navegação do cliente, detalhe direto de orçamento, painel Mercado Pago e registro idempotente de eventos de webhook preparados.
+- Validação local atualizada: 341 testes aprovados, incluindo rotas HTTP de vinculação de orçamento, contratação idempotente, criação de pagamento sem provedor e webhook com assinatura/duplicidade/verificação de valor e referência.
 
 ## Atualização — Hotfix 0.9.1 — consulta pública de placas publicada para homologação
 
