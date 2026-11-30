@@ -19,6 +19,17 @@
 - Testes específicos da rotina cobrem lock na mesma conexão, concorrência, rollback/reexecução, publicação inicial dos três serviços e diagnóstico sem pendência externa. A suíte completa terminou com 307 testes aprovados, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
 - Backup remoto e deploy Hostinger ainda não foram confirmados: o conector Hostinger não está disponível nesta sessão. A integração na `main` permanece bloqueada até confirmação do backup.
 
+## Atualização — Hotfix 0.8.4 publicado e validado online
+
+- Merge realizado na `main`: `626847eeccf36bf2a2f43c479c4e3f78b83c78ca`. A referência `rollback-before-0-8-4` permanece apontando para `646801c`.
+- Deploy automático da Hostinger confirmado por HTTP após a propagação.
+- `/api/health`: HTTP 200, `status=ok`, `environment=staging`, `version=0.8.4`.
+- `/api/runtime-config`: HTTP 200, `appEnv=staging`, `version=0.8.4`, `allowIndexing=false`.
+- `/manifest.json`: HTTP 200, versão `0.8.4`.
+- Definições públicas confirmadas com HTTP 200: `/api/public/motor/definition` → `ENGINE_REGISTRATION`; `/api/public/suspension/definition` → `LOWERED_SUSPENSION`; `/api/public/modifications/definition` → `OTHER_MODIFICATIONS`.
+- Headers confirmados: `X-Robots-Tag: noindex, nofollow`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy` e CSP de upgrade HTTPS.
+- A manutenção automática foi autorizada e poderá executar na inicialização do processo. Não foram executados SQL remoto manual, migrations ou chamadas à Simples API. Homologação visual e orçamentos completos permanecem sob conferência do proprietário.
+
 ## Atualização — Hotfix 0.8.3 integrado na main
 
 - Merge fast-forward concluído e `origin/main` confirmado no commit `b64d9ea681e7a26b91d337f75c9117d30344d804`.

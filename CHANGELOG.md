@@ -12,6 +12,7 @@
 - Versões iniciais conhecidas e aprovadas de `ENGINE_REGISTRATION`, `LOWERED_SUSPENSION` e `OTHER_MODIFICATIONS` são publicadas automaticamente apenas quando continuam ativas, disponíveis, DRAFT, versão 1 e com resumo inicial reconhecido.
 - Despesas externas deixaram de gerar pendências comerciais de status, visibilidade, vigência ou valor.
 - Testes efetivos da rotina cobrem lock, concorrência, rollback, reexecução, publicação dos três serviços e preservação de configurações não iniciais.
+- Versão 0.8.4 integrada na `main` pelo commit `626847eeccf36bf2a2f43c479c4e3f78b83c78ca`; deploy online confirmado em staging.
 
 ## [0.8.3] — Hotfix — publicação de serviços sem erro HTTP 503
 

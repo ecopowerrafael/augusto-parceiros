@@ -15,6 +15,14 @@
 - Após o deploy, conferir os logs `commercial_maintenance_completed`/`commercial_maintenance_failed`, os três serviços públicos, seus orçamentos, `/api/health`, `/api/runtime-config`, `/manifest.json`, `staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag` e headers de segurança.
 - Se o backup não puder ser confirmado, não publicar na `main`; registrar o impedimento e solicitar a confirmação do proprietário.
 
+## Resultado online da publicação 0.8.4
+
+- Commit na `main`: `626847eeccf36bf2a2f43c479c4e3f78b83c78ca`; rollback: `rollback-before-0-8-4` → `646801c`.
+- Deploy automático confirmado após propagação: `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200 e versão `0.8.4`.
+- `/api/public/motor/definition`, `/api/public/suspension/definition` e `/api/public/modifications/definition` retornaram HTTP 200, confirmando os três formulários públicos disponíveis para iniciar orçamento.
+- Ambiente staging e bloqueio de indexação preservados. Headers observados: `X-Robots-Tag: noindex, nofollow`, `nosniff`, `SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy` e CSP.
+- A confirmação foi feita por HTTP externo; não foram consultados logs privados da Hostinger porque o conector não está disponível nesta sessão. A execução da manutenção automática deve ser conferida nos logs após o processo reiniciar.
+
 ## Publicação 0.8.3 na main
 
 - Commit publicado em `origin/main`: `b64d9ea681e7a26b91d337f75c9117d30344d804`.
