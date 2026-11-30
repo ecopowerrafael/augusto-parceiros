@@ -2,13 +2,18 @@
 
 ## Hotfix 0.10.0.2 — Pix Orders em branch dedicada
 
+- Publicado na `main` no commit `8eae310a0a6cbd5c1a8cc7fecb06511170d8e985`.
+- Rollback: `rollback-before-0.10.0.2` → `c20968013c4cc3f273eb752cf2edd6d700bdc2ed`.
+- O push disparou o deploy automático; a verificação HTTPS dos endpoints falhou por DNS indisponível neste ambiente em 30/11/2026. Isso não comprova falha da Hostinger.
+- A homologação manual deve confirmar versão `0.10.0.2`, staging, noindex, Mercado Pago `TEST` e credenciais preservadas.
+
 - Branch: `hotfix/0-10-0-2-pix-orders`, baseada na `main` em `c20968013c4cc3f273eb752cf2edd6d700bdc2ed`.
 - Causa confirmada do HTTP 400: o payload enviava `notification_url`, removido pela Orders API.
 - O payload de homologação foi alinhado ao exemplo oficial do Mercado Pago; produção continua bloqueada.
 - Diagnósticos de erro e webhook foram ampliados sem registrar tokens, segredos ou PII completa.
 - QR visual local foi preparado para respostas sem `qr_code_base64`.
 - Não há migration, SQL remoto, cobrança real ou chamada real à Simples API nesta missão.
-- A branch ainda não foi publicada nem integrada; homologação online permanece pendente.
+- A branch foi integrada e publicada; homologação online permanece pendente de confirmação do proprietário.
 
 ## Publicação do hotfix 0.10.0.1
 

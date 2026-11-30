@@ -1,6 +1,11 @@
 # Deploy na Hostinger
 
-## Hotfix 0.10.0.2 — aguardando revisão
+## Hotfix 0.10.0.2 — publicado; verificação online pendente
+
+- Publicado na `main` em `8eae310a0a6cbd5c1a8cc7fecb06511170d8e985`.
+- Rollback: `rollback-before-0.10.0.2` → `c20968013c4cc3f273eb752cf2edd6d700bdc2ed`.
+- O deploy foi disparado pelo push para `origin/main`. Acesso a `/api/health`, `/api/runtime-config`, `/manifest.json` e `/` não foi possível neste ambiente porque `docmotor.online` não resolveu DNS.
+- Após a propagação, confirmar `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`.
 
 - Branch dedicada: `hotfix/0-10-0-2-pix-orders`.
 - Não integrar na `main` sem autorização explícita.

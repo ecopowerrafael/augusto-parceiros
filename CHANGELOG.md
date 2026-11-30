@@ -2,6 +2,9 @@
 
 ## 0.10.0.2 — correção Pix Orders em branch dedicada
 
+- Integrado à `main` no commit `8eae310a0a6cbd5c1a8cc7fecb06511170d8e985`; rollback `rollback-before-0.10.0.2` aponta para `c20968013c4cc3f273eb752cf2edd6d700bdc2ed`.
+- A validação online foi tentada após o push, mas o domínio não resolveu DNS no ambiente do Codex.
+
 - Removido `notification_url` do payload da Orders API; notificações continuam configuradas no painel do Mercado Pago.
 - O Pix TEST usa o contrato oficial (`test_payer@example.com`, `APRO`, `pix` e `bank_transfer`) sem enviar dados pessoais desnecessários.
 - Erros HTTP 400 agora preservam código, mensagem, propriedade rejeitada, request ID e detalhes sanitizados para diagnóstico administrativo.
