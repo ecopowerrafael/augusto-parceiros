@@ -596,3 +596,10 @@
 - Preservada a placa digitada para o formulário e cobrança; equivalência antiga/Mercosul é exclusiva da chave técnica do cache.
 - Corrigida a aquisição inicial e a recuperação do cache persistente sem nova migration.
 
+# [0.10.0] - Em desenvolvimento
+
+- Adicionado acompanhamento autenticado de pedidos com linha do tempo e envio privado de documentos.
+- Adicionada carteira de parceiro com ledger idempotente e solicitação de saque com análise administrativa manual.
+- Preparadas as Migrations 018, 019 e 020; nenhuma foi executada remotamente.
+- Validação local: 346 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+

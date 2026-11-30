@@ -6,7 +6,7 @@ import { CommercialHomePage, CommercialServicePage, CommercialServicesPage, Part
 import { ClientRegistrationPage, DashboardPage, LoginPage, PartnerAreaPage, PartnerRegistrationPage, PartnerStatusPage, PasswordRecoveryPage, ResetPasswordPage, StatusPage } from './auth/AuthPages'
 import { BudgetRecoveryPage } from './budgets/BudgetRecoveryPage'
 import { commercialCopy } from './commercial/commercial-copy'
-import { BudgetClaimPage, BudgetDetailPage, ContractReviewPage, PaymentPage } from './orders/OrderPages'
+import { BudgetClaimPage, BudgetDetailPage, ContractReviewPage, OrderTrackingPage, PaymentPage } from './orders/OrderPages'
 import { LegalPage } from './legal/LegalPages'
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
@@ -30,6 +30,7 @@ function App() {
   if (path.startsWith('/cliente/orcamento/revisar/')) return <ContractReviewPage budgetId={path.split('/').pop() || ''} />
   if (path.startsWith('/cliente/orcamento/')) return <BudgetDetailPage budgetId={path.split('/').pop() || ''} />
   if (path.startsWith('/cliente/pedido/') && path.endsWith('/pagamento')) return <PaymentPage orderId={path.split('/')[3] || ''} />
+  if (path.startsWith('/cliente/pedido/')) return <OrderTrackingPage orderId={path.split('/')[3] || ''} />
   if (path === '/cliente' || path.startsWith('/cliente/')) return <DashboardPage role="CLIENT" />
   if (path === '/recuperar-senha') return <PasswordRecoveryPage />
   if (path === '/redefinir-senha') return <ResetPasswordPage />

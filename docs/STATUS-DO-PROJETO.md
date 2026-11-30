@@ -1,5 +1,14 @@
 # Status do projeto
 
+## Atualização — Fase 0.10.0 — operação, documentos e carteira em branch dedicada
+
+- Branch de trabalho: `feature/0-9-2-contratacao-pagamentos`; nenhuma alteração foi integrada à `main`.
+- Acompanhamento de pedidos agora consulta diretamente o pedido autorizado para administrador, cliente ou parceiro ativo, exibe eventos e documentos e permite envio privado de PDF/JPG/PNG até 10 MB.
+- A carteira do parceiro possui saldo, extrato e solicitação de saque; a administração possui aprovação, recusa e marcação manual de pagamento. Nenhuma transferência bancária é automática.
+- As Migrations 018, 019 e 020 permanecem preparadas localmente e não foram executadas remotamente; a execução SQL real em MariaDB ainda não foi validada neste ambiente.
+- Validação local atual: lint, typecheck, build e 346 testes aprovados. O build mantém apenas o aviso de chunk JavaScript grande.
+- Pendentes: importação manual/homologação das Migrations 018–020, rotina operacional de lembretes de documentos, telas administrativas completas de revisão documental e validação online na Hostinger.
+
 ## Atualização — Fase 0.10.0 — base de proteção contratual
 
 - Criadas as páginas públicas `/termos-de-uso` e `/politica-de-privacidade`, com texto em português e versão identificada.
