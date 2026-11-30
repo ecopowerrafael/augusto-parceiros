@@ -1,8 +1,8 @@
 # Roadmap
 
-## Hotfix 0.8.4 — pronto para publicação
+## Hotfix 0.8.4 — correção final aguardando backup para publicação
 
-Branch `fix/0-8-4-collation-publicacao`, versão `0.8.4`. Corrige a publicação comercial no MariaDB, o contrato do pool `mysql2` e a manutenção automática, idempotente e conservadora das configurações legadas conhecidas. A branch não deve ser integrada à `main` sem nova autorização após revisão; não há migration nem operação SQL remota.
+Branch `fix/0-8-4-collation-publicacao`, versão `0.8.4`. Corrige a publicação comercial no MariaDB, o contrato do pool `mysql2` e a manutenção automática, idempotente e conservadora das configurações legadas conhecidas. Publica automaticamente apenas as três versões iniciais aprovadas quando permanecem intactas e exclui despesas externas do diagnóstico comercial. A integração aguarda confirmação de backup remoto; não há migration nem operação SQL remota.
 
 ## Hotfix 0.8.3 — publicado na main
 

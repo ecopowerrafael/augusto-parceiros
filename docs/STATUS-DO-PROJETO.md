@@ -10,6 +10,15 @@
 - Validações locais concluídas: suíte completa aprovada, lint, typecheck, build, sintaxe Node.js e `git diff --check`. Não há cliente MariaDB disponível localmente; execução SQL real não foi comprovada.
 - Não foram executados SQL remoto, migrations, chamadas à Simples API, alterações de preços/comissões ou persistência de orçamentos. Deploy e homologação online permanecem pendentes.
 
+## Atualização — Hotfix 0.8.4 — manutenção automática concluída localmente
+
+- A manutenção usa `pool.getConnection()` e mantém aquisição, uso e liberação do lock MariaDB na mesma sessão. A conexão é liberada em `finally`.
+- A preparação e publicação inicial ocorrem na mesma transação: `ENGINE_REGISTRATION`, `LOWERED_SUSPENSION` e `OTHER_MODIFICATIONS` só são publicados quando a versão 1 continua DRAFT, ativa, disponível e com resumo inicial conhecido. Versões personalizadas, arquivadas ou serviços desativados são preservados.
+- Falha parcial provoca rollback; a execução seguinte reconhece o estado persistido e pode concluir a preparação sem duplicar serviços, versões ou vínculos.
+- `ITL_CSV_INSPECTION` e demais cobranças externas não geram pendências comerciais de valor, vigência, visibilidade ou status.
+- Testes específicos da rotina cobrem lock na mesma conexão, concorrência, rollback/reexecução, publicação inicial dos três serviços e diagnóstico sem pendência externa. A suíte completa terminou com 307 testes aprovados, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+- Backup remoto e deploy Hostinger ainda não foram confirmados: o conector Hostinger não está disponível nesta sessão. A integração na `main` permanece bloqueada até confirmação do backup.
+
 ## Atualização — Hotfix 0.8.3 integrado na main
 
 - Merge fast-forward concluído e `origin/main` confirmado no commit `b64d9ea681e7a26b91d337f75c9117d30344d804`.

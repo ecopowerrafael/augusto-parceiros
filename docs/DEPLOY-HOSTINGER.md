@@ -8,6 +8,13 @@
 - Após publicação, validar `/api/health`, `/api/runtime-config` e `/manifest.json`, além de `X-Robots-Tag: noindex, nofollow`, `staging`, `APP_DEBUG=false` e headers de segurança. Conferir nos logs privados os eventos `commercial_maintenance_completed` ou `commercial_maintenance_failed`, sem esperar credenciais ou dados pessoais.
 - Nesta entrega não foi possível executar MariaDB localmente e não foi realizada validação online; registrar essas limitações na homologação.
 
+## Pré-condição adicional para o deploy 0.8.4
+
+- Antes de integrar na `main` ou iniciar o deploy, confirmar no hPanel/phpMyAdmin o backup do banco `u891593158_doc` realizado pelo procedimento disponível na hospedagem. O backup é obrigatório porque a inicialização corrige dados comerciais legados automaticamente.
+- A rotina não executa migrations: usa uma conexão exclusiva para o lock, transação, auditoria e publicação inicial dos serviços `ENGINE_REGISTRATION`, `LOWERED_SUSPENSION` e `OTHER_MODIFICATIONS`. Não altera versões personalizadas, arquivadas, desativadas ou preços/comissões.
+- Após o deploy, conferir os logs `commercial_maintenance_completed`/`commercial_maintenance_failed`, os três serviços públicos, seus orçamentos, `/api/health`, `/api/runtime-config`, `/manifest.json`, `staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag` e headers de segurança.
+- Se o backup não puder ser confirmado, não publicar na `main`; registrar o impedimento e solicitar a confirmação do proprietário.
+
 ## Publicação 0.8.3 na main
 
 - Commit publicado em `origin/main`: `b64d9ea681e7a26b91d337f75c9117d30344d804`.

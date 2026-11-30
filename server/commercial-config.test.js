@@ -29,6 +29,12 @@ describe('configuração comercial híbrida', () => {
     expect(billingAmountIsMissing(inspection)).toBe(false)
   })
 
+  it('não cria pendência comercial para despesas externas, mesmo quando estão em rascunho', () => {
+    const required = HYBRID_SERVICES[0].requiredBilling.map((code) => ({ code, default_amount_cents: 100, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', include_in_total: 1, item_status: 'PUBLISHED', visible_to_client: 1, visible_to_partner: 1 }))
+    const issues = diagnoseService({ is_active: 1, available_to_client: 1, available_to_partner: 1 }, { status: 'PUBLISHED' }, [...required, { code: 'ITL_CSV_INSPECTION', default_amount_cents: null, amount_status: 'NOT_DEFINED', charge_nature: 'THIRD_PARTY', include_in_total: 0, item_status: 'DRAFT', visible_to_client: 0, visible_to_partner: 0 }], { default_model: 'FIXED' }, 0, HYBRID_SERVICES[0])
+    expect(issues).toEqual([])
+  })
+
   it('usa o valor sobrescrito do vínculo e permite publicação cliente-only', () => {
     const service = { is_active: 1, available_to_client: 1, available_to_partner: 0 }
     const billing = HYBRID_SERVICES[0].requiredBilling.map((code) => ({ code, default_amount_cents: null, amount_override_cents: 100, amount_status: 'FIXED', include_in_total: 1, charge_nature: 'OWN_SERVICE' }))

@@ -6,6 +6,8 @@ Correções de dados legados inequivocamente criados pelo próprio desenvolvimen
 
 A preparação inicial de `OTHER_MODIFICATIONS` somente ocorre quando o serviço está ausente ou sem versão, as cobranças próprias já estão publicadas/fixas com valor efetivo e não existe configuração administrativa personalizada a preservar. A publicação automática limita-se à configuração recém-criada e validada; rascunhos existentes e serviços desativados permanecem intocados.
 
+A manutenção 0.8.4 mantém `GET_LOCK` e `RELEASE_LOCK` na mesma conexão obtida por `getConnection()`, executa preparação/publicação inicial em transação única e reconhece apenas versões 1 DRAFT com resumos iniciais aprovados para os três serviços híbridos.
+
 ## 2026-11-25 — um deploy Node.js
 
 Escolhido React/TypeScript/Vite servido por Express no mesmo domínio. Reduz complexidade e encaixa no recurso Web Apps Node.js da Hostinger, com MySQL futuro.

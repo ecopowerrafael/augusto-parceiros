@@ -8,6 +8,10 @@
 - Adicionados manutenção automática, idempotente e protegida por lock apenas para o estado comercial legado conhecido e para a preparação inicial de `OTHER_MODIFICATIONS`; decisões administrativas existentes, preços e vínculos personalizados são preservados.
 - Erros SQL são diferenciados de indisponibilidade de conexão e recebem logs estruturados sem credenciais ou PII.
 - Nenhuma migration, SQL remoto, chamada à Simples API ou alteração de preços/comissões foi executada nesta entrega.
+- A manutenção automática passou a usar uma conexão exclusiva para `GET_LOCK`/`RELEASE_LOCK`, com transação e recuperação por reexecução na mesma sessão.
+- Versões iniciais conhecidas e aprovadas de `ENGINE_REGISTRATION`, `LOWERED_SUSPENSION` e `OTHER_MODIFICATIONS` são publicadas automaticamente apenas quando continuam ativas, disponíveis, DRAFT, versão 1 e com resumo inicial reconhecido.
+- Despesas externas deixaram de gerar pendências comerciais de status, visibilidade, vigência ou valor.
+- Testes efetivos da rotina cobrem lock, concorrência, rollback, reexecução, publicação dos três serviços e preservação de configurações não iniciais.
 
 ## [0.8.3] — Hotfix — publicação de serviços sem erro HTTP 503
 

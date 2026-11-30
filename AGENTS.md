@@ -77,6 +77,8 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 - Não afirmar que algo foi testado sem executar a verificação.
 - Painéis autenticados devem usar o shell SaaS compartilhado, navegação por perfil, textos em português e estados futuros explicitamente desabilitados; não criar telas paralelas com layout próprio sem justificativa.
 - O ambiente de homologação oficial é a Hostinger; depois de publicar na `main`, registrar se o teste online foi realmente executado.
+- Antes de publicar uma versão que corrige dados automaticamente na inicialização, confirmar backup remoto pelo procedimento disponível na Hostinger; sem essa evidência, não integrar na `main`.
+- Locks de sessão MariaDB (`GET_LOCK`/`RELEASE_LOCK`) devem usar a mesma conexão exclusiva, liberada em `finally`; operações de manutenção devem ser transacionais, idempotentes e recuperáveis por reexecução.
 - Fluxo permanente: implementar localmente → lint/typecheck/test/build → commit → publicar na `main` → validar na Hostinger por HTTP → corrigir e registrar evidências.
 - A conferência visual fica sob responsabilidade humana quando o controle automatizado do navegador não estiver disponível; registrar como pendente, sem inventar resultado.
 - Nunca adicionar senha de banco, chave de API ou dado de cliente ao código, logs, documentação ou commits.

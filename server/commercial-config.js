@@ -30,12 +30,12 @@ export function diagnoseService(service, version, billing, commission, catalogPe
   const codes = new Set(billing.map((item) => item.code))
   for (const code of spec.requiredBilling) if (!codes.has(code)) issues.push(diagnostic('BILLING_LINK_MISSING', `Cobrança ${code} não está vinculada à versão analisada.`))
   for (const item of billing) {
+    if (!isDocMotorCharge(item)) continue
     if (String(item.item_status || '').toUpperCase() && String(item.item_status).toUpperCase() !== 'PUBLISHED') issues.push(diagnostic('BILLING_ITEM_NOT_PUBLISHED', `${item.code} está com status ${item.item_status}.`))
     if (item.visible_to_client !== undefined && item.visible_to_partner !== undefined && Number(item.visible_to_client) !== 1 && Number(item.visible_to_partner) !== 1) issues.push(diagnostic('BILLING_NOT_VISIBLE', `${item.code} não está visível para clientes ou parceiros.`))
     if (item.valid_from && new Date(item.valid_from).getTime() > Date.now()) issues.push(diagnostic('BILLING_NOT_YET_VALID', `${item.code} ainda não está vigente.`))
     if (item.valid_until && new Date(item.valid_until).getTime() < Date.now()) issues.push(diagnostic('BILLING_EXPIRED', `${item.code} está fora da vigência.`))
     if (billingAmountIsMissing(item)) issues.push(diagnostic('BILLING_AMOUNT_MISSING', `Valor não definido para ${item.code}.`))
-    if (!isDocMotorCharge(item) && item.code !== 'ITL_CSV_INSPECTION') issues.push(diagnostic('BILLING_CLASSIFICATION_INCOMPATIBLE', `${item.code} está classificada como despesa externa, mas integra o orçamento.`))
   }
   if (!commission) issues.push(diagnostic('COMMISSION_MISSING', 'Configuração padrão de comissão não encontrada.'))
   if (catalogPending > 0 && spec.code === 'OTHER_MODIFICATIONS') issues.push(diagnostic('CATALOG_PENDING', `${catalogPending} item(ns) do catálogo ainda exigem homologação ou análise manual.`, 'INFO'))
@@ -124,8 +124,8 @@ export function isKnownLegacyCommercialState(item) {
  * Corrects only the exact legacy shape created by the application's old seeds.
  * A later administrative decision (ARCHIVED, INACTIVE, custom payment mode, etc.) is never changed.
  */
-export async function repairKnownLegacyCommercial(actorId = null) {
-  return withTransaction(async (connection) => {
+export async function repairKnownLegacyCommercial(actorId = null, executor = null) {
+  const execute = async (connection) => {
     const placeholders = LEGACY_COMMERCIAL_CODES.map(() => '?').join(', ')
     const [rows] = await connection.execute(`SELECT id, code, name, default_amount_cents, status, charge_nature, amount_status, payment_mode FROM billing_items WHERE code IN (${placeholders}) FOR UPDATE`, LEGACY_COMMERCIAL_CODES)
     const updatedCodes = []
@@ -136,7 +136,8 @@ export async function repairKnownLegacyCommercial(actorId = null) {
     }
     if (updatedCodes.length) await writeAuditWithExecutor(connection, actorId, 'LEGACY_COMMERCIAL_CONFIGURATION_AUTO_REPAIRED', 'billing_items', null, { codes: updatedCodes, preservedValues: true, automated: true })
     return { updatedCodes, preservedValues: true, publishedServices: false, automated: true }
-  })
+  }
+  return executor ? execute(executor) : withTransaction(execute)
 }
 
 const preparationBilling = [
@@ -168,8 +169,8 @@ export async function previewOtherModifications(pool = getDatabasePool()) {
   return { service, version, items, links, operations, canExecute: operations.every((item) => item.type !== 'MISSING_BILLING_ITEM') }
 }
 
-export async function prepareOtherModificationsForActor(actorId, { initialOnly = false } = {}) {
-  const result = await withTransaction(async (connection) => {
+export async function prepareOtherModificationsForActor(actorId, { initialOnly = false, executor = null } = {}) {
+  const execute = async (connection) => {
     const [[existingService]] = await connection.execute("SELECT id, code, name, is_active, available_to_partner, available_to_client FROM services WHERE code = 'OTHER_MODIFICATIONS' LIMIT 1 FOR UPDATE")
     let serviceId = existingService?.id
     if (existingService && !Number(existingService.is_active)) return { serviceId, versionId: null, createdService: false, createdVersion: false, linkedCount: 0, skipped: 'SERVICE_DISABLED' }
@@ -193,7 +194,8 @@ export async function prepareOtherModificationsForActor(actorId, { initialOnly =
     const result = { serviceId, versionId, createdService, createdVersion, linkedCount }
     await writeAuditWithExecutor(connection, actorId, 'COMMERCIAL_CONFIGURATION_PREPARED', 'service', serviceId, { versionId, createdService, createdVersion, linkedCount, automated: initialOnly })
     return result
-  })
+  }
+  const result = await (executor ? execute(executor) : withTransaction(execute))
   return result
 }
 
