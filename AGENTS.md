@@ -135,3 +135,11 @@ npm run build
 - Diferenciar visual e textualmente taxas oficiais, despesas de terceiros e honorários. Não prometer aprovação pelo Detran.
 - Remover textos artificiais, títulos repetidos e explicações técnicas sem utilidade. Formulários devem ter instruções curtas e contextualizadas, com mobile-first, azul como ação principal, verde para sucesso e vermelho somente para erro/impedimento.
 - A consulta pública de placas só pode ser liberada pelo backend com cache, limites, autenticação de aplicação, auditoria e proteção contra abuso. Enquanto a flag permanecer desabilitada, mostrar apenas um fallback manual simples; nunca mascarar uma função indisponível com texto de homologação.
+
+## Hotfix 0.9.1 — consulta pública de placas
+
+- `readLookupSettings` é a fonte única dos limites; o nome do limite global é `appDailyLimit`. Não usar `applicationDailyLimit` nem mascarar `null`, `NaN` ou configuração inválida.
+- A ordem obrigatória é validar/normalizar → cache válido → disponibilidade → limites → consulta externa. Cache válido não consome cotas e a consulta pública usa o mesmo bucket persistido `simples-vehicle:application` dos fluxos autenticados.
+- O limite individual por visitante/IP reutiliza, nesta etapa sem migration, o limite persistido de usuário; essa equivalência deve permanecer explícita na documentação e no painel.
+- Mensagens públicas não podem revelar saldo, provedor ou configuração interna: limite individual usa `Você atingiu seu limite diário de consultas. Continue preenchendo os dados manualmente.`; falha global/indisponibilidade usa `Não foi possível consultar os dados do veículo. Por favor, preencha as informações manualmente.`
+- Testes da consulta pública devem usar o contrato real de configuração (`appDailyLimit`) e nunca realizar chamadas reais à Simples API.

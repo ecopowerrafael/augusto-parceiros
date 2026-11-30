@@ -133,7 +133,8 @@ export async function readLookupSettings(pool = getDatabasePool()) {
   try {
     const [[settings]] = await pool.execute('SELECT simples_api_enabled, simples_cache_found_ttl_seconds, simples_cache_negative_ttl_seconds, simples_rate_limit_user_daily, simples_rate_limit_partner_daily, simples_rate_limit_app_daily FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
     if (!settings) return null
-    return { enabled: Boolean(settings.simples_api_enabled), foundTtlSeconds: Number(settings.simples_cache_found_ttl_seconds), negativeTtlSeconds: Number(settings.simples_cache_negative_ttl_seconds), userDailyLimit: Number(settings.simples_rate_limit_user_daily), partnerDailyLimit: Number(settings.simples_rate_limit_partner_daily), appDailyLimit: Number(settings.simples_rate_limit_app_daily) }
+    const positiveInteger = (value) => { const number = Number(value); return Number.isSafeInteger(number) && number > 0 ? number : null }
+    return { enabled: Boolean(settings.simples_api_enabled), foundTtlSeconds: Number(settings.simples_cache_found_ttl_seconds), negativeTtlSeconds: Number(settings.simples_cache_negative_ttl_seconds), userDailyLimit: positiveInteger(settings.simples_rate_limit_user_daily), partnerDailyLimit: positiveInteger(settings.simples_rate_limit_partner_daily), appDailyLimit: positiveInteger(settings.simples_rate_limit_app_daily) }
   } catch (error) {
     if (['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) return null
     throw error

@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fetchSimplesVehicle, normalizeBalanceResponse, SimplesApiError } from './integrations/simples-api.js'
-import { extractNominalEngineCc, lookupVehicleByPlate, normalizeVehicleResponse, normalizeVehiclePlate } from './integrations/vehicle-lookup.js'
+import { extractNominalEngineCc, lookupVehicleByPlate, normalizeVehicleResponse, normalizeVehiclePlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 import { simplesApiDirectTechnicalFixture, simplesApiExactFipePowerFixture, simplesApiFlexAmbiguousPowerFixture, simplesApiMissingFipeFixture, simplesApiProbablePowerFixture, simplesApiVisualIdentityFixture } from './fixtures/simples-api-contract.js'
 
 const response = (status, body, headers = {}) => ({ ok: status >= 200 && status < 300, status, headers: { get: (name) => headers[name] || null }, json: async () => body })
 const settings = { enabled: true, foundTtlSeconds: 2592000, negativeTtlSeconds: 86400 }
 
 describe('integração veicular Simples API', () => {
+  it('expõe o contrato persistido do limite global como appDailyLimit', async () => {
+    const pool = { execute: vi.fn().mockResolvedValue([[{ simples_api_enabled: 1, simples_cache_found_ttl_seconds: 2592000, simples_cache_negative_ttl_seconds: 86400, simples_rate_limit_user_daily: 20, simples_rate_limit_partner_daily: 50, simples_rate_limit_app_daily: 100 }]]) }
+    await expect(readLookupSettings(pool)).resolves.toMatchObject({ userDailyLimit: 20, partnerDailyLimit: 50, appDailyLimit: 100 })
+  })
+
   it('normaliza placas antigas, Mercosul e entradas com hífen/minúsculas', () => {
     expect(normalizeVehiclePlate('abc-1234')).toMatchObject({ value: 'ABC1234', pattern: 'OLD', valid: true })
     expect(normalizeVehiclePlate('abc1d23')).toMatchObject({ value: 'ABC1D23', pattern: 'MERCOSUR', valid: true })

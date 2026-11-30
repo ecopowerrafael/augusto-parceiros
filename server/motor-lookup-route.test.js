@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ cached: null, lookup: vi.fn(), resolveCredential: vi.fn().mockResolvedValue('mock-api-key'), settings: { enabled: true, foundTtlSeconds: 2592000, negativeTtlSeconds: 86400, userDailyLimit: 20, partnerDailyLimit: 50, applicationDailyLimit: 100 }, pool: { execute: vi.fn() } }))
+const state = vi.hoisted(() => ({ cached: null, lookup: vi.fn(), resolveCredential: vi.fn().mockResolvedValue('mock-api-key'), rateLimit: vi.fn().mockResolvedValue(true), settings: { enabled: true, foundTtlSeconds: 2592000, negativeTtlSeconds: 86400, userDailyLimit: 20, partnerDailyLimit: 50, appDailyLimit: 100 }, pool: { execute: vi.fn() } }))
 
-vi.mock('./auth.js', () => ({ consumeRateLimit: vi.fn().mockResolvedValue(true), requireCsrf: (_request, _response, next) => next(), requireRole: () => (_request, _response, next) => next(), writeAudit: vi.fn() }))
+vi.mock('./auth.js', () => ({ consumeRateLimit: (...args) => state.rateLimit(...args), requireCsrf: (_request, _response, next) => next(), requireRole: () => (_request, _response, next) => next(), writeAudit: vi.fn() }))
 vi.mock('./database.js', () => ({ getDatabasePool: () => state.pool, withTransaction: vi.fn() }))
 vi.mock('./integrations/credentials.js', () => ({ SIMPLES_API_INTEGRATION: 'SIMPLES_API', resolveIntegrationCredential: state.resolveCredential }))
 vi.mock('./integrations/vehicle-lookup.js', async () => {
@@ -23,7 +23,7 @@ function invoke(body, targetRouter = router) {
 }
 
 describe('endpoint integrado de consulta de placa', () => {
-  beforeEach(() => { state.cached = null; state.settings = { enabled: true, foundTtlSeconds: 2592000, negativeTtlSeconds: 86400, userDailyLimit: 20, partnerDailyLimit: 50, applicationDailyLimit: 100 }; state.pool.execute.mockResolvedValue([[{ id: 'engine-service-id' }], []]); state.lookup.mockReset(); state.lookup.mockResolvedValue({ cached: false, status: 'FOUND', data: { technical: { power_cv: 100, engine_cc: 1600, fuel: 'GASOLINE' } }, provenance: {} }); state.resolveCredential.mockClear() })
+  beforeEach(() => { state.cached = null; state.rateLimit.mockReset(); state.rateLimit.mockResolvedValue(true); state.settings = { enabled: true, foundTtlSeconds: 2592000, negativeTtlSeconds: 86400, userDailyLimit: 20, partnerDailyLimit: 50, appDailyLimit: 100 }; state.pool.execute.mockResolvedValue([[{ id: 'engine-service-id' }], []]); state.lookup.mockReset(); state.lookup.mockResolvedValue({ cached: false, status: 'FOUND', data: { technical: { power_cv: 100, engine_cc: 1600, fuel: 'GASOLINE' } }, provenance: {} }); state.resolveCredential.mockClear() })
   async function post(plate, category = 'AUTOMOBILE') { return invoke({ plate, category }) }
 
   it.each([['DPS3654', 'DPS3654'], ['DPS3G54', 'DPS3G54'], ['DPS-3654', 'DPS3654'], ['dps3654', 'DPS3654'], ['EVL5171', 'EVL5171'], ['EVL5B71', 'EVL5B71']])('aceita %s e normaliza para %s', async (input, normalized) => {
@@ -48,5 +48,28 @@ describe('endpoint integrado de consulta de placa', () => {
     expect(response.status).toBe(200)
     expect(response.body.data.technical.engine_cc).toBe(1600)
     expect(state.lookup).not.toHaveBeenCalled()
+    expect(state.rateLimit).not.toHaveBeenCalled()
+  })
+
+  it('usa o contrato appDailyLimit e o mesmo bucket global dos fluxos autenticados', async () => {
+    const response = await invoke({ plate: 'DPS3654', category: 'AUTOMOBILE' }, publicRouter)
+    expect(response.status).toBe(200)
+    expect(state.rateLimit.mock.calls).toEqual([
+      ['simples-vehicle:public-ip:203.0.113.10', 20, 86400],
+      ['simples-vehicle:application', 100, 86400],
+    ])
+  })
+
+  it('diferencia o limite individual do bloqueio global', async () => {
+    state.rateLimit.mockResolvedValueOnce(false)
+    const individual = await invoke({ plate: 'DPS3654', category: 'AUTOMOBILE' }, publicRouter)
+    expect(individual.status).toBe(429)
+    expect(individual.body).toEqual({ error: 'VEHICLE_LOOKUP_LIMIT_REACHED' })
+    expect(state.lookup).not.toHaveBeenCalled()
+
+    state.rateLimit.mockReset().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    const global = await invoke({ plate: 'DPS3654', category: 'AUTOMOBILE' }, publicRouter)
+    expect(global.status).toBe(503)
+    expect(global.body).toEqual({ error: 'VEHICLE_LOOKUP_UNAVAILABLE' })
   })
 })
