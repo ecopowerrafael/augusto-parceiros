@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createHmac } from 'node:crypto'
-import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, verifyMercadoPagoSignature } from './mercado-pago.js'
+import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, verifyMercadoPagoSignature } from './mercado-pago.js'
 
 describe('Mercado Pago adapter', () => {
   it('builds a payment payload from the persisted order amount only', () => {
@@ -27,5 +27,14 @@ describe('Mercado Pago adapter', () => {
     expect(request.headers.Authorization).toBe('Bearer test-token')
     expect(request.headers['X-Idempotency-Key']).toBe('idempotency-123456')
     expect(JSON.stringify(request)).not.toContain('4111111111111111')
+  })
+
+  it('consults the persisted provider order before accepting its state', async () => {
+    let requestedUrl = ''
+    const result = await fetchMercadoPagoOrder({ accessToken: 'test-token', externalOrderId: 'mp-order-1', fetchImpl: async (url, options) => { requestedUrl = url; expect(options.headers.Authorization).toBe('Bearer test-token'); return { ok: true, status: 200, json: async () => ({ id: 'mp-order-1', external_reference: 'order-1', total_amount: '1275.80', transactions: { payments: [{ status: 'approved', status_detail: 'accredited', amount: '1275.80' }] } }) } } })
+    expect(requestedUrl).toContain('/v1/orders/mp-order-1')
+    expect(result.externalReference).toBe('order-1')
+    expect(result.status).toBe('approved')
+    expect(result.amount).toBe(1275.8)
   })
 })

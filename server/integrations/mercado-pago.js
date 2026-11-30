@@ -38,6 +38,15 @@ export async function createMercadoPagoOrder({ accessToken, payload, idempotency
   return { environment, id: body.id || null, status: body.status || 'PENDING', statusDetail: body.status_detail || null, payment: body.transactions?.payments?.[0] || null, raw: body }
 }
 
+export async function fetchMercadoPagoOrder({ accessToken, externalOrderId, fetchImpl = fetch }) {
+  if (!accessToken || !externalOrderId) throw Object.assign(new Error('MERCADO_PAGO_ORDER_REFERENCE_MISSING'), { code: 'MERCADO_PAGO_ORDER_REFERENCE_MISSING' })
+  const response = await fetchImpl(`https://api.mercadopago.com/v1/orders/${encodeURIComponent(externalOrderId)}`, { method: 'GET', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw Object.assign(new Error('MERCADO_PAGO_ORDER_STATUS_FAILED'), { code: 'MERCADO_PAGO_ORDER_STATUS_FAILED', providerStatus: response.status })
+  const providerPayment = body.transactions?.payments?.[0] || {}
+  return { id: body.id || externalOrderId, externalReference: body.external_reference || null, status: providerPayment.status || body.status || 'PENDING', statusDetail: providerPayment.status_detail || body.status_detail || null, amount: Number(providerPayment.amount || body.total_amount || 0), raw: body }
+}
+
 export async function resolveMercadoPagoAccessToken({ pool, environment = 'TEST' }) {
   return resolveIntegrationCredential(`MERCADO_PAGO_ACCESS_TOKEN_${environment}`, { pool })
 }

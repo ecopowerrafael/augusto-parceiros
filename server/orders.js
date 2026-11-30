@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
-import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
+import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
 import { resolveIntegrationCredential } from './integrations/credentials.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
@@ -92,13 +92,31 @@ export function createOrderRouter({ databaseRequired }) {
     } catch (error) { await pool.execute('UPDATE order_payments SET status = \'FAILED\', status_detail = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [error.code || 'MERCADO_PAGO_ORDER_FAILED', paymentId]); return response.status(502).json({ error: error.code || 'MERCADO_PAGO_ORDER_FAILED' }) }
   }))
   router.post('/webhooks/mercado-pago', asyncRoute(async (request, response) => {
-    const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const dataId = request.body?.data?.id
-    const secret = await resolveIntegrationCredential('MERCADO_PAGO_WEBHOOK_SECRET_TEST', { pool: getDatabasePool() }).catch(() => null)
+    const pool = getDatabasePool(); const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const dataId = String(request.body?.data?.id || '').slice(0, 120)
+    const [[linked]] = await pool.execute('SELECT id, order_id, environment, external_order_id, external_payment_id, amount_cents FROM order_payments WHERE external_order_id = ? OR external_payment_id = ? ORDER BY created_at DESC LIMIT 1', [dataId, dataId])
+    const environment = linked?.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'
+    const secret = await resolveIntegrationCredential(`MERCADO_PAGO_WEBHOOK_SECRET_${environment}`, { pool }).catch(() => null)
     if (!secret || !verifyMercadoPagoSignature({ signature, requestId, dataId, secret })) return response.status(401).json({ error: 'INVALID_WEBHOOK_SIGNATURE' })
     const eventId = String(request.body?.id || dataId || '').slice(0, 180); if (!eventId) return response.status(400).json({ error: 'INVALID_WEBHOOK_EVENT' })
-    await getDatabasePool().execute(`INSERT IGNORE INTO payment_events (id, provider, environment, external_event_id, external_order_id, event_type, status, status_detail, payload_snapshot)
-      VALUES (?, 'MERCADO_PAGO', 'TEST', ?, ?, ?, ?, ?, ?)`, [randomUUID(), eventId, String(dataId || '').slice(0, 120) || null, String(request.body?.type || request.body?.action || 'ORDER_UPDATED').slice(0, 64), null, null, JSON.stringify({ id: request.body?.id, action: request.body?.action, data: request.body?.data })])
-    response.status(202).json({ received: true })
+    const [insert] = await pool.execute(`INSERT IGNORE INTO payment_events (id, provider, environment, external_event_id, external_order_id, order_id, event_type, payload_snapshot)
+      VALUES (?, 'MERCADO_PAGO', ?, ?, ?, ?, ?, ?)`, [randomUUID(), environment, eventId, linked?.external_order_id || dataId || null, linked?.order_id || null, String(request.body?.type || request.body?.action || 'ORDER_UPDATED').slice(0, 64), JSON.stringify({ id: request.body?.id, action: request.body?.action, data: request.body?.data })])
+    if (!insert.affectedRows) return response.status(202).json({ received: true, duplicate: true })
+    if (!linked?.external_order_id) return response.status(202).json({ received: true, verificationPending: true })
+    const token = await resolveMercadoPagoAccessToken({ pool, environment }).catch(() => null)
+    if (!token) return response.status(202).json({ received: true, verificationPending: true })
+    try {
+      const provider = await fetchMercadoPagoOrder({ accessToken: token, externalOrderId: linked.external_order_id })
+      const amountMatches = Math.round(provider.amount * 100) === Number(linked.amount_cents)
+      const referenceMatches = provider.externalReference === linked.order_id
+      if (!amountMatches || !referenceMatches) return response.status(202).json({ received: true, verificationPending: true, mismatch: true })
+      const status = String(provider.status || 'PENDING').toUpperCase(); const paymentStatus = status === 'APPROVED' ? 'APPROVED' : ['REJECTED', 'CANCELLED', 'REFUNDED'].includes(status) ? status : 'PENDING'
+      await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [paymentStatus, provider.statusDetail, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail }), linked.id])
+      await pool.execute('UPDATE payment_events SET status = ?, status_detail = ? WHERE provider = ? AND environment = ? AND external_event_id = ?', [paymentStatus, provider.statusDetail, 'MERCADO_PAGO', environment, eventId])
+      if (paymentStatus === 'APPROVED') await pool.execute("UPDATE service_orders SET financial_status = 'PAID', updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [linked.order_id, linked.amount_cents])
+      return response.status(202).json({ received: true, verified: true, status: paymentStatus })
+    } catch {
+      return response.status(202).json({ received: true, verificationPending: true })
+    }
   }))
   return router
 }
