@@ -8,10 +8,12 @@
 - Status operacional continua restrito ao administrador; o financeiro é independente; comissão de conclusão é idempotente; pagamentos de teste não geram saldo real.
 - Estornos e contestações agora atualizam o estado financeiro e tentam reverter a comissão uma única vez. Se o parceiro já tiver saldo indisponível por saque, é criado ajuste pendente para análise administrativa, sem saldo negativo.
 - Pagamentos de produção são bloqueados pelo backend fora de ambiente `production` com aprovação explícita.
+- A revisão final corrigiu a contratação idempotente após conversão do orçamento, o snapshot da versão publicada dos documentos legais, o contrato da carteira, a proteção de idempotência de pagamentos, o bloqueio de novas cobranças após pagamento confirmado, a exposição de QR Pix e a possibilidade de reprocessamento seguro de webhooks pendentes.
 - A persistência física dos documentos entre reinicializações/deploys e a identificação legal completa do prestador ainda exigem confirmação/configuração real; não são declaradas concluídas.
 - Roteiro: `docs/HOMOLOGACAO-FASE-0.10.md`.
-- Commit final publicado na branch: `36cc0431dfe3ed2449375a2dfcdf618e60ecd053`.
+- Commit final publicado na branch: `27dc81c` (`fix: consolidar contratos de pedidos e pagamentos`).
 - Rollback criado para a versão atualmente implantada na `main`: `rollback-before-0.10.0` → `0b701cc818aca347273276b5863231fde2bd2007`.
+- A `main` não foi alterada nesta revisão; a homologação online permanece pendente.
 
 ## Atualização — Fase 0.10.0 — operação, documentos e carteira em branch dedicada
 

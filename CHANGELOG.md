@@ -2,6 +2,9 @@
 
 ## 0.10.0 — consolidação operacional
 
+- Revisão final da branch: contratação idempotente consulta primeiro o pedido já criado, o aceite usa a versão publicada dos documentos legais e preserva snapshots exatos.
+- Padronizado o contrato da carteira para `wallet.available_cents`/`reserved_cents`; pagamentos passaram a rejeitar cobrança duplicada após confirmação, proteger chaves de idempotência entre pedidos e expor QR Pix sem armazenar resposta bruta do provedor.
+- Webhooks com evento previamente inserido e ainda pendente podem ser reprocessados; eventos finalizados continuam idempotentes.
 - O proprietário confirmou a importação e verificação das Migrations 017, 018, 019 e 020 na Hostinger; não solicitar nova importação.
 - A documentação passa a registrar pedidos, documentos privados, lembretes, carteira e saques como estruturas instaladas, sem declarar homologação visual ou persistência online como concluídas.
 - Pagamentos de produção ficam bloqueados pelo backend fora de `APP_ENV=production` com aprovação explícita; pagamentos de teste não geram saldo real.

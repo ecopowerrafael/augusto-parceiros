@@ -1,10 +1,19 @@
 # Deploy na Hostinger
 
-## Fase 7 — versão 0.9.2 — não publicada
+## Fase 0.10.0 — revisão final em branch dedicada
+
+- Branch: `feature/0-9-2-contratacao-pagamentos`; commit final da revisão: `27dc81c`. A branch foi publicada no GitHub; a `main` permanece no commit `0b701cc818aca347273276b5863231fde2bd2007`.
+- Rollback da versão atualmente implantada: `rollback-before-0.10.0` → `0b701cc818aca347273276b5863231fde2bd2007`.
+- As Migrations 017, 018, 019 e 020 foram importadas e verificadas pelo proprietário no MariaDB da Hostinger. Não reimportar e não executar SQL remoto.
+- Corrigidos: contratação idempotente após conversão, snapshots legais da versão publicada, contrato da carteira, QR Pix, idempotência de pagamentos por pedido, bloqueio de cobrança após pagamento e reprocessamento de webhook pendente.
+- Validação local: lint, typecheck, suíte completa de testes, build, sintaxe Node.js e `git diff --check`. MariaDB, Mercado Pago real, persistência física online e homologação visual não foram executados neste ambiente.
+- Após eventual merge autorizado, validar `/api/health`, `/api/runtime-config`, `/manifest.json`, contratação, pagamento de teste, QR Pix, documentos privados e carteira. Produção permanece bloqueada.
+
+## Fase 7 — versão 0.9.2 — histórico
 
 - Branch dedicada: `feature/0-9-2-contratacao-pagamentos`.
 - Importar manualmente, nesta ordem, somente após conferência do proprietário: `database/updates/017_orders_payments_precheck.sql`, `database/updates/017_orders_payments.sql`, `database/updates/017_orders_payments_verify.sql`.
-- A Migration 017 não foi executada pelo agente e não há operação SQL remota autorizada nesta etapa.
+- A Migration 017 foi importada e verificada pelo proprietário; não há operação SQL remota autorizada nesta etapa.
 - Antes da homologação, manter Mercado Pago em `TEST`, não habilitar produção e não registrar access token ou segredo em logs. O endpoint planejado de webhook é `/api/orders/webhooks/mercado-pago`.
 - O SMTP pode ser configurado pelo painel `Administração → Integrações e APIs → SMTP`. A senha é armazenada somente como credencial criptografada; use o botão `Testar envio` com um endereço autorizado e não registre a senha nos chamados ou logs.
 - Validar depois da publicação `/api/health`, `/api/runtime-config`, `/manifest.json`, login, recuperação do orçamento, revisão e criação idempotente do pedido. Pagamentos reais não fazem parte desta validação.
