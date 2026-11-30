@@ -1,5 +1,9 @@
 # Roadmap
 
+## Hotfix 0.8.3 — publicado na main
+
+Integração concluída pelo commit `b64d9ea681e7a26b91d337f75c9117d30344d804`, com rollback `rollback-before-0-8-3`. A validação online e a confirmação do deploy Hostinger continuam pendentes por indisponibilidade de DNS/conector nesta sessão. Não iniciar a próxima fase antes da homologação.
+
 ## Hotfix 0.8.3 — publicação de serviços
 
 Em preparação na branch `fix/0-8-3-publicacao-servicos`, versão `0.8.3`. Corrige o tratamento de rejeições assíncronas na publicação comercial e torna publicação, arquivamento e auditoria atômicos. Nenhuma migration ou operação remota é necessária. A integração na `main` aguarda autorização posterior à homologação.

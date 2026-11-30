@@ -1,5 +1,12 @@
 # Status do projeto
 
+## Atualização — Hotfix 0.8.3 integrado na main
+
+- Merge fast-forward concluído e `origin/main` confirmado no commit `b64d9ea681e7a26b91d337f75c9117d30344d804`.
+- Rollback preservado: `rollback-before-0-8-3` → `14a7196`.
+- O deploy automático da Hostinger não pôde ser confirmado: o conector Hostinger não está disponível nesta sessão e `docmotor.online` retornou falha de resolução DNS. Homologação online permanece pendente.
+- Banco, preços, comissões, cobranças regularizadas, cache e credenciais não foram alterados. Não foram executados SQL remoto, migrations, regularização administrativa ou chamadas à Simples API.
+
 ## Atualização — Hotfix 0.8.3 — branch pronta para publicação
 
 - Branch `fix/0-8-3-publicacao-servicos`, commit de implementação `27cf3385fafffe473f69e2b15b8aa74a6b64e3d5`, baseada na `main` em `14a7196`; rollback `rollback-before-0-8-3` aponta para esse commit-base.

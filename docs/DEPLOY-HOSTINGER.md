@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## Publicação 0.8.3 na main
+
+- Commit publicado em `origin/main`: `b64d9ea681e7a26b91d337f75c9117d30344d804`.
+- Rollback: `rollback-before-0-8-3` → `14a7196`.
+- O deploy automático deve ser acompanhado no painel da Hostinger. Nesta sessão, o conector Hostinger não estava conectado e `docmotor.online` não resolveu por DNS; portanto, não há evidência técnica para declarar o deploy concluído.
+- Após a propagação, validar `/api/health`, `/api/runtime-config`, `/manifest.json`, `X-Robots-Tag: noindex, nofollow`, `staging` e headers de segurança. Depois testar a publicação de um rascunho no painel sem repetir a regularização das cobranças.
+
 ## Hotfix 0.8.3 — publicação de serviços
 
 - Branch dedicada: `fix/0-8-3-publicacao-servicos`, commit `27cf3385fafffe473f69e2b15b8aa74a6b64e3d5`; base/rollback: `14a7196` / `rollback-before-0-8-3`.
