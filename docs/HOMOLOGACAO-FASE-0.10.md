@@ -10,7 +10,7 @@ O proprietário confirmou a importação e verificação das Migrations 017, 018
 - [ ] Confirmar que pagamento e andamento operacional são estados independentes.
 - [ ] Concluir o mesmo pedido duas vezes e confirmar crédito único da comissão.
 - [ ] Tentar concluir sem pagamento confirmado e confirmar bloqueio.
-- [ ] Criar pagamento de teste e confirmar que não gera saldo real.
+- [ ] Criar pagamento de teste e, após o administrador concluir o pedido, confirmar o crédito idempotente da comissão na carteira.
 - [ ] Solicitar dois saques concorrentes acima do saldo e confirmar rejeição segura.
 - [ ] Aprovar, recusar e marcar saque manualmente como pago.
 - [ ] Simular estorno/contestação e conferir estado financeiro, evento e reversão/ajuste pendente.

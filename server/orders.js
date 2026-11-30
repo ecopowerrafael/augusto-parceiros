@@ -69,7 +69,8 @@ async function createFromBudget({ budgetId, user, termsVersion, privacyVersion }
     await connection.execute('UPDATE order_sequences SET next_number = next_number + 1, updated_at = UTC_TIMESTAMP() WHERE id = 1')
     const terms = await currentLegalDocument(connection, 'TERMS_OF_USE', LEGAL_DOCUMENTS.terms)
     const privacy = await currentLegalDocument(connection, 'PRIVACY_POLICY', LEGAL_DOCUMENTS.privacy)
-    if ((termsVersion && termsVersion !== terms.version) || (privacyVersion && privacyVersion !== privacy.version)) throw Object.assign(new Error('LEGAL_DOCUMENT_VERSION_CHANGED'), { code: 'LEGAL_DOCUMENT_VERSION_CHANGED' })
+    if (!termsVersion || !privacyVersion) throw Object.assign(new Error('LEGAL_DOCUMENT_VERSION_REQUIRED'), { code: 'LEGAL_DOCUMENT_VERSION_REQUIRED' })
+    if (termsVersion !== terms.version || privacyVersion !== privacy.version) throw Object.assign(new Error('LEGAL_DOCUMENT_VERSION_CHANGED'), { code: 'LEGAL_DOCUMENT_VERSION_CHANGED' })
     await connection.execute(`INSERT INTO service_orders (id, commercial_number, budget_id, client_user_id, partner_company_id, partner_user_id, service_code, service_name, vehicle_plate, technical_snapshot, pricing_snapshot, commission_snapshot, documents_snapshot, total_cents, operational_status, financial_status, terms_version, terms_snapshot, privacy_version, privacy_snapshot, accepted_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AWAITING_PAYMENT', 'PENDING', ?, ?, ?, ?, UTC_TIMESTAMP())`, [orderId, commercialNumber, budget.id, user.id, budget.partner_company_id, budget.partner_user_id, budget.service_code, budget.service_name, budget.vehicle_plate, budget.result_snapshot, budget.pricing_snapshot, budget.commission_snapshot, budget.documents_snapshot, budget.total_cents, terms.version, terms.content, privacy.version, privacy.content])
     await connection.execute("UPDATE budgets SET status = 'CONVERTED', converted_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'AVAILABLE'", [budget.id])
@@ -90,6 +91,7 @@ export function createOrderRouter({ databaseRequired }) {
     try { return response.status(201).json(await createFromBudget({ budgetId: request.params.budgetId, user: request.auth.user, termsVersion: parsed.data.termsVersion, privacyVersion: parsed.data.privacyVersion })) } catch (error) {
       if (['BUDGET_NOT_FOUND', 'SERVICE_NOT_AVAILABLE'].includes(error.code)) return response.status(404).json({ error: error.code })
       if (['BUDGET_NOT_CONTRACTABLE', 'BUDGET_EXPIRED'].includes(error.code)) return response.status(409).json({ error: error.code })
+      if (error.code === 'LEGAL_DOCUMENT_VERSION_REQUIRED') return response.status(400).json({ error: error.code })
       if (error.code === 'LEGAL_DOCUMENT_VERSION_CHANGED') return response.status(409).json({ error: error.code })
       throw error
     }
@@ -155,7 +157,14 @@ export function createOrderRouter({ databaseRequired }) {
     if (existing) return response.json({ payment: existing, reused: true })
     if (!paymentSettings.methods.includes(parsed.data.method)) return response.status(409).json({ error: 'PAYMENT_METHOD_NOT_AVAILABLE' })
     const paymentId = randomUUID()
-    await pool.execute('INSERT INTO order_payments (id, order_id, environment, method, idempotency_key, amount_cents) VALUES (?, ?, ?, ?, ?, ?)', [paymentId, order.id, paymentSettings.environment, parsed.data.method, parsed.data.idempotencyKey, order.total_cents])
+    try {
+      await pool.execute('INSERT INTO order_payments (id, order_id, environment, method, idempotency_key, amount_cents) VALUES (?, ?, ?, ?, ?, ?)', [paymentId, order.id, paymentSettings.environment, parsed.data.method, parsed.data.idempotencyKey, order.total_cents])
+    } catch (error) {
+      if (error.code !== 'ER_DUP_ENTRY') throw error
+      const [[raced]] = await pool.execute('SELECT * FROM order_payments WHERE provider = ? AND environment = ? AND idempotency_key = ? LIMIT 1', ['MERCADO_PAGO', paymentSettings.environment, parsed.data.idempotencyKey])
+      if (!raced || raced.order_id !== order.id) return response.status(409).json({ error: 'IDEMPOTENCY_KEY_REUSED' })
+      return response.json({ payment: raced, reused: true })
+    }
     const [[payment]] = await pool.execute('SELECT * FROM order_payments WHERE id = ?', [paymentId])
     const token = paymentSettings.enabled ? await resolveMercadoPagoAccessToken({ pool, environment: paymentSettings.environment }).catch(() => null) : null
     if (!token) return response.status(202).json({ payment: { id: payment?.id, status: 'PENDING', method: parsed.data.method }, message: 'Pagamento online ainda não habilitado.' })

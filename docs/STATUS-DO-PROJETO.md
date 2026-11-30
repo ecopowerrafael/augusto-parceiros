@@ -5,7 +5,7 @@
 - Branch: `feature/0-9-2-contratacao-pagamentos`.
 - O proprietário confirmou a importação e verificação das Migrations 017, 018, 019 e 020 no MariaDB da Hostinger. Não solicitar nova importação nem executar SQL remoto.
 - Versão `0.10.0` está sincronizada no `package.json`, lockfile e manifest PWA.
-- Status operacional continua restrito ao administrador; o financeiro é independente; comissão de conclusão é idempotente; pagamentos de teste não geram saldo real.
+- Status operacional continua restrito ao administrador; o financeiro é independente; comissão de conclusão é idempotente; pedidos de teste concluídos pelo administrador geram créditos de comissão para homologação, sem transferência bancária real.
 - Estornos e contestações agora atualizam o estado financeiro e tentam reverter a comissão uma única vez. Se o parceiro já tiver saldo indisponível por saque, é criado ajuste pendente para análise administrativa, sem saldo negativo.
 - Pagamentos de produção são bloqueados pelo backend fora de ambiente `production` com aprovação explícita.
 - A revisão final corrigiu a contratação idempotente após conversão do orçamento, o snapshot da versão publicada dos documentos legais, o contrato da carteira, a proteção de idempotência de pagamentos, o bloqueio de novas cobranças após pagamento confirmado, a exposição de QR Pix e a possibilidade de reprocessamento seguro de webhooks pendentes.

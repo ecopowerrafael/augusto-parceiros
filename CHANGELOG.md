@@ -7,7 +7,7 @@
 - Webhooks com evento previamente inserido e ainda pendente podem ser reprocessados; eventos finalizados continuam idempotentes.
 - O proprietário confirmou a importação e verificação das Migrations 017, 018, 019 e 020 na Hostinger; não solicitar nova importação.
 - A documentação passa a registrar pedidos, documentos privados, lembretes, carteira e saques como estruturas instaladas, sem declarar homologação visual ou persistência online como concluídas.
-- Pagamentos de produção ficam bloqueados pelo backend fora de `APP_ENV=production` com aprovação explícita; pagamentos de teste não geram saldo real.
+- Pagamentos de produção ficam bloqueados pelo backend fora de `APP_ENV=production` com aprovação explícita. Pedidos de teste concluídos pelo administrador geram créditos de comissão normalmente para homologação da carteira; isso não representa transferência bancária real.
 - Estornos e contestações atualizam o estado financeiro e revertem a comissão de forma idempotente quando há saldo disponível; quando o valor já foi sacado, geram ajuste pendente para análise administrativa.
 
 ## 0.10.0 — base de proteção contratual

@@ -19,12 +19,14 @@ export async function creditPartnerForCompletedOrder(connection, { order, actorU
   return { credited: true, amountCents: amount }
 }
 
-export async function reversePartnerCommissionForOrder(connection, { order, actorUserId, reason }) {
+export async function reversePartnerCommissionForOrder(connection, { order, actorUserId }) {
   const amount = commissionFromSnapshot(typeof order.commission_snapshot === 'string' ? JSON.parse(order.commission_snapshot) : order.commission_snapshot)
   if (!order.partner_company_id || amount <= 0) return { reversed: false, pending: false, amountCents: 0 }
   await connection.execute('INSERT INTO partner_wallets (id, partner_company_id, available_cents, reserved_cents) VALUES (?, ?, 0, 0) ON DUPLICATE KEY UPDATE partner_company_id = partner_company_id', [randomUUID(), order.partner_company_id])
-  const idempotencyKey = `ORDER_COMMISSION_REVERSAL:${order.id}:${reason}`
-  const [[existing]] = await connection.execute('SELECT id, entry_type FROM wallet_ledger WHERE idempotency_key = ? LIMIT 1', [idempotencyKey])
+  const [[originalCredit]] = await connection.execute('SELECT id FROM wallet_ledger WHERE order_id = ? AND idempotency_key = ? AND entry_type = \'COMMISSION_CREDIT\' LIMIT 1', [order.id, `ORDER_COMPLETION:${order.id}`])
+  if (!originalCredit) return { reversed: false, pending: false, amountCents: 0, reason: 'ORIGINAL_CREDIT_NOT_FOUND' }
+  const idempotencyKey = `ORDER_COMMISSION_REVERSAL:${order.id}`
+  const [[existing]] = await connection.execute('SELECT id, entry_type FROM wallet_ledger WHERE idempotency_key = ? OR idempotency_key LIKE ? LIMIT 1', [idempotencyKey, `${idempotencyKey}:%`])
   if (existing) return { reversed: existing.entry_type === 'COMMISSION_REVERSAL', pending: existing.entry_type === 'COMMISSION_REVERSAL_PENDING', amountCents: amount, reused: true }
   const [[wallet]] = await connection.execute('SELECT available_cents, reserved_cents FROM partner_wallets WHERE partner_company_id = ? FOR UPDATE', [order.partner_company_id])
   const spendable = Number(wallet?.available_cents || 0) - Number(wallet?.reserved_cents || 0)

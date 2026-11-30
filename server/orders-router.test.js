@@ -81,7 +81,7 @@ describe('router de contratação de orçamento', () => {
       return [{ affectedRows: 1 }, []]
     })
 
-    const response = await invoke('POST', '/from-budget/budget-1', { acceptTerms: true, idempotencyKey: 'contract-key-123456' })
+    const response = await invoke('POST', '/from-budget/budget-1', { acceptTerms: true, termsVersion: '2026-11-30', privacyVersion: '2026-11-30', idempotencyKey: 'contract-key-123456' })
     expect(response.status).toBe(201)
     expect(response.body).toMatchObject({ reused: false, order: { id: 'order-1', commercialNumber: 'OS-2026-000009', totalCents: 97580 } })
     expect(state.audit).toHaveBeenCalled()
