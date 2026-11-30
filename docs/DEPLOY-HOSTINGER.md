@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## Hotfix 0.9.1 — publicação confirmada
+
+- Branch `fix/0-9-0-public-plate-limits` publicada no GitHub e integrada na `main` pelo merge `d8e175f`; commit final da `main`: `1f5e950`. Rollback: `rollback-before-0-9-1` → `7350034`.
+- Verificação HTTP realizada em 30/11/2026: `/`, `/api/health`, `/api/runtime-config`, `/manifest.json` e `/robots.txt` retornaram HTTP 200. `/api/health` informou `staging` e versão `0.9.1`; `/api/runtime-config` informou `allowIndexing=false`.
+- `X-Robots-Tag: noindex, nofollow`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy` e CSP foram observados. O domínio não enviou HSTS nesta verificação; isso fica registrado como observação de infraestrutura, sem alterar a configuração nesta missão.
+- Não foram executados SQL remoto, migrations, consultas reais à Simples API, limpeza de cache, reset de contadores ou alteração de credenciais. A homologação funcional/visual permanece sob responsabilidade do proprietário.
+
 ## Fase 6.2 — versão 0.8.5 — branch dedicada
 
 - Branch: `feature/0-8-5-orcamentos-persistentes`; base: `476bacc452d999a6df2dc1f8fb4fb52084fb9bd4`; a integração na `main` aguarda autorização.
