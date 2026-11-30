@@ -23,7 +23,7 @@ const jsonParse = (value, fallback = null) => {
 }
 
 async function loadPublicVersion(pool, serviceCode, role = 'PUBLIC') {
-  const availability = role === 'PUBLIC' ? 's.available_to_client = 1' : role === 'PARTNER' ? 's.available_to_partner = 1' : '1 = 1'
+  const availability = role === 'PARTNER' ? 's.available_to_partner = 1' : role === 'ADMINISTRATOR' ? '1 = 1' : 's.available_to_client = 1'
   const [[service]] = await pool.execute(`SELECT s.id, s.code, s.name, s.slug, s.short_description, s.detailed_description, v.id AS version_id
     FROM services s JOIN service_versions v ON v.service_id = s.id
     WHERE s.code = ? AND s.is_active = 1 AND ${availability} AND v.status = 'PUBLISHED'
@@ -194,6 +194,23 @@ async function countForUser(pool, user, query = {}) {
   return Number(row?.total || 0)
 }
 
+async function findAuthorizedBudget(pool, user, budgetId) {
+  await assertBudgetActor(pool, user)
+  if (user.role === 'ADMINISTRATOR') {
+    const [[row]] = await pool.execute('SELECT * FROM budgets WHERE id = ? LIMIT 1', [budgetId])
+    return row || null
+  }
+  if (user.role === 'CLIENT') {
+    const [[row]] = await pool.execute('SELECT * FROM budgets WHERE id = ? AND client_user_id = ? LIMIT 1', [budgetId, user.id])
+    return row || null
+  }
+  const [[row]] = await pool.execute(`SELECT b.* FROM budgets b
+    JOIN company_members cm ON cm.company_id = b.partner_company_id
+    JOIN partner_companies pc ON pc.id = cm.company_id
+    WHERE b.id = ? AND cm.user_id = ? AND pc.status = 'ACTIVE' LIMIT 1`, [budgetId, user.id])
+  return row || null
+}
+
 export function createBudgetRouter({ databaseRequired }) {
   const router = express.Router()
   router.use(databaseRequired)
@@ -253,15 +270,13 @@ export function createBudgetRouter({ databaseRequired }) {
     response.json({ items, total, page, pageSize })
   }))
   router.get('/id/:id', requireAuth, asyncRoute(async (request, response) => {
-    const items = await listForUser(getDatabasePool(), request.auth.user)
-    const item = items.find((candidate) => candidate.id === request.params.id)
+    const item = await findAuthorizedBudget(getDatabasePool(), request.auth.user, request.params.id)
     if (!item) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
-    response.json({ budget: item })
+    response.json({ budget: privateView(item, request.auth.user.role) })
   }))
   router.post('/id/:id/share', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
-    await assertBudgetActor(getDatabasePool(), request.auth.user)
-    const items = await listForUser(getDatabasePool(), request.auth.user)
-    if (!items.some((candidate) => candidate.id === request.params.id)) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
+    const authorized = await findAuthorizedBudget(getDatabasePool(), request.auth.user, request.params.id)
+    if (!authorized) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
     const rawToken = publicToken()
     const pool = getDatabasePool()
     const [result] = await pool.execute('INSERT INTO budget_public_tokens (id, budget_id, token_hash) SELECT ?, id, ? FROM budgets WHERE id = ? AND revoked_at IS NULL AND cancelled_at IS NULL', [id(), tokenHash(rawToken), request.params.id])
@@ -271,24 +286,21 @@ export function createBudgetRouter({ databaseRequired }) {
     response.json({ recoveryUrl: `/orcamento/recuperar/${encodeURIComponent(rawToken)}` })
   }))
   router.post('/id/:id/revoke-links', requireRole('ADMINISTRATOR', 'PARTNER'), requireCsrf, asyncRoute(async (request, response) => {
-    await assertBudgetActor(getDatabasePool(), request.auth.user)
-    const visible = await listForUser(getDatabasePool(), request.auth.user)
-    if (!visible.some((candidate) => candidate.id === request.params.id)) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
+    const authorized = await findAuthorizedBudget(getDatabasePool(), request.auth.user, request.params.id)
+    if (!authorized) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
     const [result] = await getDatabasePool().execute('UPDATE budget_public_tokens SET revoked_at = UTC_TIMESTAMP() WHERE budget_id = ? AND revoked_at IS NULL', [request.params.id])
     await writeAudit(request.auth.user.id, 'BUDGET_LINKS_REVOKED', 'budget', request.params.id, { revokedCount: result.affectedRows || 0 })
     response.json({ status: 'revoked', revokedCount: result.affectedRows || 0 })
   }))
   router.post('/id/:id/revise', requireRole('ADMINISTRATOR', 'PARTNER'), requireCsrf, asyncRoute(async (request, response) => {
-    await assertBudgetActor(getDatabasePool(), request.auth.user)
-    const visible = await listForUser(getDatabasePool(), request.auth.user)
-    if (!visible.some((candidate) => candidate.id === request.params.id)) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
-    const [[original]] = await getDatabasePool().execute('SELECT id, service_code, input_snapshot FROM budgets WHERE id = ? LIMIT 1', [request.params.id])
+    const original = await findAuthorizedBudget(getDatabasePool(), request.auth.user, request.params.id)
     if (!original) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
     const answers = request.body?.answers && typeof request.body.answers === 'object' ? request.body.answers : jsonParse(original.input_snapshot, {})
     try { response.status(201).json(await createBudget({ pool: getDatabasePool(), serviceCode: original.service_code, answers, request, revisedFromId: original.id })) } catch (error) { if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error }
   }))
   router.post('/id/:id/cancel', requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
-    await assertBudgetActor(getDatabasePool(), request.auth.user)
+    const authorized = await findAuthorizedBudget(getDatabasePool(), request.auth.user, request.params.id)
+    if (!authorized) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
     const pool = getDatabasePool()
     const [result] = await pool.execute("UPDATE budgets SET status = 'CANCELLED', cancelled_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ? AND status NOT IN ('CANCELLED', 'CONVERTED')", [request.params.id])
     if (!result.affectedRows) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })

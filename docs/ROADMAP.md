@@ -2,7 +2,7 @@
 
 ## Fase 6.2 — orçamentos persistentes — versão 0.8.5
 
-Em implementação na branch `feature/0-8-5-orcamentos-persistentes`. A fase adiciona snapshots comerciais, recuperação segura, listagem por perfil e evolução do PDF, sem pedidos, pagamentos ou chamadas reais à Simples API. A Migration 016 aguarda importação manual pelo proprietário; a integração na `main` e a homologação online ainda não foram autorizadas.
+Em implementação na branch `feature/0-8-5-orcamentos-persistentes`. A fase adiciona snapshots comerciais, recuperação segura, listagem por perfil e evolução do PDF, sem pedidos, pagamentos ou chamadas reais à Simples API. A Migration 016 foi importada e verificada manualmente pelo proprietário; a integração na `main` foi autorizada para esta missão e a homologação online continua pendente.
 
 ## Hotfix 0.8.4 — publicado em staging
 

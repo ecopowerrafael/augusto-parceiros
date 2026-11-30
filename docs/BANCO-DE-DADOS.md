@@ -79,4 +79,4 @@ A Fase 6.2 adiciona `budget_sequences`, `budgets` e `budget_public_tokens`. A se
 
 `budget_public_tokens` guarda somente hashes SHA-256 de tokens opacos e permite coexistência de links compartilhados. Compartilhar novamente não invalida PDFs anteriores; cancelamento revoga os tokens ativos. O número `DM-AAAA-000001` é identificador comercial e nunca mecanismo de autorização. `client_user_id`, `partner_company_id` e `partner_user_id` têm chaves estrangeiras para manter isolamento e integridade.
 
-Antes da importação manual, executar `database/updates/016_persistent_budgets_precheck.sql`; depois importar `016_persistent_budgets.sql` e executar `016_persistent_budgets_verify.sql`. A Migration 016 não foi executada remotamente pelo agente.
+O proprietário executou manualmente `database/updates/016_persistent_budgets_precheck.sql`, `016_persistent_budgets.sql` e `016_persistent_budgets_verify.sql` no banco `u891593158_doc`. A verificação confirmou `migration_016_count = 1`, as três tabelas, as colunas e configurações esperadas, zero duplicidades e sequência inicial `next_number = 1`. Não reimportar.

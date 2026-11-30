@@ -3,7 +3,7 @@
 ## Fase 6.2 — versão 0.8.5 — branch dedicada
 
 - Branch: `feature/0-8-5-orcamentos-persistentes`; base: `476bacc452d999a6df2dc1f8fb4fb52084fb9bd4`; a integração na `main` aguarda autorização.
-- A Migration 016 deve ser executada manualmente pelo proprietário no phpMyAdmin, nesta ordem: `database/updates/016_persistent_budgets_precheck.sql`, `016_persistent_budgets.sql`, `016_persistent_budgets_verify.sql`. Não executar pelo backend e não reimportar migrations anteriores.
+- A Migration 016 foi importada e verificada manualmente pelo proprietário no phpMyAdmin do banco `u891593158_doc` (MariaDB 11.8.9). Resultado: `migration_016_count = 1`, `budget_sequences`, `budgets` e `budget_public_tokens` presentes, sete colunas, duas configurações e zero duplicidades. Não reimportar.
 - A aplicação continua em staging, com noindex e headers de segurança. A chave da Simples API permanece somente no backend; nenhum teste local faz chamada real.
 - Após a migration e o deploy, validar `/api/health`, `/api/runtime-config`, `/manifest.json`, os três formulários públicos e a recuperação por `/orcamento/recuperar/<token>`. Conferir também os logs de criação/recuperação sem PII ou credenciais.
 

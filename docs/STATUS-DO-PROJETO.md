@@ -4,13 +4,13 @@
 
 - Branch: `feature/0-8-5-orcamentos-persistentes`, baseada na `main` em `476bacc452d999a6df2dc1f8fb4fb52084fb9bd4`.
 - Implementada a camada de persistência de orçamentos para os três serviços, com snapshots, numeração transacional, recuperação por token opaco, expiração, cancelamento administrativo, listagem por perfil e vinculação segura ao cliente.
-- Criados os artefatos canônicos e Hostinger da Migration 016; a migration não foi executada remotamente.
+- Migration 016 importada manualmente e verificada pelo proprietário no MariaDB 11.8.9 da Hostinger: registro único, três tabelas presentes, sete colunas obrigatórias, duas configurações, zero duplicidades e banco sem orçamentos persistentes.
 - PDF comercial reutilizado com número, validade, link e QR Code. Contratação apenas encaminha para autenticação; pedidos e pagamentos continuam fora do escopo.
 - Corrigido o gerador Hostinger para não duplicar qualificadores; a Migration 016 agora cria `budget_public_tokens` depois de `budgets`, permitindo coexistência segura de links.
 - Corrigidos contrato do token no objeto `budget`, claim transacional com confirmação/expiração, permissões de conta/empresa, visibilidade de cobranças por perfil e listagens com pesquisa/filtros/paginação.
-- Validação SQL estática executada; a Migration 016 ainda não foi executada remotamente. A suíte final local terminou com 44 arquivos e 314 testes aprovados, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
-- MariaDB real, deploy Hostinger e homologação visual permanecem pendentes. O teste HTTP com socket local foi tentado, mas o ambiente bloqueou `connect EACCES`; não foi contado como validação aprovada. A branch será publicada sem integrar a `main`; a importação manual deve ocorrer somente após autorização do proprietário.
-- Próxima missão: publicar a branch dedicada e aguardar a importação/verificação da Migration 016 e a homologação online.
+- Validação SQL estática e ajustes finais executados; a suíte local segue com 314 testes aprovados, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+- Deploy Hostinger, endpoints online e homologação visual permanecem pendentes. O teste HTTP com socket local foi bloqueado por `connect EACCES` e não foi contado como aprovação.
+- Próxima missão: publicar a versão 0.8.5 na `main` e aguardar a homologação funcional do proprietário.
 
 ## Atualização — Hotfix 0.8.4 — branch pronta para publicação
 
