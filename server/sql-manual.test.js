@@ -29,6 +29,12 @@ const manualFiles = [
   'database/updates/014_simples_api_vehicle_lookup_cache_precheck.sql',
   'database/updates/014_simples_api_vehicle_lookup_cache.sql',
   'database/updates/014_simples_api_vehicle_lookup_cache_verify.sql',
+  'database/updates/015_integration_credentials_precheck.sql',
+  'database/updates/015_integration_credentials.sql',
+  'database/updates/015_integration_credentials_verify.sql',
+  'database/updates/016_persistent_budgets_precheck.sql',
+  'database/updates/016_persistent_budgets.sql',
+  'database/updates/016_persistent_budgets_verify.sql',
   'database/install.sql',
   'database/verify.sql',
   'database/create-admin.sql',
@@ -105,5 +111,14 @@ describe('SQL manual da Hostinger', () => {
     expect(fs.existsSync(path.join(root, 'migrations/013_suspension_documentation_fields.sql'))).toBe(false)
     expect(fs.readFileSync(path.join(root, 'database/install.sql'), 'utf8')).not.toContain('013_suspension_documentation_fields')
     expect(fs.readFileSync(path.join(root, 'scripts/generate-hostinger-sql.mjs'), 'utf8')).not.toContain('013_suspension_documentation_fields')
+  })
+  it('valida a Migration 016 de orçamentos persistentes', () => {
+    const output = execFileSync(process.execPath, ['scripts/validate-migration-inserts.mjs', 'migrations/016_persistent_budgets.sql'], { cwd: root, encoding: 'utf8' })
+    expect(output).toContain('ordem de criação e uso das tabelas aprovada.')
+    expect(output).toContain('registro de schema_migrations ocorre após os demais comandos.')
+    for (const relativePath of ['database/updates/016_persistent_budgets_precheck.sql', 'database/updates/016_persistent_budgets_verify.sql']) {
+      const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
+      expect(sql).not.toMatch(/\b(?:PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
+    }
   })
 })

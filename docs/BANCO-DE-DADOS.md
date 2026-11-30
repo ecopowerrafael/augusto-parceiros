@@ -73,3 +73,10 @@ Use, nesta ordem, `database/updates/006_simulator_input_normalization_precheck.s
 
 A comunicação com o MySQL remoto foi comprovada anteriormente usando `127.0.0.1`. A Migration 007 é incremental e deve ser aplicada manualmente pelo phpMyAdmin somente após o `007_engine_rules_and_documents_precheck.sql`. Em seguida, importar `007_engine_rules_and_documents.sql` e executar `007_engine_rules_and_documents_verify.sql`. Nenhum desses arquivos contém `DROP`, `TRUNCATE` ou credenciais. A migration não deve ser marcada como aplicada se os campos, regras, cobrança única de modificação, exclusão de ITL/CSV e quatro documentos não estiverem presentes.
 
+# Migration 016 — orçamentos persistentes
+
+A Fase 6.2 adiciona `budget_sequences` e `budgets`. A sequência é bloqueada com `SELECT ... FOR UPDATE` dentro da mesma transação da inserção, evitando números comerciais duplicados. A tabela `budgets` preserva snapshots JSON da entrada, resultado, preços, documentos e versão utilizada; não recalcula registros antigos.
+
+`public_token_hash` guarda somente o SHA-256 do token opaco usado no link de recuperação. O número `DM-AAAA-000001` é identificador comercial e nunca mecanismo de autorização. `client_user_id`, `partner_company_id` e `partner_user_id` têm chaves estrangeiras para manter isolamento e integridade.
+
+Antes da importação manual, executar `database/updates/016_persistent_budgets_precheck.sql`; depois importar `016_persistent_budgets.sql` e executar `016_persistent_budgets_verify.sql`. A Migration 016 não foi executada remotamente pelo agente.

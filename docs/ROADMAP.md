@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fase 6.2 — orçamentos persistentes — versão 0.8.5
+
+Em implementação na branch `feature/0-8-5-orcamentos-persistentes`. A fase adiciona snapshots comerciais, recuperação segura, listagem por perfil e evolução do PDF, sem pedidos, pagamentos ou chamadas reais à Simples API. A Migration 016 aguarda importação manual pelo proprietário; a integração na `main` e a homologação online ainda não foram autorizadas.
+
 ## Hotfix 0.8.4 — publicado em staging
 
 Branch `fix/0-8-4-collation-publicacao`, versão `0.8.4`, integrada na `main` pelo commit `626847eeccf36bf2a2f43c479c4e3f78b83c78ca`. Corrige a publicação comercial no MariaDB, o contrato do pool `mysql2` e a manutenção automática, idempotente e conservadora das configurações legadas conhecidas. Deploy em staging confirmado por HTTP; homologação funcional/visual continua pendente.

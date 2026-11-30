@@ -1,0 +1,3 @@
+.auth-button-small { display: inline-block; width: auto; margin: 0; padding: 9px 12px; font-size: 11px; }
+.result-cta { margin: 24px 0; padding: 20px; background: #eef4ff; border-left: 3px solid #1942e8; }
+.result-cta .auth-button { max-width: 360px; }

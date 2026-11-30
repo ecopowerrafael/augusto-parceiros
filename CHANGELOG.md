@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.5] — Fase 6.2 — orçamentos persistentes
+
+- Preparada a persistência de orçamentos públicos, de parceiros e administrativos com snapshots de entrada, análise, preços, documentos e regras.
+- Adicionada a Migration 016 com numeração concorrente, token de recuperação armazenado somente como hash e validade configurável em `application_settings`.
+- Orçamentos públicos podem ser recuperados por link opaco, compartilhados e vinculados a uma conta de cliente após autenticação, sem criar pedidos ou pagamentos.
+- O PDF existente foi reutilizado com número comercial, validade, link e QR Code de recuperação; comissões permanecem fora da visualização pública.
+- A consulta veicular continua restrita ao fluxo de motor, reutilizando cache/limites existentes; testes não fazem chamadas reais à Simples API.
+- Branch dedicada: `feature/0-8-5-orcamentos-persistentes`; integração na `main` aguarda autorização explícita.
+
 ## [0.8.4] — Hotfix — publicação comercial compatível com MariaDB
 
 - Corrigida a publicação de versões com SQL explícito por transição, removendo comparações condicionais que provocavam `ER_CANT_AGGREGATE_2COLLATIONS` no MariaDB.

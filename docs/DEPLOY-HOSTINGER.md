@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## Fase 6.2 — versão 0.8.5 — branch dedicada
+
+- Branch: `feature/0-8-5-orcamentos-persistentes`; base: `476bacc452d999a6df2dc1f8fb4fb52084fb9bd4`; a integração na `main` aguarda autorização.
+- A Migration 016 deve ser executada manualmente pelo proprietário no phpMyAdmin, nesta ordem: `database/updates/016_persistent_budgets_precheck.sql`, `016_persistent_budgets.sql`, `016_persistent_budgets_verify.sql`. Não executar pelo backend e não reimportar migrations anteriores.
+- A aplicação continua em staging, com noindex e headers de segurança. A chave da Simples API permanece somente no backend; nenhum teste local faz chamada real.
+- Após a migration e o deploy, validar `/api/health`, `/api/runtime-config`, `/manifest.json`, os três formulários públicos e a recuperação por `/orcamento/recuperar/<token>`. Conferir também os logs de criação/recuperação sem PII ou credenciais.
+
 ## Hotfix 0.8.4 — branch preparada
 
 - Branch: `fix/0-8-4-collation-publicacao`; versão `0.8.4`; rollback: `rollback-before-0-8-4` para a main anterior.

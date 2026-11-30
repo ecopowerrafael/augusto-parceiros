@@ -62,3 +62,6 @@ A operação não terá um formulário fixo por serviço. `DeclarativeSimulation
 ## 2026-11-28 — catálogo compartilhado e fluxo independente de modificações
 
 O catálogo de modificações continua persistido e é filtrado somente quando categoria/UF foram informadas; campos vazios não devem eliminar opções antes da seleção. `ModificationList` concentra a interação visual compartilhada entre suspensão e `MODIFICATIONS_V1`. O novo fluxo não exige serviço ou migration adicional para carregar o catálogo; cobranças só aparecem quando houver configuração persistida, e itens sem confirmação jurídica seguem para análise manual.
+# Decisão — snapshots e links opacos de orçamento
+
+Na versão 0.8.5, valores, documentos, regras e resultado são congelados no momento da geração. O histórico não depende da configuração comercial atual. O acesso público usa token aleatório armazenado somente como hash; compartilhar novamente gera token novo e invalida o anterior. Esta decisão evita enumeração por número comercial e impede exposição de comissão no PDF/recuperação pública.

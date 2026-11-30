@@ -56,3 +56,8 @@ Os endpoints operacionais rejeitam `fixtureContext` enviado pelo cliente. Parcei
 As simulações públicas usam rotas backend próprias para selecionar apenas serviços ativos, disponíveis ao cliente e com versão publicada. O cálculo continua no avaliador existente; a camada pública não persiste orçamento, pedido, pagamento ou comissão e rejeita `fixtureContext` enviado pelo cliente. `MOTOR_V1`, `SUSPENSION_V1` e `MODIFICATIONS_V1` reutilizam seus formulários operacionais próprios, com limites persistidos para simulações públicas.
 
 O contrato oficial da Simples API está em `docs/simples-api-openapi.json`. O adaptador armazena somente dados técnicos normalizados, opções de potência e procedência; credenciais continuam no backend e a flag de integração permanece desabilitada.
+# Fase 6.2 — camada de orçamentos
+
+Os formulários públicos continuam usando os avaliadores existentes. O endpoint `POST /api/budgets/public` carrega a versão publicada, reavalia as respostas no backend, gera o número concorrente e salva o snapshot. `GET /api/budgets/public/:token` expõe somente a visão comercial autorizada; a vinculação após login usa `POST /api/budgets/:token/claim` com sessão e CSRF.
+
+As áreas autenticadas usam `GET /api/budgets` com filtros derivados do perfil: administrador vê todos, cliente apenas seus registros e parceiro apenas registros da empresa vinculada. Nenhum filtro é aceito do frontend para ampliar escopo.

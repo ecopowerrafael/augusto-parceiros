@@ -4,6 +4,7 @@ import { ModificationsForm } from './modifications/ModificationsForm'
 import { BrandLogo } from './components/BrandLogo'
 import { CommercialHomePage, CommercialServicePage, CommercialServicesPage, PartnerCommercialPage } from './commercial/CommercialPages'
 import { ClientRegistrationPage, DashboardPage, LoginPage, PartnerAreaPage, PartnerRegistrationPage, PartnerStatusPage, PasswordRecoveryPage, ResetPasswordPage, StatusPage } from './auth/AuthPages'
+import { BudgetRecoveryPage } from './budgets/BudgetRecoveryPage'
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" />
@@ -18,9 +19,9 @@ function App() {
   if (path === '/aguardando-aprovacao') return <PartnerStatusPage />
   if (path === '/acesso-nao-autorizado') return <StatusPage title="Acesso não autorizado." text="Seu perfil não possui permissão para esta área." href="/" />
   if (path === '/admin' || path.startsWith('/admin/')) return <DashboardPage role="ADMINISTRATOR" />
-  if (path === '/parceiro') return <DashboardPage role="PARTNER" />
+  if (path === '/parceiro' || path.startsWith('/parceiro/')) return <DashboardPage role="PARTNER" />
   if (path === '/area-do-parceiro') return <PartnerAreaPage />
-  if (path === '/cliente') return <DashboardPage role="CLIENT" />
+  if (path === '/cliente' || path.startsWith('/cliente/')) return <DashboardPage role="CLIENT" />
   if (path === '/recuperar-senha') return <PasswordRecoveryPage />
   if (path === '/redefinir-senha') return <ResetPasswordPage />
   if (path === '/servicos') return <CommercialServicesPage />
@@ -34,6 +35,7 @@ function App() {
   if (path === '/orcamento/cadastro-de-motor') return <PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Orçamento de cadastro de motor" />
   if (path === '/orcamento/suspensao') return <PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Orçamento de regularização de suspensão" />
   if (path === '/orcamento/outras-modificacoes') return <PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Orçamento de outras modificações" />
+  if (path.startsWith('/orcamento/recuperar/')) return <BudgetRecoveryPage token={decodeURIComponent(path.split('/').pop() || '')} />
   return <CommercialHomePage />
 }
 

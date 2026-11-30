@@ -552,12 +552,12 @@ VALUES ('37000000-0000-4000-8000-000000000001', '36000000-0000-4000-8000-0000000
 ON DUPLICATE KEY UPDATE option_label = VALUES(option_label), display_order = VALUES(display_order);
 
 INSERT INTO `u891593158_doc`.`billing_items` (id, code, name, description, financial_category, default_amount_cents, status, charge_nature, amount_status, payment_mode, is_public_fee)
-VALUES ('39000000-0000-0000-8000-000000000001', 'TRANSFER_FEE', 'Taxa de modificação', 'Valor comercial da modificação veicular.', 'DOCUMENTATION', 29580, 'PUBLISHED', 'PUBLIC_FEE', 'FIXED', 'DOC_MOTOR', 0),
-       ('39000000-0000-0000-8000-000000000002', 'SERVICE_FEE', 'Honorário', 'Honorário comercial informado pelo proprietário.', 'HONORARY', 16000, 'PUBLISHED', 'HONORARY', 'FIXED', 'DOC_MOTOR', 0),
-       ('39000000-0000-0000-8000-000000000003', 'ENGINE_REGISTRATION', 'Cadastro de motor', 'Serviço próprio informado pelo proprietário.', 'ENGINE', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0),
-       ('39000000-0000-0000-8000-000000000004', 'ENGINE_NO_INVOICE', 'Adicional sem nota fiscal', 'Aplicável somente quando configurado pela regra do serviço.', 'ENGINE', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0),
-       ('39000000-0000-0000-8000-000000000005', 'MERCOSUR_PLATE_AUTHORIZATION', 'Autorização de emplacamento Mercosul', 'Aplicabilidade depende do padrão da placa principal.', 'DOCUMENTATION', 22000, 'PUBLISHED', 'ADDITIONAL_EXPENSE', 'FIXED', 'DOC_MOTOR', 0),
-       ('39000000-0000-0000-8000-000000000006', 'MODIFICATION_REQUEST', 'Solicitação de modificação', 'Aplicabilidade depende da categoria e da regra técnica publicada.', 'TECHNICAL', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0)
+VALUES ('39000000-0000-0000-8000-000000000001', 'TRANSFER_FEE', 'Taxa de transferência', 'Valor comercial informado pelo proprietário; confirmar vigência e natureza antes da publicação.', 'DOCUMENTATION', 29580, 'DRAFT', 'PUBLIC_FEE', 'INFORMED', 'CLIENT_DIRECT', 0),
+       ('39000000-0000-0000-8000-000000000002', 'SERVICE_FEE', 'Honorário', 'Honorário comercial informado pelo proprietário.', 'HONORARY', 16000, 'DRAFT', 'HONORARY', 'INFORMED', 'DOC_MOTOR', 0),
+       ('39000000-0000-0000-8000-000000000003', 'ENGINE_REGISTRATION', 'Cadastro de motor', 'Serviço próprio informado pelo proprietário.', 'ENGINE', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0),
+       ('39000000-0000-0000-8000-000000000004', 'ENGINE_NO_INVOICE', 'Adicional sem nota fiscal', 'Aplicável somente quando configurado pela regra do serviço.', 'ENGINE', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0),
+       ('39000000-0000-0000-8000-000000000005', 'MERCOSUR_PLATE_AUTHORIZATION', 'Autorização de emplacamento Mercosul', 'Aplicabilidade depende do padrão da placa principal e confirmação administrativa.', 'DOCUMENTATION', 22000, 'DRAFT', 'ADDITIONAL_EXPENSE', 'INFORMED', 'CLIENT_DIRECT', 0),
+       ('39000000-0000-0000-8000-000000000006', 'MODIFICATION_REQUEST', 'Solicitação de modificação', 'Aplicabilidade depende da categoria e da regra técnica publicada.', 'TECHNICAL', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0)
 ON DUPLICATE KEY UPDATE name = VALUES(name), default_amount_cents = VALUES(default_amount_cents), updated_at = CURRENT_TIMESTAMP;
 
 INSERT INTO `u891593158_doc`.`service_billing_items` (id, service_version_id, billing_item_id, billing_mode, display_order, condition_expression)
@@ -644,7 +644,7 @@ INSERT INTO `u891593158_doc`.`service_field_options` (id, field_id, option_value
 ON DUPLICATE KEY UPDATE option_label = VALUES(option_label), display_order = VALUES(display_order);
 
 INSERT INTO `u891593158_doc`.`billing_items` (id, code, name, description, financial_category, default_amount_cents, status, charge_nature, amount_status, payment_mode, is_public_fee)
-VALUES ('3F000000-0000-4000-8000-000000000001', 'ITL_CSV_INSPECTION', 'Inspeção ITL / CSV', 'Valor não definido; despesa externa não inclusa no orçamento Doc Motor.', 'TECHNICAL', NULL, 'PUBLISHED', 'THIRD_PARTY', 'NOT_DEFINED', 'UNDEFINED', 0)
+VALUES ('3F000000-0000-4000-8000-000000000001', 'ITL_CSV_INSPECTION', 'Inspeção ITL / CSV', 'Valor não definido; exigir confirmação administrativa antes de qualquer publicação comercial.', 'TECHNICAL', NULL, 'DRAFT', 'THIRD_PARTY', 'NOT_DEFINED', 'UNDEFINED', 0)
 ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), default_amount_cents = VALUES(default_amount_cents), status = VALUES(status), amount_status = VALUES(amount_status), updated_at = CURRENT_TIMESTAMP;
 
 INSERT INTO `u891593158_doc`.`service_billing_items` (id, service_version_id, billing_item_id, billing_mode, display_order, condition_expression)
@@ -1028,9 +1028,9 @@ UPDATE `u891593158_doc`.`services` SET name = 'Regularização de suspensão', s
 
 INSERT INTO `u891593158_doc`.`billing_items` (id, code, name, description, financial_category, default_amount_cents, status, charge_nature, amount_status, payment_mode, is_public_fee)
 VALUES
-('59000000-0000-4000-8000-000000000001', 'SUSPENSION_REGULARIZATION', 'Regularização de suspensão', 'Valor comercial de referência, sujeito à configuração administrativa.', 'SUSPENSION', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0),
-('59000000-0000-4000-8000-000000000002', 'WHEELS_TIRES_REGULARIZATION', 'Regularização de rodas e pneus', 'Uma modificação comercial para rodas, pneus ou ambos.', 'WHEELS_TIRES', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0),
-('59000000-0000-4000-8000-000000000003', 'ADDITIONAL_MODIFICATION', 'Modificação adicional', 'Cobrança por modificação adicional válida.', 'MODIFICATION', 30000, 'PUBLISHED', 'OWN_SERVICE', 'FIXED', 'DOC_MOTOR', 0)
+('59000000-0000-4000-8000-000000000001', 'SUSPENSION_REGULARIZATION', 'Regularização de suspensão', 'Valor comercial de referência, sujeito à configuração administrativa.', 'SUSPENSION', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0),
+('59000000-0000-4000-8000-000000000002', 'WHEELS_TIRES_REGULARIZATION', 'Regularização de rodas e pneus', 'Uma modificação comercial para rodas, pneus ou ambos.', 'WHEELS_TIRES', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0),
+('59000000-0000-4000-8000-000000000003', 'ADDITIONAL_MODIFICATION', 'Modificação adicional', 'Cobrança por modificação adicional válida.', 'MODIFICATION', 30000, 'DRAFT', 'OWN_SERVICE', 'INFORMED', 'DOC_MOTOR', 0)
 ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), default_amount_cents = VALUES(default_amount_cents), updated_at = UTC_TIMESTAMP();
 
 INSERT INTO `u891593158_doc`.`vehicle_modifications` (id, code, name, category, description, status, display_order, billing_item_id, requires_prior_authorization, requires_csv, requires_ecv, requires_manual_review, requires_description, official_reference_url, guidance, legal_status)
@@ -1278,3 +1278,74 @@ INSERT INTO `u891593158_doc`.`schema_migrations` (name)
 SELECT '015_integration_credentials.sql'
 WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '015_integration_credentials.sql')
   AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'integration_credentials') = 1;
+
+
+-- Doc Motor Fase 6.2: orçamentos persistentes.
+-- Importação manual pelo phpMyAdmin. Não contém DROP/TRUNCATE e não é executada no startup.
+
+ALTER TABLE `u891593158_doc`.`application_settings`
+  ADD COLUMN IF NOT EXISTS budget_validity_days INT UNSIGNED NOT NULL DEFAULT 7,
+  ADD COLUMN IF NOT EXISTS public_budget_enabled TINYINT(1) NOT NULL DEFAULT 1;
+
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budget_sequences` (
+  id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  next_number BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `u891593158_doc`.`budget_sequences` (id, next_number)
+VALUES (1, 1)
+ON DUPLICATE KEY UPDATE id = id;
+
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budgets` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  commercial_number VARCHAR(32) NOT NULL,
+  public_token_hash CHAR(64) NOT NULL,
+  service_id CHAR(36) NOT NULL,
+  service_version_id CHAR(36) NOT NULL,
+  service_code VARCHAR(60) NOT NULL,
+  service_name VARCHAR(180) NOT NULL,
+  source VARCHAR(24) NOT NULL DEFAULT 'PUBLIC',
+  client_user_id CHAR(36) NULL,
+  partner_company_id CHAR(36) NULL,
+  partner_user_id CHAR(36) NULL,
+  issued_at DATETIME NOT NULL,
+  valid_until DATETIME NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'AVAILABLE',
+  technical_status VARCHAR(40) NOT NULL,
+  vehicle_plate VARCHAR(16) NULL,
+  input_snapshot JSON NOT NULL,
+  result_snapshot JSON NOT NULL,
+  pricing_snapshot JSON NOT NULL,
+  commission_snapshot JSON NULL,
+  documents_snapshot JSON NULL,
+  observations TEXT NULL,
+  total_cents BIGINT NULL,
+  rules_version VARCHAR(80) NULL,
+  revised_from_id CHAR(36) NULL,
+  cancelled_at DATETIME NULL,
+  accepted_at DATETIME NULL,
+  converted_at DATETIME NULL,
+  revoked_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_budgets_commercial_number (commercial_number),
+  UNIQUE KEY uq_budgets_public_token_hash (public_token_hash),
+  KEY idx_budgets_status_valid_until (status, valid_until),
+  KEY idx_budgets_client_created (client_user_id, created_at),
+  KEY idx_budgets_partner_company_created (partner_company_id, created_at),
+  KEY idx_budgets_partner_user_created (partner_user_id, created_at),
+  KEY idx_budgets_service_created (service_code, created_at),
+  CONSTRAINT fk_budgets_service FOREIGN KEY (service_id) REFERENCES `u891593158_doc`.`services`(id),
+  CONSTRAINT fk_budgets_service_version FOREIGN KEY (service_version_id) REFERENCES `u891593158_doc`.`service_versions`(id),
+  CONSTRAINT fk_budgets_client_user FOREIGN KEY (client_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_budgets_partner_company FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_budgets_partner_user FOREIGN KEY (partner_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_budgets_revised_from FOREIGN KEY (revised_from_id) REFERENCES `u891593158_doc`.`budgets`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `u891593158_doc`.`schema_migrations` (name)
+SELECT '016_persistent_budgets.sql'
+WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '016_persistent_budgets.sql')
+  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('budget_sequences', 'budgets')) = 2
+  AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'application_settings' AND column_name IN ('budget_validity_days', 'public_budget_enabled')) = 2;

@@ -1,5 +1,15 @@
 # Status do projeto
 
+## Atualização — Fase 6.2 — branch dedicada 0.8.5
+
+- Branch: `feature/0-8-5-orcamentos-persistentes`, baseada na `main` em `476bacc452d999a6df2dc1f8fb4fb52084fb9bd4`.
+- Implementada a camada de persistência de orçamentos para os três serviços, com snapshots, numeração transacional, recuperação por token opaco, expiração, cancelamento administrativo, listagem por perfil e vinculação segura ao cliente.
+- Criados os artefatos canônicos e Hostinger da Migration 016; a migration não foi executada remotamente.
+- PDF comercial reutilizado com número, validade, link e QR Code. Contratação apenas encaminha para autenticação; pedidos e pagamentos continuam fora do escopo.
+- Validação SQL estática executada; a Migration 016 ainda não foi executada remotamente. A suíte final local terminou com 44 arquivos e 313 testes aprovados, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+- MariaDB real, deploy Hostinger e homologação visual permanecem pendentes. A branch será publicada sem integrar a `main`; a importação manual deve ocorrer somente após autorização do proprietário.
+- Próxima missão: publicar a branch dedicada e aguardar a importação/verificação da Migration 016 e a homologação online.
+
 ## Atualização — Hotfix 0.8.4 — branch pronta para publicação
 
 - Branch: `fix/0-8-4-collation-publicacao`; versão: `0.8.4`; base: `646801c8e71afea1b3d6d1bfb72ad183b3401e09`.
