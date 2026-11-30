@@ -7,6 +7,7 @@
 - Migration 017 foi preparada com precheck, SQL incremental, verify e artefatos gerados para Hostinger; aguarda importação manual e confirmação do proprietário.
 - Não houve integração na `main`, deploy ou criação de cobrança real.
 - Pendentes: painel completo de credenciais Mercado Pago/SMTP, área do cliente final, webhook persistente, testes HTTP com MariaDB e homologação visual.
+- Atualização posterior: recuperação por e-mail/CPF/CNPJ, suporte configurado, navegação do cliente, detalhe direto de orçamento, painel Mercado Pago e registro idempotente de eventos de webhook preparados.
 
 ## Atualização — Hotfix 0.9.1 — consulta pública de placas em validação
 

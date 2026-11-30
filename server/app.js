@@ -198,14 +198,21 @@ app.post('/api/auth/change-password', databaseRequired, requireAuth, requireCsrf
   return response.json({ status: 'ok' })
 }))
 
+app.get('/api/support/contact', databaseRequired, asyncRoute(async (_request, response) => {
+  const [[settings]] = await getDatabasePool().execute('SELECT support_whatsapp FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
+  response.json({ whatsapp: String(settings?.support_whatsapp || '').replace(/\D/g, '') })
+}))
+
 app.post('/api/auth/forgot-password', databaseRequired, asyncRoute(async (request, response) => {
   if (!assertSameOrigin(request)) return response.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' })
   const parsed = forgotPasswordSchema.safeParse(request.body)
   if (!parsed.success) return response.status(400).json(validationError(parsed.error))
   if (!await consumeRateLimit(`forgot-password:${request.ip}`, 5, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
-  const generic = { status: 'ok' }
-  if (!process.env.SMTP_HOST || !process.env.SMTP_FROM || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) return response.status(503).json({ error: 'PASSWORD_RECOVERY_NOT_CONFIGURED' })
-  const [rows] = await getDatabasePool().execute('SELECT id, email, name FROM users WHERE email = ? AND status NOT IN (\'DISABLED\') LIMIT 1', [parsed.data.email.toLowerCase()])
+  const generic = { status: 'ok', message: 'Se os dados estiverem cadastrados, enviaremos um link de recuperação para o seu e-mail.' }
+  const email = parsed.data.email ? parsed.data.email.toLowerCase() : ''
+  const document = parsed.data.document ? normalizeDocument(parsed.data.document) : ''
+  if (!process.env.SMTP_HOST || !process.env.SMTP_FROM || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) return response.json(generic)
+  const [rows] = await getDatabasePool().execute('SELECT id, email, name FROM users WHERE status NOT IN (\'DISABLED\') AND ((? <> \'\' AND email = ?) OR (? <> \'\' AND cpf = ?)) LIMIT 1', [email, email, document, document])
   if (rows.length === 0) return response.json(generic)
   const token = await issuePasswordReset(rows[0].id)
   const transporter = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: String(process.env.SMTP_SECURE).toLowerCase() === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } })
@@ -333,6 +340,27 @@ app.get('/api/admin/integrations/simples-api', databaseRequired, requireRole('AD
     const [[applicationRate]] = await getDatabasePool().execute("SELECT attempts FROM rate_limit_events WHERE bucket_key = 'simples-vehicle:application' ORDER BY window_started_at DESC LIMIT 1"); stats.applicationConsumed = Number(applicationRate?.attempts || 0)
   } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) throw error }
   response.json({ migrationRequired: credential.migrationRequired, ...credential, enabled: settings.enabled, cache: { foundTtlSeconds: settings.foundTtlSeconds, negativeTtlSeconds: settings.negativeTtlSeconds }, limits: { visitorDaily: settings.userDailyLimit, userDaily: settings.userDailyLimit, partnerDaily: settings.partnerDailyLimit, applicationDaily: settings.appDailyLimit }, stats: { ...stats, estimatedCostCents: stats.externalQueries * 10, estimatedSavedCents: stats.cacheHits * 10, estimateBasis: 'R$ 0,10 por consulta conforme contrato de referência; não é custo efetivo.' } })
+}))
+
+app.get('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
+  const [[settings]] = await getDatabasePool().execute('SELECT mercado_pago_enabled, mercado_pago_environment, mercado_pago_public_key_test, mercado_pago_public_key_production, mercado_pago_methods_json FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
+  const environment = String(settings?.mercado_pago_environment || 'TEST')
+  const accessToken = await getCredentialMetadata(`MERCADO_PAGO_ACCESS_TOKEN_${environment}`, { pool: getDatabasePool() })
+  const webhookSecret = await getCredentialMetadata(`MERCADO_PAGO_WEBHOOK_SECRET_${environment}`, { pool: getDatabasePool() })
+  const methods = Array.isArray(settings?.mercado_pago_methods_json) ? settings.mercado_pago_methods_json : typeof settings?.mercado_pago_methods_json === 'string' ? JSON.parse(settings.mercado_pago_methods_json) : ['PIX', 'CARD']
+  response.json({ enabled: Boolean(settings?.mercado_pago_enabled), environment, publicKey: environment === 'PRODUCTION' ? settings?.mercado_pago_public_key_production || null : settings?.mercado_pago_public_key_test || null, methods, accessTokenConfigured: accessToken.configured, webhookSecretConfigured: webhookSecret.configured, migrationRequired: accessToken.migrationRequired || webhookSecret.migrationRequired })
+}))
+
+app.put('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const body = request.body || {}; const environment = body.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'; const methods = Array.isArray(body.methods) ? body.methods.filter((item) => ['PIX', 'CARD'].includes(String(item))) : ['PIX', 'CARD']; const publicKey = typeof body.publicKey === 'string' ? body.publicKey.trim().slice(0, 255) : ''
+  await getDatabasePool().execute(`UPDATE application_settings SET mercado_pago_enabled = ?, mercado_pago_environment = ?, ${environment === 'PRODUCTION' ? 'mercado_pago_public_key_production' : 'mercado_pago_public_key_test'} = ?, mercado_pago_methods_json = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?`, [body.enabled === true ? 1 : 0, environment, publicKey || null, JSON.stringify(methods), request.auth.user.id, '55000000-0000-4000-8000-000000000001'])
+  await writeAudit(request.auth.user.id, 'MERCADO_PAGO_SETTINGS_UPDATED', 'application_settings', '55000000-0000-4000-8000-000000000001', { enabled: body.enabled === true, environment, methods })
+  response.json({ status: 'updated', enabled: body.enabled === true, environment, methods })
+}))
+
+app.put('/api/admin/integrations/mercado-pago/credential', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const environment = request.body?.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'; const kind = request.body?.kind === 'WEBHOOK_SECRET' ? 'WEBHOOK_SECRET' : 'ACCESS_TOKEN'; const value = typeof request.body?.value === 'string' ? request.body.value.trim() : ''; if (!value || value.length > 2048) return response.status(400).json({ error: 'INVALID_INTEGRATION_CREDENTIAL' })
+  const code = `MERCADO_PAGO_${kind}_${environment}`; await saveIntegrationCredential(code, value, { pool: getDatabasePool(), actorUserId: request.auth.user.id }); await writeAudit(request.auth.user.id, 'INTEGRATION_CREDENTIAL_SAVED', 'integration_credentials', code, { integration: 'MERCADO_PAGO', environment, kind }); response.json({ status: 'saved', configured: true })
 }))
 
 app.get('/api/admin/integrations/simples-api/cache', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {

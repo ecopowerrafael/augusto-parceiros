@@ -7,6 +7,9 @@
 - Preparado adaptador de assinatura de webhook e pagamento em ambiente de teste, sem chamadas reais ao Mercado Pago ou à Simples API.
 - A continuidade do orçamento após login usa a sessão real e destinos internos protegidos.
 - Ficam pendentes a configuração administrativa completa do Mercado Pago, SMTP, homologação visual e qualquer integração na `main`.
+- Recuperação de conta aceita e-mail ou CPF/CNPJ com mensagem neutra e suporte pelo WhatsApp configurado.
+- Área do cliente recebeu navegação própria, abertura direta de orçamento por ID e revisão autenticada antes da contratação.
+- Painel administrativo recebeu configuração de ambiente, métodos e credenciais criptografadas do Mercado Pago.
 
 ## [0.9.1] — hotfix da consulta pública de placas
 

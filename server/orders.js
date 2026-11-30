@@ -76,6 +76,9 @@ export function createOrderRouter({ databaseRequired }) {
     const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const dataId = request.body?.data?.id
     const secret = await resolveIntegrationCredential('MERCADO_PAGO_WEBHOOK_SECRET_TEST', { pool: getDatabasePool() }).catch(() => null)
     if (!secret || !verifyMercadoPagoSignature({ signature, requestId, dataId, secret })) return response.status(401).json({ error: 'INVALID_WEBHOOK_SIGNATURE' })
+    const eventId = String(request.body?.id || dataId || '').slice(0, 180); if (!eventId) return response.status(400).json({ error: 'INVALID_WEBHOOK_EVENT' })
+    await getDatabasePool().execute(`INSERT IGNORE INTO payment_events (id, provider, environment, external_event_id, external_order_id, event_type, status, status_detail, payload_snapshot)
+      VALUES (?, 'MERCADO_PAGO', 'TEST', ?, ?, ?, ?, ?, ?)`, [randomUUID(), eventId, String(dataId || '').slice(0, 120) || null, String(request.body?.type || request.body?.action || 'ORDER_UPDATED').slice(0, 64), null, null, JSON.stringify({ id: request.body?.id, action: request.body?.action, data: request.body?.data })])
     response.status(202).json({ received: true })
   }))
   return router

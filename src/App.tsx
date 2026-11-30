@@ -6,7 +6,7 @@ import { CommercialHomePage, CommercialServicePage, CommercialServicesPage, Part
 import { ClientRegistrationPage, DashboardPage, LoginPage, PartnerAreaPage, PartnerRegistrationPage, PartnerStatusPage, PasswordRecoveryPage, ResetPasswordPage, StatusPage } from './auth/AuthPages'
 import { BudgetRecoveryPage } from './budgets/BudgetRecoveryPage'
 import { commercialCopy } from './commercial/commercial-copy'
-import { ContractReviewPage, PaymentPage } from './orders/OrderPages'
+import { BudgetDetailPage, ContractReviewPage, PaymentPage } from './orders/OrderPages'
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" />
@@ -24,6 +24,7 @@ function App() {
   if (path === '/parceiro' || path.startsWith('/parceiro/')) return <DashboardPage role="PARTNER" />
   if (path === '/area-do-parceiro') return <PartnerAreaPage />
   if (path.startsWith('/cliente/orcamento/revisar/')) return <ContractReviewPage budgetId={path.split('/').pop() || ''} />
+  if (path.startsWith('/cliente/orcamento/')) return <BudgetDetailPage budgetId={path.split('/').pop() || ''} />
   if (path.startsWith('/cliente/pedido/') && path.endsWith('/pagamento')) return <PaymentPage orderId={path.split('/')[3] || ''} />
   if (path === '/cliente' || path.startsWith('/cliente/')) return <DashboardPage role="CLIENT" />
   if (path === '/recuperar-senha') return <PasswordRecoveryPage />
