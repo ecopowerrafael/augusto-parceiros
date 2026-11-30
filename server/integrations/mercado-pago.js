@@ -1,4 +1,4 @@
-/* global Buffer */
+/* global Buffer, fetch */
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { resolveIntegrationCredential } from './credentials.js'
 
@@ -23,11 +23,19 @@ export function buildMercadoPagoOrderPayload({ order, payment, payerEmail, notif
     total_amount: (Number(order.total_cents) / 100).toFixed(2),
     processing_mode: 'automatic',
     transactions: {
-      payments: [{ amount: (Number(order.total_cents) / 100).toFixed(2), payment_method: payment.method === 'PIX' ? { id: 'pix' } : { id: 'master' } }],
+      payments: [{ amount: (Number(order.total_cents) / 100).toFixed(2), payment_method: payment.method === 'PIX' ? { id: 'pix' } : { id: payment.paymentMethodId || 'card', token: payment.cardToken } }],
     },
     payer: payerEmail ? { email: payerEmail } : undefined,
     notification_url: notificationUrl,
   }
+}
+
+export async function createMercadoPagoOrder({ accessToken, payload, idempotencyKey, environment = 'TEST', fetchImpl = fetch }) {
+  if (!accessToken) throw Object.assign(new Error('MERCADO_PAGO_CREDENTIAL_MISSING'), { code: 'MERCADO_PAGO_CREDENTIAL_MISSING' })
+  const response = await fetchImpl('https://api.mercadopago.com/v1/orders', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': idempotencyKey }, body: JSON.stringify(payload) })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw Object.assign(new Error('MERCADO_PAGO_ORDER_FAILED'), { code: 'MERCADO_PAGO_ORDER_FAILED', providerStatus: response.status, providerDetail: body?.message || body?.error || null })
+  return { environment, id: body.id || null, status: body.status || 'PENDING', statusDetail: body.status_detail || null, payment: body.transactions?.payments?.[0] || null, raw: body }
 }
 
 export async function resolveMercadoPagoAccessToken({ pool, environment = 'TEST' }) {

@@ -3,12 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
-import { buildMercadoPagoOrderPayload, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
+import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
 import { resolveIntegrationCredential } from './integrations/credentials.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const contractSchema = z.object({ acceptTerms: z.literal(true), idempotencyKey: z.string().min(16).max(180).optional() }).strict()
-const paymentSchema = z.object({ method: z.enum(['PIX', 'CARD']), idempotencyKey: z.string().min(16).max(180) }).strict()
+const paymentSchema = z.object({ method: z.enum(['PIX', 'CARD']), idempotencyKey: z.string().min(16).max(180), payerEmail: z.string().email().max(255).optional(), cardToken: z.string().min(8).max(512).optional(), paymentMethodId: z.string().min(2).max(40).optional() }).strict()
 
 function orderView(row) {
   return { id: row.id, commercialNumber: row.commercial_number, budgetId: row.budget_id, serviceCode: row.service_code, serviceName: row.service_name, vehiclePlate: row.vehicle_plate, totalCents: Number(row.total_cents), operationalStatus: row.operational_status, financialStatus: row.financial_status, acceptedAt: row.accepted_at, createdAt: row.created_at }
@@ -73,10 +73,16 @@ export function createOrderRouter({ databaseRequired }) {
     const paymentId = randomUUID()
     await pool.execute('INSERT INTO order_payments (id, order_id, environment, method, idempotency_key, amount_cents) VALUES (?, ?, ?, ?, ?, ?)', [paymentId, order.id, 'TEST', parsed.data.method, parsed.data.idempotencyKey, order.total_cents])
     const [[payment]] = await pool.execute('SELECT * FROM order_payments WHERE id = ?', [paymentId])
-    const token = await resolveMercadoPagoAccessToken({ pool, environment: 'TEST' }).catch(() => null)
+    if (parsed.data.method === 'CARD' && !parsed.data.cardToken) return response.status(422).json({ error: 'CARD_TOKEN_REQUIRED' })
+    const [[settings]] = await pool.execute('SELECT mercado_pago_enabled, mercado_pago_environment FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
+    const environment = String(settings?.mercado_pago_environment || 'TEST'); const token = settings?.mercado_pago_enabled ? await resolveMercadoPagoAccessToken({ pool, environment }).catch(() => null) : null
     if (!token) return response.status(202).json({ payment: { id: payment?.id, status: 'PENDING', method: parsed.data.method }, message: 'Pagamento online ainda não habilitado.' })
-    void buildMercadoPagoOrderPayload
-    response.status(202).json({ payment: payment || { status: 'PENDING' }, message: 'Pagamento criado em ambiente de teste.' })
+    try {
+      const payload = buildMercadoPagoOrderPayload({ order, payment: parsed.data, payerEmail: parsed.data.payerEmail, notificationUrl: `${request.protocol}://${request.get('host')}/api/orders/webhooks/mercado-pago` })
+      const provider = await createMercadoPagoOrder({ accessToken: token, payload, idempotencyKey: parsed.data.idempotencyKey, environment })
+      await pool.execute('UPDATE order_payments SET external_order_id = ?, external_payment_id = ?, status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [provider.id, provider.payment?.id || null, provider.status, provider.statusDetail, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, payment_id: provider.payment?.id || null }), paymentId])
+      return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, method: parsed.data.method }, message: 'Pagamento criado em ambiente de teste.' })
+    } catch (error) { await pool.execute('UPDATE order_payments SET status = \'FAILED\', status_detail = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [error.code || 'MERCADO_PAGO_ORDER_FAILED', paymentId]); return response.status(502).json({ error: error.code || 'MERCADO_PAGO_ORDER_FAILED' }) }
   }))
   router.post('/webhooks/mercado-pago', asyncRoute(async (request, response) => {
     const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const dataId = request.body?.data?.id

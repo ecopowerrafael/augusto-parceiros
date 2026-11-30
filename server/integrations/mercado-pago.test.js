@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createHmac } from 'node:crypto'
-import { buildMercadoPagoOrderPayload, verifyMercadoPagoSignature } from './mercado-pago.js'
+import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, verifyMercadoPagoSignature } from './mercado-pago.js'
 
 describe('Mercado Pago adapter', () => {
   it('builds a payment payload from the persisted order amount only', () => {
@@ -18,5 +18,14 @@ describe('Mercado Pago adapter', () => {
 
   it('rejects stale notifications', () => {
     expect(verifyMercadoPagoSignature({ signature: 'ts=1,v1=00', requestId: 'r', dataId: 'd', secret: 's', now: Date.now() })).toBe(false)
+  })
+
+  it('sends only a tokenized payment request with an idempotency key', async () => {
+    let request
+    const result = await createMercadoPagoOrder({ accessToken: 'test-token', idempotencyKey: 'idempotency-123456', payload: { type: 'online' }, fetchImpl: async (_url, options) => { request = options; return { ok: true, status: 201, json: async () => ({ id: 'mp-order-1', status: 'created' }) } } })
+    expect(result.id).toBe('mp-order-1')
+    expect(request.headers.Authorization).toBe('Bearer test-token')
+    expect(request.headers['X-Idempotency-Key']).toBe('idempotency-123456')
+    expect(JSON.stringify(request)).not.toContain('4111111111111111')
   })
 })
