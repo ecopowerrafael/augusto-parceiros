@@ -115,7 +115,9 @@ export function createOrderRouter({ databaseRequired }) {
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     const [events] = await pool.execute('SELECT id, event_type, actor_user_id, metadata, created_at FROM order_events WHERE order_id = ? ORDER BY created_at ASC', [order.id])
     const [payments] = await pool.execute('SELECT id, provider, environment, method, amount_cents, currency, status, status_detail, external_order_id, external_payment_id, expires_at, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [order.id])
-    response.json({ order: { ...orderView(order), clientName: order.client_name, clientEmail: order.client_email }, events, payments })
+    let documents = []
+    try { const [items] = await pool.execute('SELECT id, document_code, document_name, content_type, file_size, status, rejection_reason, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [order.id]); documents = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+    response.json({ order: { ...orderView(order), clientName: order.client_name, clientEmail: order.client_email }, events, payments, documents })
   }))
   router.get('/:id', requireAuth, asyncRoute(async (request, response) => {
     const row = await authorizedOrder(getDatabasePool(), request, request.params.id)
