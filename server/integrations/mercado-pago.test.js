@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { createHmac } from 'node:crypto'
-import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, verifyMercadoPagoSignature } from './mercado-pago.js'
+import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, isUncertainMercadoPagoError, verifyMercadoPagoSignature } from './mercado-pago.js'
 
 describe('Mercado Pago adapter', () => {
   it('builds a payment payload from the persisted order amount only', () => {
-    const payload = buildMercadoPagoOrderPayload({ order: { id: 'order-1', total_cents: 127580 }, payment: { method: 'PIX' }, payerEmail: 'cliente@example.com', notificationUrl: 'https://example.com/api/orders/webhooks/mercado-pago' })
+    const payload = buildMercadoPagoOrderPayload({ order: { id: 'order-1', total_cents: 127580 }, payment: { method: 'PIX' }, payerEmail: 'cliente@example.com' })
     expect(payload.total_amount).toBe('1275.80')
     expect(payload.transactions.payments[0].payment_method).toEqual({ id: 'pix', type: 'bank_transfer' })
-    expect(payload.payer.email).toBe('cliente@example.com')
+    expect(payload.payer.email).toBe('test_payer@example.com')
+    expect(payload.notification_url).toBeUndefined()
     expect(JSON.stringify(payload)).not.toContain('4111111111111111')
     expect(payload.external_reference).toBe('order-1')
   })
@@ -40,6 +41,15 @@ describe('Mercado Pago adapter', () => {
     expect(request.headers.Authorization).toBe('Bearer test-token')
     expect(request.headers['X-Idempotency-Key']).toBe('idempotency-123456')
     expect(JSON.stringify(request)).not.toContain('4111111111111111')
+  })
+
+  it('normalizes errors in the documented errors structure without exposing secrets', async () => {
+    await expect(createMercadoPagoOrder({ accessToken: 'test-token', idempotencyKey: 'idempotency-errors-123', payload: { type: 'online' }, fetchImpl: async () => ({ ok: false, status: 400, headers: { get: () => 'request-400' }, json: async () => ({ error: 'invalid_request', errors: [{ code: 'invalid_field', message: 'payer.email is invalid for cliente@example.com', property: 'payer.email' }] }) }) })).rejects.toMatchObject({ providerStatus: 400, providerCode: 'invalid_request', providerRequestId: 'request-400', providerDetails: [{ code: 'invalid_field', property: 'payer.email' }] })
+  })
+
+  it('keeps uncertain network results pending for reconciliation', () => {
+    expect(isUncertainMercadoPagoError(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' }))).toBe(true)
+    expect(isUncertainMercadoPagoError(Object.assign(new Error('bad request'), { providerStatus: 400 }))).toBe(false)
   })
 
   it('consults the persisted provider order before accepting its state', async () => {

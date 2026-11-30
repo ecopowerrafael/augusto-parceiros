@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## Hotfix 0.10.0.2 — aguardando revisão
+
+- Branch dedicada: `hotfix/0-10-0-2-pix-orders`.
+- Não integrar na `main` sem autorização explícita.
+- Após publicação autorizada, verificar `/api/health`, `/api/runtime-config`, `/manifest.json`, staging, noindex e Mercado Pago em `TEST`.
+- Não executar migrations/SQL remoto nem pagamentos reais.
+
 ## Publicação 0.10.0.1 — deploy pendente de confirmação online
 
 - Commit publicado em `origin/main`: `75fcfbd8cde14a0acd94d4ceb0b66b441594bba6`.

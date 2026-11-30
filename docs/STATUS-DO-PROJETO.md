@@ -1,5 +1,15 @@
 # Status do projeto
 
+## Hotfix 0.10.0.2 — Pix Orders em branch dedicada
+
+- Branch: `hotfix/0-10-0-2-pix-orders`, baseada na `main` em `c20968013c4cc3f273eb752cf2edd6d700bdc2ed`.
+- Causa confirmada do HTTP 400: o payload enviava `notification_url`, removido pela Orders API.
+- O payload de homologação foi alinhado ao exemplo oficial do Mercado Pago; produção continua bloqueada.
+- Diagnósticos de erro e webhook foram ampliados sem registrar tokens, segredos ou PII completa.
+- QR visual local foi preparado para respostas sem `qr_code_base64`.
+- Não há migration, SQL remoto, cobrança real ou chamada real à Simples API nesta missão.
+- A branch ainda não foi publicada nem integrada; homologação online permanece pendente.
+
 ## Publicação do hotfix 0.10.0.1
 
 - Merge concluído na `main` e push realizado para `origin/main`.

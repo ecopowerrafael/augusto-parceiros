@@ -7,7 +7,7 @@ import path from 'node:path'
 import { z } from 'zod'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
-import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
+import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, isUncertainMercadoPagoError, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
 import { resolveIntegrationCredential } from './integrations/credentials.js'
 import { LEGAL_DOCUMENTS, legalDocumentText } from './legal-documents.js'
 import { documentStorageKey, OPERATIONAL_STATUSES, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
@@ -173,7 +173,7 @@ export function createOrderRouter({ databaseRequired }) {
     try {
       const payerEmail = parsed.data.payerEmail || String(request.auth.user.email || '').trim()
       if (!payerEmail) return response.status(422).json({ error: 'PAYER_EMAIL_REQUIRED', message: 'Não foi possível identificar o e-mail do pagador.' })
-      const payload = buildMercadoPagoOrderPayload({ order, payment: parsed.data, payerEmail, environment: paymentSettings.environment, notificationUrl: `${request.protocol}://${request.get('host')}/api/orders/webhooks/mercado-pago` })
+      const payload = buildMercadoPagoOrderPayload({ order, payment: parsed.data, payerEmail, environment: paymentSettings.environment })
       const provider = await createMercadoPagoOrder({ accessToken: token, payload, idempotencyKey: parsed.data.idempotencyKey, environment: paymentSettings.environment })
       const transactionData = provider.payment?.point_of_interaction?.transaction_data || {}
       const paymentMethod = provider.payment?.payment_method || {}
@@ -183,31 +183,32 @@ export function createOrderRouter({ databaseRequired }) {
       const expiresAt = provider.payment?.expiration_time && !Number.isNaN(Date.parse(provider.payment.expiration_time)) ? new Date(provider.payment.expiration_time).toISOString() : null
       await pool.execute('UPDATE order_payments SET external_order_id = ?, external_payment_id = ?, status = ?, status_detail = ?, pix_qr_code = ?, pix_qr_code_base64 = ?, expires_at = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [provider.id, provider.payment?.id || null, provider.status, provider.statusDetail, pixQrCode, pixQrCodeBase64, expiresAt, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, payment_id: provider.payment?.id || null, ticket_url: ticketUrl, expires_at: expiresAt }), paymentId])
       return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, statusDetail: provider.statusDetail, method: parsed.data.method, pixQrCode, pixQrCodeBase64, ticketUrl, expiresAt }, message: 'Pagamento criado em ambiente de teste.' })
-    } catch (error) { const diagnostic = { code: error.providerCode || error.code || 'MERCADO_PAGO_ORDER_FAILED', message: error.providerDetail || null, httpStatus: error.providerStatus || null, requestId: error.providerRequestId || null }; await pool.execute('UPDATE order_payments SET status = \'FAILED\', status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [error.code || 'MERCADO_PAGO_ORDER_FAILED', JSON.stringify(diagnostic), paymentId]); return response.status(502).json({ error: error.code || 'MERCADO_PAGO_ORDER_FAILED', message: 'Não foi possível gerar seu Pix neste momento. Tente novamente.' }) }
+    } catch (error) { const uncertain = isUncertainMercadoPagoError(error); const diagnostic = { code: error.providerCode || (uncertain ? 'MERCADO_PAGO_ORDER_UNCERTAIN' : error.code || 'MERCADO_PAGO_ORDER_FAILED'), message: error.providerMessage || error.providerDetail || null, details: error.providerDetails || [], httpStatus: error.providerStatus || null, requestId: error.providerRequestId || null, environment: paymentSettings.environment, method: parsed.data.method, attemptId: paymentId }; await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [uncertain ? 'PENDING' : 'FAILED', uncertain ? 'RECONCILIATION_REQUIRED' : error.code || 'MERCADO_PAGO_ORDER_FAILED', JSON.stringify(diagnostic), paymentId]); return response.status(uncertain ? 202 : 502).json({ error: uncertain ? 'MERCADO_PAGO_ORDER_UNCERTAIN' : error.code || 'MERCADO_PAGO_ORDER_FAILED', message: uncertain ? 'Não foi possível confirmar o resultado. A tentativa será reconciliada antes de uma nova cobrança.' : 'Não foi possível gerar seu Pix neste momento. Tente novamente.' }) }
   }))
   router.post('/webhooks/mercado-pago', asyncRoute(async (request, response) => {
-    const pool = getDatabasePool(); const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const queryDataId = request.query?.['data.id'] || request.query?.data_id; const dataId = String(queryDataId || request.body?.data?.id || '').slice(0, 120)
+    const startedAt = Date.now(); const pool = getDatabasePool(); const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const queryDataId = request.query?.['data.id'] || request.query?.data_id; const dataId = String(queryDataId || request.body?.data?.id || '').slice(0, 120); const timestampRaw = String(signature || '').split(',').find((part) => part.trim().startsWith('ts='))?.split('=')[1] || ''; const timestampValue = Number(timestampRaw); const timestampUnit = Number.isFinite(timestampValue) && timestampValue > 1e12 ? 'milliseconds' : Number.isFinite(timestampValue) && timestampValue > 1e9 ? 'seconds' : 'invalid'
+    const finishWebhook = (status, payload, metadata = {}) => { console.info(JSON.stringify({ event: 'mercado_pago_webhook_result', provider: 'MERCADO_PAGO', environment: linked?.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST', requestId: requestId || null, dataIdPresent: Boolean(dataId), signaturePresent: Boolean(signature), timestampUnit, credentialConfigured: Boolean(secret), processingMs: Date.now() - startedAt, httpStatus: status, ...metadata })); return response.status(status).json(payload) }
     const [[linked]] = await pool.execute('SELECT id, order_id, environment, external_order_id, external_payment_id, amount_cents FROM order_payments WHERE external_order_id = ? OR external_payment_id = ? ORDER BY created_at DESC LIMIT 1', [dataId, dataId])
     const environment = linked?.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'
     const secret = await resolveIntegrationCredential(`MERCADO_PAGO_WEBHOOK_SECRET_${environment}`, { pool }).catch(() => null)
-    if (!secret || !verifyMercadoPagoSignature({ signature, requestId, dataId, secret })) return response.status(401).json({ error: 'INVALID_WEBHOOK_SIGNATURE' })
-    const eventId = String(request.body?.id || dataId || '').slice(0, 180); if (!eventId) return response.status(400).json({ error: 'INVALID_WEBHOOK_EVENT' })
+    const signatureValid = Boolean(secret && verifyMercadoPagoSignature({ signature, requestId, dataId, secret })); if (!signatureValid) return finishWebhook(401, { error: 'INVALID_WEBHOOK_SIGNATURE' }, { signatureValid: false, linkedOrder: Boolean(linked?.order_id) })
+    const eventId = String(request.body?.id || dataId || '').slice(0, 180); if (!eventId) return finishWebhook(400, { error: 'INVALID_WEBHOOK_EVENT' }, { signatureValid: true })
     const [insert] = await pool.execute(`INSERT IGNORE INTO payment_events (id, provider, environment, external_event_id, external_order_id, order_id, event_type, payload_snapshot)
       VALUES (?, 'MERCADO_PAGO', ?, ?, ?, ?, ?, ?)`, [randomUUID(), environment, eventId, linked?.external_order_id || dataId || null, linked?.order_id || null, String(request.body?.type || request.body?.action || 'ORDER_UPDATED').slice(0, 64), JSON.stringify({ id: request.body?.id, action: request.body?.action, data: request.body?.data })])
     if (!insert.affectedRows) {
       const previousResult = await pool.execute('SELECT status FROM payment_events WHERE provider = ? AND environment = ? AND external_event_id = ? LIMIT 1', ['MERCADO_PAGO', environment, eventId])
       const previous = Array.isArray(previousResult?.[0]) ? previousResult[0][0] : null
-      if (!previous || (previous.status && previous.status !== 'PENDING')) return response.status(200).json({ received: true, duplicate: true })
+      if (!previous || (previous.status && previous.status !== 'PENDING')) return finishWebhook(200, { received: true, duplicate: true }, { signatureValid: true, duplicate: true, linkedOrder: Boolean(linked?.order_id) })
     }
-    if (!linked?.external_order_id) return response.status(200).json({ received: true, verificationPending: true })
-    if (environment === 'PRODUCTION' && !productionPaymentsAllowed()) return response.status(200).json({ received: true, verificationPending: true, reason: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' })
+    if (!linked?.external_order_id) return finishWebhook(200, { received: true, verificationPending: true }, { signatureValid: true, linkedOrder: false })
+    if (environment === 'PRODUCTION' && !productionPaymentsAllowed()) return finishWebhook(200, { received: true, verificationPending: true, reason: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' }, { signatureValid: true, linkedOrder: true })
     const token = await resolveMercadoPagoAccessToken({ pool, environment }).catch(() => null)
-    if (!token) return response.status(200).json({ received: true, verificationPending: true })
+    if (!token) return finishWebhook(200, { received: true, verificationPending: true }, { signatureValid: true, linkedOrder: true, providerCredentialConfigured: false })
     try {
       const provider = await fetchMercadoPagoOrder({ accessToken: token, externalOrderId: linked.external_order_id })
       const amountMatches = Math.round(provider.amount * 100) === Number(linked.amount_cents)
       const referenceMatches = provider.externalReference === linked.order_id
-      if (!amountMatches || !referenceMatches) return response.status(200).json({ received: true, verificationPending: true, mismatch: true })
+      if (!amountMatches || !referenceMatches) return finishWebhook(200, { received: true, verificationPending: true, mismatch: true }, { signatureValid: true, linkedOrder: true, providerCredentialConfigured: true })
       const status = String(provider.status || 'PENDING').toUpperCase(); const paymentStatus = ['APPROVED', 'PROCESSED'].includes(status) ? 'APPROVED' : ['REJECTED', 'FAILED'].includes(status) ? 'REJECTED' : ['CANCELLED', 'CANCELED'].includes(status) ? 'CANCELLED' : ['REFUNDED'].includes(status) ? 'REFUNDED' : ['CHARGEBACK', 'DISPUTED', 'IN_DISPUTE'].includes(status) ? 'CHARGEBACK' : 'PENDING'
       await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [paymentStatus, provider.statusDetail, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail }), linked.id])
       await pool.execute('UPDATE payment_events SET status = ?, status_detail = ? WHERE provider = ? AND environment = ? AND external_event_id = ?', [paymentStatus, provider.statusDetail, 'MERCADO_PAGO', environment, eventId])
@@ -218,9 +219,9 @@ export function createOrderRouter({ databaseRequired }) {
         await pool.execute("UPDATE service_orders SET financial_status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [paymentStatus, linked.order_id])
         await pool.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, NULL, ?)', [randomUUID(), linked.order_id, paymentStatus === 'REFUNDED' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGEBACK', JSON.stringify({ paymentStatus, wallet })])
       }
-      return response.status(200).json({ received: true, verified: true, status: paymentStatus })
+      return finishWebhook(200, { received: true, verified: true, status: paymentStatus }, { signatureValid: true, linkedOrder: true, providerCredentialConfigured: true, paymentStatus })
     } catch {
-      return response.status(200).json({ received: true, verificationPending: true })
+      return finishWebhook(200, { received: true, verificationPending: true }, { signatureValid: true, linkedOrder: true, providerCredentialConfigured: true, providerStatusUncertain: true })
     }
   }))
   return router

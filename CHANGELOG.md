@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0.2 — correção Pix Orders em branch dedicada
+
+- Removido `notification_url` do payload da Orders API; notificações continuam configuradas no painel do Mercado Pago.
+- O Pix TEST usa o contrato oficial (`test_payer@example.com`, `APRO`, `pix` e `bank_transfer`) sem enviar dados pessoais desnecessários.
+- Erros HTTP 400 agora preservam código, mensagem, propriedade rejeitada, request ID e detalhes sanitizados para diagnóstico administrativo.
+- QR Code visual é gerado localmente quando o provedor retorna apenas `qr_code`; nenhum código Pix é inventado.
+- Resultados incertos de rede permanecem pendentes para reconciliação, sem criar nova cobrança automaticamente.
+- Webhooks registram diagnóstico operacional sanitizado e continuam respondendo 200 para notificações válidas sem pedido local.
+- Branch: `hotfix/0-10-0-2-pix-orders`; ainda não integrada à `main`.
+
 ## 0.10.0.1 — complemento do hotfix Mercado Pago
 
 - Publicado na `main` no commit `75fcfbd8cde14a0acd94d4ceb0b66b441594bba6`; rollback `rollback-before-0.10.0.1` aponta para `16098d004a9b4526feb2b946aa89c0b7ba1a12f4`.

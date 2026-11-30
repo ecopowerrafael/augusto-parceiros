@@ -54,6 +54,16 @@ describe('webhook HTTP do Mercado Pago', () => {
     expect(state.fetch).not.toHaveBeenCalled()
   })
 
+  it('aceita webhook válido sem pedido local sem alterar finanças', async () => {
+    state.execute.mockReset().mockResolvedValueOnce([[]]).mockResolvedValueOnce([{ affectedRows: 1 }, []]); state.fetch.mockReset()
+    state.verify.mockReturnValue(true)
+    const response = await invoke({ id: 'event-without-order', type: 'order', data: { id: 'mp-order-without-local-link' } })
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({ received: true, verificationPending: true })
+    expect(state.fetch).not.toHaveBeenCalled()
+    expect(state.execute.mock.calls.some(([sql]) => String(sql).includes("financial_status = 'PAID'"))).toBe(false)
+  })
+
   it('confirma somente após validar referência e valor no provedor', async () => {
     state.execute.mockReset()
     state.execute
