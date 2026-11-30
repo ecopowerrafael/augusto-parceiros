@@ -10,7 +10,7 @@ import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from '.
 import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
 import { resolveIntegrationCredential } from './integrations/credentials.js'
 import { LEGAL_DOCUMENTS, legalDocumentText } from './legal-documents.js'
-import { documentStorageKey, OPERATIONAL_STATUSES, validateDocumentPayload } from './order-documents.js'
+import { documentStorageKey, OPERATIONAL_STATUSES, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
 import { creditPartnerForCompletedOrder } from './wallet.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
@@ -86,7 +86,7 @@ export function createOrderRouter({ databaseRequired }) {
   }))
   router.post('/:id/documents', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
-    const documentCode = String(request.body?.documentCode || '').trim().slice(0, 80); const documentName = String(request.body?.documentName || '').trim().slice(0, 180); if (!documentCode || !documentName) return response.status(400).json({ error: 'DOCUMENT_IDENTIFICATION_REQUIRED' })
+    const documentCode = String(request.body?.documentCode || '').trim().slice(0, 80); const documentName = String(request.body?.documentName || '').trim().slice(0, 180); if (!documentCode || !documentName) return response.status(400).json({ error: 'DOCUMENT_IDENTIFICATION_REQUIRED' }); const requestedDocuments = requestedDocumentSnapshot(order.documents_snapshot); if (requestedDocuments.length && !requestedDocuments.some((item) => item.documentCode === documentCode)) return response.status(422).json({ error: 'DOCUMENT_NOT_REQUESTED' })
     const payload = validateDocumentPayload({ contentBase64: request.body?.contentBase64, contentType: request.body?.contentType }); const id = randomUUID(); const storageKey = documentStorageKey({ orderId: order.id, documentId: id, contentType: String(request.body.contentType).toLowerCase() }); const root = privateDocumentsRoot(); const filePath = path.join(root, storageKey); await fs.mkdir(path.dirname(filePath), { recursive: true }); await fs.writeFile(filePath, payload.buffer, { flag: 'wx' })
     try {
       await pool.execute('INSERT INTO service_order_documents (id, order_id, document_code, document_name, content_type, storage_key, file_size, sha256, status, uploaded_by, due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'RECEIVED\', ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))', [id, order.id, documentCode, documentName, String(request.body.contentType).toLowerCase(), storageKey, payload.size, payload.sha256, request.auth.user.id]); await pool.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, \'DOCUMENT_RECEIVED\', ?, ?)', [randomUUID(), id, order.id, request.auth.user.id, JSON.stringify({ documentCode, size: payload.size })]); await pool.execute("UPDATE service_orders SET operational_status = IF(operational_status = 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', operational_status), updated_at = UTC_TIMESTAMP() WHERE id = ?", [order.id]); return response.status(201).json({ document: { id, documentCode, documentName, status: 'RECEIVED', fileSize: payload.size } })
@@ -124,7 +124,7 @@ export function createOrderRouter({ databaseRequired }) {
     if (!row) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     const [events] = await getDatabasePool().execute('SELECT id, event_type, metadata, created_at FROM order_events WHERE order_id = ? ORDER BY created_at ASC', [row.id]); let documents = []
     try { const [items] = await getDatabasePool().execute('SELECT id, document_code, document_name, content_type, file_size, status, rejection_reason, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [row.id]); documents = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
-    response.json({ order: orderView(row), events, documents })
+    response.json({ order: orderView(row), requestedDocuments: requestedDocumentSnapshot(row.documents_snapshot), events, documents })
   }))
   router.post('/:id/payment', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const parsed = paymentSchema.safeParse(request.body || {})

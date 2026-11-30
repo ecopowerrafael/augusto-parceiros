@@ -26,3 +26,10 @@ export function documentStorageKey({ orderId, documentId, contentType }) {
 }
 
 export const OPERATIONAL_STATUSES = new Set(['AWAITING_PAYMENT', 'PAID', 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', 'IN_ANALYSIS', 'IN_PROCESSING', 'AWAITING_INSPECTION', 'AWAITING_CSV', 'PROTOCOLLED', 'COMPLETED', 'SUSPENDED', 'DENIED', 'CANCELLED'])
+
+export function requestedDocumentSnapshot(value) {
+  let parsed = value
+  if (typeof parsed === 'string') { try { parsed = JSON.parse(parsed) } catch { return [] } }
+  if (!Array.isArray(parsed)) return []
+  return parsed.filter((item) => item && typeof item === 'object' && String(item.document_code || '').trim()).map((item) => ({ documentCode: String(item.document_code).trim(), name: String(item.name || item.document_code).trim(), requirementType: String(item.requirement_type || 'OPTIONAL') }))
+}
