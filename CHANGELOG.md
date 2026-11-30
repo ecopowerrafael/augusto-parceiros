@@ -604,4 +604,5 @@
 - Validação local: 346 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
 - Adicionada manutenção idempotente de lembretes documentais, sem envio externo e protegida quando a Migration 019 ainda não foi instalada.
 - Adicionada tela administrativa de revisão de documentos operacionais.
+- O upload de documentos passou a respeitar o checklist do snapshot do pedido.
 

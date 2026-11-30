@@ -10,6 +10,7 @@
 - Pendentes: importação manual/homologação das Migrations 018–020, rotina operacional de lembretes de documentos, telas administrativas completas de revisão documental e validação online na Hostinger.
 - A manutenção de lembretes foi implementada com eventos idempotentes para janelas de 15, 7 e 1 dia antes do vencimento; ela é executada na inicialização somente quando a estrutura da Migration 019 existe e não envia e-mails.
 - A revisão administrativa de documentos está disponível em `/admin/documentos-operacionais`, com filtros por pedido, aprovação, recusa e solicitação de substituição, sempre com CSRF e auditoria no backend.
+- O upload valida o código contra o checklist persistido no pedido; documentos fora da solicitação são rejeitados pelo backend.
 
 ## Atualização — Fase 0.10.0 — base de proteção contratual
 
