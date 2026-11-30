@@ -2,7 +2,7 @@ import express from 'express'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { getDatabasePool, withTransaction } from './database.js'
-import { consumeRateLimit, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
+import { consumeRateLimit, requireAuth, requireCsrf, requireRole, writeAudit, writeAuditWithExecutor } from './auth.js'
 import { loadActiveModificationCatalog, loadEditor, simulateLoadedService } from './services.js'
 import { HYBRID_SERVICES, isCommercialBillingReady } from './commercial-config.js'
 import { simulationRequestSchema } from './service-config.js'
@@ -29,9 +29,10 @@ async function loadPublicVersion(pool, serviceCode, role = 'PUBLIC') {
     WHERE s.code = ? AND s.is_active = 1 AND ${availability} AND v.status = 'PUBLISHED'
     ORDER BY v.version_number DESC LIMIT 1`, [serviceCode])
   if (!service) return null
-  const [billing] = await pool.execute(`SELECT sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.valid_from, bi.valid_until, bi.status AS item_status
+  const visibility = role === 'PARTNER' ? 'sbi.visible_to_partner = 1' : role === 'ADMINISTRATOR' ? '1 = 1' : 'sbi.visible_to_client = 1'
+  const [billing] = await pool.execute(`SELECT sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, sbi.visible_to_partner, bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.valid_from, bi.valid_until, bi.status AS item_status
     FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id
-    WHERE sbi.service_version_id = ? AND sbi.visible_to_client = 1 AND bi.status NOT IN ('INACTIVE', 'ARCHIVED')`, [service.version_id])
+    WHERE sbi.service_version_id = ? AND ${visibility} AND bi.status NOT IN ('INACTIVE', 'ARCHIVED')`, [service.version_id])
   const spec = HYBRID_SERVICES.find((item) => item.code === service.code)
   if (spec && !isCommercialBillingReady(spec, billing, new Date(), role === 'PARTNER' ? 'partner' : 'client')) return null
   const editor = await loadEditor(service.version_id)
@@ -94,6 +95,18 @@ async function partnerCompanyId(pool, userId) {
   return row?.company_id || null
 }
 
+async function assertBudgetActor(pool, user) {
+  if (!user || user.status !== 'ACTIVE') throw Object.assign(new Error('ACCOUNT_NOT_ACTIVE'), { code: 'ACCOUNT_NOT_ACTIVE' })
+  if (user.role === 'PARTNER') {
+    const [[company]] = await pool.execute(`SELECT c.id, c.status
+      FROM partner_companies c JOIN company_members cm ON cm.company_id = c.id
+      WHERE cm.user_id = ? LIMIT 1`, [user.id])
+    if (!company || company.status !== 'ACTIVE') throw Object.assign(new Error('PARTNER_COMPANY_NOT_ACTIVE'), { code: 'PARTNER_COMPANY_NOT_ACTIVE' })
+    return company.id
+  }
+  return null
+}
+
 async function createBudget({ pool, serviceCode, answers, request, revisedFromId = null }) {
   const parsed = simulationRequestSchema.safeParse({ answers, fixtureContext: {} })
   if (!parsed.success) throw Object.assign(new Error('INVALID_SIMULATION_INPUT'), { code: 'INVALID_SIMULATION_INPUT', details: parsed.error.issues })
@@ -103,7 +116,7 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
   const simulation = simulateLoadedService({ ...loaded.editor, modificationCatalog }, parsed.data)
   const result = simulation.result
   const settings = await loadBudgetSettings(pool)
-  if (!settings.public_budget_enabled) throw Object.assign(new Error('PUBLIC_BUDGETS_DISABLED'), { code: 'PUBLIC_BUDGETS_DISABLED' })
+  if (!settings.public_budget_enabled && !request.auth?.user) throw Object.assign(new Error('PUBLIC_BUDGETS_DISABLED'), { code: 'PUBLIC_BUDGETS_DISABLED' })
   const rawToken = publicToken()
   const now = new Date()
   const validUntil = new Date(now.getTime() + settings.budget_validity_days * 86400000)
@@ -132,6 +145,7 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
       result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED', technicalStatus(result), answers['vehicle_target.plate'] ? String(answers['vehicle_target.plate']).slice(0, 16) : null,
       JSON.stringify(parsed.data.answers), JSON.stringify({ ...result, fields: loaded.editor.fields }), JSON.stringify(pricing), JSON.stringify(commissionSnapshot), JSON.stringify(result.documents || []), JSON.stringify(result.reasons || []), result.total_cents, String(simulation.version || ''), revisedFromId,
     ])
+    await connection.execute('INSERT INTO budget_public_tokens (id, budget_id, token_hash) VALUES (?, ?, ?)', [id(), budgetId, tokenHash(rawToken)])
     await writeAuditWithExecutor(connection, user?.id || null, 'BUDGET_CREATED', 'budget', budgetId, { source, serviceCode, commercialNumber: formatted, technicalStatus: technicalStatus(result) })
     return formatted
   })
@@ -139,30 +153,45 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
     budgetId, commercialNumber, publicToken: rawToken, validUntil,
     status: result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED',
     result,
-    budget: { id: budgetId, commercialNumber, serviceCode, serviceName: loaded.service.name, issuedAt: now, validUntil, status: result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED', technicalStatus: technicalStatus(result), totalCents: result.total_cents },
+    budget: { id: budgetId, commercialNumber, publicToken: rawToken, serviceCode, serviceName: loaded.service.name, issuedAt: now, validUntil, status: result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED', technicalStatus: technicalStatus(result), totalCents: result.total_cents },
   }
 }
 
 export { createBudget }
 
 async function findByToken(pool, token) {
-  const [[row]] = await pool.execute('SELECT * FROM budgets WHERE public_token_hash = ? LIMIT 1', [tokenHash(token)])
+  const [[row]] = await pool.execute(`SELECT b.* FROM budgets b
+    JOIN budget_public_tokens t ON t.budget_id = b.id
+    WHERE t.token_hash = ? AND t.revoked_at IS NULL LIMIT 1`, [tokenHash(token)])
   return row || null
 }
 
-async function listForUser(pool, user) {
-  if (user.role === 'ADMINISTRATOR') {
-    const [rows] = await pool.execute('SELECT * FROM budgets ORDER BY created_at DESC LIMIT 200')
-    return rows.map((row) => privateView(row, user.role))
-  }
-  if (user.role === 'CLIENT') {
-    const [rows] = await pool.execute('SELECT * FROM budgets WHERE client_user_id = ? ORDER BY created_at DESC LIMIT 200', [user.id])
-    return rows.map((row) => privateView(row, user.role))
-  }
-  const companyId = await partnerCompanyId(pool, user.id)
-  if (!companyId) return []
-  const [rows] = await pool.execute('SELECT * FROM budgets WHERE partner_company_id = ? ORDER BY created_at DESC LIMIT 200', [companyId])
+async function budgetListQuery(pool, user, query = {}) {
+  const conditions = []
+  const params = []
+  if (user.role === 'CLIENT') { conditions.push('client_user_id = ?'); params.push(user.id) }
+  if (user.role === 'PARTNER') { const companyId = await partnerCompanyId(pool, user.id); if (!companyId) return null; conditions.push('partner_company_id = ?'); params.push(companyId) }
+  const search = String(query.q || '').trim().slice(0, 80)
+  if (search) { conditions.push('(commercial_number LIKE ? OR service_name LIKE ? OR vehicle_plate LIKE ?)'); params.push(`%${search}%`, `%${search}%`, `%${search}%`) }
+  if (query.status && /^[A-Z_]{3,32}$/.test(String(query.status))) { conditions.push('status = ?'); params.push(String(query.status)) }
+  if (query.serviceCode && /^[A-Z0-9_]{3,60}$/.test(String(query.serviceCode))) { conditions.push('service_code = ?'); params.push(String(query.serviceCode)) }
+  const page = Math.min(1000, Math.max(1, Number.parseInt(String(query.page || '1'), 10) || 1))
+  const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(query.pageSize || '25'), 10) || 25))
+  return { where: conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '', params, page, pageSize }
+}
+
+async function listForUser(pool, user, query = {}) {
+  const scope = await budgetListQuery(pool, user, query)
+  if (!scope) return []
+  const [rows] = await pool.execute(`SELECT * FROM budgets${scope.where} ORDER BY created_at DESC LIMIT ? OFFSET ?`, [...scope.params, scope.pageSize, (scope.page - 1) * scope.pageSize])
   return rows.map((row) => privateView(row, user.role))
+}
+
+async function countForUser(pool, user, query = {}) {
+  const scope = await budgetListQuery(pool, user, query)
+  if (!scope) return 0
+  const [[row]] = await pool.execute(`SELECT COUNT(*) AS total FROM budgets${scope.where}`, scope.params)
+  return Number(row?.total || 0)
 }
 
 export function createBudgetRouter({ databaseRequired }) {
@@ -174,7 +203,15 @@ export function createBudgetRouter({ databaseRequired }) {
     if (!parsed.success) return response.status(400).json({ error: 'INVALID_BUDGET_INPUT', details: parsed.error.issues })
     const ip = String(request.ip || request.socket?.remoteAddress || 'unknown').slice(0, 120)
     if (!(await consumeRateLimit(`public-budget:ip:${ip}`, 20, 900)) || !(await consumeRateLimit('public-budget:application', 1000, 86400))) return response.status(429).json({ error: 'PUBLIC_BUDGET_LIMIT_REACHED' })
-    try { return response.status(201).json(await createBudget({ pool: getDatabasePool(), ...parsed.data, request })) } catch (error) { if (['SERVICE_NOT_AVAILABLE', 'PUBLIC_BUDGETS_DISABLED'].includes(error.code)) return response.status(404).json({ error: error.code }); if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error }
+    try {
+      if (request.auth) await assertBudgetActor(getDatabasePool(), request.auth.user)
+      return response.status(201).json(await createBudget({ pool: getDatabasePool(), ...parsed.data, request }))
+    } catch (error) {
+      if (['SERVICE_NOT_AVAILABLE', 'PUBLIC_BUDGETS_DISABLED'].includes(error.code)) return response.status(404).json({ error: error.code })
+      if (['ACCOUNT_NOT_ACTIVE', 'PARTNER_COMPANY_NOT_ACTIVE'].includes(error.code)) return response.status(403).json({ error: error.code })
+      if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details })
+      throw error
+    }
   }))
   router.get('/public/:token', asyncRoute(async (request, response) => {
     if (!/^[A-Za-z0-9_-]{40,60}$/.test(request.params.token)) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
@@ -188,14 +225,33 @@ export function createBudgetRouter({ databaseRequired }) {
     response.json({ budget: publicView(row) })
   }))
   router.post('/:token/claim', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
-    const row = await findByToken(getDatabasePool(), request.params.token)
-    if (!row || row.revoked_at || row.cancelled_at) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
-    if (row.client_user_id && row.client_user_id !== request.auth.user.id) return response.status(409).json({ error: 'BUDGET_ALREADY_CLAIMED' })
     if (request.auth.user.role !== 'CLIENT') return response.status(403).json({ error: 'CLIENT_ACCOUNT_REQUIRED' })
-    await getDatabasePool().execute('UPDATE budgets SET client_user_id = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND (client_user_id IS NULL OR client_user_id = ?)', [request.auth.user.id, row.id, request.auth.user.id])
-    response.json({ status: 'claimed', budgetId: row.id })
+    if (request.auth.user.status !== 'ACTIVE') return response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
+    if (request.body?.confirm !== true) return response.status(400).json({ error: 'BUDGET_CLAIM_CONFIRMATION_REQUIRED' })
+    const result = await withTransaction(async (connection) => {
+      const [[row]] = await connection.execute(`SELECT b.* FROM budgets b
+        JOIN budget_public_tokens t ON t.budget_id = b.id
+        WHERE t.token_hash = ? AND t.revoked_at IS NULL LIMIT 1 FOR UPDATE`, [tokenHash(request.params.token)])
+      if (!row || row.revoked_at || row.cancelled_at) return { status: 404, body: { error: 'BUDGET_NOT_FOUND' } }
+      if (new Date(row.valid_until).getTime() < Date.now() || row.status === 'EXPIRED') return { status: 410, body: { error: 'BUDGET_EXPIRED' } }
+      if (!['AVAILABLE', 'ANALYSIS_REQUIRED'].includes(row.status)) return { status: 409, body: { error: 'BUDGET_NOT_CLAIMABLE' } }
+      if (row.client_user_id && row.client_user_id !== request.auth.user.id) return { status: 409, body: { error: 'BUDGET_ALREADY_CLAIMED' } }
+      if (row.client_user_id === request.auth.user.id) return { status: 200, body: { status: 'claimed', budgetId: row.id } }
+      const [updated] = await connection.execute('UPDATE budgets SET client_user_id = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND client_user_id IS NULL', [request.auth.user.id, row.id])
+      if (updated.affectedRows !== 1) return { status: 409, body: { error: 'BUDGET_ALREADY_CLAIMED' } }
+      await writeAuditWithExecutor(connection, request.auth.user.id, 'BUDGET_CLAIMED', 'budget', row.id, {})
+      return { status: 200, body: { status: 'claimed', budgetId: row.id } }
+    })
+    response.status(result.status).json(result.body)
   }))
-  router.get('/', requireAuth, asyncRoute(async (request, response) => response.json({ items: await listForUser(getDatabasePool(), request.auth.user) })))
+  router.get('/', requireAuth, asyncRoute(async (request, response) => {
+    await assertBudgetActor(getDatabasePool(), request.auth.user)
+    const items = await listForUser(getDatabasePool(), request.auth.user, request.query)
+    const total = await countForUser(getDatabasePool(), request.auth.user, request.query)
+    const page = Math.min(1000, Math.max(1, Number.parseInt(String(request.query.page || '1'), 10) || 1))
+    const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(request.query.pageSize || '25'), 10) || 25))
+    response.json({ items, total, page, pageSize })
+  }))
   router.get('/id/:id', requireAuth, asyncRoute(async (request, response) => {
     const items = await listForUser(getDatabasePool(), request.auth.user)
     const item = items.find((candidate) => candidate.id === request.params.id)
@@ -203,24 +259,41 @@ export function createBudgetRouter({ databaseRequired }) {
     response.json({ budget: item })
   }))
   router.post('/id/:id/share', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
+    await assertBudgetActor(getDatabasePool(), request.auth.user)
     const items = await listForUser(getDatabasePool(), request.auth.user)
     if (!items.some((candidate) => candidate.id === request.params.id)) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
     const rawToken = publicToken()
-    const [result] = await getDatabasePool().execute('UPDATE budgets SET public_token_hash = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND revoked_at IS NULL AND cancelled_at IS NULL', [tokenHash(rawToken), request.params.id])
-    if (!result.affectedRows) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
+    const pool = getDatabasePool()
+    const [result] = await pool.execute('INSERT INTO budget_public_tokens (id, budget_id, token_hash) SELECT ?, id, ? FROM budgets WHERE id = ? AND revoked_at IS NULL AND cancelled_at IS NULL', [id(), tokenHash(rawToken), request.params.id])
+    if (result.affectedRows !== 1) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
+    await pool.execute('UPDATE budgets SET updated_at = UTC_TIMESTAMP() WHERE id = ?', [request.params.id])
+    await writeAudit(request.auth.user.id, 'BUDGET_LINK_SHARED', 'budget', request.params.id, {})
     response.json({ recoveryUrl: `/orcamento/recuperar/${encodeURIComponent(rawToken)}` })
   }))
-  router.post('/id/:id/revise', requireRole('ADMINISTRATOR', 'PARTNER'), requireCsrf, asyncRoute(async (request, response) => {
+  router.post('/id/:id/revoke-links', requireRole('ADMINISTRATOR', 'PARTNER'), requireCsrf, asyncRoute(async (request, response) => {
+    await assertBudgetActor(getDatabasePool(), request.auth.user)
     const visible = await listForUser(getDatabasePool(), request.auth.user)
     if (!visible.some((candidate) => candidate.id === request.params.id)) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
-    const [[original]] = await getDatabasePool().execute('SELECT service_code, input_snapshot FROM budgets WHERE id = ? LIMIT 1', [request.params.id])
+    const [result] = await getDatabasePool().execute('UPDATE budget_public_tokens SET revoked_at = UTC_TIMESTAMP() WHERE budget_id = ? AND revoked_at IS NULL', [request.params.id])
+    await writeAudit(request.auth.user.id, 'BUDGET_LINKS_REVOKED', 'budget', request.params.id, { revokedCount: result.affectedRows || 0 })
+    response.json({ status: 'revoked', revokedCount: result.affectedRows || 0 })
+  }))
+  router.post('/id/:id/revise', requireRole('ADMINISTRATOR', 'PARTNER'), requireCsrf, asyncRoute(async (request, response) => {
+    await assertBudgetActor(getDatabasePool(), request.auth.user)
+    const visible = await listForUser(getDatabasePool(), request.auth.user)
+    if (!visible.some((candidate) => candidate.id === request.params.id)) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
+    const [[original]] = await getDatabasePool().execute('SELECT id, service_code, input_snapshot FROM budgets WHERE id = ? LIMIT 1', [request.params.id])
     if (!original) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
     const answers = request.body?.answers && typeof request.body.answers === 'object' ? request.body.answers : jsonParse(original.input_snapshot, {})
     try { response.status(201).json(await createBudget({ pool: getDatabasePool(), serviceCode: original.service_code, answers, request, revisedFromId: original.id })) } catch (error) { if (error.code === 'INVALID_SIMULATION_INPUT') return response.status(422).json({ error: error.code, details: error.details }); throw error }
   }))
   router.post('/id/:id/cancel', requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
-    const [result] = await getDatabasePool().execute("UPDATE budgets SET status = 'CANCELLED', cancelled_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ? AND status NOT IN ('CANCELLED', 'CONVERTED')", [request.params.id])
+    await assertBudgetActor(getDatabasePool(), request.auth.user)
+    const pool = getDatabasePool()
+    const [result] = await pool.execute("UPDATE budgets SET status = 'CANCELLED', cancelled_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ? AND status NOT IN ('CANCELLED', 'CONVERTED')", [request.params.id])
     if (!result.affectedRows) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
+    await pool.execute('UPDATE budget_public_tokens SET revoked_at = UTC_TIMESTAMP() WHERE budget_id = ? AND revoked_at IS NULL', [request.params.id])
+    await writeAudit(request.auth.user.id, 'BUDGET_CANCELLED', 'budget', request.params.id, {})
     response.json({ status: 'cancelled' })
   }))
   return router

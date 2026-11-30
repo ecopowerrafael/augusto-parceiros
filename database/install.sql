@@ -1344,8 +1344,19 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budgets` (
   CONSTRAINT fk_budgets_revised_from FOREIGN KEY (revised_from_id) REFERENCES `u891593158_doc`.`budgets`(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budget_public_tokens` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  budget_id CHAR(36) NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  revoked_at DATETIME NULL,
+  UNIQUE KEY uq_budget_public_tokens_hash (token_hash),
+  KEY idx_budget_public_tokens_budget (budget_id, revoked_at, created_at),
+  CONSTRAINT fk_budget_public_tokens_budget FOREIGN KEY (budget_id) REFERENCES `u891593158_doc`.`budgets`(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT INTO `u891593158_doc`.`schema_migrations` (name)
 SELECT '016_persistent_budgets.sql'
 WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '016_persistent_budgets.sql')
-  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('budget_sequences', 'budgets')) = 2
+  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('budget_sequences', 'budgets', 'budget_public_tokens')) = 3
   AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'application_settings' AND column_name IN ('budget_validity_days', 'public_budget_enabled')) = 2;

@@ -7,6 +7,8 @@
 - Orçamentos públicos podem ser recuperados por link opaco, compartilhados e vinculados a uma conta de cliente após autenticação, sem criar pedidos ou pagamentos.
 - O PDF existente foi reutilizado com número comercial, validade, link e QR Code de recuperação; comissões permanecem fora da visualização pública.
 - A consulta veicular continua restrita ao fluxo de motor, reutilizando cache/limites existentes; testes não fazem chamadas reais à Simples API.
+- Corrigida a qualificação duplicada nos SQLs da Migration 016, padronizado o contrato do token no objeto `budget` e adicionada coexistência segura de links por orçamento.
+- O claim de orçamento agora exige confirmação explícita, conta ativa, validade e atualização concorrente protegida; listagens autenticadas receberam pesquisa, filtros e paginação.
 - Branch dedicada: `feature/0-8-5-orcamentos-persistentes`; integração na `main` aguarda autorização explícita.
 
 ## [0.8.4] — Hotfix — publicação comercial compatível com MariaDB

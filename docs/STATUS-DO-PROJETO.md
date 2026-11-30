@@ -6,8 +6,10 @@
 - Implementada a camada de persistência de orçamentos para os três serviços, com snapshots, numeração transacional, recuperação por token opaco, expiração, cancelamento administrativo, listagem por perfil e vinculação segura ao cliente.
 - Criados os artefatos canônicos e Hostinger da Migration 016; a migration não foi executada remotamente.
 - PDF comercial reutilizado com número, validade, link e QR Code. Contratação apenas encaminha para autenticação; pedidos e pagamentos continuam fora do escopo.
-- Validação SQL estática executada; a Migration 016 ainda não foi executada remotamente. A suíte final local terminou com 44 arquivos e 313 testes aprovados, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
-- MariaDB real, deploy Hostinger e homologação visual permanecem pendentes. A branch será publicada sem integrar a `main`; a importação manual deve ocorrer somente após autorização do proprietário.
+- Corrigido o gerador Hostinger para não duplicar qualificadores; a Migration 016 agora cria `budget_public_tokens` depois de `budgets`, permitindo coexistência segura de links.
+- Corrigidos contrato do token no objeto `budget`, claim transacional com confirmação/expiração, permissões de conta/empresa, visibilidade de cobranças por perfil e listagens com pesquisa/filtros/paginação.
+- Validação SQL estática executada; a Migration 016 ainda não foi executada remotamente. A suíte final local terminou com 44 arquivos e 314 testes aprovados, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+- MariaDB real, deploy Hostinger e homologação visual permanecem pendentes. O teste HTTP com socket local foi tentado, mas o ambiente bloqueou `connect EACCES`; não foi contado como validação aprovada. A branch será publicada sem integrar a `main`; a importação manual deve ocorrer somente após autorização do proprietário.
 - Próxima missão: publicar a branch dedicada e aguardar a importação/verificação da Migration 016 e a homologação online.
 
 ## Atualização — Hotfix 0.8.4 — branch pronta para publicação

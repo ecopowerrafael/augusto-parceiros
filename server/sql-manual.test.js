@@ -119,6 +119,10 @@ describe('SQL manual da Hostinger', () => {
     for (const relativePath of ['database/updates/016_persistent_budgets_precheck.sql', 'database/updates/016_persistent_budgets_verify.sql']) {
       const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
       expect(sql).not.toMatch(/\b(?:PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
+      expect(sql).not.toContain('``u891593158_doc`')
     }
+    const migration = fs.readFileSync(path.join(root, 'database/updates/016_persistent_budgets.sql'), 'utf8')
+    expect(migration).toContain('CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budget_public_tokens`')
+    expect(migration.indexOf('CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budget_public_tokens`')).toBeGreaterThan(migration.indexOf('CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budgets`'))
   })
 })

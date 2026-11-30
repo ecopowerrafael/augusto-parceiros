@@ -38,7 +38,7 @@ async function api<T extends ApiResult = ApiResult>(path: string, options: Reque
 async function claimPendingBudget() {
   const token = localStorage.getItem('doc_motor_pending_budget_token')
   if (!token) return
-  try { await api(`/api/budgets/${encodeURIComponent(token)}/claim`, { method: 'POST', body: JSON.stringify({}) }); localStorage.removeItem('doc_motor_pending_budget_token') } catch { /* o cliente poderá repetir a vinculação ao abrir o painel */ }
+  try { await api(`/api/budgets/${encodeURIComponent(token)}/claim`, { method: 'POST', body: JSON.stringify({ confirm: true }) }); localStorage.removeItem('doc_motor_pending_budget_token') } catch { /* o cliente poderá repetir a vinculação ao abrir o painel */ }
 }
 
 function Shell({ children, showBrand = true }: { children: ReactNode; showBrand?: boolean }) {
@@ -116,7 +116,7 @@ function BudgetListPage({ user }: { user: User }) {
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]); const [message, setMessage] = useState('Carregando orçamentos…'); const [links, setLinks] = useState<Record<string, string>>({})
   const load = () => { void api<{ items?: Array<Record<string, unknown>> }>('/api/budgets').then((result) => { setItems(result.items || []); setMessage(result.items?.length ? '' : 'Nenhum orçamento persistente encontrado.') }).catch((error) => setMessage(error instanceof Error ? error.message : 'Não foi possível carregar os orçamentos.')) }
   useEffect(load, [])
-  const share = async (id: string) => { try { const result = await api<{ recoveryUrl?: string }>(`/api/budgets/id/${id}/share`, { method: 'POST', body: JSON.stringify({}) }); const url = `${window.location.origin}${result.recoveryUrl || ''}`; setLinks((current) => ({ ...current, [id]: url })); await navigator.clipboard?.writeText(url); setMessage('Link seguro copiado. O token anterior, se existente, foi revogado.') } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível gerar o link.') } }
+  const share = async (id: string) => { try { const result = await api<{ recoveryUrl?: string }>(`/api/budgets/id/${id}/share`, { method: 'POST', body: JSON.stringify({}) }); const url = `${window.location.origin}${result.recoveryUrl || ''}`; setLinks((current) => ({ ...current, [id]: url })); await navigator.clipboard?.writeText(url); setMessage('Novo link seguro copiado. Links anteriores continuam válidos até revogação ou expiração.') } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível gerar o link.') } }
   return <DashboardFrame user={user} title="ORÇAMENTOS"><p className="auth-muted">Snapshots comerciais preservados pelo backend; alterações posteriores de preço não recalculam registros existentes.</p>{message && <p className="auth-muted">{message}</p>}<div className="admin-table">{items.map((item) => <article className="admin-row" key={String(item.id)}><div><strong>{String(item.commercialNumber || 'Orçamento')}</strong><span>{String(item.serviceName || 'Serviço')} · {String(item.status || '—')}</span><span>{item.vehiclePlate ? `Placa: ${String(item.vehiclePlate)} · ` : ''}{item.totalCents === null || item.totalCents === undefined ? 'A confirmar' : `R$ ${(Number(item.totalCents) / 100).toFixed(2).replace('.', ',')}`}</span></div><div><button className="auth-button auth-button-small" type="button" onClick={() => void share(String(item.id))}>Compartilhar</button>{links[String(item.id)] && <a className="text-link" href={links[String(item.id)]}>Abrir orçamento</a>}</div></article>)}</div></DashboardFrame>
 }
 

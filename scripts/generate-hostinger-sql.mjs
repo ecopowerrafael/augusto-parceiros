@@ -10,17 +10,16 @@ const root = process.cwd()
 const quoteDatabase = `\`${databaseName}\``
 const applicationTables = new Set([
   'schema_migrations', 'users', 'partner_companies', 'company_members', 'client_profiles', 'sessions', 'password_reset_tokens', 'rate_limit_events', 'audit_logs',
-  'brazilian_states', 'vehicle_categories', 'services', 'service_vehicle_categories', 'service_ufs', 'service_relations', 'service_versions', 'service_form_sections', 'service_form_fields', 'service_field_options', 'service_data_sources', 'service_external_queries', 'service_query_mappings', 'price_tables', 'billing_items', 'service_prices', 'service_price_components', 'service_billing_items', 'technical_rules', 'technical_rule_actions', 'technical_rule_services', 'service_documents', 'service_messages', 'commission_settings', 'partner_commission_overrides', 'application_settings', 'vehicle_lookup_cache', 'integration_credentials', 'vehicle_modifications', 'vehicle_modification_categories', 'vehicle_modification_ufs', 'vehicle_modification_documents', 'vehicle_modification_messages', 'budget_sequences', 'budgets',
+  'brazilian_states', 'vehicle_categories', 'services', 'service_vehicle_categories', 'service_ufs', 'service_relations', 'service_versions', 'service_form_sections', 'service_form_fields', 'service_field_options', 'service_data_sources', 'service_external_queries', 'service_query_mappings', 'price_tables', 'billing_items', 'service_prices', 'service_price_components', 'service_billing_items', 'technical_rules', 'technical_rule_actions', 'technical_rule_services', 'service_documents', 'service_messages', 'commission_settings', 'partner_commission_overrides', 'application_settings', 'vehicle_lookup_cache', 'integration_credentials', 'vehicle_modifications', 'vehicle_modification_categories', 'vehicle_modification_ufs', 'vehicle_modification_documents', 'vehicle_modification_messages', 'budget_sequences', 'budgets', 'budget_public_tokens',
 ])
 
 function qualifyCode(code) {
   const placeholders = []
   const protectBackticks = (match, offset, source) => {
     const name = match.slice(1, -1)
-    if (!applicationTables.has(name)) return match
-    if (offset > 0 && source[offset - 1] === '.') return match
     const token = `__IDENTIFIER_${placeholders.length}__`
-    placeholders.push(`${quoteDatabase}.\`${name}\``)
+    const alreadyQualified = offset > 0 && source[offset - 1] === '.'
+    placeholders.push(applicationTables.has(name) && !alreadyQualified ? `${quoteDatabase}.\`${name}\`` : match)
     return token
   }
   let transformed = code.replace(/`[^`]*`/g, protectBackticks)

@@ -55,5 +55,7 @@ describe('orçamentos persistentes', () => {
     expect(insert).toBeTruthy()
     expect(String(insert[1][2])).toMatch(/^[a-f0-9]{64}$/)
     expect(JSON.stringify(insert[1])).not.toContain(created.publicToken)
+    expect(created.budget.publicToken).toBe(created.publicToken)
+    expect(created.budget.commercialNumber).toBe(created.commercialNumber)
   })
 })
