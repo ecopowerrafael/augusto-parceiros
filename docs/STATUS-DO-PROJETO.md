@@ -1,16 +1,16 @@
 # Status do projeto
 
-## Atualização — Fase 6.2 — branch dedicada 0.8.5
+## Atualização — Fase 6.2 — versão 0.8.5 publicada
 
-- Branch: `feature/0-8-5-orcamentos-persistentes`, baseada na `main` em `476bacc452d999a6df2dc1f8fb4fb52084fb9bd4`.
+- Branch de implementação: `feature/0-8-5-orcamentos-persistentes`; merge final na `main`: `ef32eba`.
 - Implementada a camada de persistência de orçamentos para os três serviços, com snapshots, numeração transacional, recuperação por token opaco, expiração, cancelamento administrativo, listagem por perfil e vinculação segura ao cliente.
 - Migration 016 importada manualmente e verificada pelo proprietário no MariaDB 11.8.9 da Hostinger: registro único, três tabelas presentes, sete colunas obrigatórias, duas configurações, zero duplicidades e banco sem orçamentos persistentes.
 - PDF comercial reutilizado com número, validade, link e QR Code. Contratação apenas encaminha para autenticação; pedidos e pagamentos continuam fora do escopo.
 - Corrigido o gerador Hostinger para não duplicar qualificadores; a Migration 016 agora cria `budget_public_tokens` depois de `budgets`, permitindo coexistência segura de links.
 - Corrigidos contrato do token no objeto `budget`, claim transacional com confirmação/expiração, permissões de conta/empresa, visibilidade de cobranças por perfil e listagens com pesquisa/filtros/paginação.
 - Validação SQL estática e ajustes finais executados; a suíte local segue com 314 testes aprovados, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
-- Deploy Hostinger, endpoints online e homologação visual permanecem pendentes. O teste HTTP com socket local foi bloqueado por `connect EACCES` e não foi contado como aprovação.
-- Próxima missão: publicar a versão 0.8.5 na `main` e aguardar a homologação funcional do proprietário.
+- Deploy Hostinger e endpoints online não puderam ser confirmados neste ambiente: `docmotor.online` não resolveu DNS. A homologação visual e funcional permanece pendente do proprietário.
+- Próxima missão: validar a versão 0.8.5 diretamente na Hostinger, sem iniciar pedidos ou pagamentos.
 
 ## Atualização — Hotfix 0.8.4 — branch pronta para publicação
 
