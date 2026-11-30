@@ -6,6 +6,7 @@
 - Preparada a Migration 018 para preservar texto e versão dos documentos legais aceitos em cada pedido.
 - O backend usa o mesmo texto canônico para o aceite e não confia em conteúdo enviado pelo frontend.
 - Adicionado o painel administrativo de documentos legais, com rascunhos, publicação explícita, arquivamento e auditoria.
+- Preparada a Migration 019 para documentos privados, validação binária de PDF/JPG/PNG, revisão administrativa, prazo de 30 dias e transições de estado operacional.
 - Migration 018 não foi executada remotamente; gestão de versões pelo painel, documentação operacional e carteira permanecem pendentes.
 
 ## 0.9.2 — Fase 7

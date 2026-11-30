@@ -77,6 +77,7 @@ function smtpFrom(configuration) { return configuration.fromName ? `${configurat
 
 app.disable('x-powered-by')
 app.set('trust proxy', 1)
+app.use('/api/orders', express.json({ limit: '14mb' }))
 app.use(express.json({ limit: '100kb' }))
 app.use((request, response, next) => {
   request.requestId = String(request.headers['x-request-id'] || randomUUID()).slice(0, 80)
