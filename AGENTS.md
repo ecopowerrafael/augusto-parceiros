@@ -106,6 +106,16 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 - SQLs manuais da Hostinger devem iniciar com `USE \`u891593158_doc\`;` e `SELECT DATABASE() AS selected_database;`, qualificar tabelas da aplicação com `\`u891593158_doc\`.`, filtrar `information_schema` por `table_schema = 'u891593158_doc'` e ser gerados por `scripts/generate-hostinger-sql.mjs`. O gerador valida o identificador, não inclui credenciais e não executa SQL remoto.
 - Não alterar migrations já aplicadas. Como 001 e 002 estão instaladas, alterações estruturais futuras começam na migration 003; não repetir seeds antigos, não usar DROP/TRUNCATE, não desabilitar foreign keys e não prometer rollback transacional completo para DDL.
 
+## Fase 6.2 — orçamentos persistentes
+
+- Orçamentos são criados pelo backend a partir da versão publicada do serviço; o frontend nunca envia total, preço, comissão ou versão como autoridade.
+- Persistir somente após avaliação do servidor, usando snapshots de entrada, resultado, preços, documentos e regras. Alterar o catálogo depois não recalcula registros existentes.
+- Tokens de recuperação são imprevisíveis e armazenados somente como hash. Números comerciais sequenciais não autorizam acesso. Rate limit, expiração, revogação e isolamento por perfil são obrigatórios.
+- O PDF deve reutilizar `src/simulator/document.ts`; comissões e dados administrativos nunca entram na recuperação pública ou no PDF do cliente.
+- `MOTOR_V1` pode reaproveitar cache/consulta veicular somente no fluxo de motor. Não consumir a Simples API nos testes; suspensão e Outras Modificações não consultam o provedor.
+- A Migration 016 exige `precheck`, SQL incremental, `verify`, atualização de `database/install.sql`, geração por `npm run generate:hostinger-sql -- u891593158_doc database/updates` e importação manual pelo phpMyAdmin. Não executar SQL remoto pelo agente.
+- Pedidos, pagamentos, documentos pessoais e conversão comercial definitiva permanecem fora desta fase. Integração na `main` só após lint, typecheck, testes, build, validação SQL e autorização explícita.
+
 ## Comandos
 
 ```bash

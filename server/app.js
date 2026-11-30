@@ -11,6 +11,7 @@ import { createPartnerServiceRouter, createPublicServiceRouter, createServiceRou
 import { createMotorRouter, createPublicMotorRouter } from './motor-flow.js'
 import { createSuspensionRouter } from './suspension-flow.js'
 import { createModificationsRouter } from './modifications-flow.js'
+import { createBudgetRouter } from './budgets.js'
 import { HYBRID_SERVICES, createCommercialConfigRouter, isCommercialBillingReady } from './commercial-config.js'
 import { fetchSimplesBalance, normalizeBalanceResponse } from './integrations/simples-api.js'
 import { getCredentialMetadata, removeIntegrationCredential, resolveIntegrationCredential, saveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
@@ -273,7 +274,7 @@ app.get('/api/admin/audit', databaseRequired, requireRole('ADMINISTRATOR'), asyn
 
 app.get('/api/admin/settings', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
   try {
-    const [rows] = await getDatabasePool().execute('SELECT id, company_name, support_whatsapp, support_email, manual_whatsapp, manual_team_name, manual_message_template, city, state, privacy_url, terms_url, timezone, updated_at FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
+    const [rows] = await getDatabasePool().execute('SELECT id, company_name, support_whatsapp, support_email, manual_whatsapp, manual_team_name, manual_message_template, city, state, privacy_url, terms_url, timezone, budget_validity_days, public_budget_enabled, updated_at FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
     response.json({ settings: rows[0] || null, migrationRequired: !rows[0], runtime: { appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing } })
   } catch (error) {
     if (error.code === 'ER_NO_SUCH_TABLE') return response.json({ settings: null, migrationRequired: true, runtime: { appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing } })
@@ -294,12 +295,14 @@ app.put('/api/admin/settings', databaseRequired, requireRole('ADMINISTRATOR'), r
     manualWhatsapp: String(body.manualWhatsapp || '').trim().slice(0, 30) || null,
     manualTeamName: String(body.manualTeamName || '').trim().slice(0, 180) || null,
     manualMessageTemplate: String(body.manualMessageTemplate || '').trim().slice(0, 1000) || null,
+    budgetValidityDays: Math.min(90, Math.max(1, Number(body.budgetValidityDays || 7))),
+    publicBudgetEnabled: body.publicBudgetEnabled !== false,
   }
   if (!values.companyName) return response.status(400).json({ error: 'COMPANY_NAME_REQUIRED' })
   if (values.state && !/^[A-Z]{2}$/.test(values.state)) return response.status(400).json({ error: 'INVALID_STATE' })
   if (values.supportEmail && !/^\S+@\S+\.\S+$/.test(values.supportEmail)) return response.status(400).json({ error: 'INVALID_EMAIL' })
   try {
-    await getDatabasePool().execute(`UPDATE application_settings SET company_name = ?, support_whatsapp = ?, support_email = ?, manual_whatsapp = ?, manual_team_name = ?, manual_message_template = ?, city = ?, state = ?, privacy_url = ?, terms_url = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?`, [values.companyName, values.supportWhatsapp, values.supportEmail, values.manualWhatsapp, values.manualTeamName, values.manualMessageTemplate, values.city, values.state, values.privacyUrl, values.termsUrl, request.auth.user.id, '55000000-0000-4000-8000-000000000001'])
+    await getDatabasePool().execute(`UPDATE application_settings SET company_name = ?, support_whatsapp = ?, support_email = ?, manual_whatsapp = ?, manual_team_name = ?, manual_message_template = ?, city = ?, state = ?, privacy_url = ?, terms_url = ?, budget_validity_days = ?, public_budget_enabled = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?`, [values.companyName, values.supportWhatsapp, values.supportEmail, values.manualWhatsapp, values.manualTeamName, values.manualMessageTemplate, values.city, values.state, values.privacyUrl, values.termsUrl, values.budgetValidityDays, values.publicBudgetEnabled ? 1 : 0, request.auth.user.id, '55000000-0000-4000-8000-000000000001'])
   } catch (error) {
     if (error.code === 'ER_NO_SUCH_TABLE') return response.status(409).json({ error: 'SETTINGS_MIGRATION_REQUIRED' })
     throw error
@@ -536,6 +539,7 @@ app.use('/api/services', createPublicServiceRouter({ databaseRequired }))
 app.use('/api/public/motor', createPublicMotorRouter({ databaseRequired }))
 app.use('/api/public/suspension', createSuspensionRouter({ databaseRequired, role: 'PUBLIC' }))
 app.use('/api/public/modifications', createModificationsRouter({ databaseRequired, role: 'PUBLIC' }))
+app.use('/api/budgets', createBudgetRouter({ databaseRequired }))
 app.use('/api/partner', createPartnerServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin', createServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin/motor', createMotorRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))
