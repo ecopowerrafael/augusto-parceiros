@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## Versão 0.10.0 — publicação na main e propagação pendente
+
+- Merge concluído em `main`: `250117e580bddf4ca5f3ce900a3eec1e38da78aa`; `origin/main` sincronizada com o mesmo hash.
+- Rollback preservado: `rollback-before-0.10.0` → `0b701cc818aca347273276b5863231fde2bd2007`.
+- Verificação HTTP em 30/11/2026: HTTPS, `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200. O online ainda informou versão `0.9.1`, indicando que o deploy automático da Hostinger ainda não propagou a versão `0.10.0` no momento da consulta.
+- Ambiente online confirmado como `staging`, `allowIndexing=false` e `X-Robots-Tag: noindex, nofollow`; headers `nosniff`, `SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy` e CSP também presentes.
+- Não foram executadas migrations, SQL remoto, cobranças reais, transferências bancárias ou chamadas reais à Simples API. Mercado Pago permanece em `TEST`.
+
 ## Fase 0.10.0 — revisão final em branch dedicada
 
 - Branch: `feature/0-9-2-contratacao-pagamentos`; commit final da revisão: `27dc81c`. A branch foi publicada no GitHub; a `main` permanece no commit `0b701cc818aca347273276b5863231fde2bd2007`.
