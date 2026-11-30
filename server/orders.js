@@ -2,7 +2,7 @@ import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { getDatabasePool, withTransaction } from './database.js'
-import { requireAuth, requireCsrf, writeAuditWithExecutor } from './auth.js'
+import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 import { buildMercadoPagoOrderPayload, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
 import { resolveIntegrationCredential } from './integrations/credentials.js'
 
@@ -52,8 +52,14 @@ export function createOrderRouter({ databaseRequired }) {
       throw error
     }
   }))
+  router.get('/admin/list', requireAuth, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
+    const page = Math.min(1000, Math.max(1, Number.parseInt(String(request.query.page || '1'), 10) || 1)); const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(request.query.pageSize || '25'), 10) || 25)); const q = String(request.query.q || '').trim().slice(0, 80); const params = []; const filters = []
+    if (q) { filters.push('(o.commercial_number LIKE ? OR o.service_name LIKE ? OR o.vehicle_plate LIKE ? OR u.name LIKE ?)'); params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`) }
+    if (request.query.financialStatus) { filters.push('o.financial_status = ?'); params.push(String(request.query.financialStatus).slice(0, 32)) }
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : ''; const [items] = await getDatabasePool().execute(`SELECT o.id, o.commercial_number, o.service_name, o.vehicle_plate, o.total_cents, o.operational_status, o.financial_status, o.created_at, u.name AS client_name FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id ${where} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize]); const [[count]] = await getDatabasePool().execute(`SELECT COUNT(*) AS total FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id ${where}`, params); response.json({ items, total: Number(count?.total || 0), page, pageSize })
+  }))
   router.get('/:id', requireAuth, asyncRoute(async (request, response) => {
-    const [[row]] = await getDatabasePool().execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [request.params.id, request.auth.user.id])
+    const scope = request.auth.user.role === 'ADMINISTRATOR' ? 'id = ?' : 'id = ? AND client_user_id = ?'; const params = request.auth.user.role === 'ADMINISTRATOR' ? [request.params.id] : [request.params.id, request.auth.user.id]; const [[row]] = await getDatabasePool().execute(`SELECT * FROM service_orders WHERE ${scope} LIMIT 1`, params)
     if (!row) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     response.json({ order: orderView(row) })
   }))
