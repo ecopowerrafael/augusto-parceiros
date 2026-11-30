@@ -13,4 +13,8 @@ describe('database diagnostics', () => {
   it('does not expose unknown driver errors as credentials', () => {
     expect(classifyDatabaseError({ code: 'SOME_DRIVER_ERROR', message: 'password=secret' })).toBe('DATABASE_CONNECTION_ERROR')
   })
+
+  it('does not classify SQL execution errors as connection unavailability', () => {
+    expect(classifyDatabaseError({ code: 'ER_CANT_AGGREGATE_2COLLATIONS' })).toBe('DATABASE_QUERY_ERROR')
+  })
 })

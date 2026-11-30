@@ -1,5 +1,13 @@
 # Decisões técnicas
 
+## 2026-11-30 — manutenção comercial automática controlada
+
+Correções de dados legados inequivocamente criados pelo próprio desenvolvimento não devem exigir confirmação técnica repetitiva do administrador. A aplicação executará, durante a inicialização, apenas rotinas conhecidas e versionadas, com lock de concorrência, transação, auditoria e idempotência. A rotina não reativa registros arquivados/inativos, não altera preços ou comissões e não funciona como executor genérico de migrations.
+
+A preparação inicial de `OTHER_MODIFICATIONS` somente ocorre quando o serviço está ausente ou sem versão, as cobranças próprias já estão publicadas/fixas com valor efetivo e não existe configuração administrativa personalizada a preservar. A publicação automática limita-se à configuração recém-criada e validada; rascunhos existentes e serviços desativados permanecem intocados.
+
+A manutenção 0.8.4 mantém `GET_LOCK` e `RELEASE_LOCK` na mesma conexão obtida por `getConnection()`, executa preparação/publicação inicial em transação única e reconhece apenas versões 1 DRAFT com resumos iniciais aprovados para os três serviços híbridos.
+
 ## 2026-11-25 — um deploy Node.js
 
 Escolhido React/TypeScript/Vite servido por Express no mesmo domínio. Reduz complexidade e encaixa no recurso Web Apps Node.js da Hostinger, com MySQL futuro.

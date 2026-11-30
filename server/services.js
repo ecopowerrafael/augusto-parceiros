@@ -2,9 +2,10 @@
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
-import { consumeRateLimit, requireCsrf, requireRole, writeAudit, writeAuditWithExecutor, validationError } from './auth.js'
+import { consumeRateLimit, requireCsrf, requireRole, writeAudit, validationError } from './auth.js'
 import { actionSchema, billingItemSchema, documentSchema, evaluateService, externalQuerySchema, fieldSchema, messageSchema, optionSchema, queryMappingSchema, ruleSchema, sectionSchema, serviceBillingSchema, serviceSchema, simulationRequestSchema, validateConfiguration, vehicleModificationDocumentSchema, vehicleModificationMessageSchema, vehicleModificationSchema } from './service-config.js'
 import { HYBRID_SERVICES, isCommercialBillingReady, validateHybridPublication } from './commercial-config.js'
+import { changeServiceVersionStatus } from './service-version-publication.js'
 
 const router = express.Router()
 const JSON_COLUMNS = new Set(['conditions', 'technical_limits', 'calculation', 'condition_expression', 'visibility_condition', 'required_condition', 'editability_condition', 'default_value', 'payload', 'supported_fields'])
@@ -195,17 +196,7 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     }
     const serviceId = hybrid?.service.id || editor.version.service_id
     request.publicationStage = 'transaction'
-    await withTransaction(async (connection) => {
-      if (status === 'PUBLISHED') await connection.execute("UPDATE service_versions SET status = 'ARCHIVED', archived_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE service_id = ? AND status = 'PUBLISHED' AND id <> ?", [serviceId, request.params.versionId])
-      const [result] = await connection.execute('UPDATE service_versions SET status = ?, published_at = IF(? = \'PUBLISHED\', UTC_TIMESTAMP(), published_at), archived_at = IF(? = \'ARCHIVED\', UTC_TIMESTAMP(), archived_at), updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, status, status, actor(request), request.params.versionId])
-      if (!result.affectedRows) {
-        const error = new Error('SERVICE_VERSION_NOT_FOUND')
-        error.code = 'SERVICE_VERSION_NOT_FOUND'
-        throw error
-      }
-      request.publicationStage = 'audit'
-      await writeAuditWithExecutor(connection, actor(request), `SERVICE_VERSION_${status}`, 'service_version', request.params.versionId, { hybrid: Boolean(hybrid), requestId: request.requestId })
-    })
+    await changeServiceVersionStatus({ versionId: request.params.versionId, serviceId, status, actorId: actor(request), requestId: request.requestId, onStage: (stage) => { request.publicationStage = stage } })
     response.json({ status })
   }))
 

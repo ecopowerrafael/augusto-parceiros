@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.4] — Hotfix — publicação comercial compatível com MariaDB
+
+- Corrigida a publicação de versões com SQL explícito por transição, removendo comparações condicionais que provocavam `ER_CANT_AGGREGATE_2COLLATIONS` no MariaDB.
+- A publicação agora valida a existência da versão dentro da transação, separa arquivamento, atualização, auditoria e commit, e permanece idempotente em reexecuções.
+- Ajustado o contrato do pool `mysql2` para passar `uri` e opções no mesmo objeto, com charset `UTF8MB4_UNICODE_CI` compatível com o schema existente.
+- Adicionados manutenção automática, idempotente e protegida por lock apenas para o estado comercial legado conhecido e para a preparação inicial de `OTHER_MODIFICATIONS`; decisões administrativas existentes, preços e vínculos personalizados são preservados.
+- Erros SQL são diferenciados de indisponibilidade de conexão e recebem logs estruturados sem credenciais ou PII.
+- Nenhuma migration, SQL remoto, chamada à Simples API ou alteração de preços/comissões foi executada nesta entrega.
+- A manutenção automática passou a usar uma conexão exclusiva para `GET_LOCK`/`RELEASE_LOCK`, com transação e recuperação por reexecução na mesma sessão.
+- Versões iniciais conhecidas e aprovadas de `ENGINE_REGISTRATION`, `LOWERED_SUSPENSION` e `OTHER_MODIFICATIONS` são publicadas automaticamente apenas quando continuam ativas, disponíveis, DRAFT, versão 1 e com resumo inicial reconhecido.
+- Despesas externas deixaram de gerar pendências comerciais de status, visibilidade, vigência ou valor.
+- Testes efetivos da rotina cobrem lock, concorrência, rollback, reexecução, publicação dos três serviços e preservação de configurações não iniciais.
+
 ## [0.8.3] — Hotfix — publicação de serviços sem erro HTTP 503
 
 - Corrigida a rota administrativa de publicação para encaminhar rejeições assíncronas ao middleware JSON do Express, evitando página HTML/branca no phpMyAdmin/painel.
