@@ -2,6 +2,8 @@
 
 ## [0.9.0] — experiência comercial e linguagem de contratação
 
+- Publicada na `main` pelo commit `cc3fada`; rollback `rollback-before-0-9-0` aponta para a versão anterior. Deploy Hostinger confirmado por HTTP em staging com noindex e headers de segurança preservados.
+
 - Centralizada a comunicação comercial dos três serviços e do resultado de orçamento.
 - Removidos textos técnicos e artificiais da experiência pública, preservando regras, cálculos, segurança e persistência.
 - CTA principal reposicionado após o valor total e detalhes técnicos mantidos somente no simulador interno.

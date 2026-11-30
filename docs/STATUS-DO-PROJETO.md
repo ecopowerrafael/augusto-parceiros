@@ -2,6 +2,14 @@
 
 ## Atualização — Fase 0.9.0 — experiência comercial em desenvolvimento
 
+## Atualização — Fase 0.9.0 publicada para homologação
+
+- Branch `feature/0-9-0-ux-comercial` publicada no GitHub e integrada na `main` pelo commit `cc3fada`.
+- Rollback publicado: `rollback-before-0-9-0` apontando para o commit anterior da `main`.
+- Hostinger confirmou por HTTP `/api/health`, `/api/runtime-config` e `/manifest.json` em `0.9.0`, ambiente `staging`, `allowIndexing=false`, `X-Robots-Tag: noindex, nofollow` e headers de segurança preservados.
+- Definições públicas de Motor, Suspensão e Outras Modificações responderam HTTP 200.
+- A consulta pública retornou dados reais durante a verificação porque a flag estava habilitada no ambiente online; não serão feitas novas consultas pelo agente. A homologação do consumo e da configuração fica sob decisão do proprietário.
+
 - Branch de trabalho: `feature/0-9-0-ux-comercial`; versão local `0.9.0`.
 - Criada fonte única para textos comerciais e ajustado o resultado de orçamento para linguagem de contratação, com CTA após o valor total.
 - Documentada a regra permanente de não expor termos técnicos de implementação na interface comercial.
