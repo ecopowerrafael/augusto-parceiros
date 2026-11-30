@@ -64,6 +64,13 @@ export function createOrderRouter({ databaseRequired }) {
     if (request.query.financialStatus) { filters.push('o.financial_status = ?'); params.push(String(request.query.financialStatus).slice(0, 32)) }
     const where = filters.length ? `WHERE ${filters.join(' AND ')}` : ''; const [items] = await getDatabasePool().execute(`SELECT o.id, o.commercial_number, o.service_name, o.vehicle_plate, o.total_cents, o.operational_status, o.financial_status, o.created_at, u.name AS client_name FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id ${where} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize]); const [[count]] = await getDatabasePool().execute(`SELECT COUNT(*) AS total FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id ${where}`, params); response.json({ items, total: Number(count?.total || 0), page, pageSize })
   }))
+  router.get('/admin/:id', requireAuth, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const [[order]] = await pool.execute('SELECT o.*, u.name AS client_name, u.email AS client_email FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id WHERE o.id = ? LIMIT 1', [request.params.id])
+    if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const [events] = await pool.execute('SELECT id, event_type, actor_user_id, metadata, created_at FROM order_events WHERE order_id = ? ORDER BY created_at ASC', [order.id])
+    const [payments] = await pool.execute('SELECT id, provider, environment, method, amount_cents, currency, status, status_detail, external_order_id, external_payment_id, expires_at, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [order.id])
+    response.json({ order: { ...orderView(order), clientName: order.client_name, clientEmail: order.client_email }, events, payments })
+  }))
   router.get('/:id', requireAuth, asyncRoute(async (request, response) => {
     const scope = request.auth.user.role === 'ADMINISTRATOR' ? 'id = ?' : 'id = ? AND client_user_id = ?'; const params = request.auth.user.role === 'ADMINISTRATOR' ? [request.params.id] : [request.params.id, request.auth.user.id]; const [[row]] = await getDatabasePool().execute(`SELECT * FROM service_orders WHERE ${scope} LIMIT 1`, params)
     if (!row) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
