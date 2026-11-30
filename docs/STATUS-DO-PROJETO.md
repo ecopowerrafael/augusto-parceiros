@@ -2,9 +2,9 @@
 
 ## Publicação 0.10.0 — `main`
 
-- Commit publicado: `250117e580bddf4ca5f3ce900a3eec1e38da78aa`.
+- Commit final publicado: `daca52a` (merge da versão `0.10.0` em `main`).
 - Rollback preservado: `rollback-before-0.10.0` → `0b701cc818aca347273276b5863231fde2bd2007`.
-- A aplicação online foi consultada por HTTPS e retornou HTTP 200 nos endpoints essenciais, porém ainda informa versão `0.9.1`; o deploy da Hostinger permanece em propagação e a homologação funcional aguarda a versão `0.10.0` online.
+- A aplicação online foi consultada por HTTPS e retornou HTTP 200 nos endpoints essenciais, informando versão `0.10.0`.
 - Staging, noindex e headers de segurança confirmados. Não executar novamente as Migrations 017–020.
 
 ## Atualização — Consolidação 0.10.0

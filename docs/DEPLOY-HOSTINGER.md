@@ -1,10 +1,10 @@
 # Deploy na Hostinger
 
-## Versão 0.10.0 — publicação na main e propagação pendente
+## Versão 0.10.0 — publicação na main confirmada
 
-- Merge concluído em `main`: `250117e580bddf4ca5f3ce900a3eec1e38da78aa`; `origin/main` sincronizada com o mesmo hash.
+- Merge concluído em `main`; documentação final publicada em `daca52a` e `origin/main` sincronizada com esse hash.
 - Rollback preservado: `rollback-before-0.10.0` → `0b701cc818aca347273276b5863231fde2bd2007`.
-- Verificação HTTP em 30/11/2026: HTTPS, `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200. O online ainda informou versão `0.9.1`, indicando que o deploy automático da Hostinger ainda não propagou a versão `0.10.0` no momento da consulta.
+- Verificação HTTP em 30/11/2026: HTTPS, `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram HTTP 200 e versão `0.10.0`.
 - Ambiente online confirmado como `staging`, `allowIndexing=false` e `X-Robots-Tag: noindex, nofollow`; headers `nosniff`, `SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy` e CSP também presentes.
 - Não foram executadas migrations, SQL remoto, cobranças reais, transferências bancárias ou chamadas reais à Simples API. Mercado Pago permanece em `TEST`.
 
