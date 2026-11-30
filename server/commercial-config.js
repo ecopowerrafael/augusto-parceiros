@@ -1,7 +1,7 @@
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
-import { requireCsrf, requireRole, writeAudit } from './auth.js'
+import { requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 import { billingAmountIsMissing, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
 
 export { billingAmountIsMissing, effectiveBillingAmount, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
@@ -107,15 +107,36 @@ async function readLegacyCommercialRepair(pool) {
 export async function previewLegacyCommercialRepair(pool = getDatabasePool()) { return readLegacyCommercialRepair(pool) }
 
 export async function repairLegacyCommercial(actorId) {
-  const result = await withTransaction(async (connection) => {
+  return repairKnownLegacyCommercial(actorId)
+}
+
+export function isKnownLegacyCommercialState(item) {
+  if (String(item.status).toUpperCase() !== 'DRAFT' || String(item.amount_status).toUpperCase() !== 'INFORMED') return false
+  if (billingAmountIsMissing(item)) return false
+  const expectedPaymentMode = LEGACY_DOC_MOTOR_CODES.has(item.code) ? 'CLIENT_DIRECT' : 'DOC_MOTOR'
+  if (String(item.payment_mode).toUpperCase() !== expectedPaymentMode) return false
+  if (item.code === 'TRANSFER_FEE') return String(item.charge_nature).toUpperCase() === 'PUBLIC_FEE'
+  if (item.code === 'MERCOSUR_PLATE_AUTHORIZATION') return String(item.charge_nature).toUpperCase() === 'ADDITIONAL_EXPENSE'
+  return ['OWN_SERVICE', 'HONORARY'].includes(String(item.charge_nature).toUpperCase())
+}
+
+/**
+ * Corrects only the exact legacy shape created by the application's old seeds.
+ * A later administrative decision (ARCHIVED, INACTIVE, custom payment mode, etc.) is never changed.
+ */
+export async function repairKnownLegacyCommercial(actorId = null) {
+  return withTransaction(async (connection) => {
     const placeholders = LEGACY_COMMERCIAL_CODES.map(() => '?').join(', ')
-    const [rows] = await connection.execute(`SELECT id, code, name, status, amount_status, payment_mode FROM billing_items WHERE code IN (${placeholders}) FOR UPDATE`, LEGACY_COMMERCIAL_CODES)
-    if (rows.length !== LEGACY_COMMERCIAL_CODES.length) { const error = new Error('LEGACY_COMMERCIAL_ITEMS_MISSING'); error.code = 'LEGACY_COMMERCIAL_ITEMS_MISSING'; error.details = LEGACY_COMMERCIAL_CODES.filter((code) => !rows.some((row) => row.code === code)); throw error }
-    for (const item of rows) await connection.execute('UPDATE billing_items SET name = ?, status = \'PUBLISHED\', amount_status = \'FIXED\', payment_mode = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [item.code === 'TRANSFER_FEE' ? 'Taxa de modificação' : item.name, LEGACY_DOC_MOTOR_CODES.has(item.code) ? 'DOC_MOTOR' : item.payment_mode, actorId, item.id])
-    return { updatedCodes: rows.map((row) => row.code), preservedValues: true, publishedServices: false }
+    const [rows] = await connection.execute(`SELECT id, code, name, default_amount_cents, status, charge_nature, amount_status, payment_mode FROM billing_items WHERE code IN (${placeholders}) FOR UPDATE`, LEGACY_COMMERCIAL_CODES)
+    const updatedCodes = []
+    for (const item of rows) {
+      if (!isKnownLegacyCommercialState(item)) continue
+      await connection.execute("UPDATE billing_items SET name = ?, status = 'PUBLISHED', amount_status = 'FIXED', payment_mode = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'DRAFT' AND amount_status = 'INFORMED'", [item.code === 'TRANSFER_FEE' ? 'Taxa de modificação' : item.name, LEGACY_DOC_MOTOR_CODES.has(item.code) ? 'DOC_MOTOR' : item.payment_mode, actorId, item.id])
+      updatedCodes.push(item.code)
+    }
+    if (updatedCodes.length) await writeAuditWithExecutor(connection, actorId, 'LEGACY_COMMERCIAL_CONFIGURATION_AUTO_REPAIRED', 'billing_items', null, { codes: updatedCodes, preservedValues: true, automated: true })
+    return { updatedCodes, preservedValues: true, publishedServices: false, automated: true }
   })
-  await writeAudit(actorId, 'LEGACY_COMMERCIAL_CONFIGURATION_REPAIRED', 'billing_items', null, { codes: result.updatedCodes, preservedValues: true })
-  return result
 }
 
 const preparationBilling = [
@@ -147,31 +168,36 @@ export async function previewOtherModifications(pool = getDatabasePool()) {
   return { service, version, items, links, operations, canExecute: operations.every((item) => item.type !== 'MISSING_BILLING_ITEM') }
 }
 
-async function prepareOtherModifications(request) {
+export async function prepareOtherModificationsForActor(actorId, { initialOnly = false } = {}) {
   const result = await withTransaction(async (connection) => {
     const [[existingService]] = await connection.execute("SELECT id, code, name, is_active, available_to_partner, available_to_client FROM services WHERE code = 'OTHER_MODIFICATIONS' LIMIT 1 FOR UPDATE")
     let serviceId = existingService?.id
+    if (existingService && !Number(existingService.is_active)) return { serviceId, versionId: null, createdService: false, createdVersion: false, linkedCount: 0, skipped: 'SERVICE_DISABLED' }
     let createdService = false
     if (!serviceId) {
       serviceId = id(); createdService = true
-      await connection.execute("INSERT INTO services (id, code, name, slug, short_description, category, service_type, availability_mode, available_to_client, available_to_partner, display_order, created_by, updated_by) VALUES (?, 'OTHER_MODIFICATIONS', 'Outras modificações', 'outras-modificacoes', 'Análise de outras modificações veiculares.', 'Modificações veiculares', 'MAIN', 'ALL', 1, 1, 30, ?, ?)", [serviceId, request.auth.user.id, request.auth.user.id])
+      await connection.execute("INSERT INTO services (id, code, name, slug, short_description, category, service_type, availability_mode, available_to_client, available_to_partner, display_order, created_by, updated_by) VALUES (?, 'OTHER_MODIFICATIONS', 'Outras modificações', 'outras-modificacoes', 'Análise de outras modificações veiculares.', 'Modificações veiculares', 'MAIN', 'ALL', 1, 1, 30, ?, ?)", [serviceId, actorId, actorId])
     }
     const [[latest]] = await connection.execute('SELECT id, version_number, status FROM service_versions WHERE service_id = ? ORDER BY version_number DESC LIMIT 1 FOR UPDATE', [serviceId])
+    if (initialOnly && latest) return { serviceId, versionId: latest.id, createdService, createdVersion: false, linkedCount: 0, skipped: latest.status === 'PUBLISHED' ? 'ALREADY_PUBLISHED' : 'EXISTING_VERSION_PRESERVED' }
     let versionId = latest?.id
     let createdVersion = false
-    if (!versionId || latest.status === 'PUBLISHED') { versionId = id(); createdVersion = true; await connection.execute('INSERT INTO service_versions (id, service_id, version_number, status, change_summary, created_by, updated_by) SELECT ?, ?, COALESCE(MAX(version_number), 0) + 1, \'DRAFT\', \'Configuração comercial híbrida\', ?, ? FROM service_versions WHERE service_id = ?', [versionId, serviceId, request.auth.user.id, request.auth.user.id, serviceId]) }
+    if (!versionId || latest.status === 'PUBLISHED') { versionId = id(); createdVersion = true; await connection.execute('INSERT INTO service_versions (id, service_id, version_number, status, change_summary, created_by, updated_by) SELECT ?, ?, COALESCE(MAX(version_number), 0) + 1, \'DRAFT\', \'Configuração comercial híbrida\', ?, ? FROM service_versions WHERE service_id = ?', [versionId, serviceId, actorId, actorId, serviceId]) }
     const [items] = await connection.execute("SELECT id, code, name, default_amount_cents, status, amount_status FROM billing_items WHERE code IN ('TRANSFER_FEE', 'SERVICE_FEE', 'MODIFICATION_REQUEST', 'MERCOSUR_PLATE_AUTHORIZATION')")
-    const missing = preparationBilling.filter((spec) => !items.some((item) => item.code === spec.code))
+    const missing = preparationBilling.filter((spec) => !items.some((item) => item.code === spec.code && String(item.status).toUpperCase() === 'PUBLISHED' && String(item.amount_status).toUpperCase() === 'FIXED' && !billingAmountIsMissing(item)))
     if (missing.length) { const error = new Error('COMMERCIAL_PREREQUISITES_MISSING'); error.code = 'COMMERCIAL_PREREQUISITES_MISSING'; error.details = missing.map((item) => item.code); throw error }
     const [existingLinks] = await connection.execute('SELECT bi.code FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ?', [versionId])
     const linked = new Set(existingLinks.map((item) => item.code))
     let linkedCount = 0
     for (const spec of preparationBilling) if (!linked.has(spec.code)) { const item = items.find((candidate) => candidate.code === spec.code); await connection.execute('INSERT INTO service_billing_items (id, service_version_id, billing_item_id, billing_mode, quantity, quantity_expression, visible_to_partner, visible_to_client, include_in_total, condition_expression, display_order) VALUES (?, ?, ?, ?, 1, ?, 1, 1, 1, ?, ?)', [id(), versionId, item.id, spec.mode, spec.quantity ? JSON.stringify(spec.quantity) : null, spec.condition ? JSON.stringify(spec.condition) : null, spec.order]); linkedCount++ }
-    return { serviceId, versionId, createdService, createdVersion, linkedCount }
+    const result = { serviceId, versionId, createdService, createdVersion, linkedCount }
+    await writeAuditWithExecutor(connection, actorId, 'COMMERCIAL_CONFIGURATION_PREPARED', 'service', serviceId, { versionId, createdService, createdVersion, linkedCount, automated: initialOnly })
+    return result
   })
-  await writeAudit(request.auth.user.id, 'COMMERCIAL_CONFIGURATION_PREPARED', 'service', result.serviceId, { versionId: result.versionId, createdService: result.createdService, createdVersion: result.createdVersion, linkedCount: result.linkedCount })
   return result
 }
+
+async function prepareOtherModifications(request) { return prepareOtherModificationsForActor(request.auth.user.id) }
 
 export function createCommercialConfigRouter({ databaseRequired, activeAccount }) {
   const router = express.Router(); router.use(databaseRequired, requireRole('ADMINISTRATOR'), activeAccount)

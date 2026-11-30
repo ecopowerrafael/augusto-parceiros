@@ -1,5 +1,9 @@
 # Roadmap
 
+## Hotfix 0.8.4 — pronto para publicação
+
+Branch `fix/0-8-4-collation-publicacao`, versão `0.8.4`. Corrige a publicação comercial no MariaDB, o contrato do pool `mysql2` e a manutenção automática, idempotente e conservadora das configurações legadas conhecidas. A branch não deve ser integrada à `main` sem nova autorização após revisão; não há migration nem operação SQL remota.
+
 ## Hotfix 0.8.3 — publicado na main
 
 Integração concluída pelo commit `b64d9ea681e7a26b91d337f75c9117d30344d804`, com rollback `rollback-before-0-8-3`. A validação online e a confirmação do deploy Hostinger continuam pendentes por indisponibilidade de DNS/conector nesta sessão. Não iniciar a próxima fase antes da homologação.

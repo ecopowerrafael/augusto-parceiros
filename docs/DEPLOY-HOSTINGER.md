@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## Hotfix 0.8.4 — branch preparada
+
+- Branch: `fix/0-8-4-collation-publicacao`; versão `0.8.4`; rollback: `rollback-before-0-8-4` para a main anterior.
+- O deploy deve ocorrer somente após autorização de integração. A inicialização executa manutenção conhecida dentro do backend: correção idempotente do legado comercial exato e preparação inicial de `OTHER_MODIFICATIONS` somente quando segura; não executa migrations ou SQL remoto.
+- A manutenção usa lock MySQL, transação e auditoria. Não altera preços, comissões, configurações personalizadas, itens arquivados/desabilitados ou credenciais. O serviço ITL/CSV continua despesa externa.
+- Após publicação, validar `/api/health`, `/api/runtime-config` e `/manifest.json`, além de `X-Robots-Tag: noindex, nofollow`, `staging`, `APP_DEBUG=false` e headers de segurança. Conferir nos logs privados os eventos `commercial_maintenance_completed` ou `commercial_maintenance_failed`, sem esperar credenciais ou dados pessoais.
+- Nesta entrega não foi possível executar MariaDB localmente e não foi realizada validação online; registrar essas limitações na homologação.
+
 ## Publicação 0.8.3 na main
 
 - Commit publicado em `origin/main`: `b64d9ea681e7a26b91d337f75c9117d30344d804`.

@@ -196,15 +196,27 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     const serviceId = hybrid?.service.id || editor.version.service_id
     request.publicationStage = 'transaction'
     await withTransaction(async (connection) => {
-      if (status === 'PUBLISHED') await connection.execute("UPDATE service_versions SET status = 'ARCHIVED', archived_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE service_id = ? AND status = 'PUBLISHED' AND id <> ?", [serviceId, request.params.versionId])
-      const [result] = await connection.execute('UPDATE service_versions SET status = ?, published_at = IF(? = \'PUBLISHED\', UTC_TIMESTAMP(), published_at), archived_at = IF(? = \'ARCHIVED\', UTC_TIMESTAMP(), archived_at), updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, status, status, actor(request), request.params.versionId])
-      if (!result.affectedRows) {
+      const [targetRows] = await connection.execute('SELECT id FROM service_versions WHERE id = ? AND service_id = ? FOR UPDATE', [request.params.versionId, serviceId])
+      if (!targetRows[0]) {
         const error = new Error('SERVICE_VERSION_NOT_FOUND')
         error.code = 'SERVICE_VERSION_NOT_FOUND'
         throw error
       }
+      if (status === 'PUBLISHED') {
+        request.publicationStage = 'archive_previous_versions'
+        await connection.execute("UPDATE service_versions SET status = 'ARCHIVED', archived_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE service_id = ? AND status = 'PUBLISHED' AND id <> ?", [serviceId, request.params.versionId])
+        request.publicationStage = 'update_target_version'
+        await connection.execute("UPDATE service_versions SET status = 'PUBLISHED', published_at = UTC_TIMESTAMP(), archived_at = NULL, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [actor(request), request.params.versionId])
+      } else if (status === 'ARCHIVED') {
+        request.publicationStage = 'update_target_version'
+        await connection.execute("UPDATE service_versions SET status = 'ARCHIVED', archived_at = UTC_TIMESTAMP(), updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [actor(request), request.params.versionId])
+      } else {
+        request.publicationStage = 'update_target_version'
+        await connection.execute("UPDATE service_versions SET status = 'DRAFT', published_at = NULL, archived_at = NULL, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [actor(request), request.params.versionId])
+      }
       request.publicationStage = 'audit'
       await writeAuditWithExecutor(connection, actor(request), `SERVICE_VERSION_${status}`, 'service_version', request.params.versionId, { hybrid: Boolean(hybrid), requestId: request.requestId })
+      request.publicationStage = 'commit'
     })
     response.json({ status })
   }))

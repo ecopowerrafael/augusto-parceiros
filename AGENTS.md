@@ -50,6 +50,8 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 
 ## Regras locais
 
+- Hotfix 0.8.4: incompatibilidades conhecidas introduzidas pelos próprios seeds/código devem ser corrigidas automaticamente, de forma versionada, idempotente, transacional, auditada e protegida contra concorrência. Preservar preços, comissões, configurações personalizadas e serviços desativados por decisão administrativa. Não usar esse mecanismo como executor genérico de migrations estruturais.
+
 - Trabalhe por fases; as migrations 001, 002, 003 e 004 foram confirmadas no banco remoto. A Fase 3.6 usa o design system documentado em `docs/DESIGN-SYSTEM.md`. Não iniciar a Fase 4 sem nova autorização explícita.
 - O backend é a autoridade para autenticação, autorização, tenant, limites e regras de negócio.
 - Não versionar `.env`, credenciais, tokens ou documentos pessoais.

@@ -17,19 +17,22 @@ function isValidDatabaseUrl(value) {
 export function classifyDatabaseError(error) {
   if (CONNECTION_ERROR_CODES.has(error?.code)) return error.code
   if (error?.code === 'ERR_INVALID_URL' || error?.code === 'EINVAL') return 'DATABASE_CONFIG_INVALID'
+  if (String(error?.code || '').startsWith('ER_')) return 'DATABASE_QUERY_ERROR'
   return 'DATABASE_CONNECTION_ERROR'
 }
 
 export function getDatabasePool() {
   if (!process.env.DATABASE_URL) return null
   if (!pool) {
-    pool = mysql.createPool(process.env.DATABASE_URL, {
+    pool = mysql.createPool({
+      uri: process.env.DATABASE_URL,
       waitForConnections: true,
       connectionLimit: Number(process.env.DB_POOL_SIZE || 5),
       queueLimit: 0,
       enableKeepAlive: true,
       keepAliveInitialDelay: 0,
       timezone: 'Z',
+      charset: 'UTF8MB4_UNICODE_CI',
     })
   }
   return pool
