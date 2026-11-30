@@ -1,11 +1,19 @@
 # Status do projeto
 
+## Publicação do hotfix 0.10.0.1
+
+- Merge concluído na `main` e push realizado para `origin/main`.
+- Commit final da `main`: `75fcfbd8cde14a0acd94d4ceb0b66b441594bba6`.
+- Rollback: `rollback-before-0.10.0.1` → `16098d004a9b4526feb2b946aa89c0b7ba1a12f4`.
+- A validação online foi tentada em 30/11/2026, mas a resolução DNS de `docmotor.online` estava indisponível neste ambiente; deploy e endpoints permanecem pendentes de confirmação manual.
+- Não foram executados SQL, migrations, cobranças reais ou consultas reais à Simples API.
+
 ## Complemento do hotfix 0.10.0.1
 
 - Corrigido o contrato Pix da Mercado Pago Orders API e a extração dos dados retornados.
 - Implementado diagnóstico sanitizado de falhas no registro da tentativa, sem tokens ou payload bruto.
 - Página administrativa de integrações usa um único shell com abas; revisão e pagamento usam checkout responsivo.
-- Branch `hotfix/0-10-0-1-mercado-pago` permanece pendente de revisão, merge e deploy.
+- Branch `hotfix/0-10-0-1-mercado-pago` foi integrada na `main`; homologação online permanece pendente.
 
 ## Hotfix 0.10.0.1 — branch dedicada
 
@@ -13,7 +21,7 @@
 - Escopo: compatibilidade do webhook Mercado Pago Orders e exibição segura de credenciais administrativas.
 - A validação HMAC usa timestamp em milissegundos, `data.id` e continua rejeitando assinaturas inválidas.
 - Notificações válidas sem pedido local são reconhecidas sem alterar valores, carteira ou comissões.
-- Esta branch ainda não foi integrada à `main` nem implantada; homologação online permanece pendente.
+- O código foi integrado à `main`; homologação online permanece pendente de confirmação do proprietário.
 
 ## Publicação 0.10.0 — `main`
 

@@ -1,16 +1,24 @@
 # Deploy na Hostinger
 
-## Complemento 0.10.0.1 — pendente de publicação
+## Publicação 0.10.0.1 — deploy pendente de confirmação online
+
+- Commit publicado em `origin/main`: `75fcfbd8cde14a0acd94d4ceb0b66b441594bba6`.
+- Rollback: `rollback-before-0.10.0.1` → `16098d004a9b4526feb2b946aa89c0b7ba1a12f4`.
+- O push foi realizado para disparar o deploy automático da Hostinger.
+- Em 30/11/2026, as requisições para `https://docmotor.online/`, `/api/health`, `/api/runtime-config` e `/manifest.json` falharam por resolução DNS indisponível no ambiente do Codex. Não é evidência de falha da Hostinger; requer conferência manual.
+- Confirmar manualmente `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST` após a propagação do deploy.
+
+## Complemento 0.10.0.1
 
 - O teste Pix usa exclusivamente credenciais e dados fictícios do ambiente TEST; não executar cobranças reais.
 - Após merge, validar uma nova tentativa no pedido `OS-2026-000001`, sem criar orçamento ou contratação duplicada.
 - Confirmar QR Code, Pix copia e cola, URL de instruções, expiração e diagnóstico administrativo.
 
-## Hotfix 0.10.0.1 — pendente de merge
+## Hotfix 0.10.0.1 — integrado na main
 
 - Branch dedicada: `hotfix/0-10-0-1-mercado-pago`.
 - Não executar migrations, SQL remoto ou chamadas reais ao Mercado Pago.
-- Após autorização de merge, validar `/api/health`, `/api/runtime-config` e `/manifest.json`, mantendo `APP_ENV=staging`, `ALLOW_INDEXING=false` e headers de segurança.
+- Após a disponibilidade do DNS, validar `/api/health`, `/api/runtime-config` e `/manifest.json`, mantendo `APP_ENV=staging`, `ALLOW_INDEXING=false` e headers de segurança.
 - URL do webhook: `https://docmotor.online/api/orders/webhooks/mercado-pago`.
 
 ## Versão 0.10.0 — publicação na main confirmada

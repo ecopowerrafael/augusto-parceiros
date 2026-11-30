@@ -2,6 +2,9 @@
 
 ## 0.10.0.1 — complemento do hotfix Mercado Pago
 
+- Publicado na `main` no commit `75fcfbd8cde14a0acd94d4ceb0b66b441594bba6`; rollback `rollback-before-0.10.0.1` aponta para `16098d004a9b4526feb2b946aa89c0b7ba1a12f4`.
+- A validação online ficou pendente porque `docmotor.online` não resolveu DNS no ambiente do Codex em 30/11/2026.
+
 - Corrigido o payload Pix da Orders API com `payment_method.id=pix`, `type=bank_transfer`, e-mail obrigatório e dado `APRO` somente no teste.
 - Persistidos QR Code, Pix copia e cola, URL de instruções, expiração e diagnóstico sanitizado do provedor.
 - Permitida nova tentativa idempotente no mesmo pedido após falha anterior.
