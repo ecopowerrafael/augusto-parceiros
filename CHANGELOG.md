@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0.1 — complemento do hotfix Mercado Pago
+
+- Corrigido o payload Pix da Orders API com `payment_method.id=pix`, `type=bank_transfer`, e-mail obrigatório e dado `APRO` somente no teste.
+- Persistidos QR Code, Pix copia e cola, URL de instruções, expiração e diagnóstico sanitizado do provedor.
+- Permitida nova tentativa idempotente no mesmo pedido após falha anterior.
+- Integrações administrativas reorganizadas em abas dentro de um único shell.
+- Revisão da contratação e pagamento receberam layout de checkout responsivo; token de cartão permanece restrito à homologação técnica.
+
 ## 0.10.0.1 — Hotfix Mercado Pago
 
 - Corrigida a validação HMAC do webhook para timestamps em milissegundos e o parâmetro oficial `data.id`.

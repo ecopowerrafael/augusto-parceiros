@@ -15,17 +15,19 @@ export function verifyMercadoPagoSignature({ signature, requestId, dataId, secre
   return actual.length === calculated.length && timingSafeEqual(actual, calculated)
 }
 
-export function buildMercadoPagoOrderPayload({ order, payment, payerEmail, notificationUrl }) {
+export function buildMercadoPagoOrderPayload({ order, payment, payerEmail, notificationUrl, environment = 'TEST' }) {
   if (!order?.total_cents || order.total_cents <= 0) throw Object.assign(new Error('INVALID_ORDER_AMOUNT'), { code: 'INVALID_ORDER_AMOUNT' })
+  if (!payerEmail) throw Object.assign(new Error('PAYER_EMAIL_REQUIRED'), { code: 'PAYER_EMAIL_REQUIRED' })
+  const isPix = payment.method === 'PIX'
   return {
     type: 'online',
     external_reference: order.id,
     total_amount: (Number(order.total_cents) / 100).toFixed(2),
     processing_mode: 'automatic',
     transactions: {
-      payments: [{ amount: (Number(order.total_cents) / 100).toFixed(2), payment_method: payment.method === 'PIX' ? { id: 'pix' } : { id: payment.paymentMethodId || 'card', token: payment.cardToken } }],
+      payments: [{ amount: (Number(order.total_cents) / 100).toFixed(2), payment_method: isPix ? { id: 'pix', type: 'bank_transfer' } : { id: payment.paymentMethodId || 'card', token: payment.cardToken } }],
     },
-    payer: payerEmail ? { email: payerEmail } : undefined,
+    payer: { email: payerEmail, ...(isPix && environment === 'TEST' ? { first_name: 'APRO' } : {}) },
     notification_url: notificationUrl,
   }
 }
@@ -34,7 +36,7 @@ export async function createMercadoPagoOrder({ accessToken, payload, idempotency
   if (!accessToken) throw Object.assign(new Error('MERCADO_PAGO_CREDENTIAL_MISSING'), { code: 'MERCADO_PAGO_CREDENTIAL_MISSING' })
   const response = await fetchImpl('https://api.mercadopago.com/v1/orders', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': idempotencyKey }, body: JSON.stringify(payload) })
   const body = await response.json().catch(() => ({}))
-  if (!response.ok) throw Object.assign(new Error('MERCADO_PAGO_ORDER_FAILED'), { code: 'MERCADO_PAGO_ORDER_FAILED', providerStatus: response.status, providerDetail: body?.message || body?.error || null })
+  if (!response.ok) throw Object.assign(new Error('MERCADO_PAGO_ORDER_FAILED'), { code: 'MERCADO_PAGO_ORDER_FAILED', providerStatus: response.status, providerCode: body?.cause?.[0]?.code || body?.error || body?.code || null, providerDetail: body?.message || body?.description || null, providerRequestId: response.headers?.get?.('x-request-id') || response.headers?.['x-request-id'] || null })
   return { environment, id: body.id || null, status: body.status || 'PENDING', statusDetail: body.status_detail || null, payment: body.transactions?.payments?.[0] || null, raw: body }
 }
 

@@ -130,7 +130,7 @@ export function createOrderRouter({ databaseRequired }) {
     const pool = getDatabasePool(); const [[order]] = await pool.execute('SELECT o.*, u.name AS client_name, u.email AS client_email FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id WHERE o.id = ? LIMIT 1', [request.params.id])
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     const [events] = await pool.execute('SELECT id, event_type, actor_user_id, metadata, created_at FROM order_events WHERE order_id = ? ORDER BY created_at ASC', [order.id])
-    const [payments] = await pool.execute('SELECT id, provider, environment, method, amount_cents, currency, status, status_detail, external_order_id, external_payment_id, expires_at, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [order.id])
+    const [payments] = await pool.execute('SELECT id, provider, environment, method, amount_cents, currency, status, status_detail, external_order_id, external_payment_id, expires_at, provider_snapshot, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [order.id])
     let documents = []
     try { const [items] = await pool.execute('SELECT id, document_code, document_name, content_type, file_size, status, rejection_reason, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [order.id]); documents = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     response.json({ order: { ...orderView(order), clientName: order.client_name, clientEmail: order.client_email }, events, payments, documents })
@@ -142,7 +142,9 @@ export function createOrderRouter({ databaseRequired }) {
     try { const [items] = await getDatabasePool().execute('SELECT id, document_code, document_name, content_type, file_size, status, rejection_reason, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [row.id]); documents = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     let payments = []
     try { const [items] = await getDatabasePool().execute('SELECT id, method, status, status_detail, pix_qr_code, pix_qr_code_base64, expires_at, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [row.id]); payments = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
-    response.json({ order: orderView(row), requestedDocuments: requestedDocumentSnapshot(row.documents_snapshot), events, documents, payments })
+    let paymentMethods = ['PIX', 'CARD']
+    try { const [[settings]] = await getDatabasePool().execute('SELECT mercado_pago_methods_json FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001']); paymentMethods = paymentConfiguration(settings).methods } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) throw error }
+    response.json({ order: orderView(row), requestedDocuments: requestedDocumentSnapshot(row.documents_snapshot), events, documents, payments, paymentMethods })
   }))
   router.post('/:id/payment', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const parsed = paymentSchema.safeParse(request.body || {})
@@ -169,14 +171,19 @@ export function createOrderRouter({ databaseRequired }) {
     const token = paymentSettings.enabled ? await resolveMercadoPagoAccessToken({ pool, environment: paymentSettings.environment }).catch(() => null) : null
     if (!token) return response.status(202).json({ payment: { id: payment?.id, status: 'PENDING', method: parsed.data.method }, message: 'Pagamento online ainda não habilitado.' })
     try {
-      const payload = buildMercadoPagoOrderPayload({ order, payment: parsed.data, payerEmail: parsed.data.payerEmail, notificationUrl: `${request.protocol}://${request.get('host')}/api/orders/webhooks/mercado-pago` })
+      const payerEmail = parsed.data.payerEmail || String(request.auth.user.email || '').trim()
+      if (!payerEmail) return response.status(422).json({ error: 'PAYER_EMAIL_REQUIRED', message: 'Não foi possível identificar o e-mail do pagador.' })
+      const payload = buildMercadoPagoOrderPayload({ order, payment: parsed.data, payerEmail, environment: paymentSettings.environment, notificationUrl: `${request.protocol}://${request.get('host')}/api/orders/webhooks/mercado-pago` })
       const provider = await createMercadoPagoOrder({ accessToken: token, payload, idempotencyKey: parsed.data.idempotencyKey, environment: paymentSettings.environment })
       const transactionData = provider.payment?.point_of_interaction?.transaction_data || {}
-      const pixQrCode = transactionData.qr_code || provider.payment?.qr_code || null
-      const pixQrCodeBase64 = transactionData.qr_code_base64 || provider.payment?.qr_code_base64 || null
-      await pool.execute('UPDATE order_payments SET external_order_id = ?, external_payment_id = ?, status = ?, status_detail = ?, pix_qr_code = ?, pix_qr_code_base64 = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [provider.id, provider.payment?.id || null, provider.status, provider.statusDetail, pixQrCode, pixQrCodeBase64, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, payment_id: provider.payment?.id || null }), paymentId])
-      return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, method: parsed.data.method, pixQrCode, pixQrCodeBase64 }, message: 'Pagamento criado em ambiente de teste.' })
-    } catch (error) { await pool.execute('UPDATE order_payments SET status = \'FAILED\', status_detail = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [error.code || 'MERCADO_PAGO_ORDER_FAILED', paymentId]); return response.status(502).json({ error: error.code || 'MERCADO_PAGO_ORDER_FAILED' }) }
+      const paymentMethod = provider.payment?.payment_method || {}
+      const pixQrCode = paymentMethod.qr_code || transactionData.qr_code || provider.payment?.qr_code || null
+      const pixQrCodeBase64 = paymentMethod.qr_code_base64 || transactionData.qr_code_base64 || provider.payment?.qr_code_base64 || null
+      const ticketUrl = paymentMethod.ticket_url || transactionData.ticket_url || null
+      const expiresAt = provider.payment?.expiration_time && !Number.isNaN(Date.parse(provider.payment.expiration_time)) ? new Date(provider.payment.expiration_time).toISOString() : null
+      await pool.execute('UPDATE order_payments SET external_order_id = ?, external_payment_id = ?, status = ?, status_detail = ?, pix_qr_code = ?, pix_qr_code_base64 = ?, expires_at = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [provider.id, provider.payment?.id || null, provider.status, provider.statusDetail, pixQrCode, pixQrCodeBase64, expiresAt, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, payment_id: provider.payment?.id || null, ticket_url: ticketUrl, expires_at: expiresAt }), paymentId])
+      return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, statusDetail: provider.statusDetail, method: parsed.data.method, pixQrCode, pixQrCodeBase64, ticketUrl, expiresAt }, message: 'Pagamento criado em ambiente de teste.' })
+    } catch (error) { const diagnostic = { code: error.providerCode || error.code || 'MERCADO_PAGO_ORDER_FAILED', message: error.providerDetail || null, httpStatus: error.providerStatus || null, requestId: error.providerRequestId || null }; await pool.execute('UPDATE order_payments SET status = \'FAILED\', status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [error.code || 'MERCADO_PAGO_ORDER_FAILED', JSON.stringify(diagnostic), paymentId]); return response.status(502).json({ error: error.code || 'MERCADO_PAGO_ORDER_FAILED', message: 'Não foi possível gerar seu Pix neste momento. Tente novamente.' }) }
   }))
   router.post('/webhooks/mercado-pago', asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const queryDataId = request.query?.['data.id'] || request.query?.data_id; const dataId = String(queryDataId || request.body?.data?.id || '').slice(0, 120)

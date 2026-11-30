@@ -1,5 +1,12 @@
 # Status do projeto
 
+## Complemento do hotfix 0.10.0.1
+
+- Corrigido o contrato Pix da Mercado Pago Orders API e a extração dos dados retornados.
+- Implementado diagnóstico sanitizado de falhas no registro da tentativa, sem tokens ou payload bruto.
+- Página administrativa de integrações usa um único shell com abas; revisão e pagamento usam checkout responsivo.
+- Branch `hotfix/0-10-0-1-mercado-pago` permanece pendente de revisão, merge e deploy.
+
 ## Hotfix 0.10.0.1 — branch dedicada
 
 - Branch: `hotfix/0-10-0-1-mercado-pago`.

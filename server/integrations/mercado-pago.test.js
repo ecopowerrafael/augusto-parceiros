@@ -6,8 +6,21 @@ describe('Mercado Pago adapter', () => {
   it('builds a payment payload from the persisted order amount only', () => {
     const payload = buildMercadoPagoOrderPayload({ order: { id: 'order-1', total_cents: 127580 }, payment: { method: 'PIX' }, payerEmail: 'cliente@example.com', notificationUrl: 'https://example.com/api/orders/webhooks/mercado-pago' })
     expect(payload.total_amount).toBe('1275.80')
+    expect(payload.transactions.payments[0].payment_method).toEqual({ id: 'pix', type: 'bank_transfer' })
+    expect(payload.payer.email).toBe('cliente@example.com')
     expect(JSON.stringify(payload)).not.toContain('4111111111111111')
     expect(payload.external_reference).toBe('order-1')
+  })
+
+  it('aplica o dado oficial APRO somente no Pix de teste', () => {
+    const payload = buildMercadoPagoOrderPayload({ order: { id: 'order-1', total_cents: 5000 }, payment: { method: 'PIX' }, payerEmail: 'test@example.com', environment: 'TEST' })
+    expect(payload.payer.first_name).toBe('APRO')
+    const production = buildMercadoPagoOrderPayload({ order: { id: 'order-1', total_cents: 5000 }, payment: { method: 'PIX' }, payerEmail: 'test@example.com', environment: 'PRODUCTION' })
+    expect(production.payer.first_name).toBeUndefined()
+  })
+
+  it('exige e-mail do pagador para criar uma order', () => {
+    expect(() => buildMercadoPagoOrderPayload({ order: { id: 'order-1', total_cents: 5000 }, payment: { method: 'PIX' } })).toThrow('PAYER_EMAIL_REQUIRED')
   })
 
   it('accepts a current Mercado Pago HMAC signature and rejects tampering', () => {

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Complemento 0.10.0.1
+
+Concluir a homologação técnica do pagamento Pix Mercado Pago em ambiente TEST. A tokenização definitiva de cartão permanece pendente e não deve ser tratada como checkout comercial disponível.
+
 ## Hotfix 0.10.0.1
 
 Correção dedicada para webhook Mercado Pago Orders e gestão mascarada de credenciais. A integração permanece em TEST e a publicação na `main` aguarda autorização.

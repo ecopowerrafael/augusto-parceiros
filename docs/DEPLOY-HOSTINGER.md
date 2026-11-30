@@ -1,5 +1,11 @@
 # Deploy na Hostinger
 
+## Complemento 0.10.0.1 — pendente de publicação
+
+- O teste Pix usa exclusivamente credenciais e dados fictícios do ambiente TEST; não executar cobranças reais.
+- Após merge, validar uma nova tentativa no pedido `OS-2026-000001`, sem criar orçamento ou contratação duplicada.
+- Confirmar QR Code, Pix copia e cola, URL de instruções, expiração e diagnóstico administrativo.
+
 ## Hotfix 0.10.0.1 — pendente de merge
 
 - Branch dedicada: `hotfix/0-10-0-1-mercado-pago`.
