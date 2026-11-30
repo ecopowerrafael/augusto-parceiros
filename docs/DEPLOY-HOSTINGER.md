@@ -414,7 +414,15 @@ A alteração foi integrada na `main` pelo merge `6677d74` e é somente de aplic
 - O parceiro somente terá acesso a Outras Modificações após o serviço estar ativo, disponível ao parceiro e com uma versão publicada contendo configuração comercial.
 ## Fase 0.10.0 — Migration 018
 
-Antes de usar a contratação em homologação, importar manualmente, pelo phpMyAdmin, nesta ordem: `database/updates/018_legal_documents_and_acceptance_precheck.sql`, `database/updates/018_legal_documents_and_acceptance.sql` e `database/updates/018_legal_documents_and_acceptance_verify.sql`. O agente não executa SQL remoto. Confirmar `migration_018_count = 1` e as três colunas de snapshot em `service_orders`.
+### Estado confirmado pelo proprietário
+
+As Migrations 017, 018, 019 e 020 foram importadas e verificadas com sucesso no MariaDB da Hostinger. Não reimportar, não modificar o histórico e não executar SQL remoto como parte desta consolidação.
+
+O diretório `PRIVATE_DOCUMENTS_DIR` deve apontar para armazenamento persistente disponibilizado pela hospedagem. A presença das tabelas não comprova, sozinha, a persistência dos arquivos entre deploys; esse ponto exige teste funcional online.
+
+Pagamentos reais permanecem bloqueados em staging. A configuração de produção só pode ser aceita pelo backend quando o ambiente for `production` e `ALLOW_PRODUCTION_PAYMENTS=true`, após homologação legal e financeira.
+
+O procedimento de importação abaixo é histórico e não deve ser repetido nesta versão. Antes de usar a contratação em uma instalação nova, a ordem é: `database/updates/018_legal_documents_and_acceptance_precheck.sql`, `database/updates/018_legal_documents_and_acceptance.sql` e `database/updates/018_legal_documents_and_acceptance_verify.sql`.
 
 Após a confirmação, o administrador acessa `/admin/documentos-legais`, cria um rascunho com o texto integral, revisa e publica explicitamente. A publicação arquiva a versão anterior do mesmo tipo e não altera pedidos já existentes.
 

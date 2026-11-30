@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 — consolidação operacional
+
+- O proprietário confirmou a importação e verificação das Migrations 017, 018, 019 e 020 na Hostinger; não solicitar nova importação.
+- A documentação passa a registrar pedidos, documentos privados, lembretes, carteira e saques como estruturas instaladas, sem declarar homologação visual ou persistência online como concluídas.
+- Pagamentos de produção ficam bloqueados pelo backend fora de `APP_ENV=production` com aprovação explícita; pagamentos de teste não geram saldo real.
+- Estornos e contestações atualizam o estado financeiro e revertem a comissão de forma idempotente quando há saldo disponível; quando o valor já foi sacado, geram ajuste pendente para análise administrativa.
+
 ## 0.10.0 — base de proteção contratual
 
 - Adicionadas as páginas públicas de Termos de Uso e Política de Privacidade, com versão identificada e links no rodapé e na revisão da contratação.

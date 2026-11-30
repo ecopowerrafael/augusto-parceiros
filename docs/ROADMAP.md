@@ -2,11 +2,11 @@
 
 ## Fase 0.10.0 — gestão operacional e proteção contratual
 
-Em preparação na branch `feature/0-9-2-contratacao-pagamentos` como evolução incremental. A entrega atual prepara documentos legais públicos, gestão administrativa de rascunhos/publicação, aceite contratual versionado, snapshots imutáveis no pedido, base documental/operacional da Migration 019 e carteira/ledger da Migration 020. Permanecem pendentes as importações manuais, tela de acompanhamento, lembretes, UI de carteira e homologação.
+Implementada na branch `feature/0-9-2-contratacao-pagamentos`. As Migrations 017, 018, 019 e 020 foram importadas e verificadas pelo proprietário na Hostinger. O código possui pedidos, documentos privados, lembretes idempotentes, revisão administrativa, carteira e saques manuais. Permanecem necessários o teste online da persistência de arquivos, a homologação visual/operacional e a definição dos dados legais completos do prestador antes de cobrança real.
 
 ## Fase 7 — contratação, pedidos e Mercado Pago — versão 0.9.2
 
-Em implementação na branch `feature/0-9-2-contratacao-pagamentos`. O núcleo de pedidos, a revisão autenticada, a vinculação explícita e os fluxos idempotentes de pagamento/webhook foram preparados; a Migration 017 aguarda importação manual. A suíte local está em 341 testes aprovados. O roteiro persistente está em `docs/HOMOLOGACAO-FASE-7.md`. Pagamentos permanecem em ambiente de teste, sem chamadas externas durante a validação. A integração na `main`, habilitação administrativa e cobrança real exigem autorização posterior.
+Consolidada na branch `feature/0-9-2-contratacao-pagamentos`. A Migration 017 foi importada e verificada. Pagamentos continuam em ambiente de teste, sem cobrança real durante a validação; a integração na `main` aguarda autorização posterior.
 
 ## Fase 6.2 — orçamentos persistentes — versão 0.8.5
 

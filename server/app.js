@@ -419,6 +419,7 @@ app.get('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('A
 
 app.put('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
   const body = request.body || {}; const environment = body.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'; const methods = Array.isArray(body.methods) ? body.methods.filter((item) => ['PIX', 'CARD'].includes(String(item))) : ['PIX', 'CARD']; const publicKey = typeof body.publicKey === 'string' ? body.publicKey.trim().slice(0, 255) : ''
+  if (environment === 'PRODUCTION' && !(config.appEnv === 'production' && process.env.ALLOW_PRODUCTION_PAYMENTS === 'true')) return response.status(409).json({ error: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' })
   await getDatabasePool().execute(`UPDATE application_settings SET mercado_pago_enabled = ?, mercado_pago_environment = ?, ${environment === 'PRODUCTION' ? 'mercado_pago_public_key_production' : 'mercado_pago_public_key_test'} = ?, mercado_pago_methods_json = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?`, [body.enabled === true ? 1 : 0, environment, publicKey || null, JSON.stringify(methods), request.auth.user.id, '55000000-0000-4000-8000-000000000001'])
   await writeAudit(request.auth.user.id, 'MERCADO_PAGO_SETTINGS_UPDATED', 'application_settings', '55000000-0000-4000-8000-000000000001', { enabled: body.enabled === true, environment, methods })
   response.json({ status: 'updated', enabled: body.enabled === true, environment, methods })

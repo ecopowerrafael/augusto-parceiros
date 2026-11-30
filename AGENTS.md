@@ -118,7 +118,9 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 
 - Os Termos de Uso e a Política de Privacidade devem ser apresentados antes do aceite, em português claro, sem checkbox pré-marcado e sem confundir aviso de privacidade com consentimento genérico.
 - O backend é a fonte do texto aceito: nunca confiar em conteúdo ou versão enviados pelo frontend. Pedidos devem preservar versão e snapshot exatos do documento aceito.
-- A Migration 018 é manual pelo phpMyAdmin; não executar SQL remoto. Gestão administrativa de versões legais deve ser auditada, versionada e preservar o texto histórico.
+- As Migrations 017, 018, 019 e 020 foram importadas e verificadas pelo proprietário na Hostinger. Não reexecutar, modificar ou executar SQL remoto. Gestão administrativa de versões legais deve ser auditada, versionada e preservar o texto histórico.
+- Documentos privados exigem `PRIVATE_DOCUMENTS_DIR` persistente na hospedagem, fora de `dist`; a persistência entre deploys só é considerada comprovada após essa configuração e teste online.
+- Em `APP_ENV=staging`, pagamentos Mercado Pago em `PRODUCTION` são bloqueados pelo backend. Não habilitar cobrança real sem homologação legal/financeira explícita.
 
 - Orçamentos são criados pelo backend a partir da versão publicada do serviço; o frontend nunca envia total, preço, comissão ou versão como autoridade.
 - Persistir somente após avaliação do servidor, usando snapshots de entrada, resultado, preços, documentos e regras. Alterar o catálogo depois não recalcula registros existentes.

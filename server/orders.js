@@ -11,11 +11,12 @@ import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoO
 import { resolveIntegrationCredential } from './integrations/credentials.js'
 import { LEGAL_DOCUMENTS, legalDocumentText } from './legal-documents.js'
 import { documentStorageKey, OPERATIONAL_STATUSES, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
-import { creditPartnerForCompletedOrder } from './wallet.js'
+import { creditPartnerForCompletedOrder, reversePartnerCommissionForOrder } from './wallet.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const contractSchema = z.object({ acceptTerms: z.literal(true), idempotencyKey: z.string().min(16).max(180).optional() }).strict()
 const paymentSchema = z.object({ method: z.enum(['PIX', 'CARD']), idempotencyKey: z.string().min(16).max(180), payerEmail: z.string().email().max(255).optional(), cardToken: z.string().min(8).max(512).optional(), paymentMethodId: z.string().min(2).max(40).optional() }).strict()
+export const productionPaymentsAllowed = () => process.env.APP_ENV === 'production' && process.env.ALLOW_PRODUCTION_PAYMENTS === 'true'
 
 function orderView(row) {
   return { id: row.id, commercialNumber: row.commercial_number, budgetId: row.budget_id, serviceCode: row.service_code, serviceName: row.service_name, vehiclePlate: row.vehicle_plate, totalCents: Number(row.total_cents), operationalStatus: row.operational_status, financialStatus: row.financial_status, acceptedAt: row.accepted_at, createdAt: row.created_at }
@@ -133,7 +134,7 @@ export function createOrderRouter({ databaseRequired }) {
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     if (parsed.data.method === 'CARD' && !parsed.data.cardToken) return response.status(422).json({ error: 'CARD_TOKEN_REQUIRED' })
     const pool = getDatabasePool(); const [[settings]] = await pool.execute('SELECT mercado_pago_enabled, mercado_pago_environment, mercado_pago_methods_json FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
-    const paymentSettings = paymentConfiguration(settings); const [[existing]] = await pool.execute('SELECT * FROM order_payments WHERE provider = ? AND environment = ? AND idempotency_key = ? LIMIT 1', ['MERCADO_PAGO', paymentSettings.environment, parsed.data.idempotencyKey])
+    const paymentSettings = paymentConfiguration(settings); if (paymentSettings.environment === 'PRODUCTION' && !productionPaymentsAllowed()) return response.status(409).json({ error: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' }); const [[existing]] = await pool.execute('SELECT * FROM order_payments WHERE provider = ? AND environment = ? AND idempotency_key = ? LIMIT 1', ['MERCADO_PAGO', paymentSettings.environment, parsed.data.idempotencyKey])
     if (existing) return response.json({ payment: existing, reused: true })
     if (!paymentSettings.methods.includes(parsed.data.method)) return response.status(409).json({ error: 'PAYMENT_METHOD_NOT_AVAILABLE' })
     const paymentId = randomUUID()
@@ -159,6 +160,7 @@ export function createOrderRouter({ databaseRequired }) {
       VALUES (?, 'MERCADO_PAGO', ?, ?, ?, ?, ?, ?)`, [randomUUID(), environment, eventId, linked?.external_order_id || dataId || null, linked?.order_id || null, String(request.body?.type || request.body?.action || 'ORDER_UPDATED').slice(0, 64), JSON.stringify({ id: request.body?.id, action: request.body?.action, data: request.body?.data })])
     if (!insert.affectedRows) return response.status(202).json({ received: true, duplicate: true })
     if (!linked?.external_order_id) return response.status(202).json({ received: true, verificationPending: true })
+    if (environment === 'PRODUCTION' && !productionPaymentsAllowed()) return response.status(202).json({ received: true, verificationPending: true, reason: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' })
     const token = await resolveMercadoPagoAccessToken({ pool, environment }).catch(() => null)
     if (!token) return response.status(202).json({ received: true, verificationPending: true })
     try {
@@ -166,10 +168,16 @@ export function createOrderRouter({ databaseRequired }) {
       const amountMatches = Math.round(provider.amount * 100) === Number(linked.amount_cents)
       const referenceMatches = provider.externalReference === linked.order_id
       if (!amountMatches || !referenceMatches) return response.status(202).json({ received: true, verificationPending: true, mismatch: true })
-      const status = String(provider.status || 'PENDING').toUpperCase(); const paymentStatus = status === 'APPROVED' ? 'APPROVED' : ['REJECTED', 'CANCELLED', 'REFUNDED'].includes(status) ? status : 'PENDING'
+      const status = String(provider.status || 'PENDING').toUpperCase(); const paymentStatus = status === 'APPROVED' ? 'APPROVED' : ['REJECTED', 'CANCELLED', 'REFUNDED'].includes(status) ? status : ['CHARGEBACK', 'DISPUTED', 'IN_DISPUTE'].includes(status) ? 'CHARGEBACK' : 'PENDING'
       await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [paymentStatus, provider.statusDetail, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail }), linked.id])
       await pool.execute('UPDATE payment_events SET status = ?, status_detail = ? WHERE provider = ? AND environment = ? AND external_event_id = ?', [paymentStatus, provider.statusDetail, 'MERCADO_PAGO', environment, eventId])
       if (paymentStatus === 'APPROVED') await pool.execute("UPDATE service_orders SET financial_status = 'PAID', updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [linked.order_id, linked.amount_cents])
+      if (paymentStatus === 'REFUNDED' || paymentStatus === 'CHARGEBACK') {
+        const [[order]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? LIMIT 1', [linked.order_id]); let wallet = { reversed: false, pending: false, amountCents: 0 }
+        if (order) wallet = await withTransaction(async (connection) => reversePartnerCommissionForOrder(connection, { order, actorUserId: null, reason: paymentStatus }))
+        await pool.execute("UPDATE service_orders SET financial_status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [paymentStatus, linked.order_id])
+        await pool.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, NULL, ?)', [randomUUID(), linked.order_id, paymentStatus === 'REFUNDED' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGEBACK', JSON.stringify({ paymentStatus, wallet })])
+      }
       return response.status(202).json({ received: true, verified: true, status: paymentStatus })
     } catch {
       return response.status(202).json({ received: true, verificationPending: true })

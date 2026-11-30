@@ -1,5 +1,16 @@
 # Status do projeto
 
+## Atualização — Consolidação 0.10.0
+
+- Branch: `feature/0-9-2-contratacao-pagamentos`.
+- O proprietário confirmou a importação e verificação das Migrations 017, 018, 019 e 020 no MariaDB da Hostinger. Não solicitar nova importação nem executar SQL remoto.
+- Versão `0.10.0` está sincronizada no `package.json`, lockfile e manifest PWA.
+- Status operacional continua restrito ao administrador; o financeiro é independente; comissão de conclusão é idempotente; pagamentos de teste não geram saldo real.
+- Estornos e contestações agora atualizam o estado financeiro e tentam reverter a comissão uma única vez. Se o parceiro já tiver saldo indisponível por saque, é criado ajuste pendente para análise administrativa, sem saldo negativo.
+- Pagamentos de produção são bloqueados pelo backend fora de ambiente `production` com aprovação explícita.
+- A persistência física dos documentos entre reinicializações/deploys e a identificação legal completa do prestador ainda exigem confirmação/configuração real; não são declaradas concluídas.
+- Roteiro: `docs/HOMOLOGACAO-FASE-0.10.md`.
+
 ## Atualização — Fase 0.10.0 — operação, documentos e carteira em branch dedicada
 
 - Branch de trabalho: `feature/0-9-2-contratacao-pagamentos`; nenhuma alteração foi integrada à `main`.

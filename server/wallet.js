@@ -19,6 +19,24 @@ export async function creditPartnerForCompletedOrder(connection, { order, actorU
   return { credited: true, amountCents: amount }
 }
 
+export async function reversePartnerCommissionForOrder(connection, { order, actorUserId, reason }) {
+  const amount = commissionFromSnapshot(typeof order.commission_snapshot === 'string' ? JSON.parse(order.commission_snapshot) : order.commission_snapshot)
+  if (!order.partner_company_id || amount <= 0) return { reversed: false, pending: false, amountCents: 0 }
+  await connection.execute('INSERT INTO partner_wallets (id, partner_company_id, available_cents, reserved_cents) VALUES (?, ?, 0, 0) ON DUPLICATE KEY UPDATE partner_company_id = partner_company_id', [randomUUID(), order.partner_company_id])
+  const idempotencyKey = `ORDER_COMMISSION_REVERSAL:${order.id}:${reason}`
+  const [[existing]] = await connection.execute('SELECT id, entry_type FROM wallet_ledger WHERE idempotency_key = ? LIMIT 1', [idempotencyKey])
+  if (existing) return { reversed: existing.entry_type === 'COMMISSION_REVERSAL', pending: existing.entry_type === 'COMMISSION_REVERSAL_PENDING', amountCents: amount, reused: true }
+  const [[wallet]] = await connection.execute('SELECT available_cents, reserved_cents FROM partner_wallets WHERE partner_company_id = ? FOR UPDATE', [order.partner_company_id])
+  const spendable = Number(wallet?.available_cents || 0) - Number(wallet?.reserved_cents || 0)
+  if (spendable < amount) {
+    await connection.execute('INSERT INTO wallet_ledger (id, partner_company_id, order_id, entry_type, amount_cents, idempotency_key, description, created_by) VALUES (?, ?, ?, \'COMMISSION_REVERSAL_PENDING\', 0, ?, ?, ?)', [randomUUID(), order.partner_company_id, order.id, idempotencyKey, `Estorno/contestação exige ajuste manual do pedido ${order.commercial_number}`, actorUserId])
+    return { reversed: false, pending: true, amountCents: amount }
+  }
+  await connection.execute('UPDATE partner_wallets SET available_cents = available_cents - ?, updated_at = UTC_TIMESTAMP() WHERE partner_company_id = ? AND available_cents - reserved_cents >= ?', [amount, order.partner_company_id, amount])
+  await connection.execute('INSERT INTO wallet_ledger (id, partner_company_id, order_id, entry_type, amount_cents, idempotency_key, description, created_by) VALUES (?, ?, ?, \'COMMISSION_REVERSAL\', ?, ?, ?, ?)', [randomUUID(), order.partner_company_id, order.id, -amount, idempotencyKey, `Reversão da comissão do pedido ${order.commercial_number}`, actorUserId])
+  return { reversed: true, pending: false, amountCents: amount }
+}
+
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 
 export function createWalletRouter({ databaseRequired, activeAccount }) {
