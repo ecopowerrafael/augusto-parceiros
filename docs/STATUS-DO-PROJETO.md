@@ -3,7 +3,7 @@
 ## Atualização — Fase 7 — versão 0.9.2 em branch dedicada
 
 - Branch: `feature/0-9-2-contratacao-pagamentos`.
-- Implementados o núcleo de pedidos persistentes, contratação autenticada e pagamento em modo de teste, sem execução de SQL remoto, chamadas reais ao Mercado Pago ou à Simples API.
+- Implementados o núcleo de pedidos persistentes, contratação autenticada, configuração SMTP administrativa e pagamento em modo de teste com webhook idempotente e confirmação condicionada à consulta autenticada do provedor, sem execução de SQL remoto, chamadas reais ao Mercado Pago ou à Simples API.
 - Migration 017 foi preparada com precheck, SQL incremental, verify e artefatos gerados para Hostinger; aguarda importação manual e confirmação do proprietário.
 - Não houve integração na `main`, deploy ou criação de cobrança real.
 - Pendentes: importação manual da Migration 017, teste SMTP real pelo painel, confirmação financeira definitiva via provedor, testes HTTP com MariaDB e homologação visual.
