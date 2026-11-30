@@ -30,7 +30,7 @@ O cadastro de parceiro usa um único documento; o tipo PF/PJ é inferido pelo ba
 
 ## Recuperação
 
-O reset depende de SMTP configurado. O token é aleatório, armazenado como hash, expira em 30 minutos e é marcado como usado na mesma transação da troca de senha. A resposta de solicitação é genérica para evitar enumeração de contas.
+O reset depende de SMTP configurado para envio efetivo. O token é aleatório, armazenado como hash, expira em 30 minutos e é marcado como usado na mesma transação da troca de senha. A solicitação aceita e-mail ou CPF/CNPJ, mantém resposta neutra para evitar enumeração de contas e oferece suporte pelo WhatsApp configurado quando o usuário não possui acesso ao e-mail.
 
 ## Homologação
 

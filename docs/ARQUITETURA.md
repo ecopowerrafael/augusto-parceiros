@@ -1,5 +1,11 @@
 # Arquitetura
 
+## Fase 7 — pedidos e pagamentos
+
+`server/orders.js` converte um orçamento `AVAILABLE` em `service_orders` dentro de uma transação, bloqueando o orçamento por ID e reutilizando pedido existente em repetições. O pedido conserva snapshots técnicos, financeiros e de comissão; `order_events`, `order_payments` e `payment_events` formam o histórico persistente.
+
+`server/integrations/mercado-pago.js` concentra assinatura de webhook, montagem de payload e resolução de credenciais. O adapter não armazena cartão bruto e não realiza chamadas externas durante os testes. A confirmação financeira definitiva depende de consulta autenticada ao provedor e permanece pendente de homologação.
+
 ## Fase 3.21 — configuração administrativa híbrida
 
 `server/commercial-config.js` concentra a leitura dos serviços comerciais, diagnóstico dos pré-requisitos e preparação idempotente de `OTHER_MODIFICATIONS`. A nova rota administrativa exige sessão de administrador, conta ativa e CSRF; sua operação de preparação usa transação, reutiliza `billing_items` existentes e cria somente serviço/versão DRAFT quando necessário. Não há fallback de preços em código.

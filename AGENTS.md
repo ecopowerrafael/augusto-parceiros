@@ -1,5 +1,11 @@
 # Doc Motor — instruções para futuras sessões
 
+## Fase 7 — contratação e pagamentos (0.9.2)
+
+Pedidos são criados exclusivamente pelo backend a partir de um orçamento persistido, em transação, com `UNIQUE(budget_id)`, snapshots de preço/regra/comissão e atribuição de parceiro preservada. O frontend não envia total ou preço como autoridade. A Migration 017 é manual pelo phpMyAdmin e ainda não deve ser executada automaticamente.
+
+Mercado Pago permanece em ambiente de teste até homologação explícita. Access Token e segredo de webhook usam `integration_credentials` criptografada; nunca aparecem em logs, respostas ou frontend. Webhooks devem validar assinatura, registrar evento de forma idempotente e consultar o estado real do provedor antes de confirmar pagamento. Não executar cobranças reais nem chamadas Simples API nos testes.
+
 ## Fase 6.1 — frente comercial pública (0.8.0)
 
 As páginas comerciais usam `src/commercial/CommercialPages.tsx` e estilos com prefixo `commercial-`. A disponibilidade de serviços públicos deve vir de `/api/services/catalog`, nunca de preços ou regras hardcoded no frontend. Rotas de orçamento reutilizam `MotorForm`, `SuspensionForm`, `ModificationsForm`, `ServiceResultView` e o gerador de PDF existentes; não duplicar formulários ou criar persistência fictícia de orçamento, pedido ou pagamento.
