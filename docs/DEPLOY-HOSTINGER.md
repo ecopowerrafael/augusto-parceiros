@@ -418,6 +418,8 @@ A alteração foi integrada na `main` pelo merge `6677d74` e é somente de aplic
 
 As Migrations 017, 018, 019 e 020 foram importadas e verificadas com sucesso no MariaDB da Hostinger. Não reimportar, não modificar o histórico e não executar SQL remoto como parte desta consolidação.
 
+A branch `feature/0-9-2-contratacao-pagamentos` foi publicada no commit `36cc0431dfe3ed2449375a2dfcdf618e60ecd053`. A referência `rollback-before-0.10.0` aponta para `0b701cc818aca347273276b5863231fde2bd2007`, estado da `main` atualmente implantada. A `main` não foi alterada.
+
 O diretório `PRIVATE_DOCUMENTS_DIR` deve apontar para armazenamento persistente disponibilizado pela hospedagem. A presença das tabelas não comprova, sozinha, a persistência dos arquivos entre deploys; esse ponto exige teste funcional online.
 
 Pagamentos reais permanecem bloqueados em staging. A configuração de produção só pode ser aceita pelo backend quando o ambiente for `production` e `ALLOW_PRODUCTION_PAYMENTS=true`, após homologação legal e financeira.

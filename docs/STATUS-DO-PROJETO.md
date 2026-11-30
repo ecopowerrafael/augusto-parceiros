@@ -10,6 +10,8 @@
 - Pagamentos de produção são bloqueados pelo backend fora de ambiente `production` com aprovação explícita.
 - A persistência física dos documentos entre reinicializações/deploys e a identificação legal completa do prestador ainda exigem confirmação/configuração real; não são declaradas concluídas.
 - Roteiro: `docs/HOMOLOGACAO-FASE-0.10.md`.
+- Commit final publicado na branch: `36cc0431dfe3ed2449375a2dfcdf618e60ecd053`.
+- Rollback criado para a versão atualmente implantada na `main`: `rollback-before-0.10.0` → `0b701cc818aca347273276b5863231fde2bd2007`.
 
 ## Atualização — Fase 0.10.0 — operação, documentos e carteira em branch dedicada
 
