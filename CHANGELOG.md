@@ -8,6 +8,9 @@
 - Mensagens de limite individual e indisponibilidade global foram diferenciadas em português simples.
 - Removido o cabeçalho duplicado dos formulários públicos; os títulos comerciais permanecem no cabeçalho da página.
 - Nenhuma migration, SQL remoto ou chamada real à Simples API foi executada.
+- Publicada na `main` pelo merge `d8e175f`; rollback `rollback-before-0-9-1` aponta para `7350034`.
+- Durante a homologação anterior, a placa `EVL5171` retornou `VEHICLE_LOOKUP_LIMIT_REACHED`; nenhum novo lookup foi executado nesta publicação.
+- A validação online pós-deploy ficou pendente por falha de resolução DNS de `docmotor.online` neste ambiente.
 
 ## [0.9.0] — experiência comercial e linguagem de contratação
 

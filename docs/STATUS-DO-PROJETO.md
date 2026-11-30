@@ -10,6 +10,14 @@
 - Títulos duplicados removidos das três telas públicas; a experiência visual ainda requer homologação humana na Hostinger.
 - Publicação na `main` e deploy aguardam autorização explícita após as validações. Não houve consulta real à Simples API.
 
+## Atualização — Hotfix 0.9.1 publicado para homologação
+
+- Branch `fix/0-9-0-public-plate-limits` publicada no GitHub e integrada na `main` pelo commit `d8e175f`.
+- Rollback publicado: `rollback-before-0-9-1` aponta para `7350034`.
+- O proprietário informou que `EVL5171` retornava `VEHICLE_LOOKUP_LIMIT_REACHED` antes do hotfix; o cache válido deve continuar sendo aproveitado sem consumir limites.
+- Não foram executados novos lookups, SQL remoto, migrations, limpeza de cache, reset de contadores ou alterações de credenciais.
+- A verificação de `/api/health`, `/api/runtime-config` e `/manifest.json` foi tentada seis vezes após o push, mas `docmotor.online` não resolveu DNS neste ambiente. A confirmação online permanece pendente de conferência no ambiente do proprietário.
+
 ## Atualização — Fase 0.9.0 — experiência comercial em desenvolvimento
 
 ## Atualização — Fase 0.9.0 publicada para homologação
