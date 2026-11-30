@@ -8,6 +8,7 @@
 - Gestão administrativa de versões legais, checklist documental, carteira de parceiro e transições operacionais permanecem pendentes desta frente incremental.
 - Gestão de versões legais foi adicionada em `/admin/documentos-legais`, com rascunho, publicação explícita, arquivamento da versão anterior, CSRF e auditoria; requer a Migration 018 instalada.
 - Migration 019 foi preparada para checklist/snapshots documentais, armazenamento privado, revisão administrativa, prazo inicial de 30 dias e estados operacionais; ainda não foi importada.
+- Migration 020 foi preparada para carteira, ledger idempotente e solicitações de saque com aprovação/pagamento manual; nenhum saldo real foi criado.
 
 ## Atualização — Fase 7 — versão 0.9.2 em branch dedicada
 
