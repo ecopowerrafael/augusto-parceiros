@@ -58,6 +58,20 @@ const app = express()
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const databaseRequired = (_request, response, next) => isDatabaseConfigured() ? next() : response.status(503).json({ error: 'DATABASE_NOT_CONFIGURED' })
 const activeAccount = (request, response, next) => request.auth?.user.status === 'ACTIVE' ? next() : response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
+const SMTP_CREDENTIALS = ['HOST', 'PORT', 'SECURE', 'USER', 'PASSWORD', 'FROM', 'FROM_NAME']
+async function readSmtpConfiguration(pool = getDatabasePool()) {
+  const configuration = {}
+  for (const key of SMTP_CREDENTIALS) {
+    const integrationCode = `SMTP_${key}`
+    const stored = await resolveIntegrationCredential(integrationCode, { pool }).catch((error) => {
+      if (['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) return null
+      throw error
+    })
+    configuration[key.toLowerCase()] = stored || String(process.env[integrationCode] || '').trim() || null
+  }
+  return { host: configuration.host, port: Number(configuration.port || 587), secure: String(configuration.secure || '').toLowerCase() === 'true', user: configuration.user, password: configuration.password, from: configuration.from, fromName: configuration.from_name }
+}
+function smtpFrom(configuration) { return configuration.fromName ? `${configuration.fromName} <${configuration.from}>` : configuration.from }
 
 app.disable('x-powered-by')
 app.set('trust proxy', 1)
@@ -211,13 +225,14 @@ app.post('/api/auth/forgot-password', databaseRequired, asyncRoute(async (reques
   const generic = { status: 'ok', message: 'Se os dados estiverem cadastrados, enviaremos um link de recuperação para o seu e-mail.' }
   const email = parsed.data.email ? parsed.data.email.toLowerCase() : ''
   const document = parsed.data.document ? normalizeDocument(parsed.data.document) : ''
-  if (!process.env.SMTP_HOST || !process.env.SMTP_FROM || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) return response.json(generic)
+  const smtp = await readSmtpConfiguration()
+  if (!smtp.host || !smtp.from || !smtp.user || !smtp.password) return response.json(generic)
   const [rows] = await getDatabasePool().execute('SELECT id, email, name FROM users WHERE status NOT IN (\'DISABLED\') AND ((? <> \'\' AND email = ?) OR (? <> \'\' AND cpf = ?)) LIMIT 1', [email, email, document, document])
   if (rows.length === 0) return response.json(generic)
   const token = await issuePasswordReset(rows[0].id)
-  const transporter = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: String(process.env.SMTP_SECURE).toLowerCase() === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } })
+  const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.password } })
   const resetUrl = `${request.protocol}://${request.get('host')}/redefinir-senha?token=${encodeURIComponent(token)}`
-  await transporter.sendMail({ from: process.env.SMTP_FROM, to: rows[0].email, subject: 'Redefinição de senha — Doc Motor', text: `Olá, ${rows[0].name}. Use este link para redefinir sua senha: ${resetUrl}\n\nO link expira em 30 minutos.` })
+  await transporter.sendMail({ from: smtpFrom(smtp), to: rows[0].email, subject: 'Redefinição de senha — Doc Motor', text: `Olá, ${rows[0].name}. Use este link para redefinir sua senha: ${resetUrl}\n\nO link expira em 30 minutos.` })
   return response.json(generic)
 }))
 
@@ -361,6 +376,30 @@ app.put('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('A
 app.put('/api/admin/integrations/mercado-pago/credential', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
   const environment = request.body?.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'; const kind = request.body?.kind === 'WEBHOOK_SECRET' ? 'WEBHOOK_SECRET' : 'ACCESS_TOKEN'; const value = typeof request.body?.value === 'string' ? request.body.value.trim() : ''; if (!value || value.length > 2048) return response.status(400).json({ error: 'INVALID_INTEGRATION_CREDENTIAL' })
   const code = `MERCADO_PAGO_${kind}_${environment}`; await saveIntegrationCredential(code, value, { pool: getDatabasePool(), actorUserId: request.auth.user.id }); await writeAudit(request.auth.user.id, 'INTEGRATION_CREDENTIAL_SAVED', 'integration_credentials', code, { integration: 'MERCADO_PAGO', environment, kind }); response.json({ status: 'saved', configured: true })
+}))
+
+app.get('/api/admin/integrations/smtp', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
+  const smtp = await readSmtpConfiguration()
+  response.json({ configured: Boolean(smtp.host && smtp.from && smtp.user && smtp.password), host: smtp.host || '', port: smtp.port, secure: smtp.secure, user: smtp.user || '', from: smtp.from || '', fromName: smtp.fromName || '', passwordConfigured: Boolean(smtp.password) })
+}))
+
+app.put('/api/admin/integrations/smtp', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const body = request.body || {}; const host = typeof body.host === 'string' ? body.host.trim().slice(0, 255) : ''; const port = Number(body.port || 587); const secure = body.secure === true; const user = typeof body.user === 'string' ? body.user.trim().slice(0, 255) : ''; const password = typeof body.password === 'string' ? body.password : ''; const from = typeof body.from === 'string' ? body.from.trim().slice(0, 255) : ''; const fromName = typeof body.fromName === 'string' ? body.fromName.trim().slice(0, 180) : ''
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535 || !user || !from || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(from) || password.length > 2048 || fromName.length > 180) return response.status(400).json({ error: 'INVALID_SMTP_CONFIGURATION' })
+  const values = { HOST: host, PORT: String(port), SECURE: String(secure), USER: user, FROM: from, FROM_NAME: fromName }
+  for (const [key, value] of Object.entries(values)) await saveIntegrationCredential(`SMTP_${key}`, value, { pool: getDatabasePool(), actorUserId: request.auth.user.id })
+  if (password) await saveIntegrationCredential('SMTP_PASSWORD', password, { pool: getDatabasePool(), actorUserId: request.auth.user.id })
+  await writeAudit(request.auth.user.id, 'SMTP_SETTINGS_UPDATED', 'integration_credentials', 'SMTP', { host, port, secure, user, from, fromName, passwordUpdated: Boolean(password) })
+  response.json({ status: 'updated', configured: true })
+}))
+
+app.post('/api/admin/integrations/smtp/test', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const recipient = typeof request.body?.recipient === 'string' ? request.body.recipient.trim() : ''
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) return response.status(400).json({ error: 'INVALID_TEST_RECIPIENT' })
+  const smtp = await readSmtpConfiguration(); if (!smtp.host || !smtp.from || !smtp.user || !smtp.password) return response.status(409).json({ error: 'SMTP_NOT_CONFIGURED' })
+  const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.password } }); await transporter.sendMail({ from: smtpFrom(smtp), to: recipient, subject: 'Teste de e-mail — Doc Motor', text: 'Este é um teste autorizado da configuração de e-mail do Doc Motor.' })
+  await writeAudit(request.auth.user.id, 'SMTP_TEST_SENT', 'integration_credentials', 'SMTP', { recipientDomain: recipient.split('@')[1] })
+  response.json({ status: 'sent' })
 }))
 
 app.get('/api/admin/integrations/simples-api/cache', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {

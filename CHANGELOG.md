@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2 — Fase 7
+
+- Adicionado painel administrativo de SMTP com credencial criptografada, teste de envio autorizado e uso na recuperação de senha.
+
 ## [0.9.2] — contratação e pagamentos em preparação
 
 - Adicionada a Migration 017 para pedidos, pagamentos, eventos e configurações Mercado Pago; a importação é manual e ainda não foi executada remotamente.

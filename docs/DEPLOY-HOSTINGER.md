@@ -6,6 +6,7 @@
 - Importar manualmente, nesta ordem, somente após conferência do proprietário: `database/updates/017_orders_payments_precheck.sql`, `database/updates/017_orders_payments.sql`, `database/updates/017_orders_payments_verify.sql`.
 - A Migration 017 não foi executada pelo agente e não há operação SQL remota autorizada nesta etapa.
 - Antes da homologação, manter Mercado Pago em `TEST`, não habilitar produção e não registrar access token ou segredo em logs. O endpoint planejado de webhook é `/api/orders/webhooks/mercado-pago`.
+- O SMTP pode ser configurado pelo painel `Administração → Integrações e APIs → SMTP`. A senha é armazenada somente como credencial criptografada; use o botão `Testar envio` com um endereço autorizado e não registre a senha nos chamados ou logs.
 - Validar depois da publicação `/api/health`, `/api/runtime-config`, `/manifest.json`, login, recuperação do orçamento, revisão e criação idempotente do pedido. Pagamentos reais não fazem parte desta validação.
 
 ## Fase 6.2 — versão 0.8.5 — branch dedicada
