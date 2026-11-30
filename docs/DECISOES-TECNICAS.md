@@ -1,5 +1,9 @@
 # Decisões técnicas
 
+## 2026-11-30 — comunicação comercial da versão 0.9.0
+
+A experiência pública passa a tratar o Doc Motor como plataforma de contratação de serviços de regularização, e não como simulador técnico. Os textos comerciais ficam centralizados em `src/commercial/commercial-copy.ts`; resultados usam linguagem de contratação, distinguem taxas, despesas externas e honorários e mantêm o CTA após o valor total. A camada técnica continua disponível apenas no simulador interno. A consulta pública de placas reutiliza cache, limites por IP/aplicação, auditoria e credencial privada; a flag administrativa continua sendo a chave de habilitação e, quando desligada, o cliente recebe orientação curta para preenchimento manual.
+
 ## 2026-11-30 — manutenção comercial automática controlada
 
 Correções de dados legados inequivocamente criados pelo próprio desenvolvimento não devem exigir confirmação técnica repetitiva do administrador. A aplicação executará, durante a inicialização, apenas rotinas conhecidas e versionadas, com lock de concorrência, transação, auditoria e idempotência. A rotina não reativa registros arquivados/inativos, não altera preços ou comissões e não funciona como executor genérico de migrations.

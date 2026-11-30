@@ -126,3 +126,12 @@ npm run typecheck
 npm run test
 npm run build
 ```
+
+## Fase 0.9.0 — linguagem comercial e experiência de contratação
+
+- A interface comercial deve usar linguagem humana, objetiva e natural. Não mencionar backend, servidor, snapshots, versionamento ou homologação para o cliente.
+- Os títulos oficiais são: `Regularize seu motor junto ao Detran.`, `Legalize a suspensão do seu veículo.` e `Regularize as modificações do seu veículo junto ao Detran.`. O subtítulo padrão é `Consulte as taxas e serviços para regularizar seu veículo.`.
+- Resultados comerciais devem usar `Regularização disponível`, `Análise especializada necessária`, `Taxas e serviços`, `Valor total da regularização` e `Prosseguir com a regularização`. O CTA vem depois do total; PDF, impressão e compartilhamento são ações secundárias.
+- Diferenciar visual e textualmente taxas oficiais, despesas de terceiros e honorários. Não prometer aprovação pelo Detran.
+- Remover textos artificiais, títulos repetidos e explicações técnicas sem utilidade. Formulários devem ter instruções curtas e contextualizadas, com mobile-first, azul como ação principal, verde para sucesso e vermelho somente para erro/impedimento.
+- A consulta pública de placas só pode ser liberada pelo backend com cache, limites, autenticação de aplicação, auditoria e proteção contra abuso. Enquanto a flag permanecer desabilitada, mostrar apenas um fallback manual simples; nunca mascarar uma função indisponível com texto de homologação.

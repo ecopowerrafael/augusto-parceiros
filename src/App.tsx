@@ -5,10 +5,11 @@ import { BrandLogo } from './components/BrandLogo'
 import { CommercialHomePage, CommercialServicePage, CommercialServicesPage, PartnerCommercialPage } from './commercial/CommercialPages'
 import { ClientRegistrationPage, DashboardPage, LoginPage, PartnerAreaPage, PartnerRegistrationPage, PartnerStatusPage, PasswordRecoveryPage, ResetPasswordPage, StatusPage } from './auth/AuthPages'
 import { BudgetRecoveryPage } from './budgets/BudgetRecoveryPage'
+import { commercialCopy } from './commercial/commercial-copy'
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" />
-  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><BrandLogo /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>Informe os dados que você já possui para receber a composição do orçamento.</p></div>{form}<p className="commercial-budget-note">O atendimento especializado será apresentado somente se a análise indicar essa necessidade.</p></main></div>
+  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><BrandLogo /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>{commercialCopy.subtitle}</p></div>{form}</main></div>
 }
 
 function App() {
@@ -26,11 +27,11 @@ function App() {
   if (path === '/redefinir-senha') return <ResetPasswordPage />
   if (path === '/servicos') return <CommercialServicesPage />
   if (path === '/parceiros') return <PartnerCommercialPage />
-  if (path === '/cadastro-de-motor') return <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Cadastro de motor" description="Análise da substituição do motor, com orientação sobre identificação, documentos e próximos passos." />
+  if (path === '/cadastro-de-motor') return <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." />
   if (path === '/cadastro-de-motor-sem-nota-fiscal') return <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Cadastro de motor sem nota fiscal" description="Entenda como a ausência de nota fiscal entra na análise documental do motor e quais informações podem ser necessárias." />
-  if (path === '/suspensao-rebaixada') return <CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão rebaixada" description="Orientação para veículos com suspensão rebaixada, conforme as características da alteração e os documentos disponíveis." />
+  if (path === '/suspensao-rebaixada') return <CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." description="Consulte as taxas e serviços para regularizar seu veículo." />
   if (path === '/suspensao-elevada') return <CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." />
-  if (path === '/modificacoes-veiculares') return <CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularização de modificações veiculares" description="Avaliação de alterações nas características originais do veículo, conforme o catálogo e a configuração publicada." />
+  if (path === '/modificacoes-veiculares') return <CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." />
   if (path === '/rodas-e-pneus') return <CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularização de rodas e pneus" description="Orientação especializada para alterações em rodas e pneus, vinculada ao catálogo de modificações veiculares." />
   if (path === '/orcamento/cadastro-de-motor') return <PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Orçamento de cadastro de motor" />
   if (path === '/orcamento/suspensao') return <PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Orçamento de regularização de suspensão" />

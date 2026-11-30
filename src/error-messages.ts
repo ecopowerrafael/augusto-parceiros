@@ -32,7 +32,7 @@ const messages: Record<string, string> = {
   VEHICLE_LOOKUP_LIMIT_REACHED: 'O limite diário de consultas foi atingido. Continue manualmente ou tente amanhã.',
   VEHICLE_LOOKUP_UNAVAILABLE: 'A consulta automática está indisponível. O preenchimento manual continua disponível.',
   VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED: 'A consulta por placa está disponível apenas para automóveis, caminhões e ônibus. Preencha os dados manualmente para esta categoria.',
-  PUBLIC_VEHICLE_LOOKUP_DISABLED: 'A consulta automática pública ainda está em homologação. Você pode informar os dados manualmente.',
+  PUBLIC_VEHICLE_LOOKUP_DISABLED: 'A consulta automática não está disponível neste momento. Você pode informar os dados do veículo manualmente.',
   SIMPLES_API_PLATE_MISMATCH: 'A resposta recebida não corresponde à placa informada. Os dados não foram preenchidos automaticamente.',
   INVALID_API_KEY: 'A credencial da integração foi recusada pelo provedor. O administrador deve conferir a configuração; sua sessão continua ativa.',
   INSUFFICIENT_BALANCE: 'A consulta automática está temporariamente indisponível. O preenchimento manual continua disponível.',

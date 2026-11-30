@@ -163,7 +163,37 @@ export function createPublicMotorRouter({ databaseRequired }) {
   const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
   const authorizedService = async () => { const [rows] = await getDatabasePool().execute("SELECT s.id FROM services s WHERE s.code = 'ENGINE_REGISTRATION' AND s.is_active = 1 AND s.available_to_client = 1 AND EXISTS (SELECT 1 FROM service_versions v WHERE v.service_id = s.id AND v.status = 'PUBLISHED') LIMIT 1"); return rows[0] }
   router.get('/definition', asyncRoute(async (_request, response) => { if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' }); response.json(motorFormDefinition()) }))
-  router.post('/lookup', asyncRoute(async (_request, response) => response.status(409).json({ error: 'PUBLIC_VEHICLE_LOOKUP_DISABLED' })))
+  router.post('/lookup', asyncRoute(async (request, response) => {
+    const parsed = vehicleLookupRequestSchema.safeParse(request.body || {})
+    if (!parsed.success) return response.status(422).json({ error: 'INVALID_PLATE' })
+    if (!['AUTOMOBILE', 'TRUCK', 'BUS'].includes(parsed.data.category)) return response.status(422).json({ error: 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED' })
+    if (!(await authorizedService())) return response.status(404).json({ error: 'SERVICE_NOT_AVAILABLE' })
+    const pool = getDatabasePool(); const settings = await readLookupSettings(pool)
+    if (!settings) return response.status(409).json({ error: 'VEHICLE_LOOKUP_MIGRATION_REQUIRED' })
+    const normalized = normalizeVehiclePlate(parsed.data.plate)
+    if (!normalized.valid || !normalized.value) return response.status(422).json({ error: 'INVALID_PLATE' })
+    const cached = await findValidCachedVehicle(pool, normalized.value)
+    if (cached) {
+      await writeAudit(null, 'VEHICLE_LOOKUP_CACHE_HIT', 'vehicle_lookup_cache', cached.id, { provider: 'SIMPLES_API', status: cached.status, lookupType: 'PUBLIC_PLATE' })
+      if (cached.status === 'NOT_FOUND') return response.status(404).json({ error: 'VEHICLE_NOT_FOUND' })
+      return response.json(formatVehicleLookupResponse({ status: cached.status, data: cached.normalized_data, provenance: cached.provenance }))
+    }
+    if (!settings.enabled) return response.status(409).json({ error: 'PUBLIC_VEHICLE_LOOKUP_DISABLED' })
+    const publicLimit = Math.max(1, settings.applicationDailyLimit)
+    if (!(await consumeRateLimit(`simples-vehicle:public-ip:${request.ip}`, publicLimit, 86400)) || !(await consumeRateLimit('simples-vehicle:public-application', publicLimit, 86400))) return response.status(429).json({ error: 'VEHICLE_LOOKUP_LIMIT_REACHED' })
+    try {
+      const apiKey = await resolveIntegrationCredential(SIMPLES_API_INTEGRATION, { pool })
+      const result = await lookupVehicleByPlate(normalized.value, { category: parsed.data.category, pool, apiKey, settings })
+      await writeAudit(null, 'VEHICLE_LOOKUP_COMPLETED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', cached: false, status: result.status, lookupType: 'PUBLIC_PLATE' })
+      return response.json(formatVehicleLookupResponse(result))
+    } catch (error) {
+      const publicCodes = new Set(['VEHICLE_NOT_FOUND', 'INVALID_PLATE', 'SIMPLES_API_PLATE_MISMATCH', 'VEHICLE_LOOKUP_CATEGORY_NOT_SUPPORTED', 'SIMPLES_API_DISABLED', 'VEHICLE_LOOKUP_IN_PROGRESS', 'VEHICLE_LOOKUP_MIGRATION_REQUIRED', 'VEHICLE_LOOKUP_LIMIT_REACHED'])
+      const code = publicCodes.has(error.code) ? error.code : 'VEHICLE_LOOKUP_UNAVAILABLE'
+      const status = error.code === 'VEHICLE_NOT_FOUND' ? 404 : error.code === 'VEHICLE_LOOKUP_IN_PROGRESS' ? 409 : error.code === 'INVALID_PLATE' ? 422 : error.code === 'VEHICLE_LOOKUP_LIMIT_REACHED' ? 429 : 503
+      await writeAudit(null, 'VEHICLE_LOOKUP_FAILED', 'vehicle_lookup_cache', null, { provider: 'SIMPLES_API', code, charged: false, status, lookupType: 'PUBLIC_PLATE' })
+      return response.status(status).json({ error: code })
+    }
+  }))
   router.post('/simulate', asyncRoute(async (request, response) => {
     const parsed = motorRequestSchema.safeParse(request.body || {})
     if (!parsed.success) return response.status(400).json({ error: 'INVALID_SIMULATION_INPUT' })
