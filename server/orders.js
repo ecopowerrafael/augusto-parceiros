@@ -14,6 +14,12 @@ function orderView(row) {
   return { id: row.id, commercialNumber: row.commercial_number, budgetId: row.budget_id, serviceCode: row.service_code, serviceName: row.service_name, vehiclePlate: row.vehicle_plate, totalCents: Number(row.total_cents), operationalStatus: row.operational_status, financialStatus: row.financial_status, acceptedAt: row.accepted_at, createdAt: row.created_at }
 }
 
+export function paymentConfiguration(settings) {
+  const environment = settings?.mercado_pago_environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'
+  const methods = Array.isArray(settings?.mercado_pago_methods_json) ? settings.mercado_pago_methods_json : typeof settings?.mercado_pago_methods_json === 'string' ? JSON.parse(settings.mercado_pago_methods_json) : ['PIX', 'CARD']
+  return { environment, enabled: Boolean(settings?.mercado_pago_enabled), methods: methods.filter((method) => method === 'PIX' || method === 'CARD') }
+}
+
 async function createFromBudget({ budgetId, user }) {
   return withTransaction(async (connection) => {
     const [[budget]] = await connection.execute(`SELECT b.*, s.is_active, s.available_to_client
@@ -68,18 +74,19 @@ export function createOrderRouter({ databaseRequired }) {
     if (!parsed.success) return response.status(400).json({ error: 'INVALID_PAYMENT_REQUEST' })
     const [[order]] = await getDatabasePool().execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [request.params.id, request.auth.user.id])
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
-    const pool = getDatabasePool(); const [[existing]] = await pool.execute('SELECT * FROM order_payments WHERE provider = ? AND environment = ? AND idempotency_key = ? LIMIT 1', ['MERCADO_PAGO', 'TEST', parsed.data.idempotencyKey])
-    if (existing) return response.json({ payment: existing, reused: true })
-    const paymentId = randomUUID()
-    await pool.execute('INSERT INTO order_payments (id, order_id, environment, method, idempotency_key, amount_cents) VALUES (?, ?, ?, ?, ?, ?)', [paymentId, order.id, 'TEST', parsed.data.method, parsed.data.idempotencyKey, order.total_cents])
-    const [[payment]] = await pool.execute('SELECT * FROM order_payments WHERE id = ?', [paymentId])
     if (parsed.data.method === 'CARD' && !parsed.data.cardToken) return response.status(422).json({ error: 'CARD_TOKEN_REQUIRED' })
-    const [[settings]] = await pool.execute('SELECT mercado_pago_enabled, mercado_pago_environment FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
-    const environment = String(settings?.mercado_pago_environment || 'TEST'); const token = settings?.mercado_pago_enabled ? await resolveMercadoPagoAccessToken({ pool, environment }).catch(() => null) : null
+    const pool = getDatabasePool(); const [[settings]] = await pool.execute('SELECT mercado_pago_enabled, mercado_pago_environment, mercado_pago_methods_json FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
+    const paymentSettings = paymentConfiguration(settings); const [[existing]] = await pool.execute('SELECT * FROM order_payments WHERE provider = ? AND environment = ? AND idempotency_key = ? LIMIT 1', ['MERCADO_PAGO', paymentSettings.environment, parsed.data.idempotencyKey])
+    if (existing) return response.json({ payment: existing, reused: true })
+    if (!paymentSettings.methods.includes(parsed.data.method)) return response.status(409).json({ error: 'PAYMENT_METHOD_NOT_AVAILABLE' })
+    const paymentId = randomUUID()
+    await pool.execute('INSERT INTO order_payments (id, order_id, environment, method, idempotency_key, amount_cents) VALUES (?, ?, ?, ?, ?, ?)', [paymentId, order.id, paymentSettings.environment, parsed.data.method, parsed.data.idempotencyKey, order.total_cents])
+    const [[payment]] = await pool.execute('SELECT * FROM order_payments WHERE id = ?', [paymentId])
+    const token = paymentSettings.enabled ? await resolveMercadoPagoAccessToken({ pool, environment: paymentSettings.environment }).catch(() => null) : null
     if (!token) return response.status(202).json({ payment: { id: payment?.id, status: 'PENDING', method: parsed.data.method }, message: 'Pagamento online ainda não habilitado.' })
     try {
       const payload = buildMercadoPagoOrderPayload({ order, payment: parsed.data, payerEmail: parsed.data.payerEmail, notificationUrl: `${request.protocol}://${request.get('host')}/api/orders/webhooks/mercado-pago` })
-      const provider = await createMercadoPagoOrder({ accessToken: token, payload, idempotencyKey: parsed.data.idempotencyKey, environment })
+      const provider = await createMercadoPagoOrder({ accessToken: token, payload, idempotencyKey: parsed.data.idempotencyKey, environment: paymentSettings.environment })
       await pool.execute('UPDATE order_payments SET external_order_id = ?, external_payment_id = ?, status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [provider.id, provider.payment?.id || null, provider.status, provider.statusDetail, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, payment_id: provider.payment?.id || null }), paymentId])
       return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, method: parsed.data.method }, message: 'Pagamento criado em ambiente de teste.' })
     } catch (error) { await pool.execute('UPDATE order_payments SET status = \'FAILED\', status_detail = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [error.code || 'MERCADO_PAGO_ORDER_FAILED', paymentId]); return response.status(502).json({ error: error.code || 'MERCADO_PAGO_ORDER_FAILED' }) }
