@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0] — experiência comercial e linguagem de contratação
+
+- Centralizada a comunicação comercial dos três serviços e do resultado de orçamento.
+- Removidos textos técnicos e artificiais da experiência pública, preservando regras, cálculos, segurança e persistência.
+- CTA principal reposicionado após o valor total e detalhes técnicos mantidos somente no simulador interno.
+- Consulta pública de placa mantém fallback manual contextual enquanto a integração permanecer desabilitada; nenhum crédito da Simples API foi consumido.
+- Branch dedicada: `feature/0-9-0-ux-comercial`; homologação visual e publicação na `main` permanecem pendentes.
+
 ## [0.8.5] — Fase 6.2 — orçamentos persistentes
 
 - Preparada a persistência de orçamentos públicos, de parceiros e administrativos com snapshots de entrada, análise, preços, documentos e regras.

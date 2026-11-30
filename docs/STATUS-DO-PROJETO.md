@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Atualização — Fase 0.9.0 — experiência comercial em desenvolvimento
+
+- Branch de trabalho: `feature/0-9-0-ux-comercial`; versão local `0.9.0`.
+- Criada fonte única para textos comerciais e ajustado o resultado de orçamento para linguagem de contratação, com CTA após o valor total.
+- Documentada a regra permanente de não expor termos técnicos de implementação na interface comercial.
+- A consulta pública de placa continua protegida pela flag existente; o formulário oferece preenchimento manual contextual quando a consulta não está disponível. Nenhuma chamada real à Simples API foi realizada.
+- Pendentes nesta fase: auditoria textual completa das telas autenticadas, validação visual na Hostinger e decisão de habilitação controlada da consulta pública.
+
 ## Atualização — Fase 6.2 — versão 0.8.5 publicada
 
 - Branch de implementação: `feature/0-8-5-orcamentos-persistentes`; merge final na `main`: `ef32eba`.

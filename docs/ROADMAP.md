@@ -139,6 +139,13 @@ Hotfix 0.5.3 — normalização do cadastro de motor e correção do modal de an
 10. Financeiro, relatórios e expansão.
 
 Fases posteriores dependem de validação das regras operacionais e não devem ser inferidas como aprovação pelo Detran.
+
+## Fase 0.9.0 — experiência comercial
+
+- Padronizar a linguagem de contratação nos serviços de motor, suspensão e outras modificações.
+- Ajustar resultado, CTA, PDF, recuperação de orçamento, cadastro, login e painéis sem expor conceitos internos.
+- Concluir a liberação controlada da consulta pública de placas ou manter fallback manual claro até que cache, limites e proteção contra abuso estejam habilitados.
+- Homologação visual manual na Hostinger antes da integração na `main`.
 - Fase 3.5: reestruturação administrativa e preparação de comissionamento integradas na `main`; Migration 004 confirmada pelo proprietário. Pendentes propagação online e homologação autenticada.
 ## Fase 3.8 — resultado visual, PDF e compartilhamento
 
