@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.2] — contratação e pagamentos em preparação
+
+- Adicionada a Migration 017 para pedidos, pagamentos, eventos e configurações Mercado Pago; a importação é manual e ainda não foi executada remotamente.
+- Criado fluxo autenticado de revisão e criação idempotente de pedido a partir de orçamento persistido, preservando snapshots, valor e atribuição de parceiro.
+- Preparado adaptador de assinatura de webhook e pagamento em ambiente de teste, sem chamadas reais ao Mercado Pago ou à Simples API.
+- A continuidade do orçamento após login usa a sessão real e destinos internos protegidos.
+- Ficam pendentes a configuração administrativa completa do Mercado Pago, SMTP, homologação visual e qualquer integração na `main`.
+
 ## [0.9.1] — hotfix da consulta pública de placas
 
 - Corrigido o contrato do limite global para usar `appDailyLimit`, evitando `NaN` na rota pública.

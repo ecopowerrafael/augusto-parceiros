@@ -36,9 +36,9 @@ async function api<T extends ApiResult = ApiResult>(path: string, options: Reque
 }
 
 async function claimPendingBudget() {
-  const token = localStorage.getItem('doc_motor_pending_budget_token')
+  const token = sessionStorage.getItem('doc_motor_pending_budget_token') || localStorage.getItem('doc_motor_pending_budget_token')
   if (!token) return
-  try { await api(`/api/budgets/${encodeURIComponent(token)}/claim`, { method: 'POST', body: JSON.stringify({ confirm: true }) }); localStorage.removeItem('doc_motor_pending_budget_token'); sessionStorage.removeItem('doc_motor_budget_claim_error') } catch { sessionStorage.setItem('doc_motor_budget_claim_error', 'Não foi possível vincular o orçamento automaticamente. Abra “Meus orçamentos” para tentar novamente.') }
+  try { await api(`/api/budgets/${encodeURIComponent(token)}/claim`, { method: 'POST', body: JSON.stringify({ confirm: true }) }); localStorage.removeItem('doc_motor_pending_budget_token'); sessionStorage.removeItem('doc_motor_pending_budget_token'); sessionStorage.removeItem('doc_motor_budget_claim_error') } catch { sessionStorage.setItem('doc_motor_budget_claim_error', 'Não foi possível vincular o orçamento automaticamente. Abra “Meus orçamentos” para tentar novamente.') }
 }
 
 function Shell({ children, showBrand = true }: { children: ReactNode; showBrand?: boolean }) {
@@ -56,7 +56,7 @@ function Message({ error }: { error: string }) { return error ? <p className="au
 
 export function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' }); const [error, setError] = useState('')
-  const submit = async (event: FormEvent) => { event.preventDefault(); setError(''); try { const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify(form) }); saveCsrf(result.csrfToken); if (result.user?.role === 'CLIENT') await claimPendingBudget(); const next = new URLSearchParams(window.location.search).get('next'); const safeNext = next?.startsWith('/') ? next : null; const target = result.user?.status === 'PENDING' ? '/aguardando-aprovacao' : safeNext || (result.user?.role === 'ADMINISTRATOR' ? '/admin' : result.user?.role === 'PARTNER' ? '/parceiro' : '/cliente'); window.location.assign(target) } catch (err) { setError(err instanceof Error ? err.message : 'Falha ao entrar.') } }
+  const submit = async (event: FormEvent) => { event.preventDefault(); setError(''); try { const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify(form) }); saveCsrf(result.csrfToken); if (result.user?.role === 'CLIENT') await claimPendingBudget(); const next = new URLSearchParams(window.location.search).get('next'); const safeNext = next && /^\/(?!\/)[A-Za-z0-9_/?=&%.-]+$/.test(next) ? next : null; const target = result.user?.status === 'PENDING' ? '/aguardando-aprovacao' : safeNext || (result.user?.role === 'ADMINISTRATOR' ? '/admin' : result.user?.role === 'PARTNER' ? '/parceiro' : '/cliente'); window.location.assign(target) } catch (err) { setError(err instanceof Error ? err.message : 'Falha ao entrar.') } }
   return <Shell><section className="auth-card"><p className="auth-kicker">ÁREA RESTRITA</p><h1>Entrar na plataforma</h1><p className="auth-muted">Acesse seu painel Doc Motor.</p><form onSubmit={submit}><Field label="E-mail" name="email" type="email" value={form.email} onChange={(value) => setForm({ ...form, email: value })} /><Field label="Senha" name="password" type="password" value={form.password} onChange={(value) => setForm({ ...form, password: value })} /><Message error={error} /><button className="auth-button" type="submit">Entrar</button></form><div className="auth-links"><a href="/cadastro-parceiro">Quero ser parceiro</a><a href="/cadastro-cliente">Criar conta de cliente</a><a href="/recuperar-senha">Esqueci minha senha</a></div></section></Shell>
 }
 

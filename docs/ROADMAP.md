@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fase 7 — contratação, pedidos e Mercado Pago — versão 0.9.2
+
+Em implementação na branch `feature/0-9-2-contratacao-pagamentos`. O núcleo de pedidos e a revisão autenticada foram preparados; a Migration 017 aguarda importação manual. Pagamentos permanecem em ambiente de teste, sem chamadas externas durante a validação. A integração na `main`, habilitação administrativa e cobrança real exigem autorização posterior.
+
 ## Fase 6.2 — orçamentos persistentes — versão 0.8.5
 
 Em implementação na branch `feature/0-8-5-orcamentos-persistentes`. A fase adiciona snapshots comerciais, recuperação segura, listagem por perfil e evolução do PDF, sem pedidos, pagamentos ou chamadas reais à Simples API. A Migration 016 foi importada e verificada manualmente pelo proprietário; a integração na `main` foi autorizada para esta missão e a homologação online continua pendente.

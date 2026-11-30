@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Atualização — Fase 7 — versão 0.9.2 em branch dedicada
+
+- Branch: `feature/0-9-2-contratacao-pagamentos`.
+- Implementados o núcleo de pedidos persistentes, contratação autenticada e pagamento em modo de teste, sem execução de SQL remoto, chamadas reais ao Mercado Pago ou à Simples API.
+- Migration 017 foi preparada com precheck, SQL incremental, verify e artefatos gerados para Hostinger; aguarda importação manual e confirmação do proprietário.
+- Não houve integração na `main`, deploy ou criação de cobrança real.
+- Pendentes: painel completo de credenciais Mercado Pago/SMTP, área do cliente final, webhook persistente, testes HTTP com MariaDB e homologação visual.
+
 ## Atualização — Hotfix 0.9.1 — consulta pública de placas em validação
 
 - Branch de trabalho: `fix/0-9-0-public-plate-limits`; versão local `0.9.1`.
