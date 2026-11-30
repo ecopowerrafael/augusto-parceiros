@@ -6,6 +6,7 @@
 - Removidos textos técnicos e artificiais da experiência pública, preservando regras, cálculos, segurança e persistência.
 - CTA principal reposicionado após o valor total e detalhes técnicos mantidos somente no simulador interno.
 - Consulta pública de placa mantém fallback manual contextual enquanto a integração permanecer desabilitada; nenhum crédito da Simples API foi consumido.
+- A rota pública de consulta de placa foi preparada com validação de serviço/categoria, reaproveitamento de cache, limite por IP/aplicação e auditoria sem PII; a flag continua desligada por padrão.
 - Branch dedicada: `feature/0-9-0-ux-comercial`; homologação visual e publicação na `main` permanecem pendentes.
 
 ## [0.8.5] — Fase 6.2 — orçamentos persistentes

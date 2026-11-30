@@ -5,8 +5,8 @@
 - Branch de trabalho: `feature/0-9-0-ux-comercial`; versão local `0.9.0`.
 - Criada fonte única para textos comerciais e ajustado o resultado de orçamento para linguagem de contratação, com CTA após o valor total.
 - Documentada a regra permanente de não expor termos técnicos de implementação na interface comercial.
-- A consulta pública de placa continua protegida pela flag existente; o formulário oferece preenchimento manual contextual quando a consulta não está disponível. Nenhuma chamada real à Simples API foi realizada.
-- Pendentes nesta fase: auditoria textual completa das telas autenticadas, validação visual na Hostinger e decisão de habilitação controlada da consulta pública.
+- A consulta pública de placa agora possui caminho controlado no backend: serviço publicado, categorias permitidas, cache antes do limite, limite por IP/aplicação, credencial privada e auditoria sem usuário. Com a flag desligada, o formulário oferece preenchimento manual contextual.
+- Nenhuma chamada real à Simples API foi realizada. Permanecem pendentes a validação visual na Hostinger e a habilitação administrativa da flag em ambiente controlado.
 
 ## Atualização — Fase 6.2 — versão 0.8.5 publicada
 
