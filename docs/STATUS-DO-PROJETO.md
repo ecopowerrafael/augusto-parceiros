@@ -1,5 +1,53 @@
 # Status do projeto
 
+## Atualização — Consolidação 0.10.0
+
+- Branch: `feature/0-9-2-contratacao-pagamentos`.
+- O proprietário confirmou a importação e verificação das Migrations 017, 018, 019 e 020 no MariaDB da Hostinger. Não solicitar nova importação nem executar SQL remoto.
+- Versão `0.10.0` está sincronizada no `package.json`, lockfile e manifest PWA.
+- Status operacional continua restrito ao administrador; o financeiro é independente; comissão de conclusão é idempotente; pedidos de teste concluídos pelo administrador geram créditos de comissão para homologação, sem transferência bancária real.
+- Estornos e contestações agora atualizam o estado financeiro e tentam reverter a comissão uma única vez. Se o parceiro já tiver saldo indisponível por saque, é criado ajuste pendente para análise administrativa, sem saldo negativo.
+- Pagamentos de produção são bloqueados pelo backend fora de ambiente `production` com aprovação explícita.
+- A revisão final corrigiu a contratação idempotente após conversão do orçamento, o snapshot da versão publicada dos documentos legais, o contrato da carteira, a proteção de idempotência de pagamentos, o bloqueio de novas cobranças após pagamento confirmado, a exposição de QR Pix e a possibilidade de reprocessamento seguro de webhooks pendentes.
+- A persistência física dos documentos entre reinicializações/deploys e a identificação legal completa do prestador ainda exigem confirmação/configuração real; não são declaradas concluídas.
+- Roteiro: `docs/HOMOLOGACAO-FASE-0.10.md`.
+- Commit final publicado na branch: `27dc81c` (`fix: consolidar contratos de pedidos e pagamentos`).
+- Rollback criado para a versão atualmente implantada na `main`: `rollback-before-0.10.0` → `0b701cc818aca347273276b5863231fde2bd2007`.
+- A `main` não foi alterada nesta revisão; a homologação online permanece pendente.
+
+## Atualização — Fase 0.10.0 — operação, documentos e carteira em branch dedicada
+
+- Branch de trabalho: `feature/0-9-2-contratacao-pagamentos`; nenhuma alteração foi integrada à `main`.
+- Acompanhamento de pedidos agora consulta diretamente o pedido autorizado para administrador, cliente ou parceiro ativo, exibe eventos e documentos e permite envio privado de PDF/JPG/PNG até 10 MB.
+- A carteira do parceiro possui saldo, extrato e solicitação de saque; a administração possui aprovação, recusa e marcação manual de pagamento. Nenhuma transferência bancária é automática.
+- As Migrations 018, 019 e 020 permanecem preparadas localmente e não foram executadas remotamente; a execução SQL real em MariaDB ainda não foi validada neste ambiente.
+- Validação local atual: lint, typecheck, build e 346 testes aprovados. O build mantém apenas o aviso de chunk JavaScript grande.
+- Pendentes: importação manual/homologação das Migrations 018–020, rotina operacional de lembretes de documentos, telas administrativas completas de revisão documental e validação online na Hostinger.
+- A manutenção de lembretes foi implementada com eventos idempotentes para janelas de 15, 7 e 1 dia antes do vencimento; ela é executada na inicialização somente quando a estrutura da Migration 019 existe e não envia e-mails.
+- A revisão administrativa de documentos está disponível em `/admin/documentos-operacionais`, com filtros por pedido, aprovação, recusa e solicitação de substituição, sempre com CSRF e auditoria no backend.
+- O upload valida o código contra o checklist persistido no pedido; documentos fora da solicitação são rejeitados pelo backend.
+
+## Atualização — Fase 0.10.0 — base de proteção contratual
+
+- Criadas as páginas públicas `/termos-de-uso` e `/politica-de-privacidade`, com texto em português e versão identificada.
+- O fluxo de contratação passou a apresentar os documentos antes do aceite e o backend preserva versão e snapshots dos Termos e da Política no pedido quando a Migration 018 estiver instalada.
+- Migration 018 foi preparada com precheck, SQL incremental e verify; não foi executada remotamente e aguarda importação manual/homologação.
+- Gestão administrativa de versões legais, checklist documental, carteira de parceiro e transições operacionais permanecem pendentes desta frente incremental.
+- Gestão de versões legais foi adicionada em `/admin/documentos-legais`, com rascunho, publicação explícita, arquivamento da versão anterior, CSRF e auditoria; requer a Migration 018 instalada.
+- Migration 019 foi preparada para checklist/snapshots documentais, armazenamento privado, revisão administrativa, prazo inicial de 30 dias e estados operacionais; ainda não foi importada.
+- Migration 020 foi preparada para carteira, ledger idempotente e solicitações de saque com aprovação/pagamento manual; nenhum saldo real foi criado.
+
+## Atualização — Fase 7 — versão 0.9.2 em branch dedicada
+
+- Branch: `feature/0-9-2-contratacao-pagamentos`.
+- Implementados o núcleo de pedidos persistentes, contratação autenticada, configuração SMTP administrativa e pagamento em modo de teste com webhook idempotente e confirmação condicionada à consulta autenticada do provedor, sem execução de SQL remoto, chamadas reais ao Mercado Pago ou à Simples API.
+- Migration 017 foi preparada com precheck, SQL incremental, verify e artefatos gerados para Hostinger; aguarda importação manual e confirmação do proprietário.
+- Não houve integração na `main`, deploy ou criação de cobrança real.
+- Pendentes: importação manual da Migration 017, teste SMTP real pelo painel, confirmação financeira definitiva via provedor, testes HTTP com MariaDB e homologação visual.
+- Atualização posterior: recuperação por e-mail/CPF/CNPJ, suporte configurado, navegação do cliente, detalhe direto de orçamento, painel Mercado Pago e registro idempotente de eventos de webhook preparados.
+- Validação local atualizada: 341 testes aprovados, incluindo rotas HTTP de vinculação de orçamento, contratação idempotente, criação de pagamento sem provedor e webhook com assinatura/duplicidade/verificação de valor e referência.
+- Roteiro de homologação manual consolidado em `docs/HOMOLOGACAO-FASE-7.md`; nenhum cenário exige chamada real à Simples API ou cobrança real do Mercado Pago.
+
 ## Atualização — Hotfix 0.9.1 — consulta pública de placas publicada para homologação
 
 - Branch de trabalho: `fix/0-9-0-public-plate-limits`; versão local `0.9.1`.

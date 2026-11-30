@@ -10,12 +10,37 @@ vi.mock('./services.js', () => ({
   simulateLoadedService: vi.fn().mockReturnValue({ version: 2, result: { viability: 'VIABLE', commercial_available: true, values: { 'vehicle_target.plate': 'AAA1234' }, items: [{ code: 'SERVICE_FEE', total_cents: 16000 }], display_items: [{ code: 'SERVICE_FEE', total_cents: 16000 }], documents: [], reasons: [], total_cents: 16000 } }),
 }))
 vi.mock('./commercial-config.js', () => ({ HYBRID_SERVICES: [{ code: 'ENGINE_REGISTRATION', requiredBilling: [] }], isCommercialBillingReady: vi.fn().mockReturnValue(true) }))
-const { budgetTechnicalStatus, createBudget, hashBudgetToken, publicBudgetView } = await import('./budgets.js')
+const { budgetTechnicalStatus, createBudget, createBudgetRouter, hashBudgetToken, publicBudgetView } = await import('./budgets.js')
+
+const pendingToken = 'a'.repeat(43)
+let pendingRow
+const budgetRouter = createBudgetRouter({ databaseRequired: (_request, _response, next) => next() })
+
+function invokeBudgetRoute(method, url, { body = {}, user = { id: 'client-id', role: 'CLIENT', status: 'ACTIVE' } } = {}) {
+  return new Promise((resolve, reject) => {
+    const request = { method, url, body, query: {}, ip: '203.0.113.20', headers: {}, auth: { user }, get: () => '', socket: { remoteAddress: '203.0.113.20' } }
+    const response = {
+      statusCode: 200,
+      headers: {},
+      status(code) { this.statusCode = code; return this },
+      setHeader(name, value) { this.headers[name] = value },
+      json(payload) { resolve({ status: this.statusCode, body: payload }); return this },
+    }
+    budgetRouter.handle(request, response, (error) => error ? reject(error) : resolve({ status: response.statusCode, body: undefined }))
+  })
+}
 
 describe('orçamentos persistentes', () => {
   beforeEach(() => {
+    pendingRow = {
+      id: 'budget-id', commercial_number: 'DM-2026-000004', service_code: 'ENGINE_REGISTRATION', service_name: 'Cadastro de motor',
+      issued_at: '2026-11-29 12:00:00', valid_until: '2099-12-06 12:00:00', status: 'AVAILABLE', technical_status: 'COMMERCIAL_READY',
+      total_cents: 16000, result_snapshot: JSON.stringify({ commercial_available: true, total_cents: 16000 }),
+      client_user_id: null, revoked_at: null, cancelled_at: null,
+    }
     execute.mockReset()
     execute.mockImplementation(async (sql) => {
+      if (String(sql).includes('JOIN budget_public_tokens')) return [[pendingRow]]
       if (String(sql).includes('FROM services')) return [[{ id: 'service-id', code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor', slug: 'cadastro-de-motor', version_id: 'version-id' }]]
       if (String(sql).includes('FROM service_billing_items')) return [[{ code: 'SERVICE_FEE', default_amount_cents: 16000, amount_status: 'FIXED', charge_nature: 'HONORARY', payment_mode: 'DOC_MOTOR', item_status: 'PUBLISHED', visible_to_client: 1 }]]
       if (String(sql).includes('FROM application_settings')) return [[{ company_name: 'Doc Motor', support_whatsapp: '5515997118125', budget_validity_days: 7, public_budget_enabled: 1 }]]
@@ -57,5 +82,29 @@ describe('orçamentos persistentes', () => {
     expect(JSON.stringify(insert[1])).not.toContain(created.publicToken)
     expect(created.budget.publicToken).toBe(created.publicToken)
     expect(created.budget.commercialNumber).toBe(created.commercialNumber)
+  })
+
+  it('exige confirmação explícita antes de vincular orçamento pendente', async () => {
+    const response = await invokeBudgetRoute('POST', `/${pendingToken}/claim`)
+    expect(response.status).toBe(400)
+    expect(response.body).toEqual({ error: 'BUDGET_CLAIM_CONFIRMATION_REQUIRED' })
+  })
+
+  it('expõe orçamento pendente sem comissão e limita a conta cliente ativa', async () => {
+    const response = await invokeBudgetRoute('GET', `/pending/${pendingToken}`)
+    expect(response.status).toBe(200)
+    expect(response.body.budget).toMatchObject({ id: 'budget-id', commercialNumber: 'DM-2026-000004', totalCents: 16000 })
+    expect(response.body.budget).not.toHaveProperty('commissionSnapshot')
+
+    const inactive = await invokeBudgetRoute('GET', `/pending/${pendingToken}`, { user: { id: 'client-id', role: 'CLIENT', status: 'SUSPENDED' } })
+    expect(inactive.status).toBe(403)
+    expect(inactive.body).toEqual({ error: 'CLIENT_ACCOUNT_REQUIRED' })
+  })
+
+  it('recusa reivindicação quando o orçamento já pertence a outro cliente', async () => {
+    pendingRow.client_user_id = 'other-client-id'
+    const response = await invokeBudgetRoute('POST', `/${pendingToken}/claim`, { body: { confirm: true } })
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual({ error: 'BUDGET_ALREADY_CLAIMED' })
   })
 })

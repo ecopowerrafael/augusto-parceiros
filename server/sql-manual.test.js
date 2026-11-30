@@ -35,6 +35,9 @@ const manualFiles = [
   'database/updates/016_persistent_budgets_precheck.sql',
   'database/updates/016_persistent_budgets.sql',
   'database/updates/016_persistent_budgets_verify.sql',
+  'database/updates/017_orders_payments_precheck.sql',
+  'database/updates/017_orders_payments.sql',
+  'database/updates/017_orders_payments_verify.sql',
   'database/install.sql',
   'database/verify.sql',
   'database/create-admin.sql',
@@ -124,5 +127,18 @@ describe('SQL manual da Hostinger', () => {
     const migration = fs.readFileSync(path.join(root, 'database/updates/016_persistent_budgets.sql'), 'utf8')
     expect(migration).toContain('CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budget_public_tokens`')
     expect(migration.indexOf('CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budget_public_tokens`')).toBeGreaterThan(migration.indexOf('CREATE TABLE IF NOT EXISTS `u891593158_doc`.`budgets`'))
+  })
+  it('valida a Migration 017 de pedidos e pagamentos', () => {
+    const output = execFileSync(process.execPath, ['scripts/validate-migration-inserts.mjs', 'migrations/017_orders_payments.sql'], { cwd: root, encoding: 'utf8' })
+    expect(output).toContain('ordem de criação e uso das tabelas aprovada.')
+    expect(output).toContain('registro de schema_migrations ocorre após os demais comandos.')
+    const install = fs.readFileSync(path.join(root, 'database/install.sql'), 'utf8')
+    expect(install).toContain('017_orders_payments.sql')
+    for (const relativePath of ['database/updates/017_orders_payments_precheck.sql', 'database/updates/017_orders_payments_verify.sql']) {
+      const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
+      expect(sql).not.toMatch(/\b(?:PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
+      expect(sql).not.toContain('``u891593158_doc`')
+      expect(sql).toMatch(/table_schema\s*=\s*'u891593158_doc'/i)
+    }
   })
 })

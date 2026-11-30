@@ -1,5 +1,13 @@
 # Roadmap
 
+## Fase 0.10.0 — gestão operacional e proteção contratual
+
+Implementada na branch `feature/0-9-2-contratacao-pagamentos`, commit `27dc81c`. As Migrations 017, 018, 019 e 020 foram importadas e verificadas pelo proprietário na Hostinger. O código possui pedidos, documentos privados, lembretes idempotentes, revisão administrativa, carteira e saques manuais, com as correções finais de idempotência, aceite legal, pagamentos e QR Pix. Pedidos de teste concluídos pelo administrador geram créditos de comissão para homologação, sem transferência bancária real. Permanecem necessários o teste online da persistência de arquivos, a homologação visual/operacional e a definição dos dados legais completos do prestador antes de cobrança real; a `main` ainda não foi alterada.
+
+## Fase 7 — contratação, pedidos e Mercado Pago — versão 0.9.2
+
+Consolidada na branch `feature/0-9-2-contratacao-pagamentos`. A Migration 017 foi importada e verificada. Pagamentos continuam em ambiente de teste, sem cobrança real durante a validação; a integração na `main` aguarda autorização explícita.
+
 ## Fase 6.2 — orçamentos persistentes — versão 0.8.5
 
 Em implementação na branch `feature/0-8-5-orcamentos-persistentes`. A fase adiciona snapshots comerciais, recuperação segura, listagem por perfil e evolução do PDF, sem pedidos, pagamentos ou chamadas reais à Simples API. A Migration 016 foi importada e verificada manualmente pelo proprietário; a integração na `main` foi autorizada para esta missão e a homologação online continua pendente.

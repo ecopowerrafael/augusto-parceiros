@@ -1,5 +1,11 @@
 # Doc Motor — instruções para futuras sessões
 
+## Fase 7 — contratação e pagamentos (0.9.2)
+
+Pedidos são criados exclusivamente pelo backend a partir de um orçamento persistido, em transação, com `UNIQUE(budget_id)`, snapshots de preço/regra/comissão e atribuição de parceiro preservada. O frontend não envia total ou preço como autoridade. A Migration 017 é manual pelo phpMyAdmin e ainda não deve ser executada automaticamente.
+
+Mercado Pago permanece em ambiente de teste até homologação explícita. Access Token e segredo de webhook usam `integration_credentials` criptografada; nunca aparecem em logs, respostas ou frontend. Webhooks devem validar assinatura, registrar evento de forma idempotente e consultar o estado real do provedor antes de confirmar pagamento. Não executar cobranças reais nem chamadas Simples API nos testes.
+
 ## Fase 6.1 — frente comercial pública (0.8.0)
 
 As páginas comerciais usam `src/commercial/CommercialPages.tsx` e estilos com prefixo `commercial-`. A disponibilidade de serviços públicos deve vir de `/api/services/catalog`, nunca de preços ou regras hardcoded no frontend. Rotas de orçamento reutilizam `MotorForm`, `SuspensionForm`, `ModificationsForm`, `ServiceResultView` e o gerador de PDF existentes; não duplicar formulários ou criar persistência fictícia de orçamento, pedido ou pagamento.
@@ -107,6 +113,14 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 - Não alterar migrations já aplicadas. Como 001 e 002 estão instaladas, alterações estruturais futuras começam na migration 003; não repetir seeds antigos, não usar DROP/TRUNCATE, não desabilitar foreign keys e não prometer rollback transacional completo para DDL.
 
 ## Fase 6.2 — orçamentos persistentes
+
+## Fase 0.10.0 — proteção contratual e gestão operacional
+
+- Os Termos de Uso e a Política de Privacidade devem ser apresentados antes do aceite, em português claro, sem checkbox pré-marcado e sem confundir aviso de privacidade com consentimento genérico.
+- O backend é a fonte do texto aceito: nunca confiar em conteúdo ou versão enviados pelo frontend. Pedidos devem preservar versão e snapshot exatos do documento aceito.
+- As Migrations 017, 018, 019 e 020 foram importadas e verificadas pelo proprietário na Hostinger. Não reexecutar, modificar ou executar SQL remoto. Gestão administrativa de versões legais deve ser auditada, versionada e preservar o texto histórico.
+- Documentos privados exigem `PRIVATE_DOCUMENTS_DIR` persistente na hospedagem, fora de `dist`; a persistência entre deploys só é considerada comprovada após essa configuração e teste online.
+- Em `APP_ENV=staging`, pagamentos Mercado Pago em `PRODUCTION` são bloqueados pelo backend. Não habilitar cobrança real sem homologação legal/financeira explícita.
 
 - Orçamentos são criados pelo backend a partir da versão publicada do serviço; o frontend nunca envia total, preço, comissão ou versão como autoridade.
 - Persistir somente após avaliação do servidor, usando snapshots de entrada, resultado, preços, documentos e regras. Alterar o catálogo depois não recalcula registros existentes.

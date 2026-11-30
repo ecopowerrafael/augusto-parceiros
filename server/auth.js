@@ -93,7 +93,7 @@ export const collaboratorRegistrationSchema = matchingPasswords(z.object({
 }))
 
 export const loginSchema = z.object({ email: z.string().trim().email().max(255), password: z.string().min(1).max(128) })
-export const forgotPasswordSchema = z.object({ email: z.string().trim().email().max(255) })
+export const forgotPasswordSchema = z.object({ email: z.string().trim().email().max(255).optional().or(z.literal('')), document: z.string().trim().min(5).max(20).optional().or(z.literal('')) }).refine((data) => Boolean(data.email || data.document), { message: 'Informe o e-mail ou CPF/CNPJ.', path: ['email'] })
 export const changePasswordSchema = z.object({ currentPassword: z.string().min(1), newPassword: basePasswordSchema, newPasswordConfirmation: z.string() }).refine((data) => data.newPassword === data.newPasswordConfirmation, { path: ['newPasswordConfirmation'], message: 'As senhas não conferem.' })
 export const resetPasswordSchema = z.object({ token: z.string().min(32), password: basePasswordSchema, passwordConfirmation: z.string() }).refine((data) => data.password === data.passwordConfirmation, { path: ['passwordConfirmation'], message: 'As senhas não conferem.' })
 

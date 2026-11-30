@@ -1360,3 +1360,159 @@ SELECT '016_persistent_budgets.sql'
 WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '016_persistent_budgets.sql')
   AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('budget_sequences', 'budgets', 'budget_public_tokens')) = 3
   AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'application_settings' AND column_name IN ('budget_validity_days', 'public_budget_enabled')) = 2;
+
+
+-- Doc Motor Fase 7: pedidos, pagamentos e eventos financeiros.
+-- Importação manual pelo phpMyAdmin. Não contém DROP/TRUNCATE e não é executada no startup.
+
+ALTER TABLE `u891593158_doc`.`application_settings`
+  ADD COLUMN IF NOT EXISTS mercado_pago_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS mercado_pago_environment VARCHAR(16) NOT NULL DEFAULT 'TEST',
+  ADD COLUMN IF NOT EXISTS mercado_pago_public_key_test VARCHAR(255) NULL,
+  ADD COLUMN IF NOT EXISTS mercado_pago_public_key_production VARCHAR(255) NULL,
+  ADD COLUMN IF NOT EXISTS mercado_pago_methods_json JSON NULL;
+
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`order_sequences` (
+  id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  next_number BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `u891593158_doc`.`order_sequences` (id, next_number) VALUES (1, 1)
+ON DUPLICATE KEY UPDATE id = id;
+
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`service_orders` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  commercial_number VARCHAR(32) NOT NULL,
+  budget_id CHAR(36) NOT NULL,
+  client_user_id CHAR(36) NULL,
+  partner_company_id CHAR(36) NULL,
+  partner_user_id CHAR(36) NULL,
+  service_code VARCHAR(60) NOT NULL,
+  service_name VARCHAR(180) NOT NULL,
+  vehicle_plate VARCHAR(16) NULL,
+  technical_snapshot JSON NOT NULL,
+  pricing_snapshot JSON NOT NULL,
+  commission_snapshot JSON NULL,
+  total_cents BIGINT NOT NULL,
+  operational_status VARCHAR(32) NOT NULL DEFAULT 'AWAITING_PAYMENT',
+  financial_status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+  terms_version VARCHAR(40) NOT NULL DEFAULT '2026-11-30',
+  accepted_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_service_orders_number (commercial_number),
+  UNIQUE KEY uq_service_orders_budget (budget_id),
+  KEY idx_service_orders_client_created (client_user_id, created_at),
+  KEY idx_service_orders_partner_created (partner_company_id, created_at),
+  KEY idx_service_orders_status (financial_status, operational_status),
+  CONSTRAINT fk_service_orders_budget FOREIGN KEY (budget_id) REFERENCES `u891593158_doc`.`budgets`(id),
+  CONSTRAINT fk_service_orders_client FOREIGN KEY (client_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_service_orders_partner_company FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_service_orders_partner_user FOREIGN KEY (partner_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`order_events` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  order_id CHAR(36) NOT NULL,
+  event_type VARCHAR(64) NOT NULL,
+  actor_user_id CHAR(36) NULL,
+  metadata JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_order_events_order_created (order_id, created_at),
+  CONSTRAINT fk_order_events_order FOREIGN KEY (order_id) REFERENCES `u891593158_doc`.`service_orders`(id) ON DELETE CASCADE,
+  CONSTRAINT fk_order_events_actor FOREIGN KEY (actor_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`order_payments` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  order_id CHAR(36) NOT NULL,
+  provider VARCHAR(32) NOT NULL DEFAULT 'MERCADO_PAGO',
+  environment VARCHAR(16) NOT NULL DEFAULT 'TEST',
+  method VARCHAR(20) NOT NULL,
+  idempotency_key VARCHAR(180) NOT NULL,
+  external_order_id VARCHAR(120) NULL,
+  external_payment_id VARCHAR(120) NULL,
+  amount_cents BIGINT NOT NULL,
+  currency CHAR(3) NOT NULL DEFAULT 'BRL',
+  status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+  status_detail VARCHAR(80) NULL,
+  pix_qr_code TEXT NULL,
+  pix_qr_code_base64 MEDIUMTEXT NULL,
+  expires_at DATETIME NULL,
+  provider_snapshot JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_order_payments_idempotency (provider, environment, idempotency_key),
+  KEY idx_order_payments_order_created (order_id, created_at),
+  KEY idx_order_payments_external (provider, external_order_id, external_payment_id),
+  CONSTRAINT fk_order_payments_order FOREIGN KEY (order_id) REFERENCES `u891593158_doc`.`service_orders`(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`payment_events` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  provider VARCHAR(32) NOT NULL DEFAULT 'MERCADO_PAGO',
+  environment VARCHAR(16) NOT NULL DEFAULT 'TEST',
+  external_event_id VARCHAR(180) NOT NULL,
+  external_order_id VARCHAR(120) NULL,
+  order_id CHAR(36) NULL,
+  event_type VARCHAR(64) NOT NULL,
+  status VARCHAR(32) NULL,
+  status_detail VARCHAR(80) NULL,
+  payload_snapshot JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_payment_events_external (provider, environment, external_event_id),
+  KEY idx_payment_events_order_created (order_id, created_at),
+  CONSTRAINT fk_payment_events_order FOREIGN KEY (order_id) REFERENCES `u891593158_doc`.`service_orders`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `u891593158_doc`.`schema_migrations` (name)
+SELECT '017_orders_payments.sql'
+WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '017_orders_payments.sql')
+  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('order_sequences', 'service_orders', 'order_events', 'order_payments', 'payment_events')) = 5
+  AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'application_settings' AND column_name IN ('mercado_pago_enabled', 'mercado_pago_environment', 'mercado_pago_public_key_test', 'mercado_pago_public_key_production', 'mercado_pago_methods_json')) = 5;
+
+-- Fase 0.10.0: base para documentos legais e snapshots do aceite contratual.
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`legal_documents` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  document_type VARCHAR(32) NOT NULL,
+  version VARCHAR(40) NOT NULL,
+  title VARCHAR(180) NOT NULL,
+  content LONGTEXT NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'DRAFT',
+  published_at DATETIME NULL,
+  created_by CHAR(36) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_legal_documents_type_version (document_type, version),
+  KEY idx_legal_documents_publication (document_type, status, published_at),
+  CONSTRAINT fk_legal_documents_creator FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `u891593158_doc`.`service_orders`
+  ADD COLUMN IF NOT EXISTS terms_snapshot LONGTEXT NULL,
+  ADD COLUMN IF NOT EXISTS privacy_version VARCHAR(40) NULL,
+  ADD COLUMN IF NOT EXISTS privacy_snapshot LONGTEXT NULL;
+
+INSERT INTO `u891593158_doc`.`schema_migrations` (name)
+SELECT '018_legal_documents_and_acceptance.sql'
+WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '018_legal_documents_and_acceptance.sql')
+  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'legal_documents') = 1
+  AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'service_orders' AND column_name IN ('terms_snapshot', 'privacy_version', 'privacy_snapshot')) = 3;
+
+-- Fase 0.10.0: documentos privados e estados operacionais do pedido.
+ALTER TABLE `u891593158_doc`.`service_orders` ADD COLUMN IF NOT EXISTS documents_snapshot JSON NULL;
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`service_order_documents` (
+  id CHAR(36) NOT NULL PRIMARY KEY, order_id CHAR(36) NOT NULL, document_code VARCHAR(80) NOT NULL, document_name VARCHAR(180) NOT NULL, content_type VARCHAR(80) NOT NULL, storage_key VARCHAR(255) NOT NULL, file_size INT UNSIGNED NOT NULL, sha256 CHAR(64) NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'RECEIVED', rejection_reason VARCHAR(500) NULL, uploaded_by CHAR(36) NOT NULL, reviewed_by CHAR(36) NULL, requested_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, due_at DATETIME NULL, uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_order_documents_order_status (order_id, status), KEY idx_order_documents_due (due_at, status), CONSTRAINT fk_order_documents_order FOREIGN KEY (order_id) REFERENCES `u891593158_doc`.`service_orders`(id) ON DELETE CASCADE, CONSTRAINT fk_order_documents_uploader FOREIGN KEY (uploaded_by) REFERENCES `u891593158_doc`.`users`(id), CONSTRAINT fk_order_documents_reviewer FOREIGN KEY (reviewed_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`service_order_document_events` (
+  id CHAR(36) NOT NULL PRIMARY KEY, document_id CHAR(36) NOT NULL, order_id CHAR(36) NOT NULL, event_type VARCHAR(64) NOT NULL, actor_user_id CHAR(36) NULL, metadata JSON NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_order_document_events_document_created (document_id, created_at), CONSTRAINT fk_order_document_events_document FOREIGN KEY (document_id) REFERENCES `u891593158_doc`.`service_order_documents`(id) ON DELETE CASCADE, CONSTRAINT fk_order_document_events_order FOREIGN KEY (order_id) REFERENCES `u891593158_doc`.`service_orders`(id) ON DELETE CASCADE, CONSTRAINT fk_order_document_events_actor FOREIGN KEY (actor_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO `u891593158_doc`.`schema_migrations` (name) SELECT '019_operational_documents.sql' WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '019_operational_documents.sql') AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('service_order_documents', 'service_order_document_events')) = 2 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'service_orders' AND column_name = 'documents_snapshot') = 1;
+
+-- Fase 0.10.0: carteira de parceiro e saques manuais.
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`partner_wallets` (id CHAR(36) NOT NULL PRIMARY KEY, partner_company_id CHAR(36) NOT NULL, available_cents BIGINT UNSIGNED NOT NULL DEFAULT 0, reserved_cents BIGINT UNSIGNED NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, UNIQUE KEY uq_partner_wallet_company (partner_company_id), CONSTRAINT fk_partner_wallet_company FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE RESTRICT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`wallet_ledger` (id CHAR(36) NOT NULL PRIMARY KEY, partner_company_id CHAR(36) NOT NULL, order_id CHAR(36) NULL, entry_type VARCHAR(40) NOT NULL, amount_cents BIGINT NOT NULL, idempotency_key VARCHAR(180) NOT NULL, description VARCHAR(255) NOT NULL, created_by CHAR(36) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY uq_wallet_ledger_idempotency (idempotency_key), KEY idx_wallet_ledger_company_created (partner_company_id, created_at), CONSTRAINT fk_wallet_ledger_company FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE RESTRICT, CONSTRAINT fk_wallet_ledger_order FOREIGN KEY (order_id) REFERENCES `u891593158_doc`.`service_orders`(id) ON DELETE SET NULL, CONSTRAINT fk_wallet_ledger_actor FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`withdrawal_requests` (id CHAR(36) NOT NULL PRIMARY KEY, partner_company_id CHAR(36) NOT NULL, amount_cents BIGINT UNSIGNED NOT NULL, pix_key VARCHAR(180) NOT NULL, beneficiary_name VARCHAR(180) NOT NULL, status VARCHAR(24) NOT NULL DEFAULT 'REQUESTED', reviewed_by CHAR(36) NULL, reviewed_at DATETIME NULL, paid_at DATETIME NULL, proof_storage_key VARCHAR(255) NULL, rejection_reason VARCHAR(500) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, KEY idx_withdrawal_company_status (partner_company_id, status), CONSTRAINT fk_withdrawal_company FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE RESTRICT, CONSTRAINT fk_withdrawal_reviewer FOREIGN KEY (reviewed_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO `u891593158_doc`.`schema_migrations` (name) SELECT '020_partner_wallet.sql' WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '020_partner_wallet.sql') AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('partner_wallets', 'wallet_ledger', 'withdrawal_requests')) = 3;

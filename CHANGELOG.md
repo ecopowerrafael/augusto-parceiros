@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.10.0 — consolidação operacional
+
+- Revisão final da branch: contratação idempotente consulta primeiro o pedido já criado, o aceite usa a versão publicada dos documentos legais e preserva snapshots exatos.
+- Padronizado o contrato da carteira para `wallet.available_cents`/`reserved_cents`; pagamentos passaram a rejeitar cobrança duplicada após confirmação, proteger chaves de idempotência entre pedidos e expor QR Pix sem armazenar resposta bruta do provedor.
+- Webhooks com evento previamente inserido e ainda pendente podem ser reprocessados; eventos finalizados continuam idempotentes.
+- O proprietário confirmou a importação e verificação das Migrations 017, 018, 019 e 020 na Hostinger; não solicitar nova importação.
+- A documentação passa a registrar pedidos, documentos privados, lembretes, carteira e saques como estruturas instaladas, sem declarar homologação visual ou persistência online como concluídas.
+- Pagamentos de produção ficam bloqueados pelo backend fora de `APP_ENV=production` com aprovação explícita. Pedidos de teste concluídos pelo administrador geram créditos de comissão normalmente para homologação da carteira; isso não representa transferência bancária real.
+- Estornos e contestações atualizam o estado financeiro e revertem a comissão de forma idempotente quando há saldo disponível; quando o valor já foi sacado, geram ajuste pendente para análise administrativa.
+
+## 0.10.0 — base de proteção contratual
+
+- Adicionadas as páginas públicas de Termos de Uso e Política de Privacidade, com versão identificada e links no rodapé e na revisão da contratação.
+- Preparada a Migration 018 para preservar texto e versão dos documentos legais aceitos em cada pedido.
+- O backend usa o mesmo texto canônico para o aceite e não confia em conteúdo enviado pelo frontend.
+- Adicionado o painel administrativo de documentos legais, com rascunhos, publicação explícita, arquivamento e auditoria.
+- Preparada a Migration 019 para documentos privados, validação binária de PDF/JPG/PNG, revisão administrativa, prazo de 30 dias e transições de estado operacional.
+- Preparada a Migration 020 com carteira, ledger imutável/idempotente, reserva de saldo e fluxo de saque manual.
+- Migration 018 não foi executada remotamente; gestão de versões pelo painel, documentação operacional e carteira permanecem pendentes.
+
+## 0.9.2 — Fase 7
+
+- Adicionado painel administrativo de SMTP com credencial criptografada, teste de envio autorizado e uso na recuperação de senha.
+
+## [0.9.2] — contratação e pagamentos em preparação
+
+- Adicionada a Migration 017 para pedidos, pagamentos, eventos e configurações Mercado Pago; a importação é manual e ainda não foi executada remotamente.
+- Criado fluxo autenticado de revisão e criação idempotente de pedido a partir de orçamento persistido, preservando snapshots, valor e atribuição de parceiro.
+- Preparado adaptador de assinatura de webhook e pagamento em ambiente de teste, sem chamadas reais ao Mercado Pago ou à Simples API.
+- A continuidade do orçamento após login usa a sessão real e destinos internos protegidos.
+- Ficam pendentes a configuração administrativa completa do Mercado Pago, SMTP, homologação visual e qualquer integração na `main`.
+- Recuperação de conta aceita e-mail ou CPF/CNPJ com mensagem neutra e suporte pelo WhatsApp configurado.
+- Área do cliente recebeu navegação própria, abertura direta de orçamento por ID e revisão autenticada antes da contratação.
+- Painel administrativo recebeu configuração de ambiente, métodos e credenciais criptografadas do Mercado Pago.
+
 ## [0.9.1] — hotfix da consulta pública de placas
 
 - Corrigido o contrato do limite global para usar `appDailyLimit`, evitando `NaN` na rota pública.
@@ -570,4 +605,14 @@
 - O objeto FIPE, preços, histórico, código, alternativas, bateria e demais campos não são armazenados; motocicletas não consultam provedor nem cache.
 - Preservada a placa digitada para o formulário e cobrança; equivalência antiga/Mercosul é exclusiva da chave técnica do cache.
 - Corrigida a aquisição inicial e a recuperação do cache persistente sem nova migration.
+
+# [0.10.0] - Em desenvolvimento
+
+- Adicionado acompanhamento autenticado de pedidos com linha do tempo e envio privado de documentos.
+- Adicionada carteira de parceiro com ledger idempotente e solicitação de saque com análise administrativa manual.
+- Preparadas as Migrations 018, 019 e 020; nenhuma foi executada remotamente.
+- Validação local: 346 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- Adicionada manutenção idempotente de lembretes documentais, sem envio externo e protegida quando a Migration 019 ainda não foi instalada.
+- Adicionada tela administrativa de revisão de documentos operacionais.
+- O upload de documentos passou a respeitar o checklist do snapshot do pedido.
 

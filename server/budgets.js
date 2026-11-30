@@ -241,6 +241,16 @@ export function createBudgetRouter({ databaseRequired }) {
     }
     response.json({ budget: publicView(row) })
   }))
+  router.get('/pending/:token', requireAuth, asyncRoute(async (request, response) => {
+    if (request.auth.user.role !== 'CLIENT' || request.auth.user.status !== 'ACTIVE') return response.status(403).json({ error: 'CLIENT_ACCOUNT_REQUIRED' })
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(request.params.token)) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
+    const row = await findByToken(getDatabasePool(), request.params.token)
+    if (!row || row.revoked_at || row.cancelled_at) return response.status(404).json({ error: 'BUDGET_NOT_FOUND' })
+    if (new Date(row.valid_until).getTime() < Date.now() || row.status === 'EXPIRED') return response.status(410).json({ error: 'BUDGET_EXPIRED' })
+    if (!['AVAILABLE', 'ANALYSIS_REQUIRED'].includes(row.status)) return response.status(409).json({ error: 'BUDGET_NOT_CLAIMABLE' })
+    if (row.client_user_id && row.client_user_id !== request.auth.user.id) return response.status(409).json({ error: 'BUDGET_ALREADY_CLAIMED' })
+    response.json({ budget: publicView(row), alreadyClaimed: row.client_user_id === request.auth.user.id })
+  }))
   router.post('/:token/claim', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     if (request.auth.user.role !== 'CLIENT') return response.status(403).json({ error: 'CLIENT_ACCOUNT_REQUIRED' })
     if (request.auth.user.status !== 'ACTIVE') return response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })

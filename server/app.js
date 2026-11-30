@@ -12,11 +12,14 @@ import { createMotorRouter, createPublicMotorRouter } from './motor-flow.js'
 import { createSuspensionRouter } from './suspension-flow.js'
 import { createModificationsRouter } from './modifications-flow.js'
 import { createBudgetRouter } from './budgets.js'
+import { createOrderRouter } from './orders.js'
+import { createWalletRouter } from './wallet.js'
 import { HYBRID_SERVICES, createCommercialConfigRouter, isCommercialBillingReady } from './commercial-config.js'
 import { fetchSimplesBalance, normalizeBalanceResponse } from './integrations/simples-api.js'
 import { getCredentialMetadata, removeIntegrationCredential, resolveIntegrationCredential, saveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
 import { lookupVehicleByPlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
+import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocumentText } from './legal-documents.js'
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import {
   assertSameOrigin,
@@ -47,6 +50,7 @@ import {
   validationError,
   verifyPassword,
   writeAudit,
+  writeAuditWithExecutor,
 } from './auth.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -57,9 +61,24 @@ const app = express()
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const databaseRequired = (_request, response, next) => isDatabaseConfigured() ? next() : response.status(503).json({ error: 'DATABASE_NOT_CONFIGURED' })
 const activeAccount = (request, response, next) => request.auth?.user.status === 'ACTIVE' ? next() : response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
+const SMTP_CREDENTIALS = ['HOST', 'PORT', 'SECURE', 'USER', 'PASSWORD', 'FROM', 'FROM_NAME']
+async function readSmtpConfiguration(pool = getDatabasePool()) {
+  const configuration = {}
+  for (const key of SMTP_CREDENTIALS) {
+    const integrationCode = `SMTP_${key}`
+    const stored = await resolveIntegrationCredential(integrationCode, { pool }).catch((error) => {
+      if (['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) return null
+      throw error
+    })
+    configuration[key.toLowerCase()] = stored || String(process.env[integrationCode] || '').trim() || null
+  }
+  return { host: configuration.host, port: Number(configuration.port || 587), secure: String(configuration.secure || '').toLowerCase() === 'true', user: configuration.user, password: configuration.password, from: configuration.from, fromName: configuration.from_name }
+}
+function smtpFrom(configuration) { return configuration.fromName ? `${configuration.fromName} <${configuration.from}>` : configuration.from }
 
 app.disable('x-powered-by')
 app.set('trust proxy', 1)
+app.use('/api/orders', express.json({ limit: '14mb' }))
 app.use(express.json({ limit: '100kb' }))
 app.use((request, response, next) => {
   request.requestId = String(request.headers['x-request-id'] || randomUUID()).slice(0, 80)
@@ -78,6 +97,18 @@ app.use(asyncRoute(async (request, _response, next) => {
 
 app.get('/api/health', (_request, response) => response.json({ status: 'ok', environment: config.appEnv, version: config.version }))
 app.get('/api/runtime-config', (_request, response) => response.json({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing }))
+app.get('/api/legal/:kind', asyncRoute(async (request, response) => {
+  const document = LEGAL_DOCUMENTS[request.params.kind]
+  if (!document) return response.status(404).json({ error: 'LEGAL_DOCUMENT_NOT_FOUND' })
+  try {
+    const type = legalDocumentKind(request.params.kind)
+    const [[published]] = await getDatabasePool().execute('SELECT id, document_type, version, title, content, status, published_at, created_at FROM legal_documents WHERE document_type = ? AND status = \'PUBLISHED\' ORDER BY published_at DESC, created_at DESC LIMIT 1', [type])
+    if (published) return response.json({ title: published.title, version: published.version, content: published.content })
+  } catch (error) {
+    if (!['ER_NO_SUCH_TABLE', 'DATABASE_CONFIG_MISSING', 'DATABASE_CONFIG_INVALID'].includes(error.code)) throw error
+  }
+  return response.json({ title: document.title, version: document.version, content: legalDocumentText(document) })
+}))
 app.get('/api/robots-diagnostic', requireRole('ADMINISTRATOR'), (_request, response) => response.json({ indexingAllowed: config.allowIndexing }))
 
 app.get('/robots.txt', (_request, response) => response.type('text/plain').send(config.allowIndexing ? 'User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n' : 'User-agent: *\nDisallow: /\n'))
@@ -197,19 +228,27 @@ app.post('/api/auth/change-password', databaseRequired, requireAuth, requireCsrf
   return response.json({ status: 'ok' })
 }))
 
+app.get('/api/support/contact', databaseRequired, asyncRoute(async (_request, response) => {
+  const [[settings]] = await getDatabasePool().execute('SELECT support_whatsapp FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
+  response.json({ whatsapp: String(settings?.support_whatsapp || '').replace(/\D/g, '') })
+}))
+
 app.post('/api/auth/forgot-password', databaseRequired, asyncRoute(async (request, response) => {
   if (!assertSameOrigin(request)) return response.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' })
   const parsed = forgotPasswordSchema.safeParse(request.body)
   if (!parsed.success) return response.status(400).json(validationError(parsed.error))
   if (!await consumeRateLimit(`forgot-password:${request.ip}`, 5, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
-  const generic = { status: 'ok' }
-  if (!process.env.SMTP_HOST || !process.env.SMTP_FROM || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) return response.status(503).json({ error: 'PASSWORD_RECOVERY_NOT_CONFIGURED' })
-  const [rows] = await getDatabasePool().execute('SELECT id, email, name FROM users WHERE email = ? AND status NOT IN (\'DISABLED\') LIMIT 1', [parsed.data.email.toLowerCase()])
+  const generic = { status: 'ok', message: 'Se os dados estiverem cadastrados, enviaremos um link de recuperação para o seu e-mail.' }
+  const email = parsed.data.email ? parsed.data.email.toLowerCase() : ''
+  const document = parsed.data.document ? normalizeDocument(parsed.data.document) : ''
+  const smtp = await readSmtpConfiguration()
+  if (!smtp.host || !smtp.from || !smtp.user || !smtp.password) return response.json(generic)
+  const [rows] = await getDatabasePool().execute('SELECT id, email, name FROM users WHERE status NOT IN (\'DISABLED\') AND ((? <> \'\' AND email = ?) OR (? <> \'\' AND cpf = ?)) LIMIT 1', [email, email, document, document])
   if (rows.length === 0) return response.json(generic)
   const token = await issuePasswordReset(rows[0].id)
-  const transporter = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: String(process.env.SMTP_SECURE).toLowerCase() === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } })
+  const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.password } })
   const resetUrl = `${request.protocol}://${request.get('host')}/redefinir-senha?token=${encodeURIComponent(token)}`
-  await transporter.sendMail({ from: process.env.SMTP_FROM, to: rows[0].email, subject: 'Redefinição de senha — Doc Motor', text: `Olá, ${rows[0].name}. Use este link para redefinir sua senha: ${resetUrl}\n\nO link expira em 30 minutos.` })
+  await transporter.sendMail({ from: smtpFrom(smtp), to: rows[0].email, subject: 'Redefinição de senha — Doc Motor', text: `Olá, ${rows[0].name}. Use este link para redefinir sua senha: ${resetUrl}\n\nO link expira em 30 minutos.` })
   return response.json(generic)
 }))
 
@@ -311,6 +350,41 @@ app.put('/api/admin/settings', databaseRequired, requireRole('ADMINISTRATOR'), r
   response.json({ status: 'updated' })
 }))
 
+app.get('/api/admin/legal-documents', databaseRequired, requireRole('ADMINISTRATOR'), activeAccount, asyncRoute(async (_request, response) => {
+  try {
+    const [rows] = await getDatabasePool().execute('SELECT id, document_type, version, title, content, status, published_at, created_at FROM legal_documents ORDER BY document_type, created_at DESC')
+    return response.json({ items: rows.map(legalDocumentFromRow) })
+  } catch (error) {
+    if (error.code === 'ER_NO_SUCH_TABLE') return response.status(409).json({ error: 'LEGAL_DOCUMENTS_MIGRATION_REQUIRED' })
+    throw error
+  }
+}))
+
+app.post('/api/admin/legal-documents', databaseRequired, requireRole('ADMINISTRATOR'), activeAccount, requireCsrf, asyncRoute(async (request, response) => {
+  const body = request.body || {}; const type = legalDocumentKind(String(body.kind || '')); const version = String(body.version || '').trim().slice(0, 40); const title = String(body.title || '').trim().slice(0, 180); const content = String(body.content || '').trim().slice(0, 200000)
+  if (!type || !/^\d{4}-\d{2}-\d{2}(?:\.\d+)?$/.test(version) || !title || !content) return response.status(400).json({ error: 'LEGAL_DOCUMENT_INVALID' })
+  try {
+    const id = cryptoRandomId(); await getDatabasePool().execute('INSERT INTO legal_documents (id, document_type, version, title, content, status, created_by) VALUES (?, ?, ?, ?, ?, \'DRAFT\', ?)', [id, type, version, title, content, request.auth.user.id]); await writeAudit(request.auth.user.id, 'LEGAL_DOCUMENT_DRAFT_CREATED', 'legal_document', id, { type, version }); return response.status(201).json({ id, status: 'DRAFT' })
+  } catch (error) {
+    if (error.code === 'ER_NO_SUCH_TABLE') return response.status(409).json({ error: 'LEGAL_DOCUMENTS_MIGRATION_REQUIRED' })
+    if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'LEGAL_DOCUMENT_VERSION_EXISTS' })
+    throw error
+  }
+}))
+
+app.post('/api/admin/legal-documents/:id/publish', databaseRequired, requireRole('ADMINISTRATOR'), activeAccount, requireCsrf, asyncRoute(async (request, response) => {
+  try {
+    await withTransaction(async (connection) => {
+      const [[document]] = await connection.execute('SELECT id, document_type, version FROM legal_documents WHERE id = ? FOR UPDATE', [request.params.id]); if (!document) throw Object.assign(new Error('LEGAL_DOCUMENT_NOT_FOUND'), { code: 'LEGAL_DOCUMENT_NOT_FOUND' })
+      await connection.execute('UPDATE legal_documents SET status = \'ARCHIVED\' WHERE document_type = ? AND status = \'PUBLISHED\' AND id <> ?', [document.document_type, document.id]); await connection.execute('UPDATE legal_documents SET status = \'PUBLISHED\', published_at = UTC_TIMESTAMP() WHERE id = ?', [document.id]); await writeAuditWithExecutor(connection, request.auth.user.id, 'LEGAL_DOCUMENT_PUBLISHED', 'legal_document', document.id, { type: document.document_type, version: document.version })
+    }); return response.json({ status: 'PUBLISHED' })
+  } catch (error) {
+    if (error.code === 'LEGAL_DOCUMENT_NOT_FOUND') return response.status(404).json({ error: error.code })
+    if (error.code === 'ER_NO_SUCH_TABLE') return response.status(409).json({ error: 'LEGAL_DOCUMENTS_MIGRATION_REQUIRED' })
+    throw error
+  }
+}))
+
 app.get('/api/admin/commissions', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
   const [settings] = await getDatabasePool().execute('SELECT default_model, default_percentage, default_fixed_amount_cents, honorarium_only, updated_at FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
   response.json({ models: COMMISSION_MODELS, settings: settings[0] || { default_model: 'NONE', default_percentage: null, default_fixed_amount_cents: null, honorarium_only: 0 }, migrationRequired: !settings[0] })
@@ -332,6 +406,52 @@ app.get('/api/admin/integrations/simples-api', databaseRequired, requireRole('AD
     const [[applicationRate]] = await getDatabasePool().execute("SELECT attempts FROM rate_limit_events WHERE bucket_key = 'simples-vehicle:application' ORDER BY window_started_at DESC LIMIT 1"); stats.applicationConsumed = Number(applicationRate?.attempts || 0)
   } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) throw error }
   response.json({ migrationRequired: credential.migrationRequired, ...credential, enabled: settings.enabled, cache: { foundTtlSeconds: settings.foundTtlSeconds, negativeTtlSeconds: settings.negativeTtlSeconds }, limits: { visitorDaily: settings.userDailyLimit, userDaily: settings.userDailyLimit, partnerDaily: settings.partnerDailyLimit, applicationDaily: settings.appDailyLimit }, stats: { ...stats, estimatedCostCents: stats.externalQueries * 10, estimatedSavedCents: stats.cacheHits * 10, estimateBasis: 'R$ 0,10 por consulta conforme contrato de referência; não é custo efetivo.' } })
+}))
+
+app.get('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
+  const [[settings]] = await getDatabasePool().execute('SELECT mercado_pago_enabled, mercado_pago_environment, mercado_pago_public_key_test, mercado_pago_public_key_production, mercado_pago_methods_json FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
+  const environment = String(settings?.mercado_pago_environment || 'TEST')
+  const accessToken = await getCredentialMetadata(`MERCADO_PAGO_ACCESS_TOKEN_${environment}`, { pool: getDatabasePool() })
+  const webhookSecret = await getCredentialMetadata(`MERCADO_PAGO_WEBHOOK_SECRET_${environment}`, { pool: getDatabasePool() })
+  const methods = Array.isArray(settings?.mercado_pago_methods_json) ? settings.mercado_pago_methods_json : typeof settings?.mercado_pago_methods_json === 'string' ? JSON.parse(settings.mercado_pago_methods_json) : ['PIX', 'CARD']
+  response.json({ enabled: Boolean(settings?.mercado_pago_enabled), environment, publicKey: environment === 'PRODUCTION' ? settings?.mercado_pago_public_key_production || null : settings?.mercado_pago_public_key_test || null, methods, accessTokenConfigured: accessToken.configured, webhookSecretConfigured: webhookSecret.configured, migrationRequired: accessToken.migrationRequired || webhookSecret.migrationRequired })
+}))
+
+app.put('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const body = request.body || {}; const environment = body.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'; const methods = Array.isArray(body.methods) ? body.methods.filter((item) => ['PIX', 'CARD'].includes(String(item))) : ['PIX', 'CARD']; const publicKey = typeof body.publicKey === 'string' ? body.publicKey.trim().slice(0, 255) : ''
+  if (environment === 'PRODUCTION' && !(config.appEnv === 'production' && process.env.ALLOW_PRODUCTION_PAYMENTS === 'true')) return response.status(409).json({ error: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' })
+  await getDatabasePool().execute(`UPDATE application_settings SET mercado_pago_enabled = ?, mercado_pago_environment = ?, ${environment === 'PRODUCTION' ? 'mercado_pago_public_key_production' : 'mercado_pago_public_key_test'} = ?, mercado_pago_methods_json = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?`, [body.enabled === true ? 1 : 0, environment, publicKey || null, JSON.stringify(methods), request.auth.user.id, '55000000-0000-4000-8000-000000000001'])
+  await writeAudit(request.auth.user.id, 'MERCADO_PAGO_SETTINGS_UPDATED', 'application_settings', '55000000-0000-4000-8000-000000000001', { enabled: body.enabled === true, environment, methods })
+  response.json({ status: 'updated', enabled: body.enabled === true, environment, methods })
+}))
+
+app.put('/api/admin/integrations/mercado-pago/credential', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const environment = request.body?.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'; const kind = request.body?.kind === 'WEBHOOK_SECRET' ? 'WEBHOOK_SECRET' : 'ACCESS_TOKEN'; const value = typeof request.body?.value === 'string' ? request.body.value.trim() : ''; if (!value || value.length > 2048) return response.status(400).json({ error: 'INVALID_INTEGRATION_CREDENTIAL' })
+  const code = `MERCADO_PAGO_${kind}_${environment}`; await saveIntegrationCredential(code, value, { pool: getDatabasePool(), actorUserId: request.auth.user.id }); await writeAudit(request.auth.user.id, 'INTEGRATION_CREDENTIAL_SAVED', 'integration_credentials', code, { integration: 'MERCADO_PAGO', environment, kind }); response.json({ status: 'saved', configured: true })
+}))
+
+app.get('/api/admin/integrations/smtp', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
+  const smtp = await readSmtpConfiguration()
+  response.json({ configured: Boolean(smtp.host && smtp.from && smtp.user && smtp.password), host: smtp.host || '', port: smtp.port, secure: smtp.secure, user: smtp.user || '', from: smtp.from || '', fromName: smtp.fromName || '', passwordConfigured: Boolean(smtp.password) })
+}))
+
+app.put('/api/admin/integrations/smtp', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const body = request.body || {}; const host = typeof body.host === 'string' ? body.host.trim().slice(0, 255) : ''; const port = Number(body.port || 587); const secure = body.secure === true; const user = typeof body.user === 'string' ? body.user.trim().slice(0, 255) : ''; const password = typeof body.password === 'string' ? body.password : ''; const from = typeof body.from === 'string' ? body.from.trim().slice(0, 255) : ''; const fromName = typeof body.fromName === 'string' ? body.fromName.trim().slice(0, 180) : ''
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535 || !user || !from || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(from) || password.length > 2048 || fromName.length > 180) return response.status(400).json({ error: 'INVALID_SMTP_CONFIGURATION' })
+  const values = { HOST: host, PORT: String(port), SECURE: String(secure), USER: user, FROM: from, FROM_NAME: fromName }
+  for (const [key, value] of Object.entries(values)) await saveIntegrationCredential(`SMTP_${key}`, value, { pool: getDatabasePool(), actorUserId: request.auth.user.id })
+  if (password) await saveIntegrationCredential('SMTP_PASSWORD', password, { pool: getDatabasePool(), actorUserId: request.auth.user.id })
+  await writeAudit(request.auth.user.id, 'SMTP_SETTINGS_UPDATED', 'integration_credentials', 'SMTP', { host, port, secure, user, from, fromName, passwordUpdated: Boolean(password) })
+  response.json({ status: 'updated', configured: true })
+}))
+
+app.post('/api/admin/integrations/smtp/test', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const recipient = typeof request.body?.recipient === 'string' ? request.body.recipient.trim() : ''
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) return response.status(400).json({ error: 'INVALID_TEST_RECIPIENT' })
+  const smtp = await readSmtpConfiguration(); if (!smtp.host || !smtp.from || !smtp.user || !smtp.password) return response.status(409).json({ error: 'SMTP_NOT_CONFIGURED' })
+  const transporter = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, auth: { user: smtp.user, pass: smtp.password } }); await transporter.sendMail({ from: smtpFrom(smtp), to: recipient, subject: 'Teste de e-mail — Doc Motor', text: 'Este é um teste autorizado da configuração de e-mail do Doc Motor.' })
+  await writeAudit(request.auth.user.id, 'SMTP_TEST_SENT', 'integration_credentials', 'SMTP', { recipientDomain: recipient.split('@')[1] })
+  response.json({ status: 'sent' })
 }))
 
 app.get('/api/admin/integrations/simples-api/cache', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
@@ -541,6 +661,8 @@ app.use('/api/public/motor', createPublicMotorRouter({ databaseRequired }))
 app.use('/api/public/suspension', createSuspensionRouter({ databaseRequired, role: 'PUBLIC' }))
 app.use('/api/public/modifications', createModificationsRouter({ databaseRequired, role: 'PUBLIC' }))
 app.use('/api/budgets', createBudgetRouter({ databaseRequired }))
+app.use('/api/orders', createOrderRouter({ databaseRequired }))
+app.use('/api/wallet', createWalletRouter({ databaseRequired, activeAccount }))
 app.use('/api/partner', createPartnerServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin', createServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin/motor', createMotorRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))

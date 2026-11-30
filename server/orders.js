@@ -1,0 +1,221 @@
+/* global process */
+
+import express from 'express'
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { z } from 'zod'
+import { getDatabasePool, withTransaction } from './database.js'
+import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
+import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
+import { resolveIntegrationCredential } from './integrations/credentials.js'
+import { LEGAL_DOCUMENTS, legalDocumentText } from './legal-documents.js'
+import { documentStorageKey, OPERATIONAL_STATUSES, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { creditPartnerForCompletedOrder, reversePartnerCommissionForOrder } from './wallet.js'
+
+const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
+const contractSchema = z.object({ acceptTerms: z.literal(true), idempotencyKey: z.string().min(16).max(180).optional(), termsVersion: z.string().min(1).max(80).optional(), privacyVersion: z.string().min(1).max(80).optional() }).strict()
+const paymentSchema = z.object({ method: z.enum(['PIX', 'CARD']), idempotencyKey: z.string().min(16).max(180), payerEmail: z.string().email().max(255).optional(), cardToken: z.string().min(8).max(512).optional(), paymentMethodId: z.string().min(2).max(40).optional() }).strict()
+export const productionPaymentsAllowed = () => process.env.APP_ENV === 'production' && process.env.ALLOW_PRODUCTION_PAYMENTS === 'true'
+
+function orderView(row) {
+  return { id: row.id, commercialNumber: row.commercial_number, budgetId: row.budget_id, serviceCode: row.service_code, serviceName: row.service_name, vehiclePlate: row.vehicle_plate, totalCents: Number(row.total_cents), operationalStatus: row.operational_status, financialStatus: row.financial_status, acceptedAt: row.accepted_at, createdAt: row.created_at }
+}
+
+export function paymentConfiguration(settings) {
+  const environment = settings?.mercado_pago_environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'
+  const methods = Array.isArray(settings?.mercado_pago_methods_json) ? settings.mercado_pago_methods_json : typeof settings?.mercado_pago_methods_json === 'string' ? JSON.parse(settings.mercado_pago_methods_json) : ['PIX', 'CARD']
+  return { environment, enabled: Boolean(settings?.mercado_pago_enabled), methods: methods.filter((method) => method === 'PIX' || method === 'CARD') }
+}
+
+function privateDocumentsRoot() {
+  const root = path.resolve(process.env.PRIVATE_DOCUMENTS_DIR || path.join(process.cwd(), 'private-documents'))
+  if (root === path.resolve(process.cwd(), 'dist') || root.startsWith(`${path.resolve(process.cwd(), 'dist')}${path.sep}`)) throw Object.assign(new Error('PRIVATE_STORAGE_INVALID'), { code: 'PRIVATE_STORAGE_INVALID' })
+  return root
+}
+
+async function authorizedOrder(pool, request, orderId) {
+  if (request.auth.user.role === 'ADMINISTRATOR') { const [[row]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? LIMIT 1', [orderId]); return row }
+  if (request.auth.user.role === 'CLIENT') { const [[row]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [orderId, request.auth.user.id]); return row }
+  if (request.auth.user.role === 'PARTNER') { const [[row]] = await pool.execute(`SELECT o.* FROM service_orders o JOIN company_members cm ON cm.company_id = o.partner_company_id WHERE o.id = ? AND cm.user_id = ? AND EXISTS (SELECT 1 FROM partner_companies pc WHERE pc.id = o.partner_company_id AND pc.status = 'ACTIVE') LIMIT 1`, [orderId, request.auth.user.id]); return row }
+  return null
+}
+
+async function currentLegalDocument(connection, documentType, fallback) {
+  try {
+    const result = await connection.execute("SELECT version, content FROM legal_documents WHERE document_type = ? AND status = 'PUBLISHED' ORDER BY published_at DESC, created_at DESC LIMIT 1", [documentType])
+    const row = Array.isArray(result?.[0]) ? result[0][0] : null
+    if (row) return { version: row.version, content: row.content }
+  } catch (error) {
+    if (error.code !== 'ER_NO_SUCH_TABLE') throw error
+  }
+  return { version: fallback.version, content: legalDocumentText(fallback) }
+}
+
+async function createFromBudget({ budgetId, user, termsVersion, privacyVersion }) {
+  return withTransaction(async (connection) => {
+    const [[budget]] = await connection.execute(`SELECT b.*, s.is_active, s.available_to_client
+      FROM budgets b JOIN services s ON s.code = b.service_code WHERE b.id = ? FOR UPDATE`, [budgetId])
+    if (!budget) throw Object.assign(new Error('BUDGET_NOT_FOUND'), { code: 'BUDGET_NOT_FOUND' })
+    if (budget.client_user_id !== user.id) throw Object.assign(new Error('BUDGET_NOT_FOUND'), { code: 'BUDGET_NOT_FOUND' })
+    const [[existing]] = await connection.execute('SELECT * FROM service_orders WHERE budget_id = ? LIMIT 1', [budgetId])
+    if (existing) return { order: orderView(existing), reused: true }
+    if (budget.status !== 'AVAILABLE') throw Object.assign(new Error('BUDGET_NOT_CONTRACTABLE'), { code: 'BUDGET_NOT_CONTRACTABLE' })
+    if (!budget.is_active || !budget.available_to_client) throw Object.assign(new Error('SERVICE_NOT_AVAILABLE'), { code: 'SERVICE_NOT_AVAILABLE' })
+    if (new Date(budget.valid_until).getTime() < Date.now()) throw Object.assign(new Error('BUDGET_EXPIRED'), { code: 'BUDGET_EXPIRED' })
+    const [[sequence]] = await connection.execute('SELECT next_number FROM order_sequences WHERE id = 1 FOR UPDATE')
+    if (!sequence) throw Object.assign(new Error('ORDER_SEQUENCE_MISSING'), { code: 'ORDER_SEQUENCE_MISSING' })
+    const orderId = randomUUID(); const number = Number(sequence.next_number); const year = new Date().getUTCFullYear(); const commercialNumber = `OS-${year}-${String(number).padStart(6, '0')}`
+    await connection.execute('UPDATE order_sequences SET next_number = next_number + 1, updated_at = UTC_TIMESTAMP() WHERE id = 1')
+    const terms = await currentLegalDocument(connection, 'TERMS_OF_USE', LEGAL_DOCUMENTS.terms)
+    const privacy = await currentLegalDocument(connection, 'PRIVACY_POLICY', LEGAL_DOCUMENTS.privacy)
+    if (!termsVersion || !privacyVersion) throw Object.assign(new Error('LEGAL_DOCUMENT_VERSION_REQUIRED'), { code: 'LEGAL_DOCUMENT_VERSION_REQUIRED' })
+    if (termsVersion !== terms.version || privacyVersion !== privacy.version) throw Object.assign(new Error('LEGAL_DOCUMENT_VERSION_CHANGED'), { code: 'LEGAL_DOCUMENT_VERSION_CHANGED' })
+    await connection.execute(`INSERT INTO service_orders (id, commercial_number, budget_id, client_user_id, partner_company_id, partner_user_id, service_code, service_name, vehicle_plate, technical_snapshot, pricing_snapshot, commission_snapshot, documents_snapshot, total_cents, operational_status, financial_status, terms_version, terms_snapshot, privacy_version, privacy_snapshot, accepted_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AWAITING_PAYMENT', 'PENDING', ?, ?, ?, ?, UTC_TIMESTAMP())`, [orderId, commercialNumber, budget.id, user.id, budget.partner_company_id, budget.partner_user_id, budget.service_code, budget.service_name, budget.vehicle_plate, budget.result_snapshot, budget.pricing_snapshot, budget.commission_snapshot, budget.documents_snapshot, budget.total_cents, terms.version, terms.content, privacy.version, privacy.content])
+    await connection.execute("UPDATE budgets SET status = 'CONVERTED', converted_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'AVAILABLE'", [budget.id])
+    await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, ?, ?)', [randomUUID(), orderId, 'ORDER_CREATED', user.id, JSON.stringify({ budgetId: budget.id })])
+    await writeAuditWithExecutor(connection, user.id, 'ORDER_CREATED', 'service_order', orderId, { budgetId: budget.id, commercialNumber })
+    const [[created]] = await connection.execute('SELECT * FROM service_orders WHERE id = ?', [orderId])
+    return { order: orderView(created), reused: false }
+  })
+}
+
+export function createOrderRouter({ databaseRequired }) {
+  const router = express.Router()
+  router.use(databaseRequired)
+  router.post('/from-budget/:budgetId', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
+    if (request.auth.user.role !== 'CLIENT' || request.auth.user.status !== 'ACTIVE') return response.status(403).json({ error: 'CLIENT_ACCOUNT_REQUIRED' })
+    const parsed = contractSchema.safeParse(request.body || {})
+    if (!parsed.success) return response.status(400).json({ error: 'TERMS_CONFIRMATION_REQUIRED' })
+    try { return response.status(201).json(await createFromBudget({ budgetId: request.params.budgetId, user: request.auth.user, termsVersion: parsed.data.termsVersion, privacyVersion: parsed.data.privacyVersion })) } catch (error) {
+      if (['BUDGET_NOT_FOUND', 'SERVICE_NOT_AVAILABLE'].includes(error.code)) return response.status(404).json({ error: error.code })
+      if (['BUDGET_NOT_CONTRACTABLE', 'BUDGET_EXPIRED'].includes(error.code)) return response.status(409).json({ error: error.code })
+      if (error.code === 'LEGAL_DOCUMENT_VERSION_REQUIRED') return response.status(400).json({ error: error.code })
+      if (error.code === 'LEGAL_DOCUMENT_VERSION_CHANGED') return response.status(409).json({ error: error.code })
+      throw error
+    }
+  }))
+  router.get('/:id/documents', requireAuth, asyncRoute(async (request, response) => {
+    const order = await authorizedOrder(getDatabasePool(), request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const [items] = await getDatabasePool().execute('SELECT id, document_code, document_name, content_type, file_size, sha256, status, rejection_reason, requested_at, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [order.id]); response.json({ items })
+  }))
+  router.post('/:id/documents', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const documentCode = String(request.body?.documentCode || '').trim().slice(0, 80); const documentName = String(request.body?.documentName || '').trim().slice(0, 180); if (!documentCode || !documentName) return response.status(400).json({ error: 'DOCUMENT_IDENTIFICATION_REQUIRED' }); const requestedDocuments = requestedDocumentSnapshot(order.documents_snapshot); if (requestedDocuments.length && !requestedDocuments.some((item) => item.documentCode === documentCode)) return response.status(422).json({ error: 'DOCUMENT_NOT_REQUESTED' })
+    const payload = validateDocumentPayload({ contentBase64: request.body?.contentBase64, contentType: request.body?.contentType }); const id = randomUUID(); const storageKey = documentStorageKey({ orderId: order.id, documentId: id, contentType: String(request.body.contentType).toLowerCase() }); const root = privateDocumentsRoot(); const filePath = path.join(root, storageKey); await fs.mkdir(path.dirname(filePath), { recursive: true }); await fs.writeFile(filePath, payload.buffer, { flag: 'wx' })
+    try {
+      await pool.execute('INSERT INTO service_order_documents (id, order_id, document_code, document_name, content_type, storage_key, file_size, sha256, status, uploaded_by, due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'RECEIVED\', ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))', [id, order.id, documentCode, documentName, String(request.body.contentType).toLowerCase(), storageKey, payload.size, payload.sha256, request.auth.user.id]); await pool.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, \'DOCUMENT_RECEIVED\', ?, ?)', [randomUUID(), id, order.id, request.auth.user.id, JSON.stringify({ documentCode, size: payload.size })]); await pool.execute("UPDATE service_orders SET operational_status = IF(operational_status = 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', operational_status), updated_at = UTC_TIMESTAMP() WHERE id = ?", [order.id]); return response.status(201).json({ document: { id, documentCode, documentName, status: 'RECEIVED', fileSize: payload.size } })
+    } catch (error) { await fs.rm(filePath, { force: true }); throw error }
+  }))
+  router.patch('/:id/documents/:documentId', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+    const status = String(request.body?.status || '').toUpperCase(); const reason = String(request.body?.reason || '').trim().slice(0, 500) || null; if (!['APPROVED', 'REJECTED', 'REPLACEMENT_REQUIRED'].includes(status)) return response.status(400).json({ error: 'DOCUMENT_REVIEW_STATUS_INVALID' }); if (['REJECTED', 'REPLACEMENT_REQUIRED'].includes(status) && !reason) return response.status(400).json({ error: 'DOCUMENT_REVIEW_REASON_REQUIRED' })
+    const pool = getDatabasePool(); const [[document]] = await pool.execute('SELECT id, order_id FROM service_order_documents WHERE id = ? LIMIT 1', [request.params.documentId]); if (!document || document.order_id !== request.params.id) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' }); await pool.execute('UPDATE service_order_documents SET status = ?, rejection_reason = ?, reviewed_by = ?, reviewed_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, reason, request.auth.user.id, document.id]); await pool.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, ?, ?, ?)', [randomUUID(), document.id, document.order_id, `DOCUMENT_${status}`, request.auth.user.id, JSON.stringify({ reason })]); response.json({ status })
+  }))
+  router.patch('/:id/status', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+    const status = String(request.body?.status || '').toUpperCase(); const notes = String(request.body?.notes || '').trim().slice(0, 1000) || null; if (!OPERATIONAL_STATUSES.has(status)) return response.status(400).json({ error: 'OPERATIONAL_STATUS_INVALID' })
+    try {
+      const result = await withTransaction(async (connection) => {
+        const [[order]] = await connection.execute('SELECT * FROM service_orders WHERE id = ? FOR UPDATE', [request.params.id]); if (!order) throw Object.assign(new Error('ORDER_NOT_FOUND'), { code: 'ORDER_NOT_FOUND' }); if (status === 'COMPLETED' && order.financial_status !== 'PAID') throw Object.assign(new Error('ORDER_PAYMENT_NOT_CONFIRMED'), { code: 'ORDER_PAYMENT_NOT_CONFIRMED' }); await connection.execute('UPDATE service_orders SET operational_status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, order.id]); await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'STATUS_CHANGED\', ?, ?)', [randomUUID(), order.id, request.auth.user.id, JSON.stringify({ from: order.operational_status, to: status, notes })]); const wallet = status === 'COMPLETED' ? await creditPartnerForCompletedOrder(connection, { order, actorUserId: request.auth.user.id }) : { credited: false, amountCents: 0 }; return { status, previousStatus: order.operational_status, wallet }
+      }); return response.json(result)
+    } catch (error) { if (error.code === 'ORDER_NOT_FOUND') return response.status(404).json({ error: error.code }); if (error.code === 'ORDER_PAYMENT_NOT_CONFIRMED') return response.status(409).json({ error: error.code }); throw error }
+  }))
+  router.get('/admin/list', requireAuth, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
+    const page = Math.min(1000, Math.max(1, Number.parseInt(String(request.query.page || '1'), 10) || 1)); const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(request.query.pageSize || '25'), 10) || 25)); const q = String(request.query.q || '').trim().slice(0, 80); const params = []; const filters = []
+    if (q) { filters.push('(o.commercial_number LIKE ? OR o.service_name LIKE ? OR o.vehicle_plate LIKE ? OR u.name LIKE ?)'); params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`) }
+    if (request.query.financialStatus) { filters.push('o.financial_status = ?'); params.push(String(request.query.financialStatus).slice(0, 32)) }
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : ''; const [items] = await getDatabasePool().execute(`SELECT o.id, o.commercial_number, o.service_name, o.vehicle_plate, o.total_cents, o.operational_status, o.financial_status, o.created_at, u.name AS client_name FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id ${where} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize]); const [[count]] = await getDatabasePool().execute(`SELECT COUNT(*) AS total FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id ${where}`, params); response.json({ items, total: Number(count?.total || 0), page, pageSize })
+  }))
+  router.get('/admin/:id', requireAuth, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const [[order]] = await pool.execute('SELECT o.*, u.name AS client_name, u.email AS client_email FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id WHERE o.id = ? LIMIT 1', [request.params.id])
+    if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const [events] = await pool.execute('SELECT id, event_type, actor_user_id, metadata, created_at FROM order_events WHERE order_id = ? ORDER BY created_at ASC', [order.id])
+    const [payments] = await pool.execute('SELECT id, provider, environment, method, amount_cents, currency, status, status_detail, external_order_id, external_payment_id, expires_at, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [order.id])
+    let documents = []
+    try { const [items] = await pool.execute('SELECT id, document_code, document_name, content_type, file_size, status, rejection_reason, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [order.id]); documents = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+    response.json({ order: { ...orderView(order), clientName: order.client_name, clientEmail: order.client_email }, events, payments, documents })
+  }))
+  router.get('/:id', requireAuth, asyncRoute(async (request, response) => {
+    const row = await authorizedOrder(getDatabasePool(), request, request.params.id)
+    if (!row) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const [events] = await getDatabasePool().execute('SELECT id, event_type, metadata, created_at FROM order_events WHERE order_id = ? ORDER BY created_at ASC', [row.id]); let documents = []
+    try { const [items] = await getDatabasePool().execute('SELECT id, document_code, document_name, content_type, file_size, status, rejection_reason, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [row.id]); documents = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+    let payments = []
+    try { const [items] = await getDatabasePool().execute('SELECT id, method, status, status_detail, pix_qr_code, pix_qr_code_base64, expires_at, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [row.id]); payments = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+    response.json({ order: orderView(row), requestedDocuments: requestedDocumentSnapshot(row.documents_snapshot), events, documents, payments })
+  }))
+  router.post('/:id/payment', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
+    const parsed = paymentSchema.safeParse(request.body || {})
+    if (!parsed.success) return response.status(400).json({ error: 'INVALID_PAYMENT_REQUEST' })
+    const [[order]] = await getDatabasePool().execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [request.params.id, request.auth.user.id])
+    if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    if (order.financial_status === 'PAID') return response.status(409).json({ error: 'PAYMENT_ALREADY_CONFIRMED' })
+    if (parsed.data.method === 'CARD' && !parsed.data.cardToken) return response.status(422).json({ error: 'CARD_TOKEN_REQUIRED' })
+    const pool = getDatabasePool(); const [[settings]] = await pool.execute('SELECT mercado_pago_enabled, mercado_pago_environment, mercado_pago_methods_json FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
+    const paymentSettings = paymentConfiguration(settings); if (paymentSettings.environment === 'PRODUCTION' && !productionPaymentsAllowed()) return response.status(409).json({ error: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' }); const [[existing]] = await pool.execute('SELECT * FROM order_payments WHERE provider = ? AND environment = ? AND idempotency_key = ? LIMIT 1', ['MERCADO_PAGO', paymentSettings.environment, parsed.data.idempotencyKey])
+    if (existing && existing.order_id && existing.order_id !== order.id) return response.status(409).json({ error: 'IDEMPOTENCY_KEY_REUSED' })
+    if (existing) return response.json({ payment: existing, reused: true })
+    if (!paymentSettings.methods.includes(parsed.data.method)) return response.status(409).json({ error: 'PAYMENT_METHOD_NOT_AVAILABLE' })
+    const paymentId = randomUUID()
+    try {
+      await pool.execute('INSERT INTO order_payments (id, order_id, environment, method, idempotency_key, amount_cents) VALUES (?, ?, ?, ?, ?, ?)', [paymentId, order.id, paymentSettings.environment, parsed.data.method, parsed.data.idempotencyKey, order.total_cents])
+    } catch (error) {
+      if (error.code !== 'ER_DUP_ENTRY') throw error
+      const [[raced]] = await pool.execute('SELECT * FROM order_payments WHERE provider = ? AND environment = ? AND idempotency_key = ? LIMIT 1', ['MERCADO_PAGO', paymentSettings.environment, parsed.data.idempotencyKey])
+      if (!raced || raced.order_id !== order.id) return response.status(409).json({ error: 'IDEMPOTENCY_KEY_REUSED' })
+      return response.json({ payment: raced, reused: true })
+    }
+    const [[payment]] = await pool.execute('SELECT * FROM order_payments WHERE id = ?', [paymentId])
+    const token = paymentSettings.enabled ? await resolveMercadoPagoAccessToken({ pool, environment: paymentSettings.environment }).catch(() => null) : null
+    if (!token) return response.status(202).json({ payment: { id: payment?.id, status: 'PENDING', method: parsed.data.method }, message: 'Pagamento online ainda não habilitado.' })
+    try {
+      const payload = buildMercadoPagoOrderPayload({ order, payment: parsed.data, payerEmail: parsed.data.payerEmail, notificationUrl: `${request.protocol}://${request.get('host')}/api/orders/webhooks/mercado-pago` })
+      const provider = await createMercadoPagoOrder({ accessToken: token, payload, idempotencyKey: parsed.data.idempotencyKey, environment: paymentSettings.environment })
+      const transactionData = provider.payment?.point_of_interaction?.transaction_data || {}
+      const pixQrCode = transactionData.qr_code || provider.payment?.qr_code || null
+      const pixQrCodeBase64 = transactionData.qr_code_base64 || provider.payment?.qr_code_base64 || null
+      await pool.execute('UPDATE order_payments SET external_order_id = ?, external_payment_id = ?, status = ?, status_detail = ?, pix_qr_code = ?, pix_qr_code_base64 = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [provider.id, provider.payment?.id || null, provider.status, provider.statusDetail, pixQrCode, pixQrCodeBase64, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, payment_id: provider.payment?.id || null }), paymentId])
+      return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, method: parsed.data.method, pixQrCode, pixQrCodeBase64 }, message: 'Pagamento criado em ambiente de teste.' })
+    } catch (error) { await pool.execute('UPDATE order_payments SET status = \'FAILED\', status_detail = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [error.code || 'MERCADO_PAGO_ORDER_FAILED', paymentId]); return response.status(502).json({ error: error.code || 'MERCADO_PAGO_ORDER_FAILED' }) }
+  }))
+  router.post('/webhooks/mercado-pago', asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const dataId = String(request.body?.data?.id || '').slice(0, 120)
+    const [[linked]] = await pool.execute('SELECT id, order_id, environment, external_order_id, external_payment_id, amount_cents FROM order_payments WHERE external_order_id = ? OR external_payment_id = ? ORDER BY created_at DESC LIMIT 1', [dataId, dataId])
+    const environment = linked?.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'
+    const secret = await resolveIntegrationCredential(`MERCADO_PAGO_WEBHOOK_SECRET_${environment}`, { pool }).catch(() => null)
+    if (!secret || !verifyMercadoPagoSignature({ signature, requestId, dataId, secret })) return response.status(401).json({ error: 'INVALID_WEBHOOK_SIGNATURE' })
+    const eventId = String(request.body?.id || dataId || '').slice(0, 180); if (!eventId) return response.status(400).json({ error: 'INVALID_WEBHOOK_EVENT' })
+    const [insert] = await pool.execute(`INSERT IGNORE INTO payment_events (id, provider, environment, external_event_id, external_order_id, order_id, event_type, payload_snapshot)
+      VALUES (?, 'MERCADO_PAGO', ?, ?, ?, ?, ?, ?)`, [randomUUID(), environment, eventId, linked?.external_order_id || dataId || null, linked?.order_id || null, String(request.body?.type || request.body?.action || 'ORDER_UPDATED').slice(0, 64), JSON.stringify({ id: request.body?.id, action: request.body?.action, data: request.body?.data })])
+    if (!insert.affectedRows) {
+      const previousResult = await pool.execute('SELECT status FROM payment_events WHERE provider = ? AND environment = ? AND external_event_id = ? LIMIT 1', ['MERCADO_PAGO', environment, eventId])
+      const previous = Array.isArray(previousResult?.[0]) ? previousResult[0][0] : null
+      if (!previous || (previous.status && previous.status !== 'PENDING')) return response.status(202).json({ received: true, duplicate: true })
+    }
+    if (!linked?.external_order_id) return response.status(202).json({ received: true, verificationPending: true })
+    if (environment === 'PRODUCTION' && !productionPaymentsAllowed()) return response.status(202).json({ received: true, verificationPending: true, reason: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' })
+    const token = await resolveMercadoPagoAccessToken({ pool, environment }).catch(() => null)
+    if (!token) return response.status(202).json({ received: true, verificationPending: true })
+    try {
+      const provider = await fetchMercadoPagoOrder({ accessToken: token, externalOrderId: linked.external_order_id })
+      const amountMatches = Math.round(provider.amount * 100) === Number(linked.amount_cents)
+      const referenceMatches = provider.externalReference === linked.order_id
+      if (!amountMatches || !referenceMatches) return response.status(202).json({ received: true, verificationPending: true, mismatch: true })
+      const status = String(provider.status || 'PENDING').toUpperCase(); const paymentStatus = status === 'APPROVED' ? 'APPROVED' : ['REJECTED', 'CANCELLED', 'REFUNDED'].includes(status) ? status : ['CHARGEBACK', 'DISPUTED', 'IN_DISPUTE'].includes(status) ? 'CHARGEBACK' : 'PENDING'
+      await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [paymentStatus, provider.statusDetail, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail }), linked.id])
+      await pool.execute('UPDATE payment_events SET status = ?, status_detail = ? WHERE provider = ? AND environment = ? AND external_event_id = ?', [paymentStatus, provider.statusDetail, 'MERCADO_PAGO', environment, eventId])
+      if (paymentStatus === 'APPROVED') await pool.execute("UPDATE service_orders SET financial_status = 'PAID', updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [linked.order_id, linked.amount_cents])
+      if (paymentStatus === 'REFUNDED' || paymentStatus === 'CHARGEBACK') {
+        const [[order]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? LIMIT 1', [linked.order_id]); let wallet = { reversed: false, pending: false, amountCents: 0 }
+        if (order) wallet = await withTransaction(async (connection) => reversePartnerCommissionForOrder(connection, { order, actorUserId: null, reason: paymentStatus }))
+        await pool.execute("UPDATE service_orders SET financial_status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [paymentStatus, linked.order_id])
+        await pool.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, NULL, ?)', [randomUUID(), linked.order_id, paymentStatus === 'REFUNDED' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGEBACK', JSON.stringify({ paymentStatus, wallet })])
+      }
+      return response.status(202).json({ received: true, verified: true, status: paymentStatus })
+    } catch {
+      return response.status(202).json({ received: true, verificationPending: true })
+    }
+  }))
+  return router
+}
+

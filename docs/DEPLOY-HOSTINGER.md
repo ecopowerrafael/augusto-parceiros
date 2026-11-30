@@ -1,5 +1,24 @@
 # Deploy na Hostinger
 
+## Fase 0.10.0 — revisão final em branch dedicada
+
+- Branch: `feature/0-9-2-contratacao-pagamentos`; commit final da revisão: `27dc81c`. A branch foi publicada no GitHub; a `main` permanece no commit `0b701cc818aca347273276b5863231fde2bd2007`.
+- Rollback da versão atualmente implantada: `rollback-before-0.10.0` → `0b701cc818aca347273276b5863231fde2bd2007`.
+- As Migrations 017, 018, 019 e 020 foram importadas e verificadas pelo proprietário no MariaDB da Hostinger. Não reimportar e não executar SQL remoto.
+- Corrigidos: contratação idempotente após conversão, snapshots legais da versão publicada, contrato da carteira, QR Pix, idempotência de pagamentos por pedido, bloqueio de cobrança após pagamento e reprocessamento de webhook pendente.
+- Validação local: lint, typecheck, suíte completa de testes, build, sintaxe Node.js e `git diff --check`. MariaDB, Mercado Pago real, persistência física online e homologação visual não foram executados neste ambiente.
+- Após eventual merge autorizado, validar `/api/health`, `/api/runtime-config`, `/manifest.json`, contratação, pagamento de teste, QR Pix, documentos privados e carteira. Produção permanece bloqueada.
+
+## Fase 7 — versão 0.9.2 — histórico
+
+- Branch dedicada: `feature/0-9-2-contratacao-pagamentos`.
+- Importar manualmente, nesta ordem, somente após conferência do proprietário: `database/updates/017_orders_payments_precheck.sql`, `database/updates/017_orders_payments.sql`, `database/updates/017_orders_payments_verify.sql`.
+- A Migration 017 foi importada e verificada pelo proprietário; não há operação SQL remota autorizada nesta etapa.
+- Antes da homologação, manter Mercado Pago em `TEST`, não habilitar produção e não registrar access token ou segredo em logs. O endpoint planejado de webhook é `/api/orders/webhooks/mercado-pago`.
+- O SMTP pode ser configurado pelo painel `Administração → Integrações e APIs → SMTP`. A senha é armazenada somente como credencial criptografada; use o botão `Testar envio` com um endereço autorizado e não registre a senha nos chamados ou logs.
+- Validar depois da publicação `/api/health`, `/api/runtime-config`, `/manifest.json`, login, recuperação do orçamento, revisão e criação idempotente do pedido. Pagamentos reais não fazem parte desta validação.
+- Validação local da branch: 341 testes aprovados, lint, typecheck, build, sintaxe Node.js, `git diff --check` e validador estático da Migration 017. A execução MariaDB real ainda depende do phpMyAdmin da Hostinger.
+
 ## Hotfix 0.9.1 — publicação confirmada
 
 - Branch `fix/0-9-0-public-plate-limits` publicada no GitHub e integrada na `main` pelo merge `d8e175f`; commit final da `main`: `1f5e950`. Rollback: `rollback-before-0-9-1` → `7350034`.
@@ -402,3 +421,22 @@ A alteração foi integrada na `main` pelo merge `6677d74` e é somente de aplic
 - Deploy normal da aplicação Node.js; nenhuma migration ou SQL remoto faz parte desta versão.
 - Após o deploy, invalidar o cache do PWA apenas se a interface anterior permanecer carregada: fechar abas instaladas, atualizar o navegador e conferir o novo `manifest.json`/service worker.
 - O parceiro somente terá acesso a Outras Modificações após o serviço estar ativo, disponível ao parceiro e com uma versão publicada contendo configuração comercial.
+## Fase 0.10.0 — Migration 018
+
+### Estado confirmado pelo proprietário
+
+As Migrations 017, 018, 019 e 020 foram importadas e verificadas com sucesso no MariaDB da Hostinger. Não reimportar, não modificar o histórico e não executar SQL remoto como parte desta consolidação.
+
+A branch `feature/0-9-2-contratacao-pagamentos` foi publicada no commit `36cc0431dfe3ed2449375a2dfcdf618e60ecd053`. A referência `rollback-before-0.10.0` aponta para `0b701cc818aca347273276b5863231fde2bd2007`, estado da `main` atualmente implantada. A `main` não foi alterada.
+
+O diretório `PRIVATE_DOCUMENTS_DIR` deve apontar para armazenamento persistente disponibilizado pela hospedagem. A presença das tabelas não comprova, sozinha, a persistência dos arquivos entre deploys; esse ponto exige teste funcional online.
+
+Pagamentos reais permanecem bloqueados em staging. A configuração de produção só pode ser aceita pelo backend quando o ambiente for `production` e `ALLOW_PRODUCTION_PAYMENTS=true`, após homologação legal e financeira.
+
+O procedimento de importação abaixo é histórico e não deve ser repetido nesta versão. Antes de usar a contratação em uma instalação nova, a ordem é: `database/updates/018_legal_documents_and_acceptance_precheck.sql`, `database/updates/018_legal_documents_and_acceptance.sql` e `database/updates/018_legal_documents_and_acceptance_verify.sql`.
+
+Após a confirmação, o administrador acessa `/admin/documentos-legais`, cria um rascunho com o texto integral, revisa e publica explicitamente. A publicação arquiva a versão anterior do mesmo tipo e não altera pedidos já existentes.
+
+A Migration 019 deve ser importada somente depois da 018, na ordem `019_operational_documents_precheck.sql`, `019_operational_documents.sql` e `019_operational_documents_verify.sql`. Ela cria o checklist persistido do pedido e documentos privados; o diretório configurado em `PRIVATE_DOCUMENTS_DIR` não deve estar dentro de `dist` nem ser servido pelo Express.
+
+A Migration 020 depende da 019 e cria a carteira e o ledger. Importar `020_partner_wallet_precheck.sql`, `020_partner_wallet.sql` e `020_partner_wallet_verify.sql`. Saques são apenas solicitações e pagamentos manuais administrativos; nenhum banco é acionado automaticamente.
