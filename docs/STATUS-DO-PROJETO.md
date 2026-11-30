@@ -9,7 +9,7 @@
 - Pendentes: importação manual da Migration 017, teste SMTP real pelo painel, confirmação financeira definitiva via provedor, testes HTTP com MariaDB e homologação visual.
 - Atualização posterior: recuperação por e-mail/CPF/CNPJ, suporte configurado, navegação do cliente, detalhe direto de orçamento, painel Mercado Pago e registro idempotente de eventos de webhook preparados.
 
-## Atualização — Hotfix 0.9.1 — consulta pública de placas em validação
+## Atualização — Hotfix 0.9.1 — consulta pública de placas publicada para homologação
 
 - Branch de trabalho: `fix/0-9-0-public-plate-limits`; versão local `0.9.1`.
 - Corrigido o contrato `appDailyLimit` entre `readLookupSettings` e a rota pública, com validação de limites positivos e inteiros.
@@ -17,7 +17,9 @@
 - O limite individual por visitante/IP usa o limite persistido de usuário existente, sem migration adicional; o painel continua sendo a fonte de configuração.
 - Mensagens de limite individual e falha global foram separadas, sem expor detalhes internos ou saldo do provedor.
 - Títulos duplicados removidos das três telas públicas; a experiência visual ainda requer homologação humana na Hostinger.
-- Publicação na `main` e deploy aguardam autorização explícita após as validações. Não houve consulta real à Simples API.
+- A publicação foi autorizada e já está na `main`: merge `d8e175f`, commit final `1f5e950`; rollback `rollback-before-0-9-1` aponta para `7350034`.
+- Verificação online realizada em 30/11/2026: `/`, `/api/health`, `/api/runtime-config`, `/manifest.json` e `/robots.txt` responderam HTTP 200; a aplicação informou versão `0.9.1`, ambiente `staging`, `allowIndexing=false` e `Disallow: /`.
+- Não houve consulta real à Simples API, limpeza de cache, reset de contadores, SQL remoto, migration ou alteração de credenciais.
 
 ## Atualização — Hotfix 0.9.1 publicado para homologação
 
@@ -25,7 +27,7 @@
 - Rollback publicado: `rollback-before-0-9-1` aponta para `7350034`.
 - O proprietário informou que `EVL5171` retornava `VEHICLE_LOOKUP_LIMIT_REACHED` antes do hotfix; o cache válido deve continuar sendo aproveitado sem consumir limites.
 - Não foram executados novos lookups, SQL remoto, migrations, limpeza de cache, reset de contadores ou alterações de credenciais.
-- A verificação de `/api/health`, `/api/runtime-config` e `/manifest.json` foi tentada seis vezes após o push, mas `docmotor.online` não resolveu DNS neste ambiente. A confirmação online permanece pendente de conferência no ambiente do proprietário.
+- A verificação anterior ficou pendente por DNS; a nova verificação externa confirmou os endpoints e os headers de homologação. A homologação funcional e visual pelo proprietário continua pendente.
 
 ## Atualização — Fase 0.9.0 — experiência comercial em desenvolvimento
 
