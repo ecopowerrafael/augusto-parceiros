@@ -18,7 +18,7 @@ import { fetchSimplesBalance, normalizeBalanceResponse } from './integrations/si
 import { getCredentialMetadata, removeIntegrationCredential, resolveIntegrationCredential, saveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
 import { lookupVehicleByPlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
-import { LEGAL_DOCUMENTS } from './legal-documents.js'
+import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocumentText } from './legal-documents.js'
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import {
   assertSameOrigin,
@@ -49,6 +49,7 @@ import {
   validationError,
   verifyPassword,
   writeAudit,
+  writeAuditWithExecutor,
 } from './auth.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -94,11 +95,18 @@ app.use(asyncRoute(async (request, _response, next) => {
 
 app.get('/api/health', (_request, response) => response.json({ status: 'ok', environment: config.appEnv, version: config.version }))
 app.get('/api/runtime-config', (_request, response) => response.json({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing }))
-app.get('/api/legal/:kind', (request, response) => {
+app.get('/api/legal/:kind', asyncRoute(async (request, response) => {
   const document = LEGAL_DOCUMENTS[request.params.kind]
   if (!document) return response.status(404).json({ error: 'LEGAL_DOCUMENT_NOT_FOUND' })
-  return response.json({ title: document.title, version: document.version, sections: document.sections })
-})
+  try {
+    const type = legalDocumentKind(request.params.kind)
+    const [[published]] = await getDatabasePool().execute('SELECT id, document_type, version, title, content, status, published_at, created_at FROM legal_documents WHERE document_type = ? AND status = \'PUBLISHED\' ORDER BY published_at DESC, created_at DESC LIMIT 1', [type])
+    if (published) return response.json({ title: published.title, version: published.version, content: published.content })
+  } catch (error) {
+    if (!['ER_NO_SUCH_TABLE', 'DATABASE_CONFIG_MISSING', 'DATABASE_CONFIG_INVALID'].includes(error.code)) throw error
+  }
+  return response.json({ title: document.title, version: document.version, content: legalDocumentText(document) })
+}))
 app.get('/api/robots-diagnostic', requireRole('ADMINISTRATOR'), (_request, response) => response.json({ indexingAllowed: config.allowIndexing }))
 
 app.get('/robots.txt', (_request, response) => response.type('text/plain').send(config.allowIndexing ? 'User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n' : 'User-agent: *\nDisallow: /\n'))
@@ -338,6 +346,41 @@ app.put('/api/admin/settings', databaseRequired, requireRole('ADMINISTRATOR'), r
   }
   await writeAudit(request.auth.user.id, 'APPLICATION_SETTINGS_UPDATED', 'application_settings', '55000000-0000-4000-8000-000000000001', { fields: Object.keys(values).filter((key) => key !== 'supportEmail') })
   response.json({ status: 'updated' })
+}))
+
+app.get('/api/admin/legal-documents', databaseRequired, requireRole('ADMINISTRATOR'), activeAccount, asyncRoute(async (_request, response) => {
+  try {
+    const [rows] = await getDatabasePool().execute('SELECT id, document_type, version, title, content, status, published_at, created_at FROM legal_documents ORDER BY document_type, created_at DESC')
+    return response.json({ items: rows.map(legalDocumentFromRow) })
+  } catch (error) {
+    if (error.code === 'ER_NO_SUCH_TABLE') return response.status(409).json({ error: 'LEGAL_DOCUMENTS_MIGRATION_REQUIRED' })
+    throw error
+  }
+}))
+
+app.post('/api/admin/legal-documents', databaseRequired, requireRole('ADMINISTRATOR'), activeAccount, requireCsrf, asyncRoute(async (request, response) => {
+  const body = request.body || {}; const type = legalDocumentKind(String(body.kind || '')); const version = String(body.version || '').trim().slice(0, 40); const title = String(body.title || '').trim().slice(0, 180); const content = String(body.content || '').trim().slice(0, 200000)
+  if (!type || !/^\d{4}-\d{2}-\d{2}(?:\.\d+)?$/.test(version) || !title || !content) return response.status(400).json({ error: 'LEGAL_DOCUMENT_INVALID' })
+  try {
+    const id = cryptoRandomId(); await getDatabasePool().execute('INSERT INTO legal_documents (id, document_type, version, title, content, status, created_by) VALUES (?, ?, ?, ?, ?, \'DRAFT\', ?)', [id, type, version, title, content, request.auth.user.id]); await writeAudit(request.auth.user.id, 'LEGAL_DOCUMENT_DRAFT_CREATED', 'legal_document', id, { type, version }); return response.status(201).json({ id, status: 'DRAFT' })
+  } catch (error) {
+    if (error.code === 'ER_NO_SUCH_TABLE') return response.status(409).json({ error: 'LEGAL_DOCUMENTS_MIGRATION_REQUIRED' })
+    if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'LEGAL_DOCUMENT_VERSION_EXISTS' })
+    throw error
+  }
+}))
+
+app.post('/api/admin/legal-documents/:id/publish', databaseRequired, requireRole('ADMINISTRATOR'), activeAccount, requireCsrf, asyncRoute(async (request, response) => {
+  try {
+    await withTransaction(async (connection) => {
+      const [[document]] = await connection.execute('SELECT id, document_type, version FROM legal_documents WHERE id = ? FOR UPDATE', [request.params.id]); if (!document) throw Object.assign(new Error('LEGAL_DOCUMENT_NOT_FOUND'), { code: 'LEGAL_DOCUMENT_NOT_FOUND' })
+      await connection.execute('UPDATE legal_documents SET status = \'ARCHIVED\' WHERE document_type = ? AND status = \'PUBLISHED\' AND id <> ?', [document.document_type, document.id]); await connection.execute('UPDATE legal_documents SET status = \'PUBLISHED\', published_at = UTC_TIMESTAMP() WHERE id = ?', [document.id]); await writeAuditWithExecutor(connection, request.auth.user.id, 'LEGAL_DOCUMENT_PUBLISHED', 'legal_document', document.id, { type: document.document_type, version: document.version })
+    }); return response.json({ status: 'PUBLISHED' })
+  } catch (error) {
+    if (error.code === 'LEGAL_DOCUMENT_NOT_FOUND') return response.status(404).json({ error: error.code })
+    if (error.code === 'ER_NO_SUCH_TABLE') return response.status(409).json({ error: 'LEGAL_DOCUMENTS_MIGRATION_REQUIRED' })
+    throw error
+  }
 }))
 
 app.get('/api/admin/commissions', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {

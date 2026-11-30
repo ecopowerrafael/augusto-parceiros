@@ -36,3 +36,11 @@ export const LEGAL_DOCUMENTS = {
 }
 
 export function legalDocumentText(document) { return document.sections.map(([heading, body]) => `${heading}\n\n${body}`).join('\n\n') }
+
+export function legalDocumentFromRow(row) {
+  return { id: row.id, type: row.document_type, version: row.version, title: row.title, content: row.content, status: row.status, publishedAt: row.published_at, createdAt: row.created_at }
+}
+
+export function legalDocumentKind(value) {
+  return value === 'terms' ? 'TERMS_OF_USE' : value === 'privacy' ? 'PRIVACY_POLICY' : null
+}

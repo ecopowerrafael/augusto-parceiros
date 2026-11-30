@@ -415,3 +415,5 @@ A alteração foi integrada na `main` pelo merge `6677d74` e é somente de aplic
 ## Fase 0.10.0 — Migration 018
 
 Antes de usar a contratação em homologação, importar manualmente, pelo phpMyAdmin, nesta ordem: `database/updates/018_legal_documents_and_acceptance_precheck.sql`, `database/updates/018_legal_documents_and_acceptance.sql` e `database/updates/018_legal_documents_and_acceptance_verify.sql`. O agente não executa SQL remoto. Confirmar `migration_018_count = 1` e as três colunas de snapshot em `service_orders`.
+
+Após a confirmação, o administrador acessa `/admin/documentos-legais`, cria um rascunho com o texto integral, revisa e publica explicitamente. A publicação arquiva a versão anterior do mesmo tipo e não altera pedidos já existentes.

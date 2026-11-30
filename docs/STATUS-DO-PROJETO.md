@@ -6,6 +6,7 @@
 - O fluxo de contratação passou a apresentar os documentos antes do aceite e o backend preserva versão e snapshots dos Termos e da Política no pedido quando a Migration 018 estiver instalada.
 - Migration 018 foi preparada com precheck, SQL incremental e verify; não foi executada remotamente e aguarda importação manual/homologação.
 - Gestão administrativa de versões legais, checklist documental, carteira de parceiro e transições operacionais permanecem pendentes desta frente incremental.
+- Gestão de versões legais foi adicionada em `/admin/documentos-legais`, com rascunho, publicação explícita, arquivamento da versão anterior, CSRF e auditoria; requer a Migration 018 instalada.
 
 ## Atualização — Fase 7 — versão 0.9.2 em branch dedicada
 

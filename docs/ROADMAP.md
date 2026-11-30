@@ -2,7 +2,7 @@
 
 ## Fase 0.10.0 — gestão operacional e proteção contratual
 
-Em preparação na branch `feature/0-9-2-contratacao-pagamentos` como evolução incremental. A primeira entrega prepara documentos legais públicos, aceite contratual versionado e snapshots imutáveis no pedido pela Migration 018. Permanecem pendentes a importação manual da migration, gestão administrativa de versões, documentação digital, linha do tempo operacional, carteira/comissões e homologação.
+Em preparação na branch `feature/0-9-2-contratacao-pagamentos` como evolução incremental. A entrega atual prepara documentos legais públicos, gestão administrativa de rascunhos/publicação, aceite contratual versionado e snapshots imutáveis no pedido pela Migration 018. Permanecem pendentes a importação manual da migration, documentação digital, linha do tempo operacional, carteira/comissões e homologação.
 
 ## Fase 7 — contratação, pedidos e Mercado Pago — versão 0.9.2
 
