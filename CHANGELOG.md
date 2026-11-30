@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 — base de proteção contratual
+
+- Adicionadas as páginas públicas de Termos de Uso e Política de Privacidade, com versão identificada e links no rodapé e na revisão da contratação.
+- Preparada a Migration 018 para preservar texto e versão dos documentos legais aceitos em cada pedido.
+- O backend usa o mesmo texto canônico para o aceite e não confia em conteúdo enviado pelo frontend.
+- Migration 018 não foi executada remotamente; gestão de versões pelo painel, documentação operacional e carteira permanecem pendentes.
+
 ## 0.9.2 — Fase 7
 
 - Adicionado painel administrativo de SMTP com credencial criptografada, teste de envio autorizado e uso na recuperação de senha.

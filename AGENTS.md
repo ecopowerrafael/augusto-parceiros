@@ -114,6 +114,12 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 
 ## Fase 6.2 — orçamentos persistentes
 
+## Fase 0.10.0 — proteção contratual e gestão operacional
+
+- Os Termos de Uso e a Política de Privacidade devem ser apresentados antes do aceite, em português claro, sem checkbox pré-marcado e sem confundir aviso de privacidade com consentimento genérico.
+- O backend é a fonte do texto aceito: nunca confiar em conteúdo ou versão enviados pelo frontend. Pedidos devem preservar versão e snapshot exatos do documento aceito.
+- A Migration 018 é manual pelo phpMyAdmin; não executar SQL remoto. Gestão administrativa de versões legais deve ser auditada, versionada e preservar o texto histórico.
+
 - Orçamentos são criados pelo backend a partir da versão publicada do serviço; o frontend nunca envia total, preço, comissão ou versão como autoridade.
 - Persistir somente após avaliação do servidor, usando snapshots de entrada, resultado, preços, documentos e regras. Alterar o catálogo depois não recalcula registros existentes.
 - Tokens de recuperação são imprevisíveis e armazenados somente como hash. Números comerciais sequenciais não autorizam acesso. Rate limit, expiração, revogação e isolamento por perfil são obrigatórios.

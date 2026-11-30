@@ -412,3 +412,6 @@ A alteração foi integrada na `main` pelo merge `6677d74` e é somente de aplic
 - Deploy normal da aplicação Node.js; nenhuma migration ou SQL remoto faz parte desta versão.
 - Após o deploy, invalidar o cache do PWA apenas se a interface anterior permanecer carregada: fechar abas instaladas, atualizar o navegador e conferir o novo `manifest.json`/service worker.
 - O parceiro somente terá acesso a Outras Modificações após o serviço estar ativo, disponível ao parceiro e com uma versão publicada contendo configuração comercial.
+## Fase 0.10.0 — Migration 018
+
+Antes de usar a contratação em homologação, importar manualmente, pelo phpMyAdmin, nesta ordem: `database/updates/018_legal_documents_and_acceptance_precheck.sql`, `database/updates/018_legal_documents_and_acceptance.sql` e `database/updates/018_legal_documents_and_acceptance_verify.sql`. O agente não executa SQL remoto. Confirmar `migration_018_count = 1` e as três colunas de snapshot em `service_orders`.

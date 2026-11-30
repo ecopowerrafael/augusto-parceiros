@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fase 0.10.0 — gestão operacional e proteção contratual
+
+Em preparação na branch `feature/0-9-2-contratacao-pagamentos` como evolução incremental. A primeira entrega prepara documentos legais públicos, aceite contratual versionado e snapshots imutáveis no pedido pela Migration 018. Permanecem pendentes a importação manual da migration, gestão administrativa de versões, documentação digital, linha do tempo operacional, carteira/comissões e homologação.
+
 ## Fase 7 — contratação, pedidos e Mercado Pago — versão 0.9.2
 
 Em implementação na branch `feature/0-9-2-contratacao-pagamentos`. O núcleo de pedidos, a revisão autenticada, a vinculação explícita e os fluxos idempotentes de pagamento/webhook foram preparados; a Migration 017 aguarda importação manual. A suíte local está em 341 testes aprovados. O roteiro persistente está em `docs/HOMOLOGACAO-FASE-7.md`. Pagamentos permanecem em ambiente de teste, sem chamadas externas durante a validação. A integração na `main`, habilitação administrativa e cobrança real exigem autorização posterior.

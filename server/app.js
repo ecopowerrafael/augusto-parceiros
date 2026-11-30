@@ -18,6 +18,7 @@ import { fetchSimplesBalance, normalizeBalanceResponse } from './integrations/si
 import { getCredentialMetadata, removeIntegrationCredential, resolveIntegrationCredential, saveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
 import { lookupVehicleByPlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
+import { LEGAL_DOCUMENTS } from './legal-documents.js'
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import {
   assertSameOrigin,
@@ -93,6 +94,11 @@ app.use(asyncRoute(async (request, _response, next) => {
 
 app.get('/api/health', (_request, response) => response.json({ status: 'ok', environment: config.appEnv, version: config.version }))
 app.get('/api/runtime-config', (_request, response) => response.json({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing }))
+app.get('/api/legal/:kind', (request, response) => {
+  const document = LEGAL_DOCUMENTS[request.params.kind]
+  if (!document) return response.status(404).json({ error: 'LEGAL_DOCUMENT_NOT_FOUND' })
+  return response.json({ title: document.title, version: document.version, sections: document.sections })
+})
 app.get('/api/robots-diagnostic', requireRole('ADMINISTRATOR'), (_request, response) => response.json({ indexingAllowed: config.allowIndexing }))
 
 app.get('/robots.txt', (_request, response) => response.type('text/plain').send(config.allowIndexing ? 'User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n' : 'User-agent: *\nDisallow: /\n'))
