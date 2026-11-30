@@ -33,9 +33,9 @@ function App() {
   if (path === '/suspensao-elevada') return <CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." />
   if (path === '/modificacoes-veiculares') return <CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." />
   if (path === '/rodas-e-pneus') return <CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularização de rodas e pneus" description="Orientação especializada para alterações em rodas e pneus, vinculada ao catálogo de modificações veiculares." />
-  if (path === '/orcamento/cadastro-de-motor') return <PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Orçamento de cadastro de motor" />
-  if (path === '/orcamento/suspensao') return <PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Orçamento de regularização de suspensão" />
-  if (path === '/orcamento/outras-modificacoes') return <PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Orçamento de outras modificações" />
+  if (path === '/orcamento/cadastro-de-motor') return <PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." />
+  if (path === '/orcamento/suspensao') return <PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." />
+  if (path === '/orcamento/outras-modificacoes') return <PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo junto ao Detran." />
   if (path.startsWith('/orcamento/recuperar/')) return <BudgetRecoveryPage token={decodeURIComponent(path.split('/').pop() || '')} />
   return <CommercialHomePage />
 }

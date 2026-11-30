@@ -324,13 +324,14 @@ app.get('/api/admin/integrations/simples-api', databaseRequired, requireRole('AD
   const settings = await readLookupSettings(getDatabasePool())
   const credential = await getCredentialMetadata(SIMPLES_API_INTEGRATION, { pool: getDatabasePool() })
   if (!settings) return response.json({ migrationRequired: true, ...credential, enabled: false })
-  let stats = { externalQueries: 0, cacheHits: 0, notFound: 0, failures: 0 }
+  let stats = { externalQueries: 0, cacheHits: 0, notFound: 0, failures: 0, applicationConsumed: 0 }
   try {
     const [rows] = await getDatabasePool().execute("SELECT action, COUNT(*) AS count FROM audit_logs WHERE action IN ('VEHICLE_LOOKUP_COMPLETED', 'VEHICLE_LOOKUP_CACHE_HIT', 'VEHICLE_LOOKUP_FAILED') GROUP BY action")
     for (const row of rows) { if (row.action === 'VEHICLE_LOOKUP_COMPLETED') stats.externalQueries = Number(row.count); if (row.action === 'VEHICLE_LOOKUP_CACHE_HIT') stats.cacheHits = Number(row.count); if (row.action === 'VEHICLE_LOOKUP_FAILED') stats.failures = Number(row.count) }
     const [[notFound]] = await getDatabasePool().execute("SELECT COUNT(*) AS count FROM vehicle_lookup_cache WHERE status = 'NOT_FOUND'"); stats.notFound = Number(notFound?.count || 0)
+    const [[applicationRate]] = await getDatabasePool().execute("SELECT attempts FROM rate_limit_events WHERE bucket_key = 'simples-vehicle:application' ORDER BY window_started_at DESC LIMIT 1"); stats.applicationConsumed = Number(applicationRate?.attempts || 0)
   } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) throw error }
-  response.json({ migrationRequired: credential.migrationRequired, ...credential, enabled: settings.enabled, cache: { foundTtlSeconds: settings.foundTtlSeconds, negativeTtlSeconds: settings.negativeTtlSeconds }, limits: { userDaily: settings.userDailyLimit, partnerDaily: settings.partnerDailyLimit, applicationDaily: settings.applicationDailyLimit }, stats: { ...stats, estimatedCostCents: stats.externalQueries * 10, estimatedSavedCents: stats.cacheHits * 10, estimateBasis: 'R$ 0,10 por consulta conforme contrato de referência; não é custo efetivo.' } })
+  response.json({ migrationRequired: credential.migrationRequired, ...credential, enabled: settings.enabled, cache: { foundTtlSeconds: settings.foundTtlSeconds, negativeTtlSeconds: settings.negativeTtlSeconds }, limits: { visitorDaily: settings.userDailyLimit, userDaily: settings.userDailyLimit, partnerDaily: settings.partnerDailyLimit, applicationDaily: settings.appDailyLimit }, stats: { ...stats, estimatedCostCents: stats.externalQueries * 10, estimatedSavedCents: stats.cacheHits * 10, estimateBasis: 'R$ 0,10 por consulta conforme contrato de referência; não é custo efetivo.' } })
 }))
 
 app.get('/api/admin/integrations/simples-api/cache', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {

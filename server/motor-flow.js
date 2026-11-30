@@ -12,6 +12,8 @@ import { HYBRID_SERVICES } from './commercial-config.js'
 export const MOTOR_IMPLEMENTATION = 'MOTOR_V1'
 export const MOTOR_RULES_VERSION = 'motor-v1'
 
+function validLookupLimits(settings) { return [settings.userDailyLimit, settings.partnerDailyLimit, settings.appDailyLimit].every((value) => Number.isSafeInteger(value) && value > 0) }
+
 const condition = (field, operator, value, extra = {}) => ({ field, operator, ...(value === undefined ? {} : { value }), ...extra })
 
 export const MOTOR_FIELDS = [
@@ -134,6 +136,7 @@ export function createMotorRouter({ databaseRequired, activeAccount, role }) {
     const cached = await findValidCachedVehicle(pool, normalized.value)
     if (cached) { await writeAudit(request.auth.user.id, 'VEHICLE_LOOKUP_CACHE_HIT', 'vehicle_lookup_cache', cached.id, { provider: 'SIMPLES_API', status: cached.status, lookupType: 'PLATE' }); if (cached.status === 'NOT_FOUND') return response.status(404).json({ error: 'VEHICLE_NOT_FOUND' }); return response.json(formatVehicleLookupResponse({ status: cached.status, data: cached.normalized_data, provenance: cached.provenance })) }
     if (!settings.enabled) return response.status(409).json({ error: 'SIMPLES_API_DISABLED' })
+    if (!validLookupLimits(settings)) return response.status(503).json({ error: 'VEHICLE_LOOKUP_UNAVAILABLE' })
     const limitChecks = [[`simples-vehicle:user:${request.auth.user.id}`, settings.userDailyLimit]]
     if (role === 'PARTNER') {
       const [companyRows] = await pool.execute('SELECT company_id FROM company_members WHERE user_id = ? LIMIT 1', [request.auth.user.id])
@@ -179,8 +182,10 @@ export function createPublicMotorRouter({ databaseRequired }) {
       return response.json(formatVehicleLookupResponse({ status: cached.status, data: cached.normalized_data, provenance: cached.provenance }))
     }
     if (!settings.enabled) return response.status(409).json({ error: 'PUBLIC_VEHICLE_LOOKUP_DISABLED' })
-    const publicLimit = Math.max(1, settings.applicationDailyLimit)
-    if (!(await consumeRateLimit(`simples-vehicle:public-ip:${request.ip}`, publicLimit, 86400)) || !(await consumeRateLimit('simples-vehicle:public-application', publicLimit, 86400))) return response.status(429).json({ error: 'VEHICLE_LOOKUP_LIMIT_REACHED' })
+    if (!validLookupLimits(settings)) return response.status(503).json({ error: 'VEHICLE_LOOKUP_UNAVAILABLE' })
+    // Sem migration adicional, o limite persistido por usuário também define o teto por visitante/IP.
+    if (!(await consumeRateLimit(`simples-vehicle:public-ip:${request.ip}`, settings.userDailyLimit, 86400))) return response.status(429).json({ error: 'VEHICLE_LOOKUP_LIMIT_REACHED' })
+    if (!(await consumeRateLimit('simples-vehicle:application', settings.appDailyLimit, 86400))) return response.status(503).json({ error: 'VEHICLE_LOOKUP_UNAVAILABLE' })
     try {
       const apiKey = await resolveIntegrationCredential(SIMPLES_API_INTEGRATION, { pool })
       const result = await lookupVehicleByPlate(normalized.value, { category: parsed.data.category, pool, apiKey, settings })

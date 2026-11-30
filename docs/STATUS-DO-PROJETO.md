@@ -1,5 +1,15 @@
 # Status do projeto
 
+## Atualização — Hotfix 0.9.1 — consulta pública de placas em validação
+
+- Branch de trabalho: `fix/0-9-0-public-plate-limits`; versão local `0.9.1`.
+- Corrigido o contrato `appDailyLimit` entre `readLookupSettings` e a rota pública, com validação de limites positivos e inteiros.
+- Cache continua sendo consultado antes da disponibilidade e das cotas; o bucket global agora é `simples-vehicle:application`, compartilhado com consultas autenticadas.
+- O limite individual por visitante/IP usa o limite persistido de usuário existente, sem migration adicional; o painel continua sendo a fonte de configuração.
+- Mensagens de limite individual e falha global foram separadas, sem expor detalhes internos ou saldo do provedor.
+- Títulos duplicados removidos das três telas públicas; a experiência visual ainda requer homologação humana na Hostinger.
+- Publicação na `main` e deploy aguardam autorização explícita após as validações. Não houve consulta real à Simples API.
+
 ## Atualização — Fase 0.9.0 — experiência comercial em desenvolvimento
 
 ## Atualização — Fase 0.9.0 publicada para homologação

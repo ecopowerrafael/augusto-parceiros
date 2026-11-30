@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.1] — hotfix da consulta pública de placas
+
+- Corrigido o contrato do limite global para usar `appDailyLimit`, evitando `NaN` na rota pública.
+- Consulta pública agora verifica cache antes de consumir cotas e compartilha o bucket global persistido com os fluxos autenticados.
+- Limites inválidos são tratados como indisponibilidade, sem chamadas externas.
+- Mensagens de limite individual e indisponibilidade global foram diferenciadas em português simples.
+- Removido o cabeçalho duplicado dos formulários públicos; os títulos comerciais permanecem no cabeçalho da página.
+- Nenhuma migration, SQL remoto ou chamada real à Simples API foi executada.
+
 ## [0.9.0] — experiência comercial e linguagem de contratação
 
 - Publicada na `main` pelo commit `cc3fada`; rollback `rollback-before-0-9-0` aponta para a versão anterior. Deploy Hostinger confirmado por HTTP em staging com noindex e headers de segurança preservados.
