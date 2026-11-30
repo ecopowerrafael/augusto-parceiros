@@ -1,6 +1,6 @@
 /* global process */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { decryptCredential, encryptCredential, getCredentialMetadata, resolveIntegrationCredential, saveIntegrationCredential } from './integrations/credentials.js'
+import { decryptCredential, encryptCredential, getCredentialMetadata, maskCredential, resolveIntegrationCredential, saveIntegrationCredential } from './integrations/credentials.js'
 
 const KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
 
@@ -40,5 +40,18 @@ describe('credenciais de integrações', () => {
     const params = pool.execute.mock.calls[0][1]
     expect(params).not.toContain('chave-nao-publicada')
     expect(params[0]).toBe('SIMPLES_API')
+  })
+
+  it('mascara credenciais sem revelar tamanho ou conteúdo completo', () => {
+    expect(maskCredential('APP_ACCESS_TOKEN_123')).toBe('APP_****************')
+    expect(maskCredential('senha-smtp-secreta', { concealAll: true })).toBe('********')
+  })
+
+  it('não retorna o segredo completo na metadata administrativa', async () => {
+    const encrypted = encryptCredential('APP_ACCESS_TOKEN_123')
+    const pool = { execute: vi.fn().mockResolvedValue([[{ encrypted_secret: encrypted.encrypted, iv: encrypted.iv, auth_tag: encrypted.tag, encryption_version: encrypted.version, updated_at: null }], []]) }
+    const metadata = await getCredentialMetadata('MERCADO_PAGO_TEST_ACCESS_TOKEN', { pool })
+    expect(metadata.masked).toBe('APP_****************')
+    expect(JSON.stringify(metadata)).not.toContain('APP_ACCESS_TOKEN_123')
   })
 })

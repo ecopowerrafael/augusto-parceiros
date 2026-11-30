@@ -414,7 +414,7 @@ app.get('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('A
   const accessToken = await getCredentialMetadata(`MERCADO_PAGO_ACCESS_TOKEN_${environment}`, { pool: getDatabasePool() })
   const webhookSecret = await getCredentialMetadata(`MERCADO_PAGO_WEBHOOK_SECRET_${environment}`, { pool: getDatabasePool() })
   const methods = Array.isArray(settings?.mercado_pago_methods_json) ? settings.mercado_pago_methods_json : typeof settings?.mercado_pago_methods_json === 'string' ? JSON.parse(settings.mercado_pago_methods_json) : ['PIX', 'CARD']
-  response.json({ enabled: Boolean(settings?.mercado_pago_enabled), environment, publicKey: environment === 'PRODUCTION' ? settings?.mercado_pago_public_key_production || null : settings?.mercado_pago_public_key_test || null, methods, accessTokenConfigured: accessToken.configured, webhookSecretConfigured: webhookSecret.configured, migrationRequired: accessToken.migrationRequired || webhookSecret.migrationRequired })
+  response.json({ enabled: Boolean(settings?.mercado_pago_enabled), environment, publicKey: environment === 'PRODUCTION' ? settings?.mercado_pago_public_key_production || null : settings?.mercado_pago_public_key_test || null, methods, accessTokenConfigured: accessToken.configured, accessTokenMasked: accessToken.masked, webhookSecretConfigured: webhookSecret.configured, webhookSecretMasked: webhookSecret.masked, migrationRequired: accessToken.migrationRequired || webhookSecret.migrationRequired })
 }))
 
 app.put('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
@@ -427,12 +427,12 @@ app.put('/api/admin/integrations/mercado-pago', databaseRequired, requireRole('A
 
 app.put('/api/admin/integrations/mercado-pago/credential', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
   const environment = request.body?.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'; const kind = request.body?.kind === 'WEBHOOK_SECRET' ? 'WEBHOOK_SECRET' : 'ACCESS_TOKEN'; const value = typeof request.body?.value === 'string' ? request.body.value.trim() : ''; if (!value || value.length > 2048) return response.status(400).json({ error: 'INVALID_INTEGRATION_CREDENTIAL' })
-  const code = `MERCADO_PAGO_${kind}_${environment}`; await saveIntegrationCredential(code, value, { pool: getDatabasePool(), actorUserId: request.auth.user.id }); await writeAudit(request.auth.user.id, 'INTEGRATION_CREDENTIAL_SAVED', 'integration_credentials', code, { integration: 'MERCADO_PAGO', environment, kind }); response.json({ status: 'saved', configured: true })
+  const code = `MERCADO_PAGO_${kind}_${environment}`; await saveIntegrationCredential(code, value, { pool: getDatabasePool(), actorUserId: request.auth.user.id }); await writeAudit(request.auth.user.id, 'INTEGRATION_CREDENTIAL_SAVED', 'integration_credentials', code, { integration: 'MERCADO_PAGO', environment, kind }); const metadata = await getCredentialMetadata(code, { pool: getDatabasePool() }); response.json({ status: 'saved', configured: metadata.configured, masked: metadata.masked })
 }))
 
 app.get('/api/admin/integrations/smtp', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
   const smtp = await readSmtpConfiguration()
-  response.json({ configured: Boolean(smtp.host && smtp.from && smtp.user && smtp.password), host: smtp.host || '', port: smtp.port, secure: smtp.secure, user: smtp.user || '', from: smtp.from || '', fromName: smtp.fromName || '', passwordConfigured: Boolean(smtp.password) })
+  const passwordMetadata = await getCredentialMetadata('SMTP_PASSWORD', { pool: getDatabasePool() }); response.json({ configured: Boolean(smtp.host && smtp.from && smtp.user && smtp.password), host: smtp.host || '', port: smtp.port, secure: smtp.secure, user: smtp.user || '', from: smtp.from || '', fromName: smtp.fromName || '', passwordConfigured: passwordMetadata.configured, passwordMasked: passwordMetadata.masked })
 }))
 
 app.put('/api/admin/integrations/smtp', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
@@ -442,7 +442,7 @@ app.put('/api/admin/integrations/smtp', databaseRequired, requireRole('ADMINISTR
   for (const [key, value] of Object.entries(values)) await saveIntegrationCredential(`SMTP_${key}`, value, { pool: getDatabasePool(), actorUserId: request.auth.user.id })
   if (password) await saveIntegrationCredential('SMTP_PASSWORD', password, { pool: getDatabasePool(), actorUserId: request.auth.user.id })
   await writeAudit(request.auth.user.id, 'SMTP_SETTINGS_UPDATED', 'integration_credentials', 'SMTP', { host, port, secure, user, from, fromName, passwordUpdated: Boolean(password) })
-  response.json({ status: 'updated', configured: true })
+  const passwordMetadata = await getCredentialMetadata('SMTP_PASSWORD', { pool: getDatabasePool() }); response.json({ status: 'updated', configured: true, passwordConfigured: passwordMetadata.configured, passwordMasked: passwordMetadata.masked })
 }))
 
 app.post('/api/admin/integrations/smtp/test', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
@@ -498,13 +498,13 @@ app.put('/api/admin/integrations/simples-api/credential', databaseRequired, requ
     throw error
   }
   await writeAudit(request.auth.user.id, 'INTEGRATION_CREDENTIAL_SAVED', 'integration_credentials', SIMPLES_API_INTEGRATION, { integration: SIMPLES_API_INTEGRATION })
-  response.json({ status: 'saved', configured: true, source: 'database' })
+  const metadata = await getCredentialMetadata(SIMPLES_API_INTEGRATION, { pool: getDatabasePool() }); response.json({ status: 'saved', ...metadata, source: 'database' })
 }))
 
 app.delete('/api/admin/integrations/simples-api/credential', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
   try { await removeIntegrationCredential(SIMPLES_API_INTEGRATION, { pool: getDatabasePool() }) } catch (error) { if (error.code === 'ER_NO_SUCH_TABLE') return response.status(409).json({ error: 'CREDENTIALS_MIGRATION_REQUIRED' }); throw error }
   await writeAudit(request.auth.user.id, 'INTEGRATION_CREDENTIAL_REMOVED', 'integration_credentials', SIMPLES_API_INTEGRATION, { integration: SIMPLES_API_INTEGRATION, environmentFallback: Boolean(process.env.SIMPLES_API_KEY) })
-  response.json({ status: 'removed', configured: Boolean(process.env.SIMPLES_API_KEY), source: process.env.SIMPLES_API_KEY ? 'environment' : null })
+  const metadata = await getCredentialMetadata(SIMPLES_API_INTEGRATION, { pool: getDatabasePool() }); response.json({ status: 'removed', ...metadata })
 }))
 
 app.put('/api/admin/integrations/simples-api', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {

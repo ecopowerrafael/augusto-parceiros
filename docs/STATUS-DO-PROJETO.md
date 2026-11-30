@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Hotfix 0.10.0.1 — branch dedicada
+
+- Branch: `hotfix/0-10-0-1-mercado-pago`.
+- Escopo: compatibilidade do webhook Mercado Pago Orders e exibição segura de credenciais administrativas.
+- A validação HMAC usa timestamp em milissegundos, `data.id` e continua rejeitando assinaturas inválidas.
+- Notificações válidas sem pedido local são reconhecidas sem alterar valores, carteira ou comissões.
+- Esta branch ainda não foi integrada à `main` nem implantada; homologação online permanece pendente.
+
 ## Publicação 0.10.0 — `main`
 
 - Commit final publicado: `daca52a` (merge da versão `0.10.0` em `main`).

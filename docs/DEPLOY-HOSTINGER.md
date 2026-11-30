@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## Hotfix 0.10.0.1 — pendente de merge
+
+- Branch dedicada: `hotfix/0-10-0-1-mercado-pago`.
+- Não executar migrations, SQL remoto ou chamadas reais ao Mercado Pago.
+- Após autorização de merge, validar `/api/health`, `/api/runtime-config` e `/manifest.json`, mantendo `APP_ENV=staging`, `ALLOW_INDEXING=false` e headers de segurança.
+- URL do webhook: `https://docmotor.online/api/orders/webhooks/mercado-pago`.
+
 ## Versão 0.10.0 — publicação na main confirmada
 
 - Merge concluído em `main`; documentação final publicada em `daca52a` e `origin/main` sincronizada com esse hash.

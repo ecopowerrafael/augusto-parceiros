@@ -179,7 +179,7 @@ export function createOrderRouter({ databaseRequired }) {
     } catch (error) { await pool.execute('UPDATE order_payments SET status = \'FAILED\', status_detail = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [error.code || 'MERCADO_PAGO_ORDER_FAILED', paymentId]); return response.status(502).json({ error: error.code || 'MERCADO_PAGO_ORDER_FAILED' }) }
   }))
   router.post('/webhooks/mercado-pago', asyncRoute(async (request, response) => {
-    const pool = getDatabasePool(); const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const dataId = String(request.body?.data?.id || '').slice(0, 120)
+    const pool = getDatabasePool(); const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const queryDataId = request.query?.['data.id'] || request.query?.data_id; const dataId = String(queryDataId || request.body?.data?.id || '').slice(0, 120)
     const [[linked]] = await pool.execute('SELECT id, order_id, environment, external_order_id, external_payment_id, amount_cents FROM order_payments WHERE external_order_id = ? OR external_payment_id = ? ORDER BY created_at DESC LIMIT 1', [dataId, dataId])
     const environment = linked?.environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST'
     const secret = await resolveIntegrationCredential(`MERCADO_PAGO_WEBHOOK_SECRET_${environment}`, { pool }).catch(() => null)
@@ -190,18 +190,18 @@ export function createOrderRouter({ databaseRequired }) {
     if (!insert.affectedRows) {
       const previousResult = await pool.execute('SELECT status FROM payment_events WHERE provider = ? AND environment = ? AND external_event_id = ? LIMIT 1', ['MERCADO_PAGO', environment, eventId])
       const previous = Array.isArray(previousResult?.[0]) ? previousResult[0][0] : null
-      if (!previous || (previous.status && previous.status !== 'PENDING')) return response.status(202).json({ received: true, duplicate: true })
+      if (!previous || (previous.status && previous.status !== 'PENDING')) return response.status(200).json({ received: true, duplicate: true })
     }
-    if (!linked?.external_order_id) return response.status(202).json({ received: true, verificationPending: true })
-    if (environment === 'PRODUCTION' && !productionPaymentsAllowed()) return response.status(202).json({ received: true, verificationPending: true, reason: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' })
+    if (!linked?.external_order_id) return response.status(200).json({ received: true, verificationPending: true })
+    if (environment === 'PRODUCTION' && !productionPaymentsAllowed()) return response.status(200).json({ received: true, verificationPending: true, reason: 'PRODUCTION_PAYMENTS_NOT_HOMOLOGATED' })
     const token = await resolveMercadoPagoAccessToken({ pool, environment }).catch(() => null)
-    if (!token) return response.status(202).json({ received: true, verificationPending: true })
+    if (!token) return response.status(200).json({ received: true, verificationPending: true })
     try {
       const provider = await fetchMercadoPagoOrder({ accessToken: token, externalOrderId: linked.external_order_id })
       const amountMatches = Math.round(provider.amount * 100) === Number(linked.amount_cents)
       const referenceMatches = provider.externalReference === linked.order_id
-      if (!amountMatches || !referenceMatches) return response.status(202).json({ received: true, verificationPending: true, mismatch: true })
-      const status = String(provider.status || 'PENDING').toUpperCase(); const paymentStatus = status === 'APPROVED' ? 'APPROVED' : ['REJECTED', 'CANCELLED', 'REFUNDED'].includes(status) ? status : ['CHARGEBACK', 'DISPUTED', 'IN_DISPUTE'].includes(status) ? 'CHARGEBACK' : 'PENDING'
+      if (!amountMatches || !referenceMatches) return response.status(200).json({ received: true, verificationPending: true, mismatch: true })
+      const status = String(provider.status || 'PENDING').toUpperCase(); const paymentStatus = ['APPROVED', 'PROCESSED'].includes(status) ? 'APPROVED' : ['REJECTED', 'FAILED'].includes(status) ? 'REJECTED' : ['CANCELLED', 'CANCELED'].includes(status) ? 'CANCELLED' : ['REFUNDED'].includes(status) ? 'REFUNDED' : ['CHARGEBACK', 'DISPUTED', 'IN_DISPUTE'].includes(status) ? 'CHARGEBACK' : 'PENDING'
       await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [paymentStatus, provider.statusDetail, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail }), linked.id])
       await pool.execute('UPDATE payment_events SET status = ?, status_detail = ? WHERE provider = ? AND environment = ? AND external_event_id = ?', [paymentStatus, provider.statusDetail, 'MERCADO_PAGO', environment, eventId])
       if (paymentStatus === 'APPROVED') await pool.execute("UPDATE service_orders SET financial_status = 'PAID', updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [linked.order_id, linked.amount_cents])
@@ -211,9 +211,9 @@ export function createOrderRouter({ databaseRequired }) {
         await pool.execute("UPDATE service_orders SET financial_status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [paymentStatus, linked.order_id])
         await pool.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, NULL, ?)', [randomUUID(), linked.order_id, paymentStatus === 'REFUNDED' ? 'PAYMENT_REFUNDED' : 'PAYMENT_CHARGEBACK', JSON.stringify({ paymentStatus, wallet })])
       }
-      return response.status(202).json({ received: true, verified: true, status: paymentStatus })
+      return response.status(200).json({ received: true, verified: true, status: paymentStatus })
     } catch {
-      return response.status(202).json({ received: true, verificationPending: true })
+      return response.status(200).json({ received: true, verificationPending: true })
     }
   }))
   return router

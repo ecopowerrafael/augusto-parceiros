@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0.1 — Hotfix Mercado Pago
+
+- Corrigida a validação HMAC do webhook para timestamps em milissegundos e o parâmetro oficial `data.id`.
+- Webhooks válidos agora recebem HTTP 200; notificações sem pedido local não alteram finanças.
+- Atualizado o tratamento de estados da API Orders, incluindo `processed` e `accredited`.
+- Painel administrativo passou a exibir status e máscaras fixas das credenciais sem retornar segredos completos.
+
 ## 0.10.0 — consolidação operacional
 
 - Revisão final da branch: contratação idempotente consulta primeiro o pedido já criado, o aceite usa a versão publicada dos documentos legais e preserva snapshots exatos.

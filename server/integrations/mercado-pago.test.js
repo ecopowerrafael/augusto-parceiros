@@ -11,7 +11,7 @@ describe('Mercado Pago adapter', () => {
   })
 
   it('accepts a current Mercado Pago HMAC signature and rejects tampering', () => {
-    const secret = 'test-secret'; const now = Date.now(); const ts = Math.floor(now / 1000); const dataId = 'ORDER-123'; const requestId = 'req-1'; const message = `id:${dataId.toLowerCase()};request-id:${requestId};ts:${ts};`; const v1 = createHmac('sha256', secret).update(message).digest('hex'); const signature = `ts=${ts},v1=${v1}`
+    const secret = 'test-secret'; const now = Date.now(); const ts = now; const dataId = 'ORDER-123'; const requestId = 'req-1'; const message = `id:${dataId.toLowerCase()};request-id:${requestId};ts:${ts};`; const v1 = createHmac('sha256', secret).update(message).digest('hex'); const signature = `ts=${ts},v1=${v1}`
     expect(verifyMercadoPagoSignature({ signature, requestId, dataId, secret, now })).toBe(true)
     expect(verifyMercadoPagoSignature({ signature: `${signature}00`, requestId, dataId, secret, now })).toBe(false)
   })
@@ -36,5 +36,11 @@ describe('Mercado Pago adapter', () => {
     expect(result.externalReference).toBe('order-1')
     expect(result.status).toBe('approved')
     expect(result.amount).toBe(1275.8)
+  })
+
+  it('preserves the Orders API processed/accredited contract', async () => {
+    const result = await fetchMercadoPagoOrder({ accessToken: 'test-token', externalOrderId: 'mp-order-2', fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ id: 'mp-order-2', status: 'processed', status_detail: 'accredited', transactions: { payments: [{ status: 'processed', status_detail: 'accredited', amount: '300.00' }] } }) }) })
+    expect(result.status).toBe('processed')
+    expect(result.statusDetail).toBe('accredited')
   })
 })

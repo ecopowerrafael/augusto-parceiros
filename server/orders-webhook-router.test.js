@@ -29,7 +29,7 @@ const linkedPayment = { id: 'payment-1', order_id: 'order-1', environment: 'TEST
 
 function invoke(body = { id: 'event-1', type: 'order', data: { id: 'mp-order-1' } }) {
   return new Promise((resolve, reject) => {
-    const request = { method: 'POST', url: '/webhooks/mercado-pago', body, headers: {}, header(name) { return name === 'x-signature' ? 'ts=1,v1=signature' : 'request-1' } }
+    const request = { method: 'POST', url: '/webhooks/mercado-pago', query: { 'data.id': body.data?.id }, body, headers: {}, header(name) { return name === 'x-signature' ? 'ts=1,v1=signature' : 'request-1' } }
     const response = { statusCode: 200, status(code) { this.statusCode = code; return this }, json(payload) { resolve({ status: this.statusCode, body: payload }); return this } }
     router.handle(request, response, (error) => error ? reject(error) : resolve({ status: response.statusCode, body: undefined }))
   })
@@ -49,7 +49,7 @@ describe('webhook HTTP do Mercado Pago', () => {
     state.execute.mockReset().mockResolvedValueOnce([[linkedPayment]]).mockResolvedValueOnce([{ affectedRows: 0 }, []])
     state.verify.mockReturnValue(true)
     const response = await invoke()
-    expect(response.status).toBe(202)
+    expect(response.status).toBe(200)
     expect(response.body).toEqual({ received: true, duplicate: true })
     expect(state.fetch).not.toHaveBeenCalled()
   })
@@ -64,7 +64,7 @@ describe('webhook HTTP do Mercado Pago', () => {
     state.resolveToken.mockResolvedValue('provider-token')
     state.fetch.mockResolvedValue({ id: 'mp-order-1', externalReference: 'order-1', amount: 975.8, status: 'APPROVED', statusDetail: 'accredited' })
     const response = await invoke()
-    expect(response.status).toBe(202)
+    expect(response.status).toBe(200)
     expect(response.body).toMatchObject({ received: true, verified: true, status: 'APPROVED' })
     expect(state.fetch).toHaveBeenCalledWith({ accessToken: 'provider-token', externalOrderId: 'mp-order-1' })
     expect(state.execute.mock.calls.some(([sql]) => String(sql).includes("financial_status = 'PAID'"))).toBe(true)

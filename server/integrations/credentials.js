@@ -5,6 +5,11 @@ import { getDatabasePool } from '../database.js'
 export const SIMPLES_API_INTEGRATION = 'SIMPLES_API'
 const CREDENTIALS_VERSION = 'aes-256-gcm-v1'
 
+export function maskCredential(value, { concealAll = false } = {}) {
+  if (!value) return null
+  return concealAll ? '********' : `${String(value).slice(0, 4)}****************`
+}
+
 function masterKey() {
   const value = String(process.env.API_CREDENTIALS_ENCRYPTION_KEY || '').trim()
   if (!value) { const error = new Error('API_CREDENTIALS_ENCRYPTION_KEY_MISSING'); error.code = 'API_CREDENTIALS_ENCRYPTION_KEY_MISSING'; throw error }
@@ -49,13 +54,17 @@ export async function resolveIntegrationCredential(integrationCode, { pool = get
 
 export async function getCredentialMetadata(integrationCode, { pool = getDatabasePool() } = {}) {
   const fallbackConfigured = Boolean(environmentCredential(integrationCode))
-  if (!pool) return { configured: fallbackConfigured, source: fallbackConfigured ? 'environment' : null, updatedAt: null, migrationRequired: false }
+  const fallback = fallbackConfigured ? { masked: maskCredential(environmentCredential(integrationCode), { concealAll: integrationCode.includes('PASSWORD') }) } : { masked: null }
+  if (!pool) return { configured: fallbackConfigured, source: fallbackConfigured ? 'environment' : null, updatedAt: null, migrationRequired: false, ...fallback }
   try {
-    const [rows] = await pool.execute('SELECT integration_code, updated_at FROM integration_credentials WHERE integration_code = ? LIMIT 1', [integrationCode])
-    if (rows[0]) return { configured: true, source: 'database', updatedAt: rows[0].updated_at, migrationRequired: false }
-    return { configured: fallbackConfigured, source: fallbackConfigured ? 'environment' : null, updatedAt: null, migrationRequired: false }
+    const [rows] = await pool.execute('SELECT integration_code, encrypted_secret, iv, auth_tag, encryption_version, updated_at FROM integration_credentials WHERE integration_code = ? LIMIT 1', [integrationCode])
+    if (rows[0]) {
+      const secret = decryptCredential(rows[0])
+      return { configured: true, source: 'database', updatedAt: rows[0].updated_at, migrationRequired: false, masked: maskCredential(secret, { concealAll: integrationCode.includes('PASSWORD') }) }
+    }
+    return { configured: fallbackConfigured, source: fallbackConfigured ? 'environment' : null, updatedAt: null, migrationRequired: false, ...fallback }
   } catch (error) {
-    if (['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) return { configured: fallbackConfigured, source: fallbackConfigured ? 'environment' : null, updatedAt: null, migrationRequired: true }
+    if (['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN'].includes(error.code)) return { configured: fallbackConfigured, source: fallbackConfigured ? 'environment' : null, updatedAt: null, migrationRequired: true, ...fallback }
     throw error
   }
 }

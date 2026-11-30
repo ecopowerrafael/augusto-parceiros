@@ -1,5 +1,9 @@
 # Roadmap
 
+## Hotfix 0.10.0.1
+
+Correção dedicada para webhook Mercado Pago Orders e gestão mascarada de credenciais. A integração permanece em TEST e a publicação na `main` aguarda autorização.
+
 ## Fase 0.10.0 — gestão operacional e proteção contratual
 
 Implementada na branch `feature/0-9-2-contratacao-pagamentos`, commit `27dc81c`. As Migrations 017, 018, 019 e 020 foram importadas e verificadas pelo proprietário na Hostinger. O código possui pedidos, documentos privados, lembretes idempotentes, revisão administrativa, carteira e saques manuais, com as correções finais de idempotência, aceite legal, pagamentos e QR Pix. Pedidos de teste concluídos pelo administrador geram créditos de comissão para homologação, sem transferência bancária real. Permanecem necessários o teste online da persistência de arquivos, a homologação visual/operacional e a definição dos dados legais completos do prestador antes de cobrança real; a `main` ainda não foi alterada.

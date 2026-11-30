@@ -5,9 +5,9 @@ import { resolveIntegrationCredential } from './credentials.js'
 export const MERCADO_PAGO_INTEGRATION = 'MERCADO_PAGO'
 
 export function verifyMercadoPagoSignature({ signature, requestId, dataId, secret, now = Date.now(), maxAgeMs = 5 * 60 * 1000 }) {
-  const parts = Object.fromEntries(String(signature || '').split(',').map((part) => part.trim().split('=')))
+  const parts = Object.fromEntries(String(signature || '').split(',').map((part) => { const separator = part.indexOf('='); return separator < 0 ? [part.trim(), ''] : [part.slice(0, separator).trim(), part.slice(separator + 1).trim()] }))
   const timestamp = Number(parts.ts)
-  if (!parts.v1 || !Number.isFinite(timestamp) || Math.abs(now - timestamp * 1000) > maxAgeMs) return false
+  if (!parts.v1 || !Number.isFinite(timestamp) || Math.abs(now - timestamp) > maxAgeMs) return false
   const message = `id:${String(dataId || '').toLowerCase()};request-id:${requestId || ''};ts:${parts.ts};`
   const expected = createHmac('sha256', secret).update(message).digest('hex')
   const actual = Buffer.from(String(parts.v1), 'hex')
