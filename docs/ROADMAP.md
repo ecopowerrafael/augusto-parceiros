@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.2 — correção mobile da home
+
+Branch `fix/0-10-2-mobile-hero-menu` prepara a hero em largura total com altura natural e corrige especificamente o botão contextual “Acompanhar pedido” no menu hambúrguer. Escopo visual/frontend, sem alterações em backend, banco, pagamentos ou integrações. Aguardando validação visual e autorização de merge.
+
 ## Etapa 0.10.1-B1 — hero e acompanhamento mobile
 
 Correção preparada na branch `fix/0-10-1-hero-mobile-button`: hero mobile com largura total e altura natural, além de acabamento azul em relevo no botão contextual “Acompanhar pedido”. Escopo exclusivamente visual, sem banco, backend ou integrações. Aguardando homologação visual e autorização de merge.

@@ -1,5 +1,14 @@
 # Deploy na Hostinger
 
+## 0.10.2 — correção mobile da hero e menu
+
+- Branch: `fix/0-10-2-mobile-hero-menu`.
+- Hero mobile sem margens laterais, com largura integral e altura automática, seguindo a implementação da `rodape.png`.
+- Link contextual “Acompanhar pedido” estilizado especificamente no menu hambúrguer, sem alterar outros acompanhamentos.
+- Versão sincronizada no pacote, lockfile e manifest PWA. O projeto não possui Service Worker próprio; o build Vite gera assets com hash para evitar retenção do CSS anterior.
+- Não há migrations, SQL remoto, alterações de banco ou chamadas à Simples API nesta correção.
+- Deploy e validação visual online aguardam merge autorizado; conferir os viewports 320, 360, 390 e 430 após publicação.
+
 ## 0.10.1-B1 — refinamento da hero e acompanhamento mobile
 
 - Branch: `fix/0-10-1-hero-mobile-button`.
