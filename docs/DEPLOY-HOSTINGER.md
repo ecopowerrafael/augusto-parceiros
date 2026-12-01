@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## Hotfix 0.10.1 — aguardando autorização de merge
+
+- Branch: `fix/0-10-1-homologacao-jornada`.
+- Commit publicado: `8f263067caee7687b4747d377da7038b60c78b1d`.
+- Não realizar merge ou deploy nesta etapa sem autorização específica. A `main` continua em `60561651b7f2a40a03ce53a1e1f28572fa8aed37`.
+- Não executar SQL/migrations, cobranças reais ou chamadas reais à Simples API.
+
 ## Versão 0.10.1 — etapa A publicada para homologação
 
 - Branch: `feature/jornada-comercial`.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Hotfix 0.10.1 — homologação da jornada
+
+- Branch `fix/0-10-1-homologacao-jornada`, commit `8f263067caee7687b4747d377da7038b60c78b1d`.
+- A confirmação de vínculo foi incorporada à confirmação contratual; a rota antiga permanece compatível por redirecionamento.
+- A `main` não foi alterada. Não houve migration, SQL remoto, cobrança real ou consulta real à Simples API.
+
 ## 0.10.1 — etapa A publicada para homologação
 
 - Evolução da jornada orçamento → identificação → pagamento → acompanhamento na branch `feature/jornada-comercial`.

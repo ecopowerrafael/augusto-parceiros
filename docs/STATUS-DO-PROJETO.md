@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Hotfix de homologação 0.10.1-A
+
+- Branch dedicada publicada: `fix/0-10-1-homologacao-jornada`.
+- Commit: `8f263067caee7687b4747d377da7038b60c78b1d`.
+- O fluxo de orçamento compartilhado não apresenta mais a tela visual independente de vinculação; a confirmação segura ocorre na página contratual.
+- Ações da listagem administrativa usam menu compacto e layout flexível para evitar corte; a `main` permanece intacta até autorização específica.
+- Validação visual nos breakpoints e homologação online ainda dependem do proprietário.
+
 ## Jornada comercial — etapa 0.10.1-A publicada
 
 - Versão 0.10.1 integrada à `main` no commit `5b2253ed5c29e3e25b8498f082df08a1eb0fb532`.
