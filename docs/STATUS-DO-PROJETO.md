@@ -2,6 +2,7 @@
 
 ## 0.10.4 — auditoria final em branch dedicada
 
+- Correções finais publicadas na branch no commit `e721fb1eaabc7558d8007e3667d08ad8ed9acb60`; rollback preparado em `rollback-before-0.10.4`, apontando para `424dec3ea7556cb26f50bf04c6d4bf71aeb42807` (0.10.3).
 - A branch `feature/0-10-4-partner-affiliate-experience` foi criada a partir da main em `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`.
 - Auditoria final publicada na branch no commit `a9fa5e2cafe2d1f6cef9cbcd35c93852ef04083a`.
 - Implementada a primeira base da jornada de parceiros: listagem protegida de serviços contratados, snapshot de comissão calculada e estrutura de indicação com proteção temporal.

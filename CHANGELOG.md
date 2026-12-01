@@ -2,6 +2,7 @@
 
 ## 0.10.4 — auditoria de indicações e segregação financeira
 
+- Correções finais publicadas na branch dedicada no commit `e721fb1eaabc7558d8007e3667d08ad8ed9acb60`; rollback `rollback-before-0.10.4` preserva a main 0.10.3.
 - Registrada a homologação remota da Migration 023 pelo proprietário, sem reimportação.
 - Registrada a homologação remota da Migration 024 pelo proprietário: saldos por ambiente presentes, sem duplicidades e sem saldos TEST migrados.
 - Corrigidos cookie de visitante de longa duração, reconciliação por conta, proteção transacional e códigos escaláveis de indicação.
