@@ -2,11 +2,19 @@
 
 ## Jornada comercial — branch `feature/jornada-comercial`
 
-- Versão 0.10.1 em desenvolvimento na branch `feature/jornada-comercial`; merge e deploy ainda não autorizados nesta etapa.
+- Versão 0.10.1 concluída na branch `feature/jornada-comercial`; merge e deploy ainda não autorizados nesta etapa.
 - Contratação e checkout foram aproximados na mesma tela; o Card Payment Brick existente foi preservado.
 - Acompanhamento traduz documentos, andamento e pagamento, apresentando `Aguardando análise` quando o financeiro está pago e o status operacional persistido ainda é `AWAITING_PAYMENT`.
 - Reconciliação recupera o evento `PAYMENT_CONFIRMED` somente quando há confirmação autenticada e o evento ainda não existe.
 - Homologação visual, testes completos e publicação da branch ainda pendentes.
+
+## Etapa 0.10.1-A — implementação concluída
+
+- Desenvolvimento concluído na branch `feature/jornada-comercial`, commit `ad9fcc58c4d197a02c83ba91d8cd15f0b65cf951`.
+- Checkout, acompanhamento e administração receberam os ajustes finais desta etapa.
+- Testes locais aprovados: lint, typecheck, 370 testes, build, sintaxe Node.js e `git diff --check`.
+- Branch publicada no GitHub; `main` e deploy não foram alterados.
+- Homologação online e conferência visual permanecem pendentes.
 
 ## Hotfix 0.10.0.3 — publicado para homologação
 

@@ -52,6 +52,29 @@
   border-top: 1px solid #d1fae5;
 }
 
+.payment-snapshot-before {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #dbeafe;
+  background: #f8fbff;
+}
+
+.payment-snapshot-before h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.payment-empty-state,
+.payment-active-notice {
+  margin-top: 20px;
+  padding: 18px;
+  border-left: 4px solid #2563eb;
+  background: #eff6ff;
+}
+
+.payment-empty-state h2 { margin-top: 0; font-size: 18px; }
+.payment-active-notice p { margin-top: 0; }
+
 .payment-snapshot li {
   display: flex;
   justify-content: space-between;

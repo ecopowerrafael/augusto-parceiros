@@ -2,7 +2,7 @@
 
 ## Frente de experiência comercial — em desenvolvimento
 
-Versão alvo: `0.10.1`, branch `feature/jornada-comercial`. A publicação na `main` permanece pendente de autorização posterior.
+Versão `0.10.1` concluída na branch `feature/jornada-comercial` e publicada para revisão. A publicação na `main`, o deploy e a homologação online permanecem pendentes de autorização/teste.
 
 - Simplificar a jornada para orçamento → identificação necessária → pagamento → acompanhamento.
 - Unificar visualmente contratação e checkout, mantendo aceite jurídico, idempotência, snapshots e vínculo seguro.

@@ -5,6 +5,7 @@
 - Evolução da jornada orçamento → identificação → pagamento → acompanhamento na branch `feature/jornada-comercial`.
 - Checkout com métodos habilitados, confirmação pós-pagamento e recuperação idempotente de eventos.
 - Modernização incremental das telas administrativas e de acompanhamento, preservando staging, noindex e Mercado Pago em TEST.
+- Etapa 0.10.1-A concluída na branch, aguardando homologação online; nenhuma alteração foi feita na `main`.
 
 ## Jornada comercial — branch `feature/jornada-comercial`
 

@@ -1,8 +1,16 @@
 # Doc Motor — instruções para futuras sessões
 
+## Etapa 0.10.1-A — jornada comercial
+
+- A implementação está concluída na branch `feature/jornada-comercial`; a versão do pacote é `0.10.1`.
+- A branch pode ser publicada para revisão, mas não deve ser integrada à `main` nem gerar deploy sem autorização explícita.
+- A homologação visual e funcional online continua pendente; registrar limitações reais e não inventar evidências.
+- Preservar Mercado Pago em `TEST`, `APP_ENV=staging`, `ALLOW_INDEXING=false`, noindex, credenciais, pedidos, pagamentos, preços, comissões e regras existentes.
+- Não executar migrations, SQL remoto, cobranças reais ou chamadas reais à Simples API nesta etapa.
+
 ## Fase 7 — contratação e pagamentos (0.9.2)
 
-Pedidos são criados exclusivamente pelo backend a partir de um orçamento persistido, em transação, com `UNIQUE(budget_id)`, snapshots de preço/regra/comissão e atribuição de parceiro preservada. O frontend não envia total ou preço como autoridade. A Migration 017 é manual pelo phpMyAdmin e ainda não deve ser executada automaticamente.
+Pedidos são criados exclusivamente pelo backend a partir de um orçamento persistido, em transação, com `UNIQUE(budget_id)`, snapshots de preço/regra/comissão e atribuição de parceiro preservada. O frontend não envia total ou preço como autoridade. As Migrations 017–020 já foram aplicadas e não devem ser reexecutadas.
 
 Mercado Pago permanece em ambiente de teste até homologação explícita. Access Token e segredo de webhook usam `integration_credentials` criptografada; nunca aparecem em logs, respostas ou frontend. Webhooks devem validar assinatura, registrar evento de forma idempotente e consultar o estado real do provedor antes de confirmar pagamento. Não executar cobranças reais nem chamadas Simples API nos testes.
 
@@ -58,7 +66,7 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 
 - Hotfix 0.8.4: incompatibilidades conhecidas introduzidas pelos próprios seeds/código devem ser corrigidas automaticamente, de forma versionada, idempotente, transacional, auditada e protegida contra concorrência. Preservar preços, comissões, configurações personalizadas e serviços desativados por decisão administrativa. Não usar esse mecanismo como executor genérico de migrations estruturais.
 
-- Trabalhe por fases; as migrations 001, 002, 003 e 004 foram confirmadas no banco remoto. A Fase 3.6 usa o design system documentado em `docs/DESIGN-SYSTEM.md`. Não iniciar a Fase 4 sem nova autorização explícita.
+- Trabalhe por fases; as migrations históricas aplicadas não devem ser reexecutadas. A Fase 3.6 usa o design system documentado em `docs/DESIGN-SYSTEM.md`. Novas fases exigem autorização explícita.
 - O backend é a autoridade para autenticação, autorização, tenant, limites e regras de negócio.
 - Não versionar `.env`, credenciais, tokens ou documentos pessoais.
 - Ao mudar schema, atualizar `docs/BANCO-DE-DADOS.md` e planejar migration/rollback.
