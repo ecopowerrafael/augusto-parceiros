@@ -687,3 +687,11 @@
 - Adicionada tela administrativa de revisão de documentos operacionais.
 - O upload de documentos passou a respeitar o checklist do snapshot do pedido.
 
+# 0.10.1 — Fundação premium e alinhamento operacional
+
+- Preparada a derivação de `OS-AAAA-NNNNNN` a partir do número comercial persistido do orçamento, preservando o ano de emissão e a idempotência por orçamento.
+- Adicionada a Migration 021 com pré-check, atualização, verificação e rollback manuais; nenhum SQL remoto foi executado.
+- Criada a base reutilizável de tabelas administrativas, menus compactos e estado de sucesso com animação acessível.
+- Mantidos staging, noindex, Mercado Pago em TEST, preços, comissões, credenciais e integrações existentes.
+- Preparada recuperação 022 para o caso real de truncamento observado na importação da 021; nenhuma operação remota foi executada.
+

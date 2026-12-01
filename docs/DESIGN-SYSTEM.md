@@ -1,4 +1,4 @@
-# Design System dos painéis — Fase 3.6
+# Design System dos painéis — Fase 3.6 e fundação premium 0.10.1
 
 ## Objetivo
 
@@ -14,8 +14,8 @@ As áreas autenticadas usam um shell SaaS consistente, separado visualmente do s
 
 ## Tokens visuais
 
-- Primário de interação: azul `#2563eb`.
-- Sidebar: azul-marinho `#111827`.
+- Primário de interação: azul royal `#1942e8`.
+- Sidebar: midnight `#0b1220` e navy `#17233c`.
 - Fundo: `#f4f6f8`.
 - Texto: `#172033`; texto auxiliar: `#64748b`.
 - Erro/destrutivo: vermelho; sucesso: verde; pendência: amarelo.
@@ -27,6 +27,12 @@ As áreas autenticadas usam um shell SaaS consistente, separado visualmente do s
 - Códigos técnicos e status são traduzidos antes da exibição.
 - Itens não implementados não simulam operação: usam o rótulo “Em breve” e não são links acionáveis.
 - Alteração de senha fica em “Minha conta”, não repetida em todas as telas.
+
+## Componentes compartilháveis
+
+`src/components/admin/AdminDataTable.tsx` concentra a moldura de tabelas administrativas e o menu compacto de ações. As telas de orçamentos e serviços solicitados devem usar essa mesma base, com ações por ícone em desktop e menu de três pontos em larguras menores. `SuccessState.tsx` oferece uma celebração em português, com armazenamento de sessão para não repetir o evento e respeito a `prefers-reduced-motion`.
+
+Não usar vermelho em botões normais, links, títulos ou seletores. Não exibir textos em inglês na interface.
 
 ## Limites da fase
 

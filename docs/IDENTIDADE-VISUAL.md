@@ -4,10 +4,14 @@
 - Logo oficial retangular: `public/assets/brand/doc-motor-logo-retangular.png`; usar em cabeçalho, rodapé e futuras telas de login/painéis.
 - Ícone oficial quadrado: `public/assets/brand/doc-motor-icone.png`; usado como fonte dos favicons e ícones PWA em `public/icons/`.
 - Os arquivos oficiais foram apenas copiados e redimensionados para os tamanhos técnicos exigidos; a marca não foi redesenhada.
-- Paleta: vermelho comercial `#d9282f`, preto `#181818`, branco, cinza papel `#f3f3f0`; azul do arquivo oficial permanece na marca.
+- Paleta da plataforma: azul royal `#1942E8`, midnight `#0B1220`, navy `#17233C`, ice white `#F4F7FC`, branco e slate `#64748B`. Verde indica sucesso; âmbar indica atenção; vermelho fica reservado a erro, recusa e ações destrutivas.
 - Tipografia: Manrope para interface e DM Mono para microtextos técnicos.
 - Direção: premium, automotiva, técnica e legível; usar imagens com textura real, contraste e espaço para conteúdo.
 - Evitar excesso de gradientes, cards arredondados, emojis como elementos e animações pesadas.
+
+## Direção premium 0.10.1
+
+As áreas autenticadas adotam linguagem visual de aplicativo financeiro digital: navegação lateral escura, cartões de leitura rápida, hierarquia forte, progresso visível e celebrações discretas após eventos confirmados pelo backend. Toda a interface permanece em português brasileiro; referências visuais externas não são textos de interface.
 
 ## Fase 5.3 — design system operacional (0.7.6)
 

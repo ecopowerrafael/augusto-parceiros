@@ -190,3 +190,6 @@ Concluída e incorporada à Fase 3.9 na versão `0.4.2`. A Migration 007 foi ins
 - Regras técnicas semânticas centralizadas no backend, catálogo e preços persistidos reutilizados.
 - Documentos informativos de peças/instalação em React, sem nova migration.
 - Aguardar testes locais, publicação da branch e homologação manual antes de integrar à `main`.
+# Atualização 0.10.1 — fundação premium
+
+Em preparação na branch `feature/0-10-1-premium-foundation`: alinhamento de numeração comercial, base visual premium dos painéis e componentes reutilizáveis. A branch não foi integrada à `main` nem publicada nesta missão.
