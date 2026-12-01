@@ -7,7 +7,7 @@
 - O contexto privado do menu agora é limpo em sessão inválida, erro de consulta, ausência de orçamento e fechamento do menu.
 - Corrigido o vínculo visual das imagens: cadastro de motor usa `service-suspensao.png`, suspensão usa `service-motor.png` e modificações usa `service-modificados.png`.
 - Criado layout mobile compacto para hero, serviços em duas colunas, processo 2×2, diferenciais, FAQ, parceiros e rodapé, preservando o layout desktop e `prefers-reduced-motion`.
-- Ainda não houve merge na `main`; a homologação visual real permanece pendente.
+- Branch integrada à `main` no commit `77a57757cab4224ec72dabeddadd6c19fef36d18`; a homologação visual real permanece pendente.
 
 ## 0.10.1-B1 — ajustes da home premium
 

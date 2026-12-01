@@ -1,12 +1,14 @@
 # Status do projeto
 
-## 0.10.1-B1 — experiência mobile aguardando publicação
+## 0.10.1-B1 — experiência mobile publicada para homologação
 
 - Branch `fix/0-10-1-mobile-app-experience` criada a partir da `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`.
 - Menu mobile corrigido na origem da especificidade CSS; o contexto de cliente é limpo quando a sessão não é ativa, expira, falha ou não possui orçamento autorizado.
 - Home mobile compactada sem alterar contratos de API, formulários, preços, pagamentos, permissões ou banco.
 - Imagens dos cards corrigidas após inspeção visual dos arquivos reais.
-- Validações e inspeção visual ainda serão registradas após a execução desta missão; merge/deploy não autorizados nesta etapa.
+- Validações locais aprovadas: lint, typecheck, 380 testes, build, sintaxe Node.js e `git diff --check`.
+- Branch integrada à `main` no commit `77a57757cab4224ec72dabeddadd6c19fef36d18`; rollback `rollback-before-0.10.1-mobile-app-experience` aponta para `885798829ac3ad3cad1390569f64946cc8f88b20`.
+- Push para `origin/main` e deploy automático ainda serão confirmados; homologação visual humana permanece pendente.
 
 ## Ajustes da home premium — prontos para homologação visual
 

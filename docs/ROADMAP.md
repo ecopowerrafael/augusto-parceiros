@@ -2,7 +2,7 @@
 
 ## Etapa 0.10.1-B1 — experiência mobile
 
-Branch `fix/0-10-1-mobile-app-experience` em preparação a partir da `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`. O escopo corrige o menu mobile, compacta a home para uso em telas estreitas e ajusta o vínculo semântico das imagens dos serviços. Desktop, APIs, autenticação, catálogo, pagamentos, banco e integrações permanecem fora do escopo. Merge e deploy dependem de autorização posterior.
+Branch `fix/0-10-1-mobile-app-experience` integrada à `main` no commit `77a57757cab4224ec72dabeddadd6c19fef36d18`, com rollback `rollback-before-0.10.1-mobile-app-experience` apontando para `885798829ac3ad3cad1390569f64946cc8f88b20`. O escopo corrige o menu mobile, compacta a home para uso em telas estreitas e ajusta o vínculo semântico das imagens dos serviços. Desktop, APIs, autenticação, catálogo, pagamentos, banco e integrações permanecem fora do escopo. Homologação visual humana ainda pendente.
 
 ## Etapa 0.10.1-B1 — ajustes finais da home premium
 
