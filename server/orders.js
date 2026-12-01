@@ -53,7 +53,8 @@ export async function reconcileOrderPayment({ pool, orderId, paymentId = null })
     await connection.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [statusConfirmed ? 'APPROVED' : paymentStatusLabel(provider.status), provider.statusDetail, snapshot, payment.id])
     if (!statusConfirmed) return
     const [orderResult] = await connection.execute("UPDATE service_orders SET financial_status = 'PAID', updated_at = UTC_TIMESTAMP() WHERE id = ? AND financial_status <> 'PAID'", [orderId])
-    if (orderResult.affectedRows === 1) await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, NULL, ?)', [randomUUID(), orderId, 'PAYMENT_CONFIRMED', JSON.stringify({ provider: 'MERCADO_PAGO', orderId: provider.id, paymentId: provider.paymentId, status: provider.status, statusDetail: provider.statusDetail })])
+    const [confirmationEvents] = await connection.execute("SELECT id FROM order_events WHERE order_id = ? AND event_type = 'PAYMENT_CONFIRMED' LIMIT 1", [orderId])
+    if (!confirmationEvents?.[0]) await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, NULL, ?)', [randomUUID(), orderId, 'PAYMENT_CONFIRMED', JSON.stringify({ provider: 'MERCADO_PAGO', orderId: provider.id, paymentId: provider.paymentId, status: provider.status, statusDetail: provider.statusDetail, recoveredFromFinancialStatus: orderResult.affectedRows !== 1 })])
   })
   return { confirmed: statusConfirmed, paymentId: payment.id, providerOrderId: provider.id, status: statusConfirmed ? 'APPROVED' : paymentStatusLabel(provider.status), statusDetail: provider.statusDetail, amountMatches, paidAmountMatches, referenceMatches, currencyMatches }
 }

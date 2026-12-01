@@ -29,4 +29,17 @@ describe('reconciliação financeira do pedido', () => {
     const result = await reconcileOrderPayment({ pool: poolFor({ id: 'payment-2', order_id: 'order-2', external_order_id: 'mp-order-2', order_total_cents: 127580 }), orderId: 'order-2' })
     expect(result).toMatchObject({ confirmed: false, paidAmountMatches: false, referenceMatches: true })
   })
+
+  it('recupera o evento financeiro quando o pedido já estava PAID sem duplicá-lo', async () => {
+    state.token.mockResolvedValue('test-access-token'); state.fetch.mockResolvedValue({ id: 'mp-order-3', externalReference: 'order-3', status: 'processed', statusDetail: 'accredited', amount: 755.8, paidAmount: 755.8, currency: 'BRL', paymentId: 'mp-payment-3' })
+    const execute = vi.fn()
+      .mockResolvedValueOnce([{ affectedRows: 0 }])
+      .mockResolvedValueOnce([[]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+    state.transaction.mockImplementation(async (callback) => callback({ execute }))
+    const result = await reconcileOrderPayment({ pool: poolFor({ id: 'payment-3', order_id: 'order-3', external_order_id: 'mp-order-3', order_total_cents: 75580 }), orderId: 'order-3' })
+    expect(result.confirmed).toBe(true)
+    expect(execute).toHaveBeenCalledTimes(4)
+    expect(execute.mock.calls[3][1][2]).toBe('PAYMENT_CONFIRMED')
+  })
 })

@@ -10,8 +10,8 @@ export const commercialCopy = {
     specialist: 'Análise especializada necessária',
     items: 'Taxas e serviços',
     total: 'Valor total da regularização',
-    proceed: 'Prosseguir com a regularização',
-    signIn: 'Para prosseguir, entre ou crie sua conta.',
+    proceed: 'Prosseguir para pagamento',
+    signIn: 'Continue sua solicitação entrando ou criando sua conta.',
   },
   manualLookup: 'A consulta automática não está disponível neste momento. Você pode informar os dados do veículo manualmente.',
 } as const

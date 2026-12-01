@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { financialStatusLabel, operationalStatusLabel, orderEventLabel, paymentAttemptStatusLabel } from './statuses'
+import { commercialOperationalStatusLabel, financialStatusLabel, operationalStatusLabel, orderEventLabel, paymentAttemptStatusLabel } from './statuses'
 
 describe('rótulos financeiros e operacionais', () => {
   it('distingue PAID financeiro de estados da tentativa', () => {
@@ -11,5 +11,6 @@ describe('rótulos financeiros e operacionais', () => {
   it('traduz andamento e confirmação na linha do tempo', () => {
     expect(operationalStatusLabel('IN_ANALYSIS')).toBe('Em análise')
     expect(orderEventLabel('PAYMENT_CONFIRMED')).toBe('Pagamento confirmado')
+    expect(commercialOperationalStatusLabel('PAID', 'AWAITING_PAYMENT')).toBe('Aguardando análise')
   })
 })

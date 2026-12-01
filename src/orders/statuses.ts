@@ -48,12 +48,18 @@ export function financialStatusLabel(value: unknown) {
   return financialStatusLabels[String(value || '').toUpperCase()] || 'Situação financeira não informada'
 }
 
-export function paymentAttemptStatusLabel(value: unknown) {
+export function paymentAttemptStatusLabel(value: unknown, method?: unknown) {
+  if (String(method || '').toUpperCase() === 'PIX' && String(value || '').toUpperCase() === 'ACTION_REQUIRED') return 'Aguardando pagamento'
   return paymentAttemptStatusLabels[String(value || '').toUpperCase()] || 'Tentativa em acompanhamento'
 }
 
 export function operationalStatusLabel(value: unknown) {
   return operationalStatusLabels[String(value || '').toUpperCase()] || 'Em acompanhamento'
+}
+
+export function commercialOperationalStatusLabel(financialStatus: unknown, operationalStatus: unknown) {
+  if (String(financialStatus || '').toUpperCase() === 'PAID' && String(operationalStatus || '').toUpperCase() === 'AWAITING_PAYMENT') return 'Aguardando análise'
+  return operationalStatusLabel(operationalStatus)
 }
 
 export function orderEventLabel(value: unknown) {

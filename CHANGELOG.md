@@ -1,5 +1,12 @@
 # Changelog
 
+## Jornada comercial — branch `feature/jornada-comercial`
+
+- Contratação autenticada passa diretamente da aceitação dos termos para o checkout na mesma jornada, sem página intermediária adicional.
+- Checkout apresenta seleção de Pix/cartão, resumo preservado do orçamento, confirmação financeira e próximos passos.
+- Status comercial diferencia pagamento confirmado de andamento operacional; eventos `PAYMENT_CONFIRMED` ausentes são recuperados de forma idempotente durante reconciliação autenticada.
+- Trabalho ainda não integrado à `main`, sem alteração de formulários, preços, comissões, documentos ou banco.
+
 ## 0.10.0.3 — ajustes finais de pagamentos
 
 - Card Payment Brick alinhado ao contrato oficial com ID textual do container, tratamento visual de erro e desmontagem segura.

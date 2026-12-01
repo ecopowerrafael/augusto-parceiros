@@ -1,5 +1,12 @@
 # Roadmap
 
+## Frente de experiência comercial — em desenvolvimento
+
+- Simplificar a jornada para orçamento → identificação necessária → pagamento → acompanhamento.
+- Unificar visualmente contratação e checkout, mantendo aceite jurídico, idempotência, snapshots e vínculo seguro.
+- Modernizar acompanhamento e painéis sem alterar formulários, regras técnicas, preços, comissões ou exigências documentais.
+- Validar Pix, cartão, recuperação de pedido, histórico financeiro e responsividade antes de qualquer integração na `main`.
+
 ## Complemento 0.10.0.1
 
 Concluir a homologação técnica do pagamento Pix Mercado Pago em ambiente TEST. A tokenização definitiva de cartão permanece pendente e não deve ser tratada como checkout comercial disponível.
