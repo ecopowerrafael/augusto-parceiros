@@ -2,7 +2,7 @@
 
 ## 0.10.4 — experiência de parceiros e afiliados
 
-Implementação e auditoria concluídas na branch `feature/0-10-4-partner-affiliate-experience`, com correções no commit `e721fb1eaabc7558d8007e3667d08ad8ed9acb60`; a branch permanece sem merge na `main`. O rollback `rollback-before-0.10.4` aponta para `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`. As Migrations 023 e 024 foram importadas e verificadas manualmente pelo proprietário no banco remoto. A homologação visual/funcional online ainda está pendente.
+Implementação e auditoria concluídas na branch `feature/0-10-4-partner-affiliate-experience`, integrada à `main` no commit `3e1f76fc52fd284dda589f431d9642620987650f`. O rollback `rollback-before-0.10.4` aponta para `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`. As Migrations 023 e 024 foram importadas e verificadas manualmente pelo proprietário no banco remoto. A homologação visual/funcional online ainda está pendente; a resolução DNS não esteve disponível nesta sessão.
 
 ## 0.10.3 — dashboards premium mobile
 

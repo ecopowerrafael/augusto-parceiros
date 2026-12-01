@@ -2,6 +2,7 @@
 
 ## 0.10.4 — auditoria de indicações e segregação financeira
 
+- Publicada na `main` no commit `3e1f76fc52fd284dda589f431d9642620987650f`; a confirmação online da Hostinger permanece pendente por limitação de DNS desta sessão.
 - Correções finais publicadas na branch dedicada no commit `e721fb1eaabc7558d8007e3667d08ad8ed9acb60`; rollback `rollback-before-0.10.4` preserva a main 0.10.3.
 - Registrada a homologação remota da Migration 023 pelo proprietário, sem reimportação.
 - Registrada a homologação remota da Migration 024 pelo proprietário: saldos por ambiente presentes, sem duplicidades e sem saldos TEST migrados.

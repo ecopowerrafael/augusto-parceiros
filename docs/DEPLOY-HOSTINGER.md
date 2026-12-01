@@ -5,6 +5,8 @@
 - Branch: `feature/0-10-4-partner-affiliate-experience`.
 - Commit da branch publicado: `e721fb1eaabc7558d8007e3667d08ad8ed9acb60`.
 - Rollback: `rollback-before-0.10.4` → `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`.
+- Integração autorizada realizada na `main` em `3e1f76fc52fd284dda589f431d9642620987650f`; push para `origin/main` retornou sucesso.
+- `/api/health`, `/api/runtime-config` e `/manifest.json` não puderam ser consultados nesta sessão porque `docmotor.online` não resolveu por DNS. Não declarar o deploy da Hostinger confirmado sem essa verificação.
 - A Migration 023 foi importada e verificada pelo proprietário: `migration_023_count=1`, tabelas presentes, zero duplicidades, zero referências inválidas e zero eventos órfãos. Não reimportar.
 - A Migration 024 foi importada e verificada pelo proprietário: MariaDB 11.8.9, `migration_024_count=1`, `balance_table_present=1`, `environment_columns_present=2`, `duplicate_environment_balances=0` e `test_balances_migrated=0`. Não reimportar nem executar SQL remoto pelo agente.
 - Não executar SQL no startup, não importar a Migration 023 sem precheck/verify e confirmação do proprietário.
