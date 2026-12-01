@@ -2,7 +2,7 @@
 
 ## Etapa 0.10.1-B1 — home institucional Luxury Premium
 
-Em desenvolvimento na branch `feature/0-10-1-premium-home`. A etapa reorganiza a frente pública para vender facilidade, transparência e acompanhamento digital, preservando os fluxos de orçamento existentes. Não inclui novas integrações, alterações de banco, checkout ou etapas C, D e E. A home aguarda validação final local e homologação visual do proprietário.
+Publicada na `main` no commit `f050e2a`, com rollback `rollback-before-0.10.1-premium-home` apontando para `793e6b5fc6b13c9b958072688ccfb61369c8946e`. A etapa reorganiza a frente pública para vender facilidade, transparência e acompanhamento digital, preservando os fluxos de orçamento existentes. Não inclui novas integrações, alterações de banco, checkout ou etapas C, D e E. A homologação visual do proprietário permanece pendente.
 
 ## Hotfix administrativo premium 0.10.1 — publicado
 

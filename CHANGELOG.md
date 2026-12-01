@@ -6,7 +6,9 @@
 - Reutilizados componentes e tokens premium existentes, sem alterar formulários, backend, regras, preços, pagamentos, permissões ou banco.
 - A disponibilidade dos três serviços continua vindo de `/api/services/catalog`; a modalidade “cadastro de motor sem nota fiscal” não é listada separadamente e sua rota antiga redireciona para `/cadastro-de-motor`.
 - Atualizados SEO inicial, canonical para `docmotor.online`, sitemap e inventário de imagens.
-- Validação parcial: lint, typecheck e testes comerciais aprovados; build e suíte completa ainda pendentes antes do commit.
+- Validações finais: lint, typecheck, 379 testes, build, sintaxe Node.js e `git diff --check` aprovados.
+- Branch integrada à `main` no commit `f050e2a`; rollback publicado em `rollback-before-0.10.1-premium-home` apontando para `793e6b5fc6b13c9b958072688ccfb61369c8946e`.
+- Deploy e homologação visual permanecem pendentes de verificação na Hostinger.
 
 ## Hotfix 0.10.1 — pedidos administrativos premium publicado
 

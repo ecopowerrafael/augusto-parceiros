@@ -1,5 +1,14 @@
 # Deploy na Hostinger
 
+## Etapa 0.10.1-B1 — home institucional publicada para homologação
+
+- Commit final da `main`: `f050e2a`.
+- Rollback: `rollback-before-0.10.1-premium-home` → `793e6b5fc6b13c9b958072688ccfb61369c8946e`.
+- Push para `origin/main` concluído.
+- Validações locais: lint, typecheck, 379 testes, build, sintaxe Node.js e `git diff --check` aprovados.
+- O acompanhamento do deploy automático e os endpoints online ainda não foram confirmados nesta sessão; a homologação visual permanece com o proprietário.
+- Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`.
+
 ## Hotfix administrativo premium 0.10.1 — publicado
 
 - Commit final da `main`: `285a95d3f8513a76a0309d59a0982371545929b7`.

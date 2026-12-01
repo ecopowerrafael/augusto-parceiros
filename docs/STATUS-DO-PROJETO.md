@@ -7,7 +7,9 @@
 - Formulários, motor de regras, catálogo persistido, checkout, pagamentos, permissões e banco não foram alterados.
 - Serviços públicos usam o catálogo do backend; “sem nota fiscal” permanece condição do cadastro de motor, não serviço separado.
 - SEO e sitemap foram alinhados ao domínio autorizado `docmotor.online`, mantendo `ALLOW_INDEXING=false` e noindex.
-- Testes comerciais aprovados; validações finais, commit e homologação visual humana ainda pendentes.
+- Validações finais aprovadas: lint, typecheck, 379 testes, build, sintaxe Node.js e `git diff --check`.
+- Branch integrada à `main` no commit `f050e2a`; rollback `rollback-before-0.10.1-premium-home` aponta para `793e6b5fc6b13c9b958072688ccfb61369c8946e`.
+- Deploy automático e homologação visual humana ainda aguardam confirmação na Hostinger.
 
 ## Hotfix administrativo premium 0.10.1 — publicado
 
