@@ -4,10 +4,10 @@
 
 - Branch: `feature/0-10-4-partner-affiliate-experience`.
 - A Migration 023 foi importada e verificada pelo proprietário: `migration_023_count=1`, tabelas presentes, zero duplicidades, zero referências inválidas e zero eventos órfãos. Não reimportar.
-- A Migration 024 cria `partner_wallet_balances`, migra os saldos existentes para TEST e adiciona o ambiente ao ledger/saques. Importação manual somente após revisar `024_partner_wallet_environments_precheck.sql`, `024_partner_wallet_environments.sql` e `024_partner_wallet_environments_verify.sql`.
+- A Migration 024 foi importada e verificada pelo proprietário: MariaDB 11.8.9, `migration_024_count=1`, `balance_table_present=1`, `environment_columns_present=2`, `duplicate_environment_balances=0` e `test_balances_migrated=0`. Não reimportar nem executar SQL remoto pelo agente.
 - Não executar SQL no startup, não importar a Migration 023 sem precheck/verify e confirmação do proprietário.
 - Staging, noindex, Mercado Pago TEST e ausência de chamadas reais à Simples API permanecem obrigatórios.
-- Não há deploy desta auditoria na main; não executar SQL remoto pelo agente. A homologação visual deverá ocorrer somente após publicação autorizada.
+- Não há deploy desta auditoria na main. A homologação visual e funcional deverá ocorrer somente após publicação autorizada.
 
 ## 0.10.3 — dashboards premium mobile publicada para homologação
 

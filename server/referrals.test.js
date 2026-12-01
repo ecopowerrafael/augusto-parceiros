@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { currentReferralAttribution, readReferralVisitor, recordReferralVisit, referralCode } from './referrals.js'
+import { associateReferralVisitor, currentReferralAttribution, readReferralVisitor, recordReferralVisit, referralCode } from './referrals.js'
 
 describe('indicações de parceiros', () => {
   it('gera códigos escaláveis sem dados pessoais e lê apenas o cookie opaco', () => {
-    expect(referralCode()).toMatch(/^DM[A-Z0-9]{14}$/)
+    expect(referralCode()).toBe('0101')
+    expect(referralCode(10000)).toBe('10000')
     expect(readReferralVisitor({ headers: { cookie: 'other=x; doc_motor_referral_visitor=visitor-1' } })).toBe('visitor-1')
     expect(readReferralVisitor({ headers: { cookie: 'doc_motor_referral_visitor=%E0%A4%A' } })).toBeNull()
   })
@@ -48,5 +49,18 @@ describe('indicações de parceiros', () => {
     const result = await currentReferralAttribution(pool, { visitorId: 'shared-browser', clientUserId: 'client-2' })
     expect(result?.partnerCompanyId).toBe('partner-account')
     expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining('client_user_id = ?'), ['client-2', expect.any(String), 'client-2', 'client-2'])
+  })
+
+  it('preserva a atribuição protegida da conta ao associar um visitante em outro dispositivo', async () => {
+    const connection = { execute: vi.fn()
+      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-account', protectedUntil: new Date(Date.now() + 86400000) }]])
+      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-anonymous', protectedUntil: new Date(Date.now() + 86400000) }]])
+      .mockResolvedValueOnce([{ affectedRows: 0 }]), beginTransaction: vi.fn(), commit: vi.fn(), rollback: vi.fn(), release: vi.fn() }
+    const pool = { getConnection: vi.fn().mockResolvedValue(connection) }
+    const result = await associateReferralVisitor(pool, { visitorId: 'another-device', clientUserId: 'client-2' })
+    expect(result).toMatchObject({ associated: false, retained: true, partnerCompanyId: 'partner-account' })
+    expect(connection.execute).toHaveBeenCalledTimes(2)
+    expect(connection.beginTransaction).toHaveBeenCalledOnce()
+    expect(connection.commit).toHaveBeenCalledOnce()
   })
 })

@@ -3,9 +3,11 @@
 ## 0.10.4 — auditoria de indicações e segregação financeira
 
 - Registrada a homologação remota da Migration 023 pelo proprietário, sem reimportação.
+- Registrada a homologação remota da Migration 024 pelo proprietário: saldos por ambiente presentes, sem duplicidades e sem saldos TEST migrados.
 - Corrigidos cookie de visitante de longa duração, reconciliação por conta, proteção transacional e códigos escaláveis de indicação.
+- A associação entre visitante e conta agora preserva a atribuição protegida de 15 dias mesmo entre dispositivos; a carteira usa o pagamento aprovado e estornos preservam o ambiente do crédito original.
+- Novos links de afiliado usam códigos numéricos curtos e sequenciais, preservando códigos existentes.
 - Métricas de vendas diretas e vendas originadas por link passaram a ser separadas.
-- Preparada a Migration 024 para separar saldos TEST/PRODUCTION; não executada remotamente.
 - Créditos TEST permanecem visíveis para homologação, mas saques TEST são bloqueados.
 
 ## 0.10.4 — experiência de parceiros e indicações — branch dedicada

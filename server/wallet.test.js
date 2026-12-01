@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { commissionFromSnapshot, reversePartnerCommissionForOrder } from './wallet.js'
+import { commissionFromSnapshot, creditPartnerForCompletedOrder, reversePartnerCommissionForOrder } from './wallet.js'
 
 describe('carteira de parceiro', () => {
   it('extrai somente comissão inteira positiva do snapshot', () => {
@@ -10,14 +10,21 @@ describe('carteira de parceiro', () => {
   })
 
   it('reverte a comissão uma única vez quando há saldo disponível', async () => {
-    const calls = []; const connection = { execute: async (sql) => { calls.push(sql); if (sql.startsWith('SELECT id FROM wallet_ledger')) return [[{ id: 'credit-1' }]]; if (sql.startsWith('SELECT id, entry_type')) return [[]]; if (sql.startsWith('SELECT available_cents')) return [[{ available_cents: 20000, reserved_cents: 0 }]]; return [{ affectedRows: 1 }] } }
+    const calls = []; const connection = { execute: async (sql) => { calls.push(sql); if (sql.startsWith('SELECT id, financial_environment FROM wallet_ledger')) return [[{ id: 'credit-1', financial_environment: 'TEST' }]]; if (sql.startsWith('SELECT id, entry_type')) return [[]]; if (sql.startsWith('SELECT available_cents')) return [[{ available_cents: 20000, reserved_cents: 0 }]]; return [{ affectedRows: 1 }] } }
     const result = await reversePartnerCommissionForOrder(connection, { order: { id: 'order-1', commercial_number: 'OS-1', partner_company_id: 'company-1', commission_snapshot: { commissionCents: 16000 } }, actorUserId: null, reason: 'REFUNDED' })
     expect(result).toMatchObject({ reversed: true, pending: false, amountCents: 16000 }); expect(calls.some((sql) => sql.includes('COMMISSION_REVERSAL'))).toBe(true)
   })
 
   it('registra ajuste pendente sem criar saldo negativo', async () => {
-    const calls = []; const connection = { execute: async (sql) => { calls.push(sql); if (sql.startsWith('SELECT id FROM wallet_ledger')) return [[{ id: 'credit-2' }]]; if (sql.startsWith('SELECT id, entry_type')) return [[]]; if (sql.startsWith('SELECT available_cents')) return [[{ available_cents: 100, reserved_cents: 0 }]]; return [{ affectedRows: 1 }] } }
+    const calls = []; const connection = { execute: async (sql) => { calls.push(sql); if (sql.startsWith('SELECT id, financial_environment FROM wallet_ledger')) return [[{ id: 'credit-2', financial_environment: 'TEST' }]]; if (sql.startsWith('SELECT id, entry_type')) return [[]]; if (sql.startsWith('SELECT available_cents')) return [[{ available_cents: 100, reserved_cents: 0 }]]; return [{ affectedRows: 1 }] } }
     const result = await reversePartnerCommissionForOrder(connection, { order: { id: 'order-2', commercial_number: 'OS-2', partner_company_id: 'company-1', commission_snapshot: { commissionCents: 16000 } }, actorUserId: null, reason: 'CHARGEBACK' })
     expect(result).toMatchObject({ reversed: false, pending: true }); expect(calls.some((sql) => sql.includes('COMMISSION_REVERSAL_PENDING'))).toBe(true)
+  })
+
+  it('credita no ambiente do pagamento aprovado, não da tentativa mais recente', async () => {
+    const calls = []; const connection = { execute: async (sql) => { calls.push(sql); if (sql.startsWith('SELECT environment FROM order_payments')) return [[{ environment: 'TEST' }]]; if (sql.startsWith('INSERT IGNORE INTO wallet_ledger')) return [{ affectedRows: 1 }]; return [{ affectedRows: 1 }] } }
+    const result = await creditPartnerForCompletedOrder(connection, { order: { id: 'order-3', commercial_number: 'OS-3', partner_company_id: 'company-1', commission_snapshot: { commissionCents: 16000 } }, actorUserId: 'admin-1' })
+    expect(result).toMatchObject({ credited: true, environment: 'TEST', amountCents: 16000 })
+    expect(calls.some((sql) => sql.includes('status IN (\'APPROVED\', \'PROCESSED\')'))).toBe(true)
   })
 })

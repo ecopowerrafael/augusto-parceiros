@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { getDatabasePool } from './database.js'
 
 export const REFERRAL_COOKIE = 'doc_motor_referral_visitor'
@@ -16,20 +16,26 @@ export function readReferralVisitor(request) {
 
 export function newReferralVisitor() { return randomUUID() }
 
-export function referralCode() {
-  return `DM${randomBytes(7).toString('hex').toUpperCase()}`
+export function referralCode(sequence = 101) {
+  const value = Number(sequence)
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error('REFERRAL_CODE_SEQUENCE_INVALID')
+  return String(value).padStart(4, '0')
 }
 
 export async function ensurePartnerReferral(connection, partnerCompanyId) {
   const [[existing]] = await connection.execute("SELECT referral_code AS referralCode, status FROM partner_referrals WHERE partner_company_id = ? LIMIT 1 FOR UPDATE", [partnerCompanyId])
   if (existing) return existing
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  const [[maximum]] = await connection.execute("SELECT MAX(CAST(referral_code AS UNSIGNED)) AS maximum FROM partner_referrals WHERE referral_code REGEXP '^[0-9]+$'")
+  const firstSequence = Math.max(101, Number(maximum?.maximum || 100) + 1)
+  for (let attempt = 0; attempt < 24; attempt += 1) {
     try {
-      const code = referralCode()
+      const code = referralCode(firstSequence + attempt)
       await connection.execute('INSERT INTO partner_referrals (id, partner_company_id, referral_code, status) VALUES (?, ?, ?, \'ACTIVE\')', [randomUUID(), partnerCompanyId, code])
       return { referralCode: code, status: 'ACTIVE' }
     } catch (error) {
       if (error.code !== 'ER_DUP_ENTRY') throw error
+      const [[created]] = await connection.execute("SELECT referral_code AS referralCode, status FROM partner_referrals WHERE partner_company_id = ? LIMIT 1", [partnerCompanyId])
+      if (created) return created
     }
   }
   throw Object.assign(new Error('REFERRAL_CODE_UNAVAILABLE'), { code: 'REFERRAL_CODE_UNAVAILABLE' })
@@ -75,9 +81,20 @@ export async function currentReferralAttribution(pool, { visitorId, clientUserId
 
 export async function associateReferralVisitor(pool, { visitorId, clientUserId }) {
   if (!visitorId || !clientUserId) return { associated: false }
-  const [result] = await pool.execute(
-    'UPDATE referral_attributions SET client_user_id = COALESCE(client_user_id, ?) WHERE visitor_hash = ? AND client_user_id IS NULL',
-    [clientUserId, visitorHash(visitorId)],
-  )
-  return { associated: result.affectedRows > 0 }
+  const run = async (connection) => {
+    const hash = visitorHash(visitorId)
+    const [[account]] = await connection.execute('SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode, protected_until AS protectedUntil FROM referral_attributions WHERE client_user_id = ? ORDER BY protected_until DESC, last_indication_at DESC LIMIT 1 FOR UPDATE', [clientUserId])
+    const [[anonymous]] = await connection.execute('SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode, protected_until AS protectedUntil FROM referral_attributions WHERE visitor_hash = ? AND client_user_id IS NULL LIMIT 1 FOR UPDATE', [hash])
+    if (!anonymous) return { associated: false }
+    const accountUntil = account?.protectedUntil ? new Date(account.protectedUntil).getTime() : 0
+    const anonymousUntil = anonymous.protectedUntil ? new Date(anonymous.protectedUntil).getTime() : 0
+    if (account && accountUntil > Date.now() && account.partnerCompanyId !== anonymous.partnerCompanyId) {
+      return { associated: false, retained: true, partnerCompanyId: account.partnerCompanyId, protectedUntil: account.protectedUntil }
+    }
+    const [result] = await connection.execute('UPDATE referral_attributions SET client_user_id = ? WHERE visitor_hash = ? AND client_user_id IS NULL', [clientUserId, hash])
+    return { associated: result.affectedRows > 0, partnerCompanyId: anonymous.partnerCompanyId, protectedUntil: new Date(Math.max(accountUntil, anonymousUntil)) }
+  }
+  if (typeof pool.getConnection !== 'function') return run(pool)
+  const connection = await pool.getConnection()
+  try { await connection.beginTransaction(); const result = await run(connection); await connection.commit(); return result } catch (error) { await connection.rollback(); throw error } finally { connection.release() }
 }

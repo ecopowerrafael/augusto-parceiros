@@ -13,7 +13,7 @@ export function commissionFromSnapshot(snapshot) {
 function normalizeFinancialEnvironment(value) { return value === 'PRODUCTION' ? 'PRODUCTION' : 'TEST' }
 
 async function orderFinancialEnvironment(connection, orderId) {
-  const [rows] = await connection.execute('SELECT environment FROM order_payments WHERE order_id = ? ORDER BY created_at DESC LIMIT 1', [orderId])
+  const [rows] = await connection.execute("SELECT environment FROM order_payments WHERE order_id = ? AND status IN ('APPROVED', 'PROCESSED') ORDER BY updated_at DESC, created_at DESC LIMIT 1", [orderId])
   return normalizeFinancialEnvironment(rows?.[0]?.environment)
 }
 
@@ -31,11 +31,11 @@ export async function creditPartnerForCompletedOrder(connection, { order, actorU
 export async function reversePartnerCommissionForOrder(connection, { order, actorUserId }) {
   const amount = commissionFromSnapshot(typeof order.commission_snapshot === 'string' ? JSON.parse(order.commission_snapshot) : order.commission_snapshot)
   if (!order.partner_company_id || amount <= 0) return { reversed: false, pending: false, amountCents: 0 }
-  const environment = await orderFinancialEnvironment(connection, order.id)
-  await connection.execute('INSERT INTO partner_wallet_balances (id, partner_company_id, financial_environment, available_cents, reserved_cents) VALUES (?, ?, ?, 0, 0) ON DUPLICATE KEY UPDATE partner_company_id = partner_company_id', [randomUUID(), order.partner_company_id, environment])
-  const [originalRows] = await connection.execute('SELECT id FROM wallet_ledger WHERE order_id = ? AND idempotency_key = ? AND entry_type = \'COMMISSION_CREDIT\' AND financial_environment = ? LIMIT 1', [order.id, `ORDER_COMPLETION:${order.id}`, environment])
+  const [originalRows] = await connection.execute('SELECT id, financial_environment FROM wallet_ledger WHERE order_id = ? AND idempotency_key = ? AND entry_type = \'COMMISSION_CREDIT\' LIMIT 1', [order.id, `ORDER_COMPLETION:${order.id}`])
   const originalCredit = originalRows?.[0]
   if (!originalCredit) return { reversed: false, pending: false, amountCents: 0, reason: 'ORIGINAL_CREDIT_NOT_FOUND' }
+  const environment = normalizeFinancialEnvironment(originalCredit.financial_environment)
+  await connection.execute('INSERT INTO partner_wallet_balances (id, partner_company_id, financial_environment, available_cents, reserved_cents) VALUES (?, ?, ?, 0, 0) ON DUPLICATE KEY UPDATE partner_company_id = partner_company_id', [randomUUID(), order.partner_company_id, environment])
   const idempotencyKey = `ORDER_COMMISSION_REVERSAL:${order.id}`
   const [[existing]] = await connection.execute('SELECT id, entry_type FROM wallet_ledger WHERE financial_environment = ? AND (idempotency_key = ? OR idempotency_key LIKE ?) LIMIT 1', [environment, idempotencyKey, `${idempotencyKey}:%`])
   if (existing) return { reversed: existing.entry_type === 'COMMISSION_REVERSAL', pending: existing.entry_type === 'COMMISSION_REVERSAL_PENDING', amountCents: amount, reused: true }
