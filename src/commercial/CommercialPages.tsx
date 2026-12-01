@@ -80,7 +80,8 @@ export function CommercialHeader() {
 }
 
 export function CommercialFooter() {
-  return <footer className="commercial-footer luxury-footer"><div><BrandLogo /><p>Regularização veicular com clareza, segurança e acompanhamento digital.</p></div><div className="commercial-footer-links"><a href="/servicos">Serviços</a><a href="/parceiros">Seja parceiro</a><a href="/#contato">Contato</a><a href="/login">Minha conta</a><a href="/termos-de-uso">Termos de uso</a><a href="/politica-de-privacidade">Privacidade</a></div><small>© 2026 Doc Motor. Informações sujeitas à análise do caso concreto.</small></footer>
+  const isHome = typeof window !== 'undefined' && window.location.pathname === '/'
+  return <>{isHome && <section className="commercial-footer-banner" aria-label="Conteúdo editorial sobre documentação veicular"><img src="/assets/rodape.png" alt="Conteúdo editorial sobre aplicativo de documentação veicular online" /></section>}<footer className="commercial-footer luxury-footer"><div><BrandLogo /><p>Regularização veicular com clareza, segurança e acompanhamento digital.</p></div><div className="commercial-footer-links"><a href="/servicos">Serviços</a><a href="/parceiros">Seja parceiro</a><a href="/#contato">Contato</a><a href="/login">Minha conta</a><a href="/termos-de-uso">Termos de uso</a><a href="/politica-de-privacidade">Privacidade</a></div><small>© 2026 Doc Motor. Informações sujeitas à análise do caso concreto.</small></footer></>
 }
 
 function useCatalog(): CatalogState {

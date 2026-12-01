@@ -22,6 +22,13 @@ describe('frente comercial pública', () => {
     expect(screen.getByText(/Comissões e condições dependem/)).toBeTruthy()
   })
 
+  it('mantém a imagem editorial exclusiva da home', () => {
+    window.history.pushState({}, '', '/servicos')
+    render(<CommercialServicesPage />)
+    expect(screen.queryByRole('img', { name: /Conteúdo editorial sobre aplicativo/i })).toBeNull()
+    window.history.pushState({}, '', '/')
+  })
+
   it('apresenta a home premium para o proprietário do veículo', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [{ code: 'ENGINE_REGISTRATION' }, { code: 'LOWERED_SUSPENSION' }, { code: 'OTHER_MODIFICATIONS' }] }), { status: 200 }))
     render(<CommercialHomePage />)
@@ -43,6 +50,7 @@ describe('frente comercial pública', () => {
     expect(Array.from(document.querySelectorAll('.luxury-service-image img')).map((image) => image.getAttribute('src'))).toContain('/assets/service-suspensao.png')
     expect(Array.from(document.querySelectorAll('.luxury-service-image img')).map((image) => image.getAttribute('src'))).toContain('/assets/service-motor.png')
     expect(screen.getByText('O resultado da consulta garante a aprovação?')).toBeTruthy()
+    expect(screen.getByRole('img', { name: /Conteúdo editorial sobre aplicativo/i }).getAttribute('src')).toBe('/assets/rodape.png')
   })
 
   it('mostra acompanhamento contextual somente para cliente autenticado', async () => {

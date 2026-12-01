@@ -350,6 +350,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .commercial-header.luxury-header nav a.commercial-header-cta { display: inline-flex !important; }
 }
 
+.commercial-footer-banner { background: #fff; border-top: 1px solid #e5e7eb; line-height: 0; overflow: hidden; width: 100%; }
+.commercial-footer-banner img { display: block; height: auto; max-width: none; width: 100%; }
+
 @media(max-width:720px){
   .luxury-home { overflow-x: hidden; }
   .luxury-header { padding: 10px 14px; }
