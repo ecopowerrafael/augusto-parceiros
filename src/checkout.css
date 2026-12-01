@@ -43,7 +43,12 @@
   color: #2563eb;
   font-size: 12px;
   font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
+
+.mercado-pago-brand img { width: 24px; height: 24px; object-fit: contain; }
 
 .payment-snapshot {
   list-style: none;
