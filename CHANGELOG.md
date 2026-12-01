@@ -2,7 +2,7 @@
 
 ## 0.10.1-B1 — ajustes da home premium
 
-- Branch dedicada `fix/0-10-1-premium-home-adjustments`; sem merge ou deploy nesta etapa.
+- Branch dedicada `fix/0-10-1-premium-home-adjustments`, integrada à `main` no commit `6dfe57bd8fa97430e10635e3763a3b3261b262a4` para deploy automático da Hostinger.
 - Corrigido o vínculo visual dos cards: motor usa a imagem de motor, suspensão usa a imagem de rodas/suspensão e modificações mantém sua imagem.
 - Hero passou a usar `public/assets/hero doc motor.png`; removidos o bloco “Clareza em cada etapa”, a seção “CONFIANÇA E TRANSPARÊNCIA” e os dois diferenciais solicitados.
 - FAQ atualizada com o texto aprovado sobre cadastro de motor online.

@@ -2,7 +2,7 @@
 
 ## Etapa 0.10.1-B1 — ajustes finais da home premium
 
-Branch `fix/0-10-1-premium-home-adjustments`, ainda sem merge ou deploy. Escopo restrito à correção de imagens, conteúdo da home e acompanhamento contextual no menu mobile, preservando regras de negócio, formulários, checkout, pagamentos, integrações e banco. A homologação visual humana permanece pendente.
+Branch `fix/0-10-1-premium-home-adjustments` integrada à `main` no commit `6dfe57bd8fa97430e10635e3763a3b3261b262a4`, acionando o deploy automático da Hostinger. Escopo restrito à correção de imagens, conteúdo da home e acompanhamento contextual no menu mobile, preservando regras de negócio, formulários, checkout, pagamentos, integrações e banco. A homologação visual humana permanece pendente.
 
 ## Etapa 0.10.1-B1 — home institucional Luxury Premium
 

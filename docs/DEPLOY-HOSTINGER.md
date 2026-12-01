@@ -552,4 +552,4 @@ Com a 021 já registrada e o estado real contendo três pedidos desalinhados, n�
 
 ## Ajustes da home premium — branch de homologação
 
-A branch `fix/0-10-1-premium-home-adjustments` contém somente ajustes da home e do menu mobile. Não há migration, SQL remoto, alteração de preços, checkout, pagamentos ou integração externa nesta entrega. Após autorização, publicar a branch e validar visualmente a hero, cards, FAQ, remoção da seção de confiança e o menu mobile em cliente anônimo e cliente autenticado.
+A branch `fix/0-10-1-premium-home-adjustments` foi integrada à `main` no commit `6dfe57bd8fa97430e10635e3763a3b3261b262a4`, acionando o deploy automático. Não há migration, SQL remoto, alteração de preços, checkout, pagamentos ou integração externa nesta entrega. Validar visualmente a hero, cards, FAQ, remoção da seção de confiança e o menu mobile em cliente anônimo e cliente autenticado.
