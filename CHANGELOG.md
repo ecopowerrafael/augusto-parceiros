@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.0.3 — ajustes finais de pagamentos
+
+- Card Payment Brick alinhado ao contrato oficial com ID textual do container, tratamento visual de erro e desmontagem segura.
+- Situação financeira `PAID` foi diferenciada das tentativas de pagamento e traduzida nas telas de pedido, orçamento e acompanhamento.
+- A reconciliação aceita `total_paid_amount` e `transactions.payments[].paid_amount` sem aprovar divergências de valor, moeda ou referência.
+- Esta branch permanece fora da `main`; não houve migration, SQL remoto, cobrança real ou chamada real à Simples API.
+
+## 0.10.0.3 — reconciliação financeira e checkout de homologação
+
+- Branch dedicada `hotfix/0-10-0-3-finalizacao-pagamentos`; não integrada à `main` nesta etapa.
+- Reconciliação autenticada via `GET /v1/orders/{id}` usando a referência persistida, com validação de referência, BRL, valor total/pago e `processed/accredited`.
+- Tentativas Pix ativas são reaproveitadas e verificadas antes de permitir nova cobrança; confirmação financeira é transacional e idempotente, sem alterar o status operacional.
+- Checkout de cartão substitui o campo manual por Card Payment Brick; somente dados tokenizados necessários são enviados ao backend.
+- Tela de acompanhamento usa exclusivamente os documentos solicitados persistidos no pedido.
+- Adicionados testes para timestamps HMAC em segundos, payload tokenizado de cartão e regressões de valor pago.
+- Nenhuma migration, SQL remoto, cobrança real ou consulta real à Simples API foi executada.
+
 ## 0.10.0.2 — correção Pix Orders em branch dedicada
 
 - Integrado à `main` no commit `8eae310a0a6cbd5c1a8cc7fecb06511170d8e985`; rollback `rollback-before-0.10.0.2` aponta para `c20968013c4cc3f273eb752cf2edd6d700bdc2ed`.
