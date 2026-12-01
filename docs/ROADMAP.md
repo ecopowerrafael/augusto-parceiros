@@ -1,5 +1,9 @@
 # Roadmap
 
+## Etapa 0.10.1-B1 — ajustes finais da home premium
+
+Branch `fix/0-10-1-premium-home-adjustments`, ainda sem merge ou deploy. Escopo restrito à correção de imagens, conteúdo da home e acompanhamento contextual no menu mobile, preservando regras de negócio, formulários, checkout, pagamentos, integrações e banco. A homologação visual humana permanece pendente.
+
 ## Etapa 0.10.1-B1 — home institucional Luxury Premium
 
 Publicada na `main` no commit `f050e2a`, com rollback `rollback-before-0.10.1-premium-home` apontando para `793e6b5fc6b13c9b958072688ccfb61369c8946e`. A etapa reorganiza a frente pública para vender facilidade, transparência e acompanhamento digital, preservando os fluxos de orçamento existentes. Não inclui novas integrações, alterações de banco, checkout ou etapas C, D e E. A homologação visual do proprietário permanece pendente.

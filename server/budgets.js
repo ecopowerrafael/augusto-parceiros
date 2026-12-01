@@ -87,7 +87,7 @@ function privateView(row, role) {
     documentsSnapshot: jsonParse(row.documents_snapshot, []),
     observations: row.observations ? jsonParse(row.observations, row.observations) : [],
     commissionSnapshot: role === 'ADMINISTRATOR' || role === 'PARTNER' ? jsonParse(row.commission_snapshot, null) : undefined,
-    linkedOrder: role === 'ADMINISTRATOR' && row.order_id ? { id: row.order_id, commercialNumber: row.order_commercial_number, financialStatus: row.order_financial_status, operationalStatus: row.order_operational_status, paymentMethod: row.order_payment_method } : undefined,
+    linkedOrder: ['ADMINISTRATOR', 'CLIENT'].includes(role) && row.order_id ? { id: row.order_id, commercialNumber: row.order_commercial_number, financialStatus: row.order_financial_status, operationalStatus: row.order_operational_status, paymentMethod: row.order_payment_method } : undefined,
   }
 }
 
@@ -167,31 +167,32 @@ async function findByToken(pool, token) {
   return row || null
 }
 
-async function budgetListQuery(pool, user, query = {}) {
+async function budgetListQuery(pool, user, query = {}, tableAlias = '') {
   const conditions = []
   const params = []
-  if (user.role === 'CLIENT') { conditions.push('client_user_id = ?'); params.push(user.id) }
-  if (user.role === 'PARTNER') { const companyId = await partnerCompanyId(pool, user.id); if (!companyId) return null; conditions.push('partner_company_id = ?'); params.push(companyId) }
+  const column = (name) => tableAlias ? `${tableAlias}.${name}` : name
+  if (user.role === 'CLIENT') { conditions.push(`${column('client_user_id')} = ?`); params.push(user.id) }
+  if (user.role === 'PARTNER') { const companyId = await partnerCompanyId(pool, user.id); if (!companyId) return null; conditions.push(`${column('partner_company_id')} = ?`); params.push(companyId) }
   const search = String(query.q || '').trim().slice(0, 80)
-  if (search) { conditions.push('(commercial_number LIKE ? OR service_name LIKE ? OR vehicle_plate LIKE ?)'); params.push(`%${search}%`, `%${search}%`, `%${search}%`) }
-  if (query.status && /^[A-Z_]{3,32}$/.test(String(query.status))) { conditions.push('status = ?'); params.push(String(query.status)) }
-  if (query.serviceCode && /^[A-Z0-9_]{3,60}$/.test(String(query.serviceCode))) { conditions.push('service_code = ?'); params.push(String(query.serviceCode)) }
+  if (search) { conditions.push(`(${column('commercial_number')} LIKE ? OR ${column('service_name')} LIKE ? OR ${column('vehicle_plate')} LIKE ?)`); params.push(`%${search}%`, `%${search}%`, `%${search}%`) }
+  if (query.status && /^[A-Z_]{3,32}$/.test(String(query.status))) { conditions.push(`${column('status')} = ?`); params.push(String(query.status)) }
+  if (query.serviceCode && /^[A-Z0-9_]{3,60}$/.test(String(query.serviceCode))) { conditions.push(`${column('service_code')} = ?`); params.push(String(query.serviceCode)) }
   const page = Math.min(1000, Math.max(1, Number.parseInt(String(query.page || '1'), 10) || 1))
   const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(query.pageSize || '25'), 10) || 25))
   return { where: conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '', params, page, pageSize }
 }
 
 async function listForUser(pool, user, query = {}) {
-  const scope = await budgetListQuery(pool, user, query)
+  const scope = await budgetListQuery(pool, user, query, 'b')
   if (!scope) return []
-  const [rows] = await pool.execute(`SELECT * FROM budgets${scope.where} ORDER BY created_at DESC LIMIT ? OFFSET ?`, [...scope.params, scope.pageSize, (scope.page - 1) * scope.pageSize])
+  const [rows] = await pool.execute(`SELECT b.*, o.id AS order_id, o.commercial_number AS order_commercial_number, o.financial_status AS order_financial_status, o.operational_status AS order_operational_status, p.method AS order_payment_method FROM budgets b LEFT JOIN service_orders o ON o.budget_id = b.id LEFT JOIN order_payments p ON p.id = (SELECT p2.id FROM order_payments p2 WHERE p2.order_id = o.id ORDER BY p2.created_at DESC LIMIT 1)${scope.where} ORDER BY b.created_at DESC LIMIT ? OFFSET ?`, [...scope.params, scope.pageSize, (scope.page - 1) * scope.pageSize])
   return rows.map((row) => privateView(row, user.role))
 }
 
 async function countForUser(pool, user, query = {}) {
-  const scope = await budgetListQuery(pool, user, query)
+  const scope = await budgetListQuery(pool, user, query, 'b')
   if (!scope) return 0
-  const [[row]] = await pool.execute(`SELECT COUNT(*) AS total FROM budgets${scope.where}`, scope.params)
+  const [[row]] = await pool.execute(`SELECT COUNT(*) AS total FROM budgets b${scope.where}`, scope.params)
   return Number(row?.total || 0)
 }
 

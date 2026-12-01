@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Ajustes da home premium — prontos para homologação visual
+
+- Branch: `fix/0-10-1-premium-home-adjustments`.
+- Imagem da hero, imagens dos cards, FAQ, diferenciais, seção removida e bloco flutuante foram ajustados conforme a solicitação, sem alterar formulários, checkout, pagamentos, regras ou integrações.
+- O menu mobile usa autenticação e `/api/budgets` existentes; o backend retorna o pedido vinculado apenas no escopo autorizado do cliente ativo.
+- Validação local: lint, typecheck, 380 testes em worker único e build aprovados. Sintaxe Node.js e `git diff --check` serão registrados após a revisão final do commit.
+- Merge, deploy e homologação visual permanecem pendentes de autorização/publicação.
+
 ## Etapa 0.10.1-B1 — home institucional pronta para homologação
 
 - Branch de trabalho: `feature/0-10-1-premium-home`.

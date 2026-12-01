@@ -549,3 +549,7 @@ Antes de publicar, revisar e executar manualmente pelo phpMyAdmin os artefatos d
 ## Recuperação da Migration 021
 
 Com a 021 já registrada e o estado real contendo três pedidos desalinhados, não reimporte a 021. A recuperação 022 foi executada e verificada pelo proprietário: `migration_022_count = 1`, `orders_not_aligned = 0` e `duplicate_active_numbers = 0`. Não executar novamente a 022.
+
+## Ajustes da home premium — branch de homologação
+
+A branch `fix/0-10-1-premium-home-adjustments` contém somente ajustes da home e do menu mobile. Não há migration, SQL remoto, alteração de preços, checkout, pagamentos ou integração externa nesta entrega. Após autorização, publicar a branch e validar visualmente a hero, cards, FAQ, remoção da seção de confiança e o menu mobile em cliente anônimo e cliente autenticado.

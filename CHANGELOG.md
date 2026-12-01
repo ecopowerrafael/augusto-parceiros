@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.1-B1 — ajustes da home premium
+
+- Branch dedicada `fix/0-10-1-premium-home-adjustments`; sem merge ou deploy nesta etapa.
+- Corrigido o vínculo visual dos cards: motor usa a imagem de motor, suspensão usa a imagem de rodas/suspensão e modificações mantém sua imagem.
+- Hero passou a usar `public/assets/hero doc motor.png`; removidos o bloco “Clareza em cada etapa”, a seção “CONFIANÇA E TRANSPARÊNCIA” e os dois diferenciais solicitados.
+- FAQ atualizada com o texto aprovado sobre cadastro de motor online.
+- Menu mobile ganhou “Acompanhar pedidos” e, para clientes ativos, contexto mínimo da última solicitação: somente placa e ação de continuidade/acompanhamento. O pedido vinculado é retornado pela listagem autorizada existente, sem novo endpoint.
+- Validações locais: lint, typecheck, 380 testes em worker único, build, sintaxe Node.js e `git diff --check`.
+
 ## 0.10.1-B1 — home institucional Luxury Premium
 
 - Criada a nova home orientada ao proprietário do veículo, com hero, serviços, jornada, diferenciais, FAQ e seção secundária de parceiros.

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CommercialHomePage, CommercialServicesPage, PartnerCommercialPage } from './CommercialPages'
+import { CommercialHeader, CommercialHomePage, CommercialServicesPage, PartnerCommercialPage } from './CommercialPages'
 
 describe('frente comercial pública', () => {
-  afterEach(() => { vi.restoreAllMocks(); document.head.innerHTML = '' })
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); document.head.innerHTML = '' })
 
   it('usa o catálogo publicado para habilitar o CTA de orçamento', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [{ code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor' }] }), { status: 200 }))
@@ -27,8 +27,27 @@ describe('frente comercial pública', () => {
     render(<CommercialHomePage />)
     expect(screen.getByRole('heading', { name: /Seu veículo regularizado/i })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Iniciar minha regularização/i })).toBeTruthy()
-    await waitFor(() => expect(screen.getByText('DISPONÍVEL PARA ORÇAMENTO')).toBeTruthy())
-    expect(screen.getByText('Vistorias próximas de você quando forem necessárias.')).toBeTruthy()
+    await waitFor(() => expect(screen.getAllByText('DISPONÍVEL PARA ORÇAMENTO').length).toBe(3))
+    expect(screen.queryByText('Regularização online, sem precisar comparecer à nossa empresa.')).toBeNull()
+    expect(screen.queryByText('Vistorias próximas de você quando forem necessárias.')).toBeNull()
+    expect(screen.queryByText('CONFIANÇA E TRANSPARÊNCIA')).toBeNull()
+    expect(screen.queryByText('Clareza em cada etapa')).toBeNull()
+    expect(screen.getByText('Sim! O procedimento de cadastro e regularização são 100% onlines. Exceto vistorias quando necessário que podem ser realizados próximo da sua residência.')).toBeTruthy()
+    expect(screen.getByRole('img', { name: /Automóvel preparado/ }).getAttribute('src')).toBe('/assets/hero doc motor.png')
+    expect(Array.from(document.querySelectorAll('.luxury-service-image img')).map((image) => image.getAttribute('src'))).toContain('/assets/service-motor.png')
+    expect(Array.from(document.querySelectorAll('.luxury-service-image img')).map((image) => image.getAttribute('src'))).toContain('/assets/service-rodas.png')
     expect(screen.getByText('O resultado da consulta garante a aprovação?')).toBeTruthy()
+  })
+
+  it('mostra acompanhamento contextual somente para cliente autenticado', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ user: { role: 'CLIENT', status: 'ACTIVE' } }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ items: [{ id: 'budget-1', status: 'CONVERTED', vehiclePlate: 'EVL5171', linkedOrder: { id: 'order-1' } }] }), { status: 200 }))
+    render(<CommercialHeader />)
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }))
+    await waitFor(() => expect(screen.getByText('EVL5171')).toBeTruthy())
+    expect(screen.getByRole('link', { name: 'Acompanhar pedidos' }).getAttribute('href')).toBe('/cliente')
+    expect(screen.getByRole('link', { name: 'Acompanhar pedido' }).getAttribute('href')).toBe('/cliente/pedido/order-1')
+    expect(screen.queryByText('R$')).toBeNull()
   })
 })
