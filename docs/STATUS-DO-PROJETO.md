@@ -863,6 +863,6 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 - Base: `64c53ff7e166bca97b95a49f9f3f1a5f2b8e0968`.
 - Implementado localmente: derivação de pedidos a partir do orçamento; artefatos da Migration 021; tokens visuais premium; componentes reutilizáveis de tabela, menu e sucesso.
 - Banco remoto: nenhuma operação executada. A Migration 021 aguarda revisão, backup e autorização independente.
-- Evidência posterior do proprietário: a Migration 021 foi registrada no Hostinger, porém o marcador temporário excedeu `VARCHAR(32)` e gerou `#1265`; o verify encontrou três pedidos ainda desalinhados. A 021 não deve ser reimportada. Foi preparada a recuperação incremental 022, ainda não executada.
+- Evidência posterior do proprietário: a Migration 021 foi registrada no Hostinger, porém o marcador temporário excedeu `VARCHAR(32)` e gerou `#1265`. A recuperação 022 foi importada com sucesso: `migration_022_count = 1`, `orders_not_aligned = 0` e `duplicate_active_numbers = 0`. Os três pedidos existentes foram alinhados aos respectivos orçamentos.
 - Homologação visual: pendente de conferência humana; a branch ainda não foi integrada ou publicada.
 - Próxima missão: revisar a migration e conectar a moldura `AdminDataTable` às duas listagens administrativas sem alterar operações existentes.

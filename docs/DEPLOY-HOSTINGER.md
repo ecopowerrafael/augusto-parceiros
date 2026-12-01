@@ -520,4 +520,4 @@ Antes de publicar, revisar e executar manualmente pelo phpMyAdmin os artefatos d
 
 ## Recuperação da Migration 021
 
-Com a 021 já registrada e o estado real contendo três pedidos desalinhados, não reimporte a 021. Execute somente após revisar o precheck da recuperação 022 e obter autorização: `database/updates/022_repair_budget_order_numbers_precheck.sql`, `022_repair_budget_order_numbers.sql` e `022_repair_budget_order_numbers_verify.sql`. A 022 recalcula cada número a partir do orçamento, usa marcador temporário de 32 caracteres e registra `022_repair_budget_order_numbers.sql`. Não há rollback automático sem backup ou cópia externa do mapeamento original.
+Com a 021 já registrada e o estado real contendo três pedidos desalinhados, não reimporte a 021. A recuperação 022 foi executada e verificada pelo proprietário: `migration_022_count = 1`, `orders_not_aligned = 0` e `duplicate_active_numbers = 0`. Não executar novamente a 022.

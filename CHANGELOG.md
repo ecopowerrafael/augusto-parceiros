@@ -693,5 +693,5 @@
 - Adicionada a Migration 021 com pré-check, atualização, verificação e rollback manuais; nenhum SQL remoto foi executado.
 - Criada a base reutilizável de tabelas administrativas, menus compactos e estado de sucesso com animação acessível.
 - Mantidos staging, noindex, Mercado Pago em TEST, preços, comissões, credenciais e integrações existentes.
-- Preparada recuperação 022 para o caso real de truncamento observado na importação da 021; nenhuma operação remota foi executada.
+- A recuperação 022 foi aplicada e verificada pelo proprietário após o truncamento observado na importação da 021; nenhum SQL adicional é necessário.
 
