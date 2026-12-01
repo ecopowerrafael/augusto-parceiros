@@ -87,6 +87,7 @@ function privateView(row, role) {
     documentsSnapshot: jsonParse(row.documents_snapshot, []),
     observations: row.observations ? jsonParse(row.observations, row.observations) : [],
     commissionSnapshot: role === 'ADMINISTRATOR' || role === 'PARTNER' ? jsonParse(row.commission_snapshot, null) : undefined,
+    linkedOrder: role === 'ADMINISTRATOR' && row.order_id ? { id: row.order_id, commercialNumber: row.order_commercial_number, financialStatus: row.order_financial_status, operationalStatus: row.order_operational_status, paymentMethod: row.order_payment_method } : undefined,
   }
 }
 
@@ -194,6 +195,18 @@ async function countForUser(pool, user, query = {}) {
   return Number(row?.total || 0)
 }
 
+async function adminBudgetList(pool, query = {}) {
+  const conditions = []; const params = []; const search = String(query.q || '').trim().slice(0, 80)
+  if (search) { conditions.push('(b.commercial_number LIKE ? OR b.service_name LIKE ? OR b.vehicle_plate LIKE ? OR u.name LIKE ? OR pc.trade_name LIKE ?)'); params.push(...Array(5).fill(`%${search}%`)) }
+  if (query.status) { conditions.push('b.status = ?'); params.push(String(query.status).slice(0, 32)) }
+  if (query.serviceCode) { conditions.push('b.service_code = ?'); params.push(String(query.serviceCode).slice(0, 60)) }
+  if (query.financialStatus) { conditions.push('(o.financial_status = ? OR (o.id IS NULL AND ? = \'PENDING\'))'); params.push(String(query.financialStatus).slice(0, 32), String(query.financialStatus).slice(0, 32)) }
+  const page = Math.min(1000, Math.max(1, Number.parseInt(String(query.page || '1'), 10) || 1)); const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(query.pageSize || '25'), 10) || 25)); const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : ''
+  const [rows] = await pool.execute(`SELECT b.*, o.id AS order_id, o.commercial_number AS order_commercial_number, o.financial_status AS order_financial_status, o.operational_status AS order_operational_status, p.method AS order_payment_method FROM budgets b LEFT JOIN service_orders o ON o.budget_id = b.id LEFT JOIN users u ON u.id = b.client_user_id LEFT JOIN partner_companies pc ON pc.id = b.partner_company_id LEFT JOIN order_payments p ON p.id = (SELECT p2.id FROM order_payments p2 WHERE p2.order_id = o.id ORDER BY p2.created_at DESC LIMIT 1)${where} ORDER BY b.created_at DESC LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize])
+  const [[count]] = await pool.execute(`SELECT COUNT(*) AS total FROM budgets b LEFT JOIN service_orders o ON o.budget_id = b.id LEFT JOIN users u ON u.id = b.client_user_id LEFT JOIN partner_companies pc ON pc.id = b.partner_company_id${where}`, params)
+  return { items: rows.map((row) => privateView(row, 'ADMINISTRATOR')), total: Number(count?.total || 0), page, pageSize }
+}
+
 async function findAuthorizedBudget(pool, user, budgetId) {
   await assertBudgetActor(pool, user)
   if (user.role === 'ADMINISTRATOR') {
@@ -273,6 +286,7 @@ export function createBudgetRouter({ databaseRequired }) {
   }))
   router.get('/', requireAuth, asyncRoute(async (request, response) => {
     await assertBudgetActor(getDatabasePool(), request.auth.user)
+    if (request.auth.user.role === 'ADMINISTRATOR') return response.json(await adminBudgetList(getDatabasePool(), request.query))
     const items = await listForUser(getDatabasePool(), request.auth.user, request.query)
     const total = await countForUser(getDatabasePool(), request.auth.user, request.query)
     const page = Math.min(1000, Math.max(1, Number.parseInt(String(request.query.page || '1'), 10) || 1))

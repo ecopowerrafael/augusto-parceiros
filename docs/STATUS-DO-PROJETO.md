@@ -1,5 +1,14 @@
 # Status do projeto
 
+## Hotfix 0.10.0.3 — branch dedicada
+
+- Branch: `hotfix/0-10-0-3-finalizacao-pagamentos`, baseada na `main` em `aa954c231f8fe370cfaeaf6f6c2fc92da8d2e3f8`.
+- Implementada reconciliação segura do Pix já criado, sem exigir nova cobrança, com atualização financeira idempotente e evento de linha do tempo.
+- Checkout de cartão usa o Card Payment Brick oficial com Public Key do ambiente; Access Token, segredo, número do cartão e CVV não são expostos ao frontend nem persistidos.
+- Acompanhamento foi alinhado às exigências documentais persistidas.
+- Testes locais executados; homologação visual e verificação online ainda pendentes.
+- Não executados SQL/migrations, cobranças reais ou chamadas reais à Simples API.
+
 ## Hotfix 0.10.0.2 — Pix Orders em branch dedicada
 
 - Publicado na `main` no commit `8eae310a0a6cbd5c1a8cc7fecb06511170d8e985`.

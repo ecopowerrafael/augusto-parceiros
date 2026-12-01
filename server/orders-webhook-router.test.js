@@ -72,7 +72,7 @@ describe('webhook HTTP do Mercado Pago', () => {
       .mockResolvedValue([{ affectedRows: 1 }, []])
     state.verify.mockReturnValue(true)
     state.resolveToken.mockResolvedValue('provider-token')
-    state.fetch.mockResolvedValue({ id: 'mp-order-1', externalReference: 'order-1', amount: 975.8, status: 'APPROVED', statusDetail: 'accredited' })
+    state.fetch.mockResolvedValue({ id: 'mp-order-1', externalReference: 'order-1', amount: 975.8, paidAmount: 975.8, status: 'APPROVED', statusDetail: 'accredited' })
     const response = await invoke()
     expect(response.status).toBe(200)
     expect(response.body).toMatchObject({ received: true, verified: true, status: 'APPROVED' })

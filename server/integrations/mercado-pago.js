@@ -36,7 +36,8 @@ export function isUncertainMercadoPagoError(error) {
 export function verifyMercadoPagoSignature({ signature, requestId, dataId, secret, now = Date.now(), maxAgeMs = 5 * 60 * 1000 }) {
   const parts = Object.fromEntries(String(signature || '').split(',').map((part) => { const separator = part.indexOf('='); return separator < 0 ? [part.trim(), ''] : [part.slice(0, separator).trim(), part.slice(separator + 1).trim()] }))
   const timestamp = Number(parts.ts)
-  if (!parts.v1 || !Number.isFinite(timestamp) || Math.abs(now - timestamp) > maxAgeMs) return false
+  const timestampMs = timestamp > 1e12 ? timestamp : timestamp * 1000
+  if (!parts.v1 || !Number.isFinite(timestamp) || !Number.isFinite(timestampMs) || Math.abs(now - timestampMs) > maxAgeMs) return false
   const message = `id:${String(dataId || '').toLowerCase()};request-id:${requestId || ''};ts:${parts.ts};`
   const expected = createHmac('sha256', secret).update(message).digest('hex')
   const actual = Buffer.from(String(parts.v1), 'hex')
@@ -55,9 +56,9 @@ export function buildMercadoPagoOrderPayload({ order, payment, payerEmail, envir
     total_amount: (Number(order.total_cents) / 100).toFixed(2),
     processing_mode: 'automatic',
     transactions: {
-      payments: [{ amount: (Number(order.total_cents) / 100).toFixed(2), payment_method: isPix ? { id: 'pix', type: 'bank_transfer' } : { id: payment.paymentMethodId || 'card', token: payment.cardToken } }],
+      payments: [{ amount: (Number(order.total_cents) / 100).toFixed(2), payment_method: isPix ? { id: 'pix', type: 'bank_transfer' } : { id: payment.paymentMethodId || 'card', type: payment.paymentMethodType || 'credit_card', token: payment.cardToken, installments: payment.installments || 1 } }],
     },
-    payer: { email: effectivePayerEmail, ...(isPix && environment === 'TEST' ? { first_name: 'APRO' } : {}) },
+    payer: { email: effectivePayerEmail, ...(payment.payerIdentification ? { identification: payment.payerIdentification } : {}), ...(isPix && environment === 'TEST' ? { first_name: 'APRO' } : {}) },
   }
 }
 
@@ -75,7 +76,7 @@ export async function fetchMercadoPagoOrder({ accessToken, externalOrderId, fetc
   const body = await response.json().catch(() => ({}))
   if (!response.ok) throw Object.assign(new Error('MERCADO_PAGO_ORDER_STATUS_FAILED'), { code: 'MERCADO_PAGO_ORDER_STATUS_FAILED', ...normalizeMercadoPagoError({ body, status: response.status, headers: response.headers }) })
   const providerPayment = body.transactions?.payments?.[0] || {}
-  return { id: body.id || externalOrderId, externalReference: body.external_reference || null, status: providerPayment.status || body.status || 'PENDING', statusDetail: providerPayment.status_detail || body.status_detail || null, amount: Number(providerPayment.amount || body.total_amount || 0), raw: body }
+  return { id: body.id || externalOrderId, externalReference: body.external_reference || null, status: providerPayment.status || body.status || 'PENDING', statusDetail: providerPayment.status_detail || body.status_detail || null, amount: Number(providerPayment.amount || body.total_amount || 0), paidAmount: Number(providerPayment.paid_amount || body.paid_amount || 0), currency: providerPayment.currency_id || body.currency_id || 'BRL', paymentId: providerPayment.id || null, paymentMethod: providerPayment.payment_method || null, raw: body }
 }
 
 export async function resolveMercadoPagoAccessToken({ pool, environment = 'TEST' }) {

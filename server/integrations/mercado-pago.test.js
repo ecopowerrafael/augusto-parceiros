@@ -30,6 +30,11 @@ describe('Mercado Pago adapter', () => {
     expect(verifyMercadoPagoSignature({ signature: `${signature}00`, requestId, dataId, secret, now })).toBe(false)
   })
 
+  it('aceita timestamp oficial em segundos mantendo o valor original no HMAC', () => {
+    const secret = 'test-secret'; const now = Date.now(); const ts = Math.floor(now / 1000); const dataId = 'ORDER-SECONDS'; const requestId = 'req-seconds'; const message = `id:${dataId.toLowerCase()};request-id:${requestId};ts:${ts};`; const v1 = createHmac('sha256', secret).update(message).digest('hex')
+    expect(verifyMercadoPagoSignature({ signature: `ts=${ts},v1=${v1}`, requestId, dataId, secret, now })).toBe(true)
+  })
+
   it('rejects stale notifications', () => {
     expect(verifyMercadoPagoSignature({ signature: 'ts=1,v1=00', requestId: 'r', dataId: 'd', secret: 's', now: Date.now() })).toBe(false)
   })
@@ -65,5 +70,12 @@ describe('Mercado Pago adapter', () => {
     const result = await fetchMercadoPagoOrder({ accessToken: 'test-token', externalOrderId: 'mp-order-2', fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ id: 'mp-order-2', status: 'processed', status_detail: 'accredited', transactions: { payments: [{ status: 'processed', status_detail: 'accredited', amount: '300.00' }] } }) }) })
     expect(result.status).toBe('processed')
     expect(result.statusDetail).toBe('accredited')
+  })
+
+  it('monta cartão com tokenização e método reais, sem receber dados brutos', () => {
+    const payload = buildMercadoPagoOrderPayload({ order: { id: 'order-card', total_cents: 10000 }, payment: { method: 'CARD', cardToken: 'token-card-test', paymentMethodId: 'master', paymentMethodType: 'credit_card', installments: 2, payerIdentification: { type: 'CPF', number: '12345678909' } }, payerEmail: 'test@example.com' })
+    expect(payload.transactions.payments[0].payment_method).toMatchObject({ id: 'master', type: 'credit_card', token: 'token-card-test', installments: 2 })
+    expect(payload.payer.identification).toEqual({ type: 'CPF', number: '12345678909' })
+    expect(JSON.stringify(payload)).not.toContain('4111111111111111')
   })
 })
