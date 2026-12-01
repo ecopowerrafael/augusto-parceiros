@@ -975,7 +975,7 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 ## Atualização — Fase 0.10.4 — indicação e experiência do parceiro
 
 - Branch dedicada: `feature/0-10-4-partner-affiliate-experience`.
-- Commit remoto atual: `b64ae4295b40b4c8aa00b6ca31f7843042690dd1`; a `main` continua em `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`.
+- Commit remoto atual: `bfc272d84b6a28268fa36bc197b3492566831d97`; a `main` continua em `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`.
 - Snapshots de comissão, serviços contratados, navegação de parceiro, link de indicação e isolamento por empresa foram implementados.
 - A Migration 023 inclui `partner_referrals`, `referral_attributions` e `referral_events`; os arquivos manuais foram regenerados, mas a importação no Hostinger ainda aguarda autorização.
 - Lint, typecheck, 391 testes, build, sintaxe Node.js, validador SQL e `git diff --check` foram aprovados localmente.
