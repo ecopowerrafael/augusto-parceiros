@@ -72,6 +72,12 @@ describe('Mercado Pago adapter', () => {
     expect(result.statusDetail).toBe('accredited')
   })
 
+  it('prioriza total_paid_amount e paid_amount da transação na reconciliação', async () => {
+    const result = await fetchMercadoPagoOrder({ accessToken: 'test-token', externalOrderId: 'mp-order-paid', fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ id: 'mp-order-paid', total_amount: '1275.80', total_paid_amount: '1275.80', transactions: { payments: [{ amount: '1275.80', paid_amount: '1275.80', currency_id: 'BRL' }] } }) }) })
+    expect(result.paidAmount).toBe(1275.8)
+    expect(result.currency).toBe('BRL')
+  })
+
   it('monta cartão com tokenização e método reais, sem receber dados brutos', () => {
     const payload = buildMercadoPagoOrderPayload({ order: { id: 'order-card', total_cents: 10000 }, payment: { method: 'CARD', cardToken: 'token-card-test', paymentMethodId: 'master', paymentMethodType: 'credit_card', installments: 2, payerIdentification: { type: 'CPF', number: '12345678909' } }, payerEmail: 'test@example.com' })
     expect(payload.transactions.payments[0].payment_method).toMatchObject({ id: 'master', type: 'credit_card', token: 'token-card-test', installments: 2 })

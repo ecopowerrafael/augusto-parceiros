@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0.3 — ajustes finais de pagamentos
+
+- Card Payment Brick alinhado ao contrato oficial com ID textual do container, tratamento visual de erro e desmontagem segura.
+- Situação financeira `PAID` foi diferenciada das tentativas de pagamento e traduzida nas telas de pedido, orçamento e acompanhamento.
+- A reconciliação aceita `total_paid_amount` e `transactions.payments[].paid_amount` sem aprovar divergências de valor, moeda ou referência.
+- Esta branch permanece fora da `main`; não houve migration, SQL remoto, cobrança real ou chamada real à Simples API.
+
 ## 0.10.0.3 — reconciliação financeira e checkout de homologação
 
 - Branch dedicada `hotfix/0-10-0-3-finalizacao-pagamentos`; não integrada à `main` nesta etapa.

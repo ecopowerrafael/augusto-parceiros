@@ -76,7 +76,8 @@ export async function fetchMercadoPagoOrder({ accessToken, externalOrderId, fetc
   const body = await response.json().catch(() => ({}))
   if (!response.ok) throw Object.assign(new Error('MERCADO_PAGO_ORDER_STATUS_FAILED'), { code: 'MERCADO_PAGO_ORDER_STATUS_FAILED', ...normalizeMercadoPagoError({ body, status: response.status, headers: response.headers }) })
   const providerPayment = body.transactions?.payments?.[0] || {}
-  return { id: body.id || externalOrderId, externalReference: body.external_reference || null, status: providerPayment.status || body.status || 'PENDING', statusDetail: providerPayment.status_detail || body.status_detail || null, amount: Number(providerPayment.amount || body.total_amount || 0), paidAmount: Number(providerPayment.paid_amount || body.paid_amount || 0), currency: providerPayment.currency_id || body.currency_id || 'BRL', paymentId: providerPayment.id || null, paymentMethod: providerPayment.payment_method || null, raw: body }
+  const paidAmount = providerPayment.paid_amount ?? body.total_paid_amount ?? body.paid_amount ?? null
+  return { id: body.id || externalOrderId, externalReference: body.external_reference || null, status: providerPayment.status || body.status || 'PENDING', statusDetail: providerPayment.status_detail || body.status_detail || null, amount: Number(providerPayment.amount ?? body.total_amount ?? 0), paidAmount: paidAmount === null ? null : Number(paidAmount), currency: providerPayment.currency_id || body.currency_id || 'BRL', paymentId: providerPayment.id || null, paymentMethod: providerPayment.payment_method || null, raw: body }
 }
 
 export async function resolveMercadoPagoAccessToken({ pool, environment = 'TEST' }) {
