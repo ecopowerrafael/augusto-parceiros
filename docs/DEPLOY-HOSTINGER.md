@@ -1,13 +1,17 @@
 # Deploy na Hostinger
 
-## 0.10.2 — correção mobile da hero e menu
+## 0.10.2 — correção mobile da hero e menu publicada
 
 - Branch: `fix/0-10-2-mobile-hero-menu`.
 - Hero mobile sem margens laterais, com largura integral e altura automática, seguindo a implementação da `rodape.png`.
 - Link contextual “Acompanhar pedido” estilizado especificamente no menu hambúrguer, sem alterar outros acompanhamentos.
 - Versão sincronizada no pacote, lockfile e manifest PWA. O projeto não possui Service Worker próprio; o build Vite gera assets com hash para evitar retenção do CSS anterior.
 - Não há migrations, SQL remoto, alterações de banco ou chamadas à Simples API nesta correção.
-- Deploy e validação visual online aguardam merge autorizado; conferir os viewports 320, 360, 390 e 430 após publicação.
+- Commit final da `main`: `4ef11574292331ca2833b58d80b634d64d734bd7`.
+- Rollback: `rollback-before-0.10.2` → `f6f9c32144bd107f93100d8fbe2e16f71ffbf98c`.
+- Push para `origin/main` confirmado. O deploy automático foi acionado pelo push, mas não foi confirmado diretamente pela Hostinger nesta sessão.
+- `/api/health`, `/api/runtime-config` e `/manifest.json` não puderam ser verificados porque `docmotor.online` não resolveu DNS no ambiente do Codex.
+- A homologação visual nos viewports 320, 360, 390 e 430 permanece sob responsabilidade do proprietário.
 
 ## 0.10.1-B1 — refinamento da hero e acompanhamento mobile
 

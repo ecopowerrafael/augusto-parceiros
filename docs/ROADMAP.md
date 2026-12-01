@@ -1,8 +1,8 @@
 # Roadmap
 
-## 0.10.2 — correção mobile da home
+## 0.10.2 — correção mobile da home publicada
 
-Branch `fix/0-10-2-mobile-hero-menu` prepara a hero em largura total com altura natural e corrige especificamente o botão contextual “Acompanhar pedido” no menu hambúrguer. Escopo visual/frontend, sem alterações em backend, banco, pagamentos ou integrações. Aguardando validação visual e autorização de merge.
+Branch `fix/0-10-2-mobile-hero-menu` integrada à `main` no commit `4ef11574292331ca2833b58d80b634d64d734bd7`, com rollback `rollback-before-0.10.2` apontando para `f6f9c32144bd107f93100d8fbe2e16f71ffbf98c`. Escopo visual/frontend, sem alterações em backend, banco, pagamentos ou integrações. Aguardando homologação visual do proprietário.
 
 ## Etapa 0.10.1-B1 — hero e acompanhamento mobile
 

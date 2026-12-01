@@ -1,11 +1,12 @@
 # Changelog
 
-## 0.10.2 — correção mobile da hero e do menu
+## 0.10.2 — correção mobile da hero e do menu — publicada
 
 - Hero mobile agora ocupa toda a largura da viewport, sem margens laterais, bordas arredondadas, altura fixa, `max-height` ou `aspect-ratio`; a altura segue automaticamente a arte original.
 - O botão contextual “Acompanhar pedido” dentro do menu hambúrguer recebeu seletor específico, largura integral, azul em degradê, texto branco, bordas arredondadas, sombra 3D e estado pressionado.
 - Versão sincronizada no pacote, lockfile e manifest PWA. Não há Service Worker próprio no projeto; o cache de assets é renovado pelos nomes hash do build.
-- Validação visual nos viewports 320, 360, 390 e 430 ainda depende de navegador/deploy; não foi considerada concluída apenas pelos testes automatizados.
+- Merge publicado na `main` no commit `4ef11574292331ca2833b58d80b634d64d734bd7`; rollback `rollback-before-0.10.2` aponta para `f6f9c32144bd107f93100d8fbe2e16f71ffbf98c`.
+- A homologação visual nos viewports 320, 360, 390 e 430 será realizada pelo proprietário no celular. Os endpoints online não puderam ser verificados nesta sessão por falha de resolução DNS.
 
 ## 0.10.1-B1 — refinamento final da hero e acompanhamento mobile
 

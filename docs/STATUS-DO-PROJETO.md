@@ -1,8 +1,9 @@
 # Status do projeto
 
-## 0.10.2 — correção mobile preparada para homologação
+## 0.10.2 — correção mobile publicada para homologação
 
-- Branch: `fix/0-10-2-mobile-hero-menu`, baseada na `main` em `f6f9c32`.
+- Branch: `fix/0-10-2-mobile-hero-menu`, integrada à `main` no commit `4ef11574292331ca2833b58d80b634d64d734bd7`.
+- Rollback: `rollback-before-0.10.2` → `f6f9c32144bd107f93100d8fbe2e16f71ffbf98c`.
 - Hero mobile usa o mesmo modelo da imagem do rodapé: largura total, sem espaçamento lateral, `height: auto`, `display: block` e sem recorte/bordas.
 - O botão contextual “Acompanhar pedido” recebe estilo específico dentro do menu hambúrguer, sem afetar outros links de acompanhamento.
 - Versão sincronizada em `package.json`, `package-lock.json` e `public/manifest.json`.
@@ -16,7 +17,7 @@
 - “Acompanhar pedido” recebeu fundo azul em degradê, bordas arredondadas e sombra em relevo, sem alteração do link ou do backend.
 - Nenhuma alteração em banco, pagamentos, regras, integrações ou rotas foi realizada.
 - Validações aprovadas: lint, typecheck, 60 arquivos/381 testes, build, sintaxe Node.js e `git diff --check`.
-- A branch ainda não foi integrada à `main`; homologação visual em viewport mobile permanece pendente.
+- Homologação visual em viewport mobile permanece pendente com o proprietário. `/api/health`, `/api/runtime-config` e `/manifest.json` não puderam ser verificados nesta sessão porque `docmotor.online` não resolveu DNS.
 
 ## 0.10.1-B1 — faixa editorial da home publicada para homologação
 
