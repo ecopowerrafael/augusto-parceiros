@@ -1,5 +1,13 @@
 # Status do projeto
 
+## Hotfix administrativo premium 0.10.1 — publicado
+
+- Branch `hotfix/0-10-1-admin-orders` integrada na `main` no commit `285a95d3f8513a76a0309d59a0982371545929b7`.
+- Rollback `rollback-before-0.10.1-admin-orders-fix` → `950a7e7cc858126f1c0a8ca3945653628b5e8008`.
+- Validações locais aprovadas: lint, typecheck, 378 testes, build, sintaxe Node.js e `git diff --check`.
+- A verificação HTTP dos endpoints falhou por DNS indisponível no ambiente do Codex; isso não comprova falha do deploy da Hostinger.
+- Staging, noindex, Mercado Pago TEST e ausência de SQL/migrations permanecem preservados.
+
 ## Hotfix administrativo premium 0.10.1 — aguardando publicação
 
 - Branch: `hotfix/0-10-1-admin-orders`.

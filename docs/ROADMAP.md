@@ -1,5 +1,9 @@
 # Roadmap
 
+## Hotfix administrativo premium 0.10.1 — publicado
+
+Integração concluída na `main` no commit `285a95d3f8513a76a0309d59a0982371545929b7`, com rollback `rollback-before-0.10.1-admin-orders-fix` apontando para `950a7e7cc858126f1c0a8ca3945653628b5e8008`. A homologação online/visual ainda aguarda validação do proprietário porque o domínio não resolveu DNS nesta sessão.
+
 ## Hotfix administrativo premium 0.10.1
 
 Correções preparadas na branch `hotfix/0-10-1-admin-orders`: contrato correto da listagem de pedidos, filtros completos de orçamentos e estados de consulta resilientes. A versão continua `0.10.1`, sem alteração de banco, pagamentos, formulários ou integrações. A publicação e a homologação online permanecem pendentes até o merge autorizado após as validações.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Hotfix 0.10.1 — pedidos administrativos premium publicado
+
+- Branch `hotfix/0-10-1-admin-orders` integrada na `main` no commit `285a95d3f8513a76a0309d59a0982371545929b7`.
+- Rollback `rollback-before-0.10.1-admin-orders-fix` publicado apontando para `950a7e7cc858126f1c0a8ca3945653628b5e8008`.
+- Deploy online não pôde ser confirmado nesta sessão porque `docmotor.online` não resolveu DNS; homologação visual permanece pendente.
+
 ## Hotfix 0.10.1 — pedidos administrativos premium
 
 - Corrigida a consulta da página premium de pedidos para usar `/api/orders/admin/list`, contrato existente no backend, evitando que `admin` fosse interpretado como ID.

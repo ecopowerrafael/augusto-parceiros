@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## Hotfix administrativo premium 0.10.1 — publicado
+
+- Commit final da `main`: `285a95d3f8513a76a0309d59a0982371545929b7`.
+- Rollback: `rollback-before-0.10.1-admin-orders-fix` → `950a7e7cc858126f1c0a8ca3945653628b5e8008`.
+- Push para `origin/main` concluído. A verificação HTTP de `/api/health`, `/api/runtime-config` e `/manifest.json` não foi possível por falha de resolução DNS de `docmotor.online` nesta sessão.
+- Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`.
+
 ## Hotfix administrativo premium 0.10.1 — preparado para publicação
 
 - Branch: `hotfix/0-10-1-admin-orders`.
