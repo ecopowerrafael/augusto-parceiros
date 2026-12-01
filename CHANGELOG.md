@@ -9,6 +9,7 @@
 - Listagens mobile de orçamentos e pedidos agora expõem o botão compartilhado “Filtros”, que abre os critérios existentes sem alterar os parâmetros das APIs; resultados continuam em cards compactos e tabelas desktop permanecem preservadas.
 - Auditoria final: menu desktop e drawer mobile passaram a compartilhar a mesma configuração de navegação; atalhos inferiores têm destinos explícitos por perfil; cliente diferencia orçamento não contratado de pedido contratado; saldo do parceiro usa skeleton/indisponibilidade sem zero fictício; filtros usam estado React declarativo com foco inicial e retorno de foco no drawer.
 - Foram adicionados testes de destinos reais, itens administrativos preservados e estados dos filtros. Validação local: lint, typecheck, 61 arquivos/386 testes, build, sintaxe Node.js e `git diff --check` aprovados. Homologação visual autenticada nos viewports móveis permanece pendente do proprietário.
+- Correção final de CSS: o drawer mobile deixou de ser ocultado por uma regra posterior conflitante; foram removidos seletores duplicados ou sem correspondência nos componentes atuais. O gerenciamento de colaboradores agora possui seção acessível no painel mobile pelo link `#colaboradores`, preservando a permissão do responsável.
 
 ## 0.10.2 — correção mobile da hero e do menu — publicada
 
