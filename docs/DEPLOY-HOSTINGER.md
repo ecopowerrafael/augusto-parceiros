@@ -1,5 +1,14 @@
 # Deploy na Hostinger
 
+## 0.10.1-B1 — refinamento da hero e acompanhamento mobile
+
+- Branch: `fix/0-10-1-hero-mobile-button`.
+- A hero mobile foi alinhada ao comportamento da faixa `rodape.png`: `width: 100%` e `height: auto`, sem corte imposto por altura ou `aspect-ratio`.
+- O botão “Acompanhar pedido” usa acabamento azul, bordas arredondadas, sombra de profundidade e estado pressionado.
+- Nenhuma migration, SQL remoto, alteração de banco, chamada real à Simples API ou mudança de credenciais faz parte do escopo.
+- Validações locais: lint, typecheck, 381 testes, build, sintaxe Node.js e `git diff --check` aprovados.
+- Deploy automático e validação HTTP/visual online ainda não foram executados nesta branch; conferir após eventual merge na `main`.
+
 ## 0.10.1-B1 — faixa editorial da home publicada para homologação
 
 - Branch: `fix/0-10-1-mobile-app-experience`.
