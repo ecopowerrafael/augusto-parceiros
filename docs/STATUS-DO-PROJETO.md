@@ -13,6 +13,7 @@
 - Auditoria final corrigida na mesma branch: menu lateral e drawer usam `roleNavigation`; a navegação inferior não usa `slice()` e possui destinos/ações explícitos para cliente, parceiro e administrador. O cliente direciona orçamentos não contratados para continuar e pedidos vinculados para acompanhar. O saldo do parceiro diferencia carregamento, sucesso e falha. O drawer move o foco para fechar, fecha com Escape e devolve o foco anterior; filtros não manipulam DOM diretamente.
 - Validação local desta revisão: lint, typecheck, 61 arquivos/386 testes, build, sintaxe Node.js e `git diff --check` aprovados. A revisão visual autenticada na Hostinger, incluindo 320/360/390/430 px e desktop, ainda não foi executada pelo agente e permanece pendente.
 - Correção CSS posterior: `.mobile-app-drawer-layer` não depende mais de `.is-open` nem é sobrescrito por `display:none`; os estilos duplicados sem correspondência foram removidos. O formulário existente de colaboradores foi exposto em `#colaboradores` no painel mobile somente para responsáveis `OWNER`. Nova validação local aprovada com 386 testes; homologação visual definitiva continua pendente.
+- Publicação na `main` concluída no commit `36392c0fff8e4f7a142ebeeba6d3165060ca9f70`. A consulta HTTP real ainda encontrou a versão online 0.10.2, em staging e noindex; o deploy automático da Hostinger permanece pendente de atualização.
 
 ## 0.10.2 — correção mobile publicada para homologação
 

@@ -4,10 +4,11 @@
 
 - Commit final da `main`: `3032e561ea94735c95e39bb24bdcabff0f1ab1c8`.
 - Rollback: `rollback-before-0.10.3` → `8b60b07b5c5627222059218dba390ba63b575aa2`.
-- Push para `origin/main` e tag de rollback publicados. O deploy automático depende do processamento da Hostinger e não foi confirmado diretamente nesta sessão.
+- Push para `origin/main` e tag de rollback publicados. A verificação HTTP desta sessão encontrou a Hostinger ainda servindo a versão 0.10.2; o deploy automático da 0.10.3 ainda não foi refletido online.
 - Versão 0.10.3 confirmada em `package.json`, `package-lock.json` e `public/manifest.json`.
 - Staging, noindex e Mercado Pago TEST preservados; nenhuma migration, SQL remoto ou chamada paga foi executada.
 - A homologação visual e funcional autenticada permanece pendente de conferência pelo proprietário.
+- Evidência HTTP: `/api/health` e `/api/runtime-config` retornaram HTTP 200, `environment/appEnv=staging`, `X-Robots-Tag: noindex, nofollow`, mas `version=0.10.2`. `/manifest.json` também respondeu HTTP 200; sua versão online ainda deve ser conferida após a atualização do deploy.
 
 ## 0.10.2 — correção mobile da hero e menu publicada
 
