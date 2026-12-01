@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.3 — dashboards premium mobile
+
+Em branch `feature/0-10-3-premium-app-dashboards`. Evolui os painéis autenticados para uma experiência mobile compartilhada, responsiva e acessível, sem alterar APIs, regras ou persistência. A publicação na `main` depende de autorização posterior; a homologação visual humana permanece pendente.
+
 ## 0.10.2 — correção mobile da home publicada
 
 Branch `fix/0-10-2-mobile-hero-menu` integrada à `main` no commit `4ef11574292331ca2833b58d80b634d64d734bd7`, com rollback `rollback-before-0.10.2` apontando para `f6f9c32144bd107f93100d8fbe2e16f71ffbf98c`. Escopo visual/frontend, sem alterações em backend, banco, pagamentos ou integrações. Aguardando homologação visual do proprietário.

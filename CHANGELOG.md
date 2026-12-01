@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.3 — dashboards premium mobile — em homologação
+
+- Criada a fundação compartilhada de experiência mobile para os painéis de cliente, parceiro e administrador: header, drawer acessível, navegação inferior, atalhos, métricas, carteira e estados vazios/erro.
+- Dashboards mobile utilizam dados dos endpoints já existentes, sem rotas fictícias, alterações de backend, banco, pagamentos, preços, comissões ou integrações.
+- Versão sincronizada no pacote, lockfile e manifest PWA. Não há Service Worker próprio; a atualização dos assets depende dos nomes hash do build.
+- Branch de trabalho: `feature/0-10-3-premium-app-dashboards`. A homologação visual nos viewports 320, 360, 390 e 430 permanece pendente de conferência humana/deploy.
+- Listagens mobile de orçamentos e pedidos agora expõem o botão compartilhado “Filtros”, que abre os critérios existentes sem alterar os parâmetros das APIs; resultados continuam em cards compactos e tabelas desktop permanecem preservadas.
+- Auditoria final: menu desktop e drawer mobile passaram a compartilhar a mesma configuração de navegação; atalhos inferiores têm destinos explícitos por perfil; cliente diferencia orçamento não contratado de pedido contratado; saldo do parceiro usa skeleton/indisponibilidade sem zero fictício; filtros usam estado React declarativo com foco inicial e retorno de foco no drawer.
+- Foram adicionados testes de destinos reais, itens administrativos preservados e estados dos filtros. Validação local: lint, typecheck, 61 arquivos/386 testes, build, sintaxe Node.js e `git diff --check` aprovados. Homologação visual autenticada nos viewports móveis permanece pendente do proprietário.
+- Correção final de CSS: o drawer mobile deixou de ser ocultado por uma regra posterior conflitante; foram removidos seletores duplicados ou sem correspondência nos componentes atuais. O gerenciamento de colaboradores agora possui seção acessível no painel mobile pelo link `#colaboradores`, preservando a permissão do responsável.
+
 ## 0.10.2 — correção mobile da hero e do menu — publicada
 
 - Hero mobile agora ocupa toda a largura da viewport, sem margens laterais, bordas arredondadas, altura fixa, `max-height` ou `aspect-ratio`; a altura segue automaticamente a arte original.
