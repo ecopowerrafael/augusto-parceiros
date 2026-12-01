@@ -342,3 +342,64 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:720px){ .luxury-header { padding: 12px 20px; position: relative; } .luxury-header img { height: 34px; } .commercial-mobile-menu { align-items: center; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; color: var(--dm-royal-blue); display: inline-flex; justify-content: center; min-height: 42px; min-width: 42px; } .luxury-header nav { background: #fff; border-bottom: 1px solid #dbe4f0; box-shadow: 0 14px 24px rgb(23 35 60 / 10%); display: none; flex-direction: column; left: 0; padding: 18px 20px 22px; position: absolute; right: 0; top: 100%; } .luxury-header nav.is-open { display: flex; } .luxury-header nav a { width: 100%; } .commercial-mobile-tracking { display: block; } .commercial-mobile-request { align-items: stretch; border: 1px solid #dbe4f0; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; padding: 12px; width: 100%; } .commercial-mobile-request > span { color: var(--dm-deep-navy); font-size: .84rem; font-weight: 700; letter-spacing: .08em; } .commercial-mobile-request .commercial-button { justify-content: center; width: 100%; } .luxury-header .commercial-header-cta { text-align: center; } .luxury-hero { grid-template-columns: 1fr; min-height: 0; padding: 54px 24px 64px; } .luxury-hero-visual { grid-row: 1; } .luxury-hero-visual img { aspect-ratio: 16 / 10; max-height: none; } .luxury-hero h1 { font-size: clamp(2.8rem, 13vw, 4.4rem); } .luxury-trust-row { display: grid; gap: 10px; } .luxury-section { padding-bottom: 72px; padding-top: 72px; } .luxury-service-grid, .luxury-process-grid, .luxury-differential-grid { grid-template-columns: 1fr; } .luxury-service-content p { min-height: 0; } .luxury-partner { align-items: flex-start; flex-direction: column; padding: 60px 24px; } .luxury-detail-hero, .luxury-partner-detail { grid-template-columns: 1fr; } .luxury-detail-hero > img { grid-row: 1; } }
 @keyframes luxury-pulse { 0%,100% { opacity: .6; } 50% { opacity: 1; } }
 @media(prefers-reduced-motion:reduce){ .luxury-service-card,.luxury-service-image img,.luxury-faq-list summary svg { transition: none; } .luxury-service-card:hover { transform: none; } .luxury-skeleton { animation: none; } }
+
+/* Mobile navigation: the legacy commercial selector hides every non-CTA link;
+   this explicit rule keeps only the two mobile entry points visible. */
+@media(max-width:720px){
+  .commercial-header.luxury-header nav a.commercial-mobile-tracking { display: flex !important; }
+  .commercial-header.luxury-header nav a.commercial-header-cta { display: inline-flex !important; }
+}
+
+@media(max-width:720px){
+  .luxury-home { overflow-x: hidden; }
+  .luxury-header { padding: 10px 14px; }
+  .luxury-header nav { gap: 8px; padding: 12px 14px 16px; }
+  .luxury-header nav a { min-height: 44px; }
+  .commercial-mobile-request { gap: 6px; padding: 10px; }
+  .commercial-mobile-request > span { font-size: .76rem; }
+
+  .luxury-hero { gap: 18px; padding: 24px 16px 28px; }
+  .luxury-hero-visual img { aspect-ratio: 16 / 7; object-position: center; }
+  .luxury-hero h1 { font-size: clamp(1.85rem, 8.4vw, 2.2rem); line-height: 1.04; margin: 10px 0 12px; }
+  .luxury-hero h1 br { display: none; }
+  .luxury-hero-lead { font-size: .93rem; line-height: 1.45; }
+  .luxury-hero .commercial-actions { display: grid; gap: 8px; margin-top: 18px; }
+  .luxury-hero .commercial-button { min-height: 44px; padding: 10px 12px; }
+  .luxury-trust-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .luxury-trust-row span { font-size: .66rem; line-height: 1.25; }
+  .luxury-trust-row svg { height: 15px; width: 15px; }
+
+  .luxury-section { padding: 28px 16px; }
+  .luxury-section-heading h2 { font-size: 1.5rem; line-height: 1.12; margin: 8px 0 10px; }
+  .luxury-section-heading > p:last-child { font-size: .9rem; line-height: 1.45; }
+  .luxury-service-grid { gap: 10px; margin-top: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .luxury-service-card { border-radius: 12px; }
+  .luxury-service-card:nth-child(3) { display: grid; grid-column: 1 / -1; grid-template-columns: 38% 62%; }
+  .luxury-service-card:nth-child(3) .luxury-service-image { height: 100%; }
+  .luxury-service-image { aspect-ratio: 1.35 / 1; }
+  .luxury-service-content { padding: 12px; }
+  .luxury-service-content h3 { font-size: .94rem; line-height: 1.16; margin: 8px 0; }
+  .luxury-service-content p { display: none; }
+  .commercial-service-code { font-size: .58rem; letter-spacing: .08em; line-height: 1.2; }
+  .luxury-service-code-available { display: none; }
+  .luxury-service-content .commercial-button { font-size: .76rem; min-height: 44px; padding: 8px; width: 100%; }
+  .luxury-service-unavailable { display: block; font-size: .75rem; line-height: 1.35; }
+
+  .luxury-process-grid { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 18px; }
+  .luxury-process-step { min-height: 0; padding: 14px; }
+  .luxury-process-step > span { font-size: .85rem; margin-bottom: 10px; }
+  .luxury-process-step svg { height: 20px; width: 20px; }
+  .luxury-process-step p { font-size: .82rem; line-height: 1.3; margin: 8px 0 0; }
+  .luxury-differentials { gap: 16px; }
+  .luxury-differential-grid { gap: 0; }
+  .luxury-differential-grid p { font-size: .86rem; line-height: 1.35; padding: 10px 0; }
+  .luxury-faq-list details { padding: 12px 0; }
+  .luxury-faq-list summary { font-size: .9rem; gap: 8px; }
+  .luxury-faq-list p { font-size: .84rem; line-height: 1.45; }
+  .luxury-partner { gap: 16px; padding: 28px 16px; }
+  .luxury-partner h2 { font-size: 1.5rem; line-height: 1.12; }
+  .luxury-partner p:not(.commercial-eyebrow) { font-size: .9rem; line-height: 1.45; }
+  .luxury-partner .commercial-button { min-height: 44px; width: 100%; }
+  .luxury-footer { gap: 18px; padding: 28px 16px 20px; }
+  .luxury-footer-links { gap: 10px 16px; }
+}

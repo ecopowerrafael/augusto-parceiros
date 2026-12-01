@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## 0.10.1-B1 — experiência mobile em branch
+
+- Branch: `fix/0-10-1-mobile-app-experience`, baseada na `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`.
+- Esta missão não faz merge nem deploy automático; o push da branch será o artefato para revisão antes de eventual integração.
+- Nenhuma migration, SQL remoto, alteração de banco, chamada real à Simples API ou mudança de credenciais faz parte do escopo.
+- Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`.
+
 ## Etapa 0.10.1-B1 — home institucional publicada para homologação
 
 - Commit final da `main`: `f050e2a`.
