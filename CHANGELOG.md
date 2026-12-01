@@ -4,7 +4,7 @@
 
 - Branch `fix/0-10-1-homologacao-jornada`, commit `8f263067caee7687b4747d377da7038b60c78b1d`.
 - A confirmação de vínculo foi incorporada à confirmação contratual; a rota antiga permanece compatível por redirecionamento.
-- A `main` não foi alterada. Não houve migration, SQL remoto, cobrança real ou consulta real à Simples API.
+- A branch foi integrada na `main` no commit `00ea39ded843043a55a057da649410ee8c852f65`; não houve migration, SQL remoto, cobrança real ou consulta real à Simples API.
 
 ## 0.10.1 — etapa A publicada para homologação
 

@@ -1,10 +1,12 @@
 # Deploy na Hostinger
 
-## Hotfix 0.10.1 — aguardando autorização de merge
+## Hotfix 0.10.1 — publicado para homologação
 
 - Branch: `fix/0-10-1-homologacao-jornada`.
-- Commit publicado: `8f263067caee7687b4747d377da7038b60c78b1d`.
-- Não realizar merge ou deploy nesta etapa sem autorização específica. A `main` continua em `60561651b7f2a40a03ce53a1e1f28572fa8aed37`.
+- Commit final da `main`: `00ea39ded843043a55a057da649410ee8c852f65`.
+- Rollback: `rollback-before-0.10.1-a-fix` → `60561651b7f2a40a03ce53a1e1f28572fa8aed37`.
+- Push para `origin/main` concluído. O deploy automático não pôde ser confirmado: `docmotor.online` não resolveu DNS nesta sessão e o conector Hostinger não está configurado no ambiente.
+- A homologação online permanece pendente; isso não comprova falha do deploy da Hostinger.
 - Não executar SQL/migrations, cobranças reais ou chamadas reais à Simples API.
 
 ## Versão 0.10.1 — etapa A publicada para homologação

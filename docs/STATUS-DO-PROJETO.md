@@ -2,11 +2,12 @@
 
 ## Hotfix de homologação 0.10.1-A
 
-- Branch dedicada publicada: `fix/0-10-1-homologacao-jornada`.
-- Commit: `8f263067caee7687b4747d377da7038b60c78b1d`.
+- Branch integrada na `main`: `fix/0-10-1-homologacao-jornada`.
+- Commit final: `00ea39ded843043a55a057da649410ee8c852f65`.
+- Rollback publicado: `rollback-before-0.10.1-a-fix` → `60561651b7f2a40a03ce53a1e1f28572fa8aed37`.
 - O fluxo de orçamento compartilhado não apresenta mais a tela visual independente de vinculação; a confirmação segura ocorre na página contratual.
-- Ações da listagem administrativa usam menu compacto e layout flexível para evitar corte; a `main` permanece intacta até autorização específica.
-- Validação visual nos breakpoints e homologação online ainda dependem do proprietário.
+- Ações da listagem administrativa usam menu compacto e layout flexível para evitar corte.
+- Validação visual nos breakpoints e homologação online ainda dependem do proprietário; a verificação HTTP nesta sessão falhou por DNS local.
 
 ## Jornada comercial — etapa 0.10.1-A publicada
 
