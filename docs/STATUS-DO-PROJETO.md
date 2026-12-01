@@ -10,6 +10,8 @@
 - Banco, migrations, regras comerciais, pagamentos, credenciais e integrações não foram alterados.
 - Validação visual em dispositivo real ainda pendente; não considerar a etapa homologada antes da conferência do proprietário.
 - Listagens de orçamentos e pedidos receberam o controle mobile compartilhado “Filtros”; o painel reaproveita pesquisa, situação, serviço e situação financeira já existentes.
+- Auditoria final corrigida na mesma branch: menu lateral e drawer usam `roleNavigation`; a navegação inferior não usa `slice()` e possui destinos/ações explícitos para cliente, parceiro e administrador. O cliente direciona orçamentos não contratados para continuar e pedidos vinculados para acompanhar. O saldo do parceiro diferencia carregamento, sucesso e falha. O drawer move o foco para fechar, fecha com Escape e devolve o foco anterior; filtros não manipulam DOM diretamente.
+- Validação local desta revisão: lint, typecheck, 61 arquivos/386 testes, build, sintaxe Node.js e `git diff --check` aprovados. A revisão visual autenticada na Hostinger, incluindo 320/360/390/430 px e desktop, ainda não foi executada pelo agente e permanece pendente.
 
 ## 0.10.2 — correção mobile publicada para homologação
 

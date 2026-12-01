@@ -2,7 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Home } from 'lucide-react'
 import { describe, expect, it, vi } from 'vitest'
-import { DashboardEmptyState, DashboardMetricCard, DashboardShortcutCard, MobileBottomNavigation, MobileNavigationDrawer, ResponsiveFilterToggle } from './MobileApp'
+import { bottomNavigation, DashboardEmptyState, DashboardMetricCard, DashboardShortcutCard, MobileBottomNavigation, MobileNavigationDrawer, ResponsiveFilterToggle, roleNavigation } from './MobileApp'
 
 describe('fundação mobile dos painéis', () => {
   it('renderiza atalhos reais e mantém itens indisponíveis sem link', () => {
@@ -34,7 +34,14 @@ describe('fundação mobile dos painéis', () => {
     render(<><ResponsiveFilterToggle /><form className="premium-filter-bar"><input aria-label="Pesquisa" /><select aria-label="Status"><option>Todos</option></select></form></>)
     fireEvent.click(screen.getByRole('button', { name: /filtros/i }))
     expect(screen.getByRole('button', { name: /filtros/i }).getAttribute('aria-expanded')).toBe('true')
-    expect(document.querySelector('form')?.className).toContain('is-filter-open')
+    expect(document.querySelector('form')?.className).toBe('premium-filter-bar')
     expect(screen.getByRole('combobox', { name: 'Status' })).toBeTruthy()
+  })
+
+  it('mantém destinos explícitos e menus completos por perfil', () => {
+    expect(bottomNavigation('ADMINISTRATOR').map((item) => item.href || item.action)).toEqual(['/admin', '/admin/servicos-solicitados', '/admin/documentos-operacionais', 'open-drawer'])
+    expect(bottomNavigation('PARTNER').map((item) => item.href || item.action)).toEqual(['/parceiro', '/parceiro/orcamentos', '/parceiro/carteira', 'open-drawer'])
+    expect(roleNavigation('ADMINISTRATOR').map((item) => item.label)).toEqual(expect.arrayContaining(['Comissões', 'Integrações e APIs', 'Configurações gerais', 'Catálogo de modificações', 'Documentos legais', 'Emissor de CRLV', 'Consultas']))
+    expect(roleNavigation('PARTNER').map((item) => item.label)).toContain('Colaboradores')
   })
 })

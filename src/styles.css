@@ -126,6 +126,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .app-shell .admin-order-data { grid-template-columns: 1fr 1fr; width: 100%; }
   .app-shell .admin-order-actions { width: 100%; flex-wrap: wrap; }
 }
+
+@media(max-width:800px){
+  .app-shell:has(.mobile-filter-toggle[aria-expanded='false']) form.premium-filter-bar select,
+  .app-shell:has(.mobile-filter-toggle[aria-expanded='false']) form.builder-inline select { display:none; }
+  .app-shell:has(.mobile-filter-toggle[aria-expanded='true']) form.premium-filter-bar,
+  .app-shell:has(.mobile-filter-toggle[aria-expanded='true']) form.builder-inline { background:#fff; border:1px solid #dbe4f0; border-radius:14px; box-shadow:0 10px 24px rgb(23 35 60 / 7%); display:grid !important; gap:9px !important; margin-top:12px; padding:12px; }
+  .app-shell:has(.mobile-filter-toggle[aria-expanded='true']) form.premium-filter-bar select,
+  .app-shell:has(.mobile-filter-toggle[aria-expanded='true']) form.builder-inline select { display:block; }
+  .mobile-wallet-skeleton { display:grid !important; gap:8px !important; }
+  .mobile-wallet-skeleton span { display:block; height:12px; width:55%; border-radius:6px; background:rgb(255 255 255 / 35%); animation:dm-pulse 1.2s ease-in-out infinite; }
+  .mobile-wallet-skeleton span:last-child { height:28px; width:42%; }
+  .mobile-wallet-unavailable { margin:0; color:#dce7ff; font-size:13px; font-weight:700; }
+}
+@keyframes dm-pulse { 50% { opacity:.45; } }
 @media(max-width:520px){ .app-shell .admin-order-data { grid-template-columns: 1fr; } }
 .service-builder{margin-top:30px;border-top:0;padding-top:0}
 .service-builder .auth-kicker{display:none}

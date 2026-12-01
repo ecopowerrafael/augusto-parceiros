@@ -7,6 +7,8 @@
 - Versão sincronizada no pacote, lockfile e manifest PWA. Não há Service Worker próprio; a atualização dos assets depende dos nomes hash do build.
 - Branch de trabalho: `feature/0-10-3-premium-app-dashboards`. A homologação visual nos viewports 320, 360, 390 e 430 permanece pendente de conferência humana/deploy.
 - Listagens mobile de orçamentos e pedidos agora expõem o botão compartilhado “Filtros”, que abre os critérios existentes sem alterar os parâmetros das APIs; resultados continuam em cards compactos e tabelas desktop permanecem preservadas.
+- Auditoria final: menu desktop e drawer mobile passaram a compartilhar a mesma configuração de navegação; atalhos inferiores têm destinos explícitos por perfil; cliente diferencia orçamento não contratado de pedido contratado; saldo do parceiro usa skeleton/indisponibilidade sem zero fictício; filtros usam estado React declarativo com foco inicial e retorno de foco no drawer.
+- Foram adicionados testes de destinos reais, itens administrativos preservados e estados dos filtros. Validação local: lint, typecheck, 61 arquivos/386 testes, build, sintaxe Node.js e `git diff --check` aprovados. Homologação visual autenticada nos viewports móveis permanece pendente do proprietário.
 
 ## 0.10.2 — correção mobile da hero e do menu — publicada
 
