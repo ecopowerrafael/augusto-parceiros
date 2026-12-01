@@ -13,7 +13,12 @@ export function resolveCommissionConfig(globalConfig, partnerOverride) {
 
 export function evaluateCommission(config, charges) {
   validateCommissionConfig(config)
-  const normalized = charges.map((charge) => ({ ...charge, amountCents: charge.amountCents === null || charge.amountCents === undefined ? NaN : Number(charge.amountCents), isHonorarium: charge.chargeNature ? charge.chargeNature === 'HONORARY' : Boolean(charge.isHonorarium), isPublicFee: Boolean(charge.isPublicFee) }))
+  const normalized = charges.map((charge) => {
+    const amount = charge.amountCents ?? charge.total_cents ?? charge.amount_cents
+    const publicFee = charge.isPublicFee === true || charge.isPublicFee === 1 || String(charge.isPublicFee).toLowerCase() === 'true' || String(charge.isPublicFee) === '1'
+    const nature = String(charge.chargeNature ?? charge.charge_nature ?? '').toUpperCase()
+    return { ...charge, amountCents: amount === null || amount === undefined ? NaN : Number(amount), isHonorarium: nature ? nature === 'HONORARY' : Boolean(charge.isHonorarium), isPublicFee: publicFee || nature === 'PUBLIC_FEE' }
+  })
   if (normalized.some((charge) => !Number.isSafeInteger(charge.amountCents) || charge.amountCents < 0)) throw new Error('UNDEFINED_CHARGE_AMOUNT')
   const total = normalized.reduce((sum, charge) => sum + charge.amountCents, 0)
   const honorarium = normalized.filter((charge) => charge.isHonorarium && !charge.isPublicFee).reduce((sum, charge) => sum + charge.amountCents, 0)
@@ -44,6 +49,6 @@ export function buildCommissionSnapshot(config, charges, { beneficiaryCompanyId 
     origin,
     eligibleServiceCents: result.eligibleServiceCents,
     eligibleHonorariumCents: result.eligibleHonorariumCents,
-    commissionCents: result.commissionCents,
+    commissionCents: beneficiaryCompanyId && origin !== 'DIRECT' ? result.commissionCents : 0,
   }
 }

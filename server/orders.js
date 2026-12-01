@@ -166,7 +166,7 @@ export function createOrderRouter({ databaseRequired }) {
     const financialStatus = String(request.query.financialStatus || '').trim().slice(0, 32)
     const operationalStatus = String(request.query.operationalStatus || '').trim().slice(0, 32)
     const q = String(request.query.q || '').trim().slice(0, 80)
-    const filters = ['cm.user_id = ?', "pc.status = 'ACTIVE'"]
+    const filters = ['cm.user_id = ?', "pc.status = 'ACTIVE'", "o.financial_status IN ('PAID', 'REFUNDED', 'CHARGEBACK')"]
     const params = [request.auth.user.id]
     if (financialStatus) { filters.push('o.financial_status = ?'); params.push(financialStatus) }
     if (operationalStatus) { filters.push('o.operational_status = ?'); params.push(operationalStatus) }

@@ -1,13 +1,15 @@
 # Status do projeto
 
-## 0.10.4 — branch dedicada em desenvolvimento
+## 0.10.4 — auditoria final em branch dedicada
 
 - A branch `feature/0-10-4-partner-affiliate-experience` foi criada a partir da main em `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`.
 - Implementada a primeira base da jornada de parceiros: listagem protegida de serviços contratados, snapshot de comissão calculada e estrutura de indicação com proteção temporal.
-- Migration 023 foi preparada com precheck, atualização e verify para importação manual futura; não foi executada no banco remoto.
-- Pendentes: revisão visual dos painéis, validação real em MariaDB e autorização explícita para qualquer merge na main.
+- Migration 023 foi importada e verificada pelo proprietário na Hostinger: MariaDB 11.8.9, `migration_023_count=1`, três tabelas presentes, zero códigos duplicados, zero referências inválidas e zero eventos órfãos. Não reexecutar.
+- A auditoria corrigiu persistência longa do visitante, atribuição por conta, transação/concorrência, códigos escaláveis e métricas separadas por origem.
+- A separação financeira TEST/PRODUCTION exige a Migration 024 (`partner_wallet_balances` e ambiente no extrato/saques); seus SQLs estão preparados, mas não foram executados remotamente.
+- Pendentes: validação real em MariaDB, revisão visual dos painéis e autorização explícita para qualquer merge na main.
 - O dashboard não exibe mais o formulário de colaboradores no início; o gerenciamento está em `/parceiro/colaboradores`, preservando a autorização do responsável. A atribuição direta após o prazo de proteção mantém o parceiro anterior até uma nova indicação válida.
-- Os SQLs gerados da Migration 023 foram corrigidos para consultar `information_schema` com `table_schema = 'u891593158_doc'`; a execução real continua pendente.
+- Os SQLs gerados da Migration 023 foram corrigidos para consultar `information_schema` com `table_schema = 'u891593158_doc'`; a execução real foi confirmada pelo proprietário. Os artefatos 024 seguem o mesmo padrão.
 - Limitações: não foram realizadas chamadas reais à Simples API, cobranças, transferências ou testes visuais automatizados.
 
 ## 0.10.3 — dashboards premium mobile publicada para homologação

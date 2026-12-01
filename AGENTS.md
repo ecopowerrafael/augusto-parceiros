@@ -120,6 +120,13 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 - SQLs manuais da Hostinger devem iniciar com `USE \`u891593158_doc\`;` e `SELECT DATABASE() AS selected_database;`, qualificar tabelas da aplicação com `\`u891593158_doc\`.`, filtrar `information_schema` por `table_schema = 'u891593158_doc'` e ser gerados por `scripts/generate-hostinger-sql.mjs`. O gerador valida o identificador, não inclui credenciais e não executa SQL remoto.
 - Não alterar migrations já aplicadas. Como 001 e 002 estão instaladas, alterações estruturais futuras começam na migration 003; não repetir seeds antigos, não usar DROP/TRUNCATE, não desabilitar foreign keys e não prometer rollback transacional completo para DDL.
 
+## Fase 0.10.4 — indicações e segregação financeira
+
+- A Migration 023 foi homologada manualmente na Hostinger pelo proprietário; não reexecutar.
+- A branch atual corrige atribuição por conta, concorrência, códigos escaláveis e separação de métricas entre `PARTNER_QUOTE` e `AFFILIATE_REFERRAL`.
+- A Migration 024 é necessária para separar carteiras TEST/PRODUCTION. Deve ser entregue com precheck, update, verify e `database/install.sql`, mas não executada remotamente pelo agente.
+- Créditos TEST podem ser exibidos para homologação, porém não podem gerar saques ou ser tratados como dinheiro real.
+
 ## Fase 6.2 — orçamentos persistentes
 
 ## Fase 0.10.0 — proteção contratual e gestão operacional

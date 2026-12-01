@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.4 — auditoria de indicações e segregação financeira
+
+- Registrada a homologação remota da Migration 023 pelo proprietário, sem reimportação.
+- Corrigidos cookie de visitante de longa duração, reconciliação por conta, proteção transacional e códigos escaláveis de indicação.
+- Métricas de vendas diretas e vendas originadas por link passaram a ser separadas.
+- Preparada a Migration 024 para separar saldos TEST/PRODUCTION; não executada remotamente.
+- Créditos TEST permanecem visíveis para homologação, mas saques TEST são bloqueados.
+
 ## 0.10.4 — experiência de parceiros e indicações — branch dedicada
 
 - Implementada a base de serviços contratados do parceiro, com isolamento por empresa, situação financeira/operacional e comissão prevista versus creditada.

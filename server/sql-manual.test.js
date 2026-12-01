@@ -41,6 +41,9 @@ const manualFiles = [
   'database/updates/023_partner_referrals_precheck.sql',
   'database/updates/023_partner_referrals.sql',
   'database/updates/023_partner_referrals_verify.sql',
+  'database/updates/024_partner_wallet_environments_precheck.sql',
+  'database/updates/024_partner_wallet_environments.sql',
+  'database/updates/024_partner_wallet_environments_verify.sql',
   'database/install.sql',
   'database/verify.sql',
   'database/create-admin.sql',
@@ -138,6 +141,18 @@ describe('SQL manual da Hostinger', () => {
     const install = fs.readFileSync(path.join(root, 'database/install.sql'), 'utf8')
     expect(install).toContain('017_orders_payments.sql')
     for (const relativePath of ['database/updates/017_orders_payments_precheck.sql', 'database/updates/017_orders_payments_verify.sql']) {
+      const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
+      expect(sql).not.toMatch(/\b(?:PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
+      expect(sql).not.toContain('``u891593158_doc`')
+      expect(sql).toMatch(/table_schema\s*=\s*'u891593158_doc'/i)
+    }
+  })
+  it('valida a Migration 024 de segregação financeira sem execução remota', () => {
+    const output = execFileSync(process.execPath, ['scripts/validate-migration-inserts.mjs', 'migrations/024_partner_wallet_environments.sql'], { cwd: root, encoding: 'utf8' })
+    expect(output).toContain('ordem de criação e uso das tabelas aprovada.')
+    expect(output).toContain('registro de schema_migrations ocorre após os demais comandos.')
+    expect(fs.readFileSync(path.join(root, 'database/install.sql'), 'utf8')).toContain('partner_wallet_balances')
+    for (const relativePath of ['database/updates/024_partner_wallet_environments_precheck.sql', 'database/updates/024_partner_wallet_environments_verify.sql']) {
       const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
       expect(sql).not.toMatch(/\b(?:PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
       expect(sql).not.toContain('``u891593158_doc`')

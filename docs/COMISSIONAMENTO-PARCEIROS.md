@@ -23,3 +23,7 @@ O painel do parceiro consulta `/api/partner/referrals?from=AAAA-MM-DD&to=AAAA-MM
 ## Homologação
 
 Use os casos unitários em `server/commissions.test.js`. Antes de ativar qualquer modelo, valide no ambiente real a leitura da configuração, a persistência do override e a auditoria administrativa.
+
+## Segregação financeira por ambiente
+
+A carteira de homologação usa o ambiente `TEST`. Créditos TEST podem ser conferidos no extrato para validar a jornada, mas não podem ser sacados nem tratados como dinheiro real. A Migration 024 prepara `partner_wallet_balances` por empresa e ambiente e adiciona `financial_environment` ao ledger e aos saques; ela ainda aguarda importação manual.

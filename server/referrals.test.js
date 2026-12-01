@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { currentReferralAttribution, readReferralVisitor, recordReferralVisit, referralCode } from './referrals.js'
 
 describe('indicações de parceiros', () => {
-  it('gera códigos curtos sem dados pessoais e lê apenas o cookie opaco', () => {
-    expect(referralCode()).toMatch(/^\d{4}$/)
+  it('gera códigos escaláveis sem dados pessoais e lê apenas o cookie opaco', () => {
+    expect(referralCode()).toMatch(/^DM[A-Z0-9]{14}$/)
     expect(readReferralVisitor({ headers: { cookie: 'other=x; doc_motor_referral_visitor=visitor-1' } })).toBe('visitor-1')
+    expect(readReferralVisitor({ headers: { cookie: 'doc_motor_referral_visitor=%E0%A4%A' } })).toBeNull()
   })
 
   it('não substitui a indicação protegida por outro parceiro', async () => {
@@ -40,5 +41,12 @@ describe('indicações de parceiros', () => {
     expect(result).toMatchObject({ accepted: true, partnerCompanyId: 'partner-b', retained: false })
     expect(pool.execute).toHaveBeenCalledTimes(4)
     expect((await recordReferralVisit({ pool, code: 'bad', visitorId: 'visitor-b' })).accepted).toBe(false)
+  })
+
+  it('prioriza a atribuição autenticada e não reutiliza a atribuição de outra conta no mesmo navegador', async () => {
+    const pool = { execute: vi.fn().mockResolvedValueOnce([[{ partnerCompanyId: 'partner-account', referralCode: 'DMACCOUNT', protectedUntil: new Date('2026-12-20T00:00:00Z'), lastIndicationAt: new Date('2026-12-01T00:00:00Z') }]]) }
+    const result = await currentReferralAttribution(pool, { visitorId: 'shared-browser', clientUserId: 'client-2' })
+    expect(result?.partnerCompanyId).toBe('partner-account')
+    expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining('client_user_id = ?'), ['client-2', expect.any(String), 'client-2', 'client-2'])
   })
 })

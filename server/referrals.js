@@ -1,25 +1,27 @@
-import { createHash, randomInt, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { getDatabasePool } from './database.js'
 
 export const REFERRAL_COOKIE = 'doc_motor_referral_visitor'
 const PROTECTION_DAYS = 15
+export const REFERRAL_VISITOR_MAX_AGE_SECONDS = 180 * 86400
 
 const visitorHash = (value) => createHash('sha256').update(String(value)).digest('hex')
 
 export function readReferralVisitor(request) {
   const cookieHeader = request && request.headers ? request.headers.cookie : ''
   const raw = String(cookieHeader || '').split(';').map((item) => item.trim()).find((item) => item.startsWith(`${REFERRAL_COOKIE}=`))
-  return raw ? decodeURIComponent(raw.slice(REFERRAL_COOKIE.length + 1)) : null
+  if (!raw) return null
+  try { return decodeURIComponent(raw.slice(REFERRAL_COOKIE.length + 1)) || null } catch { return null }
 }
 
 export function newReferralVisitor() { return randomUUID() }
 
 export function referralCode() {
-  return String(randomInt(1000, 10000))
+  return `DM${randomBytes(7).toString('hex').toUpperCase()}`
 }
 
 export async function ensurePartnerReferral(connection, partnerCompanyId) {
-  const [[existing]] = await connection.execute("SELECT referral_code AS referralCode, status FROM partner_referrals WHERE partner_company_id = ? LIMIT 1", [partnerCompanyId])
+  const [[existing]] = await connection.execute("SELECT referral_code AS referralCode, status FROM partner_referrals WHERE partner_company_id = ? LIMIT 1 FOR UPDATE", [partnerCompanyId])
   if (existing) return existing
   for (let attempt = 0; attempt < 12; attempt += 1) {
     try {
@@ -34,31 +36,39 @@ export async function ensurePartnerReferral(connection, partnerCompanyId) {
 }
 
 export async function recordReferralVisit({ pool = getDatabasePool(), code, visitorId, clientUserId = null, now = new Date() }) {
-  const normalizedCode = String(code || '').replace(/^ref/i, '').trim()
-  if (!/^\d{4,8}$/.test(normalizedCode)) return { accepted: false, reason: 'INVALID_CODE' }
-  const [[partner]] = await pool.execute("SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode FROM partner_referrals r JOIN partner_companies c ON c.id = r.partner_company_id WHERE r.referral_code = ? AND r.status = 'ACTIVE' AND c.status = 'ACTIVE' LIMIT 1", [normalizedCode])
-  if (!partner) return { accepted: false, reason: 'REFERRAL_NOT_AVAILABLE' }
-  const hash = visitorHash(visitorId)
-  const [[current]] = await pool.execute('SELECT partner_company_id AS partnerCompanyId, protected_until AS protectedUntil FROM referral_attributions WHERE visitor_hash = ? LIMIT 1', [hash])
-  const nowTime = now.getTime()
-  const protectedUntil = current?.protectedUntil ? new Date(current.protectedUntil).getTime() : 0
-  if (current && protectedUntil > nowTime) {
-    await pool.execute('INSERT INTO referral_events (id, visitor_hash, client_user_id, partner_company_id, referral_code, event_type, accepted, protected_until) VALUES (?, ?, ?, ?, ?, \'PROTECTED_RETAINED\', 0, ?)', [randomUUID(), hash, clientUserId, partner.partnerCompanyId, partner.referralCode, new Date(protectedUntil)])
-    return { accepted: true, partnerCompanyId: current.partnerCompanyId, protectedUntil: new Date(protectedUntil), retained: true }
+  const normalizedCode = String(code || '').replace(/^ref/i, '').trim().toUpperCase()
+  if (!/^[A-Z0-9]{4,16}$/.test(normalizedCode)) return { accepted: false, reason: 'INVALID_CODE' }
+  const run = async (connection) => {
+    const [[partner]] = await connection.execute("SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode FROM partner_referrals r JOIN partner_companies c ON c.id = r.partner_company_id WHERE r.referral_code = ? AND r.status = 'ACTIVE' AND c.status = 'ACTIVE' LIMIT 1", [normalizedCode])
+    if (!partner) return { accepted: false, reason: 'REFERRAL_NOT_AVAILABLE' }
+    const hash = visitorHash(visitorId)
+    const [[accountAttribution]] = clientUserId ? await connection.execute('SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode, protected_until AS protectedUntil FROM referral_attributions WHERE client_user_id = ? ORDER BY protected_until DESC, last_indication_at DESC LIMIT 1 FOR UPDATE', [clientUserId]) : [[]]
+    const [[visitorAttribution]] = await connection.execute('SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode, client_user_id AS clientUserId, protected_until AS protectedUntil FROM referral_attributions WHERE visitor_hash = ? LIMIT 1 FOR UPDATE', [hash])
+    const current = accountAttribution || (visitorAttribution && (!visitorAttribution.clientUserId || visitorAttribution.clientUserId === clientUserId) ? visitorAttribution : null)
+    const nowTime = now.getTime()
+    const protectedUntil = current?.protectedUntil ? new Date(current.protectedUntil).getTime() : 0
+    if (current && protectedUntil > nowTime) {
+      await connection.execute('INSERT INTO referral_events (id, visitor_hash, client_user_id, partner_company_id, referral_code, event_type, accepted, protected_until) VALUES (?, ?, ?, ?, ?, \'PROTECTED_RETAINED\', 0, ?)', [randomUUID(), hash, clientUserId || visitorAttribution?.clientUserId || null, current.partnerCompanyId, current.referralCode, new Date(protectedUntil)])
+      return { accepted: true, partnerCompanyId: current.partnerCompanyId, protectedUntil: new Date(protectedUntil), retained: true }
+    }
+    const nextProtection = new Date(nowTime + PROTECTION_DAYS * 86400000)
+    if (visitorAttribution && visitorAttribution.clientUserId && visitorAttribution.clientUserId !== clientUserId) return { accepted: false, reason: 'REFERRAL_ACCOUNT_CONFLICT' }
+    await connection.execute(`INSERT INTO referral_attributions (id, visitor_hash, client_user_id, partner_company_id, referral_code, first_indication_at, last_indication_at, protected_until)
+      VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)
+      ON DUPLICATE KEY UPDATE client_user_id = COALESCE(client_user_id, VALUES(client_user_id)), partner_company_id = VALUES(partner_company_id), referral_code = VALUES(referral_code), last_indication_at = UTC_TIMESTAMP(), protected_until = VALUES(protected_until)`, [randomUUID(), hash, clientUserId, partner.partnerCompanyId, partner.referralCode, nextProtection])
+    await connection.execute('INSERT INTO referral_events (id, visitor_hash, client_user_id, partner_company_id, referral_code, event_type, accepted, protected_until) VALUES (?, ?, ?, ?, ?, \'ATTRIBUTED\', 1, ?)', [randomUUID(), hash, clientUserId, partner.partnerCompanyId, partner.referralCode, nextProtection])
+    return { accepted: true, partnerCompanyId: partner.partnerCompanyId, protectedUntil: nextProtection, retained: false }
   }
-  const nextProtection = new Date(nowTime + PROTECTION_DAYS * 86400000)
-  await pool.execute(`INSERT INTO referral_attributions (id, visitor_hash, client_user_id, partner_company_id, referral_code, first_indication_at, last_indication_at, protected_until)
-    VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)
-    ON DUPLICATE KEY UPDATE client_user_id = COALESCE(VALUES(client_user_id), client_user_id), partner_company_id = VALUES(partner_company_id), referral_code = VALUES(referral_code), last_indication_at = UTC_TIMESTAMP(), protected_until = VALUES(protected_until)`, [randomUUID(), hash, clientUserId, partner.partnerCompanyId, partner.referralCode, nextProtection])
-  await pool.execute('INSERT INTO referral_events (id, visitor_hash, client_user_id, partner_company_id, referral_code, event_type, accepted, protected_until) VALUES (?, ?, ?, ?, ?, \'ATTRIBUTED\', 1, ?)', [randomUUID(), hash, clientUserId, partner.partnerCompanyId, partner.referralCode, nextProtection])
-  return { accepted: true, partnerCompanyId: partner.partnerCompanyId, protectedUntil: nextProtection, retained: false }
+  if (typeof pool.getConnection !== 'function') return run(pool)
+  const connection = await pool.getConnection()
+  try { await connection.beginTransaction(); const result = await run(connection); await connection.commit(); return result } catch (error) { await connection.rollback(); throw error } finally { connection.release() }
 }
 
 export async function currentReferralAttribution(pool, { visitorId, clientUserId = null }) {
   if (!visitorId && !clientUserId) return null
   const hash = visitorId ? visitorHash(visitorId) : ''
-  const [[row]] = await pool.execute(`SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode, protected_until AS protectedUntil, last_indication_at AS lastIndicationAt
-    FROM referral_attributions WHERE (visitor_hash = ? OR (? IS NOT NULL AND client_user_id = ?)) ORDER BY protected_until DESC LIMIT 1`, [hash, clientUserId, clientUserId])
+  const [[row]] = await pool.execute(`SELECT a.partner_company_id AS partnerCompanyId, a.referral_code AS referralCode, a.protected_until AS protectedUntil, a.last_indication_at AS lastIndicationAt
+    FROM referral_attributions a JOIN partner_companies c ON c.id = a.partner_company_id AND c.status = 'ACTIVE' WHERE (a.client_user_id = ? OR (a.visitor_hash = ? AND (a.client_user_id IS NULL OR a.client_user_id = ?))) ORDER BY CASE WHEN a.client_user_id = ? THEN 0 ELSE 1 END, a.protected_until > UTC_TIMESTAMP() DESC, a.last_indication_at DESC LIMIT 1`, [clientUserId, hash, clientUserId, clientUserId])
   if (!row) return null
   return row
 }

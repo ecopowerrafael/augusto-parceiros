@@ -2,7 +2,7 @@
 
 ## 0.10.4 — experiência de parceiros e afiliados
 
-Implementação local concluída na branch `feature/0-10-4-partner-affiliate-experience`, commit `e8a4a36e9f8ab4d1535205abb7e874b3cdcdcaa8`. A entrega cobre refinamento visual, comissão persistida no snapshot/carteira, link exclusivo, atribuição protegida por 15 dias, histórico de eventos, métricas por período e habilitação administrativa. A branch não deve ser integrada à main sem autorização específica; MariaDB real e homologação visual continuam pendentes.
+Implementação e auditoria em andamento na branch `feature/0-10-4-partner-affiliate-experience`, commit de referência `1ba5fc86e7d2634a01837207d975687fef370aba`. A Migration 023 foi homologada no banco remoto. A correção atual mantém a branch sem merge; a segregação financeira por ambiente está preparada na Migration 024 e aguarda importação manual/autorização.
 
 ## 0.10.3 — dashboards premium mobile
 
