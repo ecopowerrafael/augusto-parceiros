@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1-B1 — home institucional Luxury Premium
+
+- Criada a nova home orientada ao proprietário do veículo, com hero, serviços, jornada, diferenciais, FAQ e seção secundária de parceiros.
+- Reutilizados componentes e tokens premium existentes, sem alterar formulários, backend, regras, preços, pagamentos, permissões ou banco.
+- A disponibilidade dos três serviços continua vindo de `/api/services/catalog`; a modalidade “cadastro de motor sem nota fiscal” não é listada separadamente e sua rota antiga redireciona para `/cadastro-de-motor`.
+- Atualizados SEO inicial, canonical para `docmotor.online`, sitemap e inventário de imagens.
+- Validação parcial: lint, typecheck e testes comerciais aprovados; build e suíte completa ainda pendentes antes do commit.
+
 ## Hotfix 0.10.1 — pedidos administrativos premium publicado
 
 - Branch `hotfix/0-10-1-admin-orders` integrada na `main` no commit `285a95d3f8513a76a0309d59a0982371545929b7`.

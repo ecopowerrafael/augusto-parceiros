@@ -1,5 +1,9 @@
 # Roadmap
 
+## Etapa 0.10.1-B1 — home institucional Luxury Premium
+
+Em desenvolvimento na branch `feature/0-10-1-premium-home`. A etapa reorganiza a frente pública para vender facilidade, transparência e acompanhamento digital, preservando os fluxos de orçamento existentes. Não inclui novas integrações, alterações de banco, checkout ou etapas C, D e E. A home aguarda validação final local e homologação visual do proprietário.
+
 ## Hotfix administrativo premium 0.10.1 — publicado
 
 Integração concluída na `main` no commit `285a95d3f8513a76a0309d59a0982371545929b7`, com rollback `rollback-before-0.10.1-admin-orders-fix` apontando para `950a7e7cc858126f1c0a8ca3945653628b5e8008`. A homologação online/visual ainda aguarda validação do proprietário porque o domínio não resolveu DNS nesta sessão.

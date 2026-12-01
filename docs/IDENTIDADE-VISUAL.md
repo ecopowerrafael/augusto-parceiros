@@ -13,6 +13,13 @@
 
 As áreas autenticadas adotam linguagem visual de aplicativo financeiro digital: navegação lateral escura, cartões de leitura rápida, hierarquia forte, progresso visível e celebrações discretas após eventos confirmados pelo backend. Toda a interface permanece em português brasileiro; referências visuais externas não são textos de interface.
 
+## Etapa 0.10.1-B1 — Home institucional Luxury Premium
+
+- A home pública usa Royal Blue `#1942E8`, Midnight `#0B1220`, Deep Navy `#17233C`, Ice White `#F4F7FC` e Slate `#64748B`.
+- Botões, links e elementos decorativos comuns não usam vermelho; vermelho permanece reservado a erro, recusa e ações destrutivas.
+- A home reutiliza o logotipo oficial e as imagens existentes em `public/assets/`, com inventário em `docs/IMAGENS-HOME-0.10.1-B1.md`.
+- A navegação mobile é recolhível, as animações são CSS e respeitam `prefers-reduced-motion`; nenhuma biblioteca adicional de animação foi necessária.
+
 ## Fase 5.3 — design system operacional (0.7.6)
 
 - Tokens compartilhados ficam centralizados em `src/styles.css` nas variáveis `--dm-*`: azul principal `#2563EB`, azul institucional `#0F172A`, verde de sucesso `#16A34A`, fundo `#F1F5F9` e cartões `#FFFFFF`.
