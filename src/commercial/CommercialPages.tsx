@@ -8,8 +8,8 @@ type CatalogState = { status: 'loading' | 'available' | 'failed'; items: Catalog
 type ServiceDefinition = { code: string; title: string; description: string; image: string; budgetRoute: string; benefits: string[]; faq: Array<[string, string]> }
 
 const serviceDefinitions: ServiceDefinition[] = [
-  { code: 'ENGINE_REGISTRATION', title: commercialCopy.serviceTitles.motor, description: 'Trocou o motor do seu veículo? Consulte a viabilidade e solicite a regularização online.', image: '/assets/service-motor.png', budgetRoute: '/orcamento/cadastro-de-motor', benefits: ['Preenchimento manual ou consulta assistida quando disponível.', 'Orientação sobre identificação e documentos.', 'Valores apresentados antes de prosseguir.'], faq: [['Posso cadastrar um motor usado?', 'A possibilidade depende da origem, identificação, compatibilidade e documentos disponíveis.'], ['E se eu não tiver nota fiscal?', 'A ausência da nota fiscal é analisada dentro do formulário de cadastro de motor, junto das demais informações e documentos disponíveis.']] },
-  { code: 'LOWERED_SUSPENSION', title: commercialCopy.serviceTitles.suspension, description: 'Modificou a altura ou a suspensão do seu veículo? Descubra como regularizar a alteração.', image: '/assets/service-rodas.png', budgetRoute: '/orcamento/suspensao', benefits: ['Formulário organizado por etapas.', 'Checklists conforme as respostas.', 'Análise especializada quando necessária.'], faq: [['A suspensão pode ser regularizada?', 'A possibilidade depende das características do veículo, da alteração e da documentação. O orçamento não representa aprovação oficial.']] },
+  { code: 'ENGINE_REGISTRATION', title: commercialCopy.serviceTitles.motor, description: 'Trocou o motor do seu veículo? Consulte a viabilidade e solicite a regularização online.', image: '/assets/service-suspensao.png', budgetRoute: '/orcamento/cadastro-de-motor', benefits: ['Preenchimento manual ou consulta assistida quando disponível.', 'Orientação sobre identificação e documentos.', 'Valores apresentados antes de prosseguir.'], faq: [['Posso cadastrar um motor usado?', 'A possibilidade depende da origem, identificação, compatibilidade e documentos disponíveis.'], ['E se eu não tiver nota fiscal?', 'A ausência da nota fiscal é analisada dentro do formulário de cadastro de motor, junto das demais informações e documentos disponíveis.']] },
+  { code: 'LOWERED_SUSPENSION', title: commercialCopy.serviceTitles.suspension, description: 'Modificou a altura ou a suspensão do seu veículo? Descubra como regularizar a alteração.', image: '/assets/service-motor.png', budgetRoute: '/orcamento/suspensao', benefits: ['Formulário organizado por etapas.', 'Checklists conforme as respostas.', 'Análise especializada quando necessária.'], faq: [['A suspensão pode ser regularizada?', 'A possibilidade depende das características do veículo, da alteração e da documentação. O orçamento não representa aprovação oficial.']] },
   { code: 'OTHER_MODIFICATIONS', title: commercialCopy.serviceTitles.modifications, description: 'Consulte as possibilidades de regularização para as modificações realizadas em seu veículo.', image: '/assets/service-modificados.png', budgetRoute: '/orcamento/outras-modificacoes', benefits: ['Modificações disponíveis no catálogo publicado.', 'Detalhes específicos por alteração.', 'Rodas e pneus tratados sem cobrança duplicada.'], faq: [['Quais alterações podem ser avaliadas?', 'A lista depende do catálogo publicado e das características do veículo.']] },
 ]
 
@@ -50,20 +50,26 @@ export function CommercialHeader() {
   const [loggedClient, setLoggedClient] = useState(false)
   const close = () => setOpen(false)
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      setLoggedClient(false)
+      setRequestContext(null)
+      return
+    }
     let active = true
+    setLoggedClient(false)
+    setRequestContext(null)
     void fetch('/api/auth/me', { credentials: 'include' }).then(async (response) => {
       if (!response.ok) return null
       return response.json() as Promise<{ user?: { role?: string; status?: string } }>
     }).then(async (session) => {
       const user = session?.user
-      if (!user || user.role !== 'CLIENT' || user.status !== 'ACTIVE') { if (active) setLoggedClient(false); return }
+      if (!user || user.role !== 'CLIENT' || user.status !== 'ACTIVE') { if (active) { setLoggedClient(false); setRequestContext(null) }; return }
       if (active) setLoggedClient(true)
       const response = await fetch('/api/budgets?page=1&pageSize=10', { credentials: 'include' })
-      if (!response.ok) return
+      if (!response.ok) { if (active) setRequestContext(null); return }
       const body = await response.json() as { items?: Array<{ id?: string; status?: string; vehiclePlate?: string; linkedOrder?: { id?: string } }> }
       const item = (body.items || []).find((candidate) => ['AVAILABLE', 'ANALYSIS_REQUIRED', 'CONVERTED'].includes(String(candidate.status)) && candidate.id && candidate.vehiclePlate)
-      if (!active || !item?.id || !item.vehiclePlate) return
+      if (!active || !item?.id || !item.vehiclePlate) { if (active) setRequestContext(null); return }
       const orderId = item.linkedOrder?.id
       setRequestContext({ plate: item.vehiclePlate, href: orderId ? `/cliente/pedido/${encodeURIComponent(orderId)}` : `/cliente/orcamento/${encodeURIComponent(item.id)}`, label: orderId ? 'Acompanhar pedido' : 'Continuar pedido' })
     }).catch(() => { if (active) { setLoggedClient(false); setRequestContext(null) } })
@@ -88,7 +94,7 @@ function useCatalog(): CatalogState {
 }
 
 function serviceAvailable(catalog: CatalogState, code: string) { return catalog.status === 'available' && catalog.items.some((item) => item.code === code) }
-function ServiceAvailability({ catalog, code }: { catalog: CatalogState; code: string }) { if (catalog.status === 'loading') return <span className="commercial-service-code luxury-skeleton" aria-label="Consultando disponibilidade" />; if (catalog.status === 'failed') return <span className="commercial-service-code commercial-service-code-warning">DISPONIBILIDADE TEMPORARIAMENTE INDISPONÍVEL</span>; return <span className="commercial-service-code">{serviceAvailable(catalog, code) ? 'DISPONÍVEL PARA ORÇAMENTO' : 'ATENDIMENTO ESPECIALIZADO'}</span> }
+function ServiceAvailability({ catalog, code }: { catalog: CatalogState; code: string }) { if (catalog.status === 'loading') return <span className="commercial-service-code luxury-skeleton" aria-label="Consultando disponibilidade" />; if (catalog.status === 'failed') return <span className="commercial-service-code commercial-service-code-warning">DISPONIBILIDADE TEMPORARIAMENTE INDISPONÍVEL</span>; const available = serviceAvailable(catalog, code); return <span className={`commercial-service-code${available ? ' luxury-service-code-available' : ''}`}>{available ? 'DISPONÍVEL PARA ORÇAMENTO' : 'ATENDIMENTO ESPECIALIZADO'}</span> }
 function ServiceCta({ definition, catalog }: { definition: ServiceDefinition; catalog: CatalogState }) { if (catalog.status === 'failed') return <a className="commercial-button commercial-button-secondary" href="/servicos">Atualizar disponibilidade</a>; if (catalog.status !== 'available') return <span className="commercial-button commercial-button-secondary" aria-live="polite">Consultando serviços…</span>; if (!serviceAvailable(catalog, definition.code)) return <span className="commercial-service-unavailable">Atendimento especializado para este serviço.</span>; return <a className="commercial-button commercial-button-primary" href={definition.budgetRoute}>Iniciar regularização <ArrowRight size={17} /></a> }
 function ServiceCard({ definition, catalog }: { definition: ServiceDefinition; catalog: CatalogState }) { return <article className="luxury-service-card"><div className="luxury-service-image"><img src={definition.image} alt="" loading="lazy" /></div><div className="luxury-service-content"><ServiceAvailability catalog={catalog} code={definition.code} /><h3>{definition.title.replace(' junto ao Detran.', '')}</h3><p>{definition.description}</p><ServiceCta definition={definition} catalog={catalog} /></div></article> }
 

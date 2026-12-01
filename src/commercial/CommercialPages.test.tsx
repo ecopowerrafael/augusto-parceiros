@@ -34,8 +34,8 @@ describe('frente comercial pública', () => {
     expect(screen.queryByText('Clareza em cada etapa')).toBeNull()
     expect(screen.getByText('Sim! O procedimento de cadastro e regularização são 100% onlines. Exceto vistorias quando necessário que podem ser realizados próximo da sua residência.')).toBeTruthy()
     expect(screen.getByRole('img', { name: /Automóvel preparado/ }).getAttribute('src')).toBe('/assets/hero doc motor.png')
+    expect(Array.from(document.querySelectorAll('.luxury-service-image img')).map((image) => image.getAttribute('src'))).toContain('/assets/service-suspensao.png')
     expect(Array.from(document.querySelectorAll('.luxury-service-image img')).map((image) => image.getAttribute('src'))).toContain('/assets/service-motor.png')
-    expect(Array.from(document.querySelectorAll('.luxury-service-image img')).map((image) => image.getAttribute('src'))).toContain('/assets/service-rodas.png')
     expect(screen.getByText('O resultado da consulta garante a aprovação?')).toBeTruthy()
   })
 

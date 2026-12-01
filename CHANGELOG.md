@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.1-B1 — experiência mobile da home
+
+- Branch `fix/0-10-1-mobile-app-experience` criada a partir da `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`.
+- Corrigida a especificidade do menu mobile para exibir somente `Iniciar regularização`, `Acompanhar pedidos` e, quando autorizado, a placa e a ação contextual do cliente ativo.
+- O contexto privado do menu agora é limpo em sessão inválida, erro de consulta, ausência de orçamento e fechamento do menu.
+- Corrigido o vínculo visual das imagens: cadastro de motor usa `service-suspensao.png`, suspensão usa `service-motor.png` e modificações usa `service-modificados.png`.
+- Criado layout mobile compacto para hero, serviços em duas colunas, processo 2×2, diferenciais, FAQ, parceiros e rodapé, preservando o layout desktop e `prefers-reduced-motion`.
+- Ainda não houve merge na `main`; a homologação visual real permanece pendente.
+
 ## 0.10.1-B1 — ajustes da home premium
 
 - Branch dedicada `fix/0-10-1-premium-home-adjustments`, integrada à `main` no commit `6dfe57bd8fa97430e10635e3763a3b3261b262a4` para deploy automático da Hostinger.
