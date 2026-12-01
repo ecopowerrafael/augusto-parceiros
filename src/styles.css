@@ -539,3 +539,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .app-shell .mobile-collaborators { scroll-margin-top: 80px; }
 .app-shell .desktop-dashboard-view > .password-change,
 .app-shell .mobile-dashboard .mobile-collaborators { display: none; }
+.auth-shell .auth-button { background: var(--dm-blue, #2563eb); border-radius: 8px; box-shadow: 0 5px 12px rgb(37 99 235 / 18%); }
+.auth-shell .auth-button:hover { background: #1d4ed8; }
+.auth-shell .auth-secondary { background: #17233c; }
+.auth-shell .auth-secondary:hover { background: #0f172a; }
+.auth-shell .auth-kicker,
+.auth-shell .auth-inline-link,
+.auth-shell .auth-links a,
+.auth-shell .auth-back,
+.auth-shell .password-toggle { color: var(--dm-blue, #2563eb); }
+.auth-shell .auth-field input:focus,
+.auth-shell .auth-field select:focus { border-color: var(--dm-blue, #2563eb); }
+.auth-shell .auth-consent input { accent-color: var(--dm-blue, #2563eb); }
+.app-shell .auth-kicker,
+.app-shell .form-section-title,
+.app-shell .password-change summary,
+.app-shell .password-toggle { color: var(--dm-blue, #2563eb); }
+.app-shell .dashboard-notice { border-left-color: var(--dm-blue, #2563eb); }
+.app-shell .metric { border-top-color: var(--dm-blue, #2563eb); }

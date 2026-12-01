@@ -582,6 +582,25 @@ app.get('/api/admin/partners/:id/commission', databaseRequired, requireRole('ADM
   response.json({ override: rows[0] || null })
 }))
 
+app.get('/api/admin/partners/:id/referral', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
+  const [[referral]] = await getDatabasePool().execute(`SELECT r.referral_code AS referralCode, r.status, r.created_at AS createdAt, r.disabled_at AS disabledAt,
+    (SELECT COUNT(*) FROM referral_attributions a WHERE a.partner_company_id = r.partner_company_id) AS indications,
+    (SELECT COUNT(*) FROM budgets b WHERE b.partner_company_id = r.partner_company_id) AS budgetsGenerated,
+    (SELECT COUNT(*) FROM service_orders o WHERE o.partner_company_id = r.partner_company_id) AS servicesContracted,
+    (SELECT COUNT(*) FROM service_orders o WHERE o.partner_company_id = r.partner_company_id AND o.operational_status = 'COMPLETED') AS servicesCompleted
+    FROM partner_referrals r WHERE r.partner_company_id = ? LIMIT 1`, [request.params.id])
+  response.json({ referral: referral || null })
+}))
+
+app.patch('/api/admin/partners/:id/referral', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+  const status = String(request.body?.status || '').toUpperCase()
+  if (!['ACTIVE', 'DISABLED'].includes(status)) return response.status(400).json({ error: 'REFERRAL_STATUS_INVALID' })
+  const [result] = await getDatabasePool().execute('UPDATE partner_referrals SET status = ?, disabled_at = IF(? = \'DISABLED\', COALESCE(disabled_at, UTC_TIMESTAMP()), NULL) WHERE partner_company_id = ?', [status, status, request.params.id])
+  if (result.affectedRows !== 1) return response.status(404).json({ error: 'REFERRAL_NOT_FOUND' })
+  await writeAudit(request.auth.user.id, 'PARTNER_REFERRAL_STATUS_UPDATED', 'partner_referral', request.params.id, { status })
+  response.json({ status })
+}))
+
 app.put('/api/admin/partners/:id/commission', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
   const body = request.body || {}; const scope = String(body.scope || 'CUSTOM').toUpperCase()
   const [companies] = await getDatabasePool().execute('SELECT id FROM partner_companies WHERE id = ? LIMIT 1', [request.params.id]); if (!companies[0]) return response.status(404).json({ error: 'PARTNER_NOT_FOUND' })
@@ -639,8 +658,16 @@ app.get('/api/partner/referral', databaseRequired, requireRole('PARTNER'), activ
 app.get('/api/partner/referrals', databaseRequired, requireRole('PARTNER'), activeAccount, asyncRoute(async (request, response) => {
   const [[company]] = await getDatabasePool().execute("SELECT c.id FROM partner_companies c JOIN company_members cm ON cm.company_id = c.id WHERE cm.user_id = ? AND c.status = 'ACTIVE' LIMIT 1", [request.auth.user.id])
   if (!company) return response.status(403).json({ error: 'PARTNER_COMPANY_REQUIRED' })
-  const [[stats]] = await getDatabasePool().execute('SELECT COUNT(*) AS total_indications, COUNT(DISTINCT client_user_id) AS unique_clients FROM referral_attributions WHERE partner_company_id = ?', [company.id])
-  response.json({ totalIndications: Number(stats?.total_indications || 0), uniqueClients: Number(stats?.unique_clients || 0) })
+  const [[stats]] = await getDatabasePool().execute(`SELECT
+    (SELECT COUNT(*) FROM referral_attributions WHERE partner_company_id = ?) AS total_indications,
+    (SELECT COUNT(DISTINCT client_user_id) FROM referral_attributions WHERE partner_company_id = ? AND client_user_id IS NOT NULL) AS unique_clients,
+    (SELECT COUNT(*) FROM budgets WHERE partner_company_id = ?) AS budgets_generated,
+    (SELECT COUNT(*) FROM service_orders WHERE partner_company_id = ?) AS services_contracted,
+    (SELECT COUNT(*) FROM service_orders WHERE partner_company_id = ? AND financial_status = 'PAID') AS payments_confirmed,
+    (SELECT COUNT(*) FROM service_orders WHERE partner_company_id = ? AND operational_status = 'COMPLETED') AS services_completed,
+    (SELECT COALESCE(SUM(CAST(JSON_UNQUOTE(JSON_EXTRACT(commission_snapshot, '$.commissionCents')) AS UNSIGNED)), 0) FROM service_orders WHERE partner_company_id = ?) AS commissions_expected,
+    (SELECT COALESCE(SUM(amount_cents), 0) FROM wallet_ledger WHERE partner_company_id = ? AND entry_type = 'COMMISSION_CREDIT') AS commissions_credited`, [company.id, company.id, company.id, company.id, company.id, company.id, company.id, company.id])
+  response.json({ totalIndications: Number(stats?.total_indications || 0), uniqueClients: Number(stats?.unique_clients || 0), budgetsGenerated: Number(stats?.budgets_generated || 0), servicesContracted: Number(stats?.services_contracted || 0), paymentsConfirmed: Number(stats?.payments_confirmed || 0), servicesCompleted: Number(stats?.services_completed || 0), commissionsExpectedCents: Number(stats?.commissions_expected || 0), commissionsCreditedCents: Number(stats?.commissions_credited || 0) })
 }))
 
 app.get('/api/partner/status', databaseRequired, requireRole('PARTNER'), asyncRoute(async (request, response) => {
