@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1-B1 — refinamento final da hero e acompanhamento mobile
+
+- Hero mobile agora usa a imagem em largura total e altura automática, como a faixa do rodapé, sem altura fixa ou recorte por proporção.
+- O link contextual “Acompanhar pedido” mantém seu contrato de navegação e recebeu acabamento azul com bordas arredondadas, profundidade e estado pressionado.
+- Escopo exclusivamente visual; sem alterações em backend, banco, pagamentos, regras ou integrações.
+- Validações: lint, typecheck, 381 testes, build, sintaxe Node.js e `git diff --check` aprovados. Validação visual em viewport mobile real permanece pendente.
+
 ## 0.10.1-B1 — ajustes complementares mobile
 
 - Mantida a branch `fix/0-10-1-mobile-app-experience` para os ajustes de homologação da home mobile.

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Etapa 0.10.1-B1 — hero e acompanhamento mobile
+
+Correção preparada na branch `fix/0-10-1-hero-mobile-button`: hero mobile com largura total e altura natural, além de acabamento azul em relevo no botão contextual “Acompanhar pedido”. Escopo exclusivamente visual, sem banco, backend ou integrações. Aguardando homologação visual e autorização de merge.
+
 ## Etapa 0.10.1-B1 — ajustes complementares mobile
 
 Branch `fix/0-10-1-mobile-app-experience` recebeu o refinamento final da hero, quatro cards em duas colunas, card estático de consultas, alinhamento de etapas e acabamento do acompanhamento contextual. O escopo continua exclusivamente visual/frontend; a homologação real em viewport mobile deve ocorrer após o próximo deploy.

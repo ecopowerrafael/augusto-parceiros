@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.10.1-B1 — refinamento da hero e do acompanhamento mobile
+
+- Branch: `fix/0-10-1-hero-mobile-button`, baseada na `main` em `ae72e65`.
+- A imagem da hero mobile usa largura total e altura automática, preservando o enquadramento integral da arte como a imagem do rodapé.
+- “Acompanhar pedido” recebeu fundo azul em degradê, bordas arredondadas e sombra em relevo, sem alteração do link ou do backend.
+- Nenhuma alteração em banco, pagamentos, regras, integrações ou rotas foi realizada.
+- Validações aprovadas: lint, typecheck, 60 arquivos/381 testes, build, sintaxe Node.js e `git diff --check`.
+- A branch ainda não foi integrada à `main`; homologação visual em viewport mobile permanece pendente.
+
 ## 0.10.1-B1 — faixa editorial da home publicada para homologação
 
 - Branch: `fix/0-10-1-mobile-app-experience`.
