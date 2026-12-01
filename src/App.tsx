@@ -2,7 +2,7 @@ import { MotorForm } from './motor/MotorForm'
 import { SuspensionForm } from './suspension/SuspensionForm'
 import { ModificationsForm } from './modifications/ModificationsForm'
 import { BrandLogo } from './components/BrandLogo'
-import { CommercialHomePage, CommercialServicePage, CommercialServicesPage, PartnerCommercialPage } from './commercial/CommercialPages'
+import { CommercialHomePage, CommercialServicePage, CommercialServicesPage, LegacyCommercialRedirect, PartnerCommercialPage } from './commercial/CommercialPages'
 import { ClientRegistrationPage, DashboardPage, LoginPage, PartnerAreaPage, PartnerRegistrationPage, PartnerStatusPage, PasswordRecoveryPage, ResetPasswordPage, StatusPage } from './auth/AuthPages'
 import { BudgetRecoveryPage } from './budgets/BudgetRecoveryPage'
 import { commercialCopy } from './commercial/commercial-copy'
@@ -37,7 +37,7 @@ function App() {
   if (path === '/servicos') return <CommercialServicesPage />
   if (path === '/parceiros') return <PartnerCommercialPage />
   if (path === '/cadastro-de-motor') return <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." />
-  if (path === '/cadastro-de-motor-sem-nota-fiscal') return <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Cadastro de motor sem nota fiscal" description="Entenda como a ausência de nota fiscal entra na análise documental do motor e quais informações podem ser necessárias." />
+  if (path === '/cadastro-de-motor-sem-nota-fiscal') return <LegacyCommercialRedirect to="/cadastro-de-motor" />
   if (path === '/suspensao-rebaixada') return <CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." description="Consulte as taxas e serviços para regularizar seu veículo." />
   if (path === '/suspensao-elevada') return <CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." />
   if (path === '/modificacoes-veiculares') return <CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." />

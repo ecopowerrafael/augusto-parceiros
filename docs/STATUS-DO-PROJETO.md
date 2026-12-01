@@ -1,5 +1,14 @@
 # Status do projeto
 
+## Etapa 0.10.1-B1 — home institucional pronta para homologação
+
+- Branch de trabalho: `feature/0-10-1-premium-home`.
+- Home pública reorganizada em componentes React reutilizáveis com direção Luxury Premium e foco no proprietário do veículo.
+- Formulários, motor de regras, catálogo persistido, checkout, pagamentos, permissões e banco não foram alterados.
+- Serviços públicos usam o catálogo do backend; “sem nota fiscal” permanece condição do cadastro de motor, não serviço separado.
+- SEO e sitemap foram alinhados ao domínio autorizado `docmotor.online`, mantendo `ALLOW_INDEXING=false` e noindex.
+- Testes comerciais aprovados; validações finais, commit e homologação visual humana ainda pendentes.
+
 ## Hotfix administrativo premium 0.10.1 — publicado
 
 - Branch `hotfix/0-10-1-admin-orders` integrada na `main` no commit `285a95d3f8513a76a0309d59a0982371545929b7`.
