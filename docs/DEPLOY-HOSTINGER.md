@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## Hotfix administrativo premium 0.10.1 — preparado para publicação
+
+- Branch: `hotfix/0-10-1-admin-orders`.
+- Correções: endpoint premium de pedidos `/api/orders/admin/list`, filtros de orçamentos e estados de erro/carregamento.
+- Não executar SQL ou migrations; nenhuma alteração estrutural foi criada.
+- Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`.
+- A verificação online será registrada somente após tentativa HTTP real; a homologação visual continua sob responsabilidade do proprietário.
+
 ## Hotfix 0.10.1 — publicado para homologação
 
 - Branch: `fix/0-10-1-homologacao-jornada`.

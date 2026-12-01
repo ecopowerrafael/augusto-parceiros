@@ -1,5 +1,14 @@
 # Status do projeto
 
+## Hotfix administrativo premium 0.10.1 — aguardando publicação
+
+- Branch: `hotfix/0-10-1-admin-orders`.
+- Corrigida a rota de listagem de pedidos premium para `/api/orders/admin/list`.
+- Filtros de serviço e situação financeira restaurados em `/admin/orcamentos`.
+- Estados de carregamento, consulta vazia, sucesso e erro com retry foram explicitados; falha de API não apresenta métricas falsas.
+- Validação local concluída: lint, typecheck, 378 testes, build, sintaxe Node.js e `git diff --check`.
+- Merge e deploy ainda aguardam a etapa de publicação desta missão; homologação visual online permanece pendente.
+
 ## Fundação premium 0.10.1 — branch de homologação
 
 - Branch: `feature/0-10-1-premium-foundation`.
