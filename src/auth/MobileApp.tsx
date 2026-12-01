@@ -24,7 +24,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
   ],
   PARTNER: [
     { href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList },
-    { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro#colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
+    { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro#colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
     { href: '/parceiro/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
     { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/parceiro/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText },
     { href: '/parceiro/servicos/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },
@@ -78,8 +78,10 @@ export function MobileBottomNavigation({ role, onMore }: { role: MobileRole; onM
 export function DashboardShortcutGrid({ children }: { children: ReactNode }) { return <div className="mobile-shortcut-grid">{children}</div> }
 
 export function DashboardShortcutCard({ href, label, icon: Icon, disabled = false }: { href?: string; label: string; icon: LucideIcon; disabled?: boolean }) {
-  const content = <><Icon size={21} /><span>{label}</span>{disabled && <small>Em breve</small>}</>
-  return disabled || !href ? <span className="mobile-shortcut-card is-disabled">{content}</span> : <a className="mobile-shortcut-card" href={href}>{content}</a>
+  const effectiveHref = href || (label === 'Meus serviços' ? '/parceiro/servicos-contratados' : undefined)
+  const effectiveDisabled = disabled && !effectiveHref
+  const content = <><Icon size={21} /><span>{label}</span>{effectiveDisabled && <small>Em breve</small>}</>
+  return effectiveDisabled || !effectiveHref ? <span className="mobile-shortcut-card is-disabled">{content}</span> : <a className="mobile-shortcut-card" href={effectiveHref}>{content}</a>
 }
 
 export function DashboardMetricCard({ label, value }: { label: string; value: string | number }) { return <div className="mobile-metric-card"><span>{label}</span><strong>{value}</strong></div> }

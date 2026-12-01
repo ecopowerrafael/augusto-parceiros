@@ -6,6 +6,8 @@ import { consumeRateLimit, requireAuth, requireCsrf, requireRole, writeAudit, wr
 import { loadActiveModificationCatalog, loadEditor, simulateLoadedService } from './services.js'
 import { HYBRID_SERVICES, isCommercialBillingReady } from './commercial-config.js'
 import { simulationRequestSchema } from './service-config.js'
+import { buildCommissionSnapshot } from './commissions.js'
+import { currentReferralAttribution, readReferralVisitor } from './referrals.js'
 
 const publicBudgetSchema = z.object({
   serviceCode: z.enum(['ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS']),
@@ -123,7 +125,12 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
   const validUntil = new Date(now.getTime() + settings.budget_validity_days * 86400000)
   const user = request.auth?.user || null
   const source = user?.role === 'PARTNER' ? 'PARTNER' : user?.role === 'ADMINISTRATOR' ? 'ADMIN' : 'PUBLIC'
-  const companyId = user?.role === 'PARTNER' ? await partnerCompanyId(pool, user.id) : null
+  let companyId = user?.role === 'PARTNER' ? await partnerCompanyId(pool, user.id) : null
+  let commercialOrigin = source === 'PARTNER' ? 'PARTNER_QUOTE' : 'DIRECT'
+  if (!companyId && (user?.role === 'CLIENT' || !user)) {
+    const attribution = await currentReferralAttribution(pool, { visitorId: readReferralVisitor(request), clientUserId: user?.role === 'CLIENT' ? user.id : null }).catch((error) => error.code === 'ER_NO_SUCH_TABLE' ? null : Promise.reject(error))
+    if (attribution) { companyId = attribution.partnerCompanyId; commercialOrigin = 'AFFILIATE_REFERRAL' }
+  }
   let commissionSnapshot = null
   try {
     const [[globalCommission]] = await pool.execute('SELECT default_model AS model, default_percentage AS percentage, default_fixed_amount_cents AS fixedAmountCents, honorarium_only FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
@@ -138,6 +145,9 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
     await connection.execute('UPDATE budget_sequences SET next_number = next_number + 1, updated_at = UTC_TIMESTAMP() WHERE id = 1')
     const formatted = `DM-${now.getUTCFullYear()}-${String(number).padStart(6, '0')}`
     const pricing = { items: result.display_items || result.items || [], total_cents: result.total_cents, currency: 'BRL' }
+    if (commissionSnapshot) {
+      commissionSnapshot = buildCommissionSnapshot(commissionSnapshot, (result.items || []).map((item) => ({ amountCents: item.total_cents, chargeNature: item.charge_nature, isPublicFee: item.is_public_fee })), { beneficiaryCompanyId: companyId, origin: commercialOrigin })
+    }
     await connection.execute(`INSERT INTO budgets
       (id, commercial_number, public_token_hash, service_id, service_version_id, service_code, service_name, source, client_user_id, partner_company_id, partner_user_id, issued_at, valid_until, status, technical_status, vehicle_plate, input_snapshot, result_snapshot, pricing_snapshot, commission_snapshot, documents_snapshot, observations, total_cents, rules_version, revised_from_id)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)` , [

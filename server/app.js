@@ -21,6 +21,7 @@ import { lookupVehicleByPlate, readLookupSettings } from './integrations/vehicle
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
 import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocumentText } from './legal-documents.js'
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
+import { associateReferralVisitor, ensurePartnerReferral, newReferralVisitor, readReferralVisitor, recordReferralVisit, REFERRAL_COOKIE } from './referrals.js'
 import {
   assertSameOrigin,
   bcrypt,
@@ -150,6 +151,7 @@ app.post('/api/auth/register/client', databaseRequired, asyncRoute(async (reques
       return { id: userId, role: 'CLIENT', status: 'ACTIVE', name: data.name, email, cpf: digits(data.cpf), whatsapp: data.whatsapp }
     })
     const csrfToken = await createSession(user, request, response)
+    try { await associateReferralVisitor(getDatabasePool(), { visitorId: readReferralVisitor(request), clientUserId: user.id }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     return response.status(201).json({ user, csrfToken })
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'REGISTRATION_CONFLICT' })
@@ -206,6 +208,9 @@ app.post('/api/auth/login', databaseRequired, asyncRoute(async (request, respons
   if (!user || !valid || ['SUSPENDED', 'DISABLED'].includes(user.status)) return response.status(401).json({ error: 'INVALID_CREDENTIALS' })
   await getDatabasePool().execute('UPDATE users SET last_login_at = UTC_TIMESTAMP() WHERE id = ?', [user.id])
   const csrfToken = await createSession(publicUser(user), request, response)
+  if (user.role === 'CLIENT') {
+    try { await associateReferralVisitor(getDatabasePool(), { visitorId: readReferralVisitor(request), clientUserId: user.id }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+  }
   return response.json({ user: publicUser(user), csrfToken })
 }))
 
@@ -609,6 +614,7 @@ app.patch('/api/admin/partners/:id/status', databaseRequired, requireRole('ADMIN
       return true
     })
     if (!result) return response.status(404).json({ error: 'PARTNER_NOT_FOUND' })
+    if (status === 'ACTIVE') await getDatabasePool().getConnection().then(async (connection) => { try { await ensurePartnerReferral(connection, request.params.id) } finally { connection.release() } }).catch((error) => { if (error.code !== 'ER_NO_SUCH_TABLE') throw error })
     await writeAudit(request.auth.user.id, `PARTNER_${status}`, 'partner_company', request.params.id, { reason })
     return response.json({ status })
   } catch (error) {
@@ -620,6 +626,21 @@ app.patch('/api/admin/partners/:id/status', databaseRequired, requireRole('ADMIN
 app.get('/api/partner/dashboard', databaseRequired, requireRole('PARTNER'), activeAccount, asyncRoute(async (request, response) => {
   const [rows] = await getDatabasePool().execute(`SELECT c.id, c.legal_name, c.trade_name, c.person_type, c.cpf_cnpj, c.email, c.whatsapp, c.segment, c.city, c.state, c.zip_code, c.status, cm.company_role FROM partner_companies c JOIN company_members cm ON cm.company_id = c.id WHERE cm.user_id = ? LIMIT 1`, [request.auth.user.id])
   response.json({ user: request.auth.user, company: rows[0] || null })
+}))
+
+app.get('/api/partner/referral', databaseRequired, requireRole('PARTNER'), activeAccount, asyncRoute(async (request, response) => {
+  const pool = getDatabasePool()
+  const [[company]] = await pool.execute("SELECT c.id FROM partner_companies c JOIN company_members cm ON cm.company_id = c.id WHERE cm.user_id = ? AND cm.company_role = 'OWNER' AND c.status = 'ACTIVE' LIMIT 1", [request.auth.user.id])
+  if (!company) return response.status(403).json({ error: 'REFERRAL_MANAGEMENT_FORBIDDEN' })
+  const connection = await pool.getConnection()
+  try { response.json({ referral: await ensurePartnerReferral(connection, company.id) }) } finally { connection.release() }
+}))
+
+app.get('/api/partner/referrals', databaseRequired, requireRole('PARTNER'), activeAccount, asyncRoute(async (request, response) => {
+  const [[company]] = await getDatabasePool().execute("SELECT c.id FROM partner_companies c JOIN company_members cm ON cm.company_id = c.id WHERE cm.user_id = ? AND c.status = 'ACTIVE' LIMIT 1", [request.auth.user.id])
+  if (!company) return response.status(403).json({ error: 'PARTNER_COMPANY_REQUIRED' })
+  const [[stats]] = await getDatabasePool().execute('SELECT COUNT(*) AS total_indications, COUNT(DISTINCT client_user_id) AS unique_clients FROM referral_attributions WHERE partner_company_id = ?', [company.id])
+  response.json({ totalIndications: Number(stats?.total_indications || 0), uniqueClients: Number(stats?.unique_clients || 0) })
 }))
 
 app.get('/api/partner/status', databaseRequired, requireRole('PARTNER'), asyncRoute(async (request, response) => {
@@ -655,6 +676,13 @@ app.post('/api/partner/members', databaseRequired, requireRole('PARTNER'), activ
 }))
 
 app.get('/api/client/dashboard', databaseRequired, requireRole('CLIENT'), activeAccount, (request, response) => response.json({ user: request.auth.user, features: { vehicles: false, budgets: false, services: false, documents: false } }))
+
+app.get('/ref:code', asyncRoute(async (request, response) => {
+  const visitorId = readReferralVisitor(request) || newReferralVisitor()
+  try { await recordReferralVisit({ code: request.params.code, visitorId, clientUserId: request.auth?.user?.role === 'CLIENT' ? request.auth.user.id : null }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+  response.setHeader('Set-Cookie', `${REFERRAL_COOKIE}=${encodeURIComponent(visitorId)}; Max-Age=1296000; Path=/; HttpOnly; SameSite=Lax; Secure`)
+  response.redirect('/')
+}))
 
 app.use('/api/services', createPublicServiceRouter({ databaseRequired }))
 app.use('/api/public/motor', createPublicMotorRouter({ databaseRequired }))

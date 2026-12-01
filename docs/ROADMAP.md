@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.4 — experiência de parceiros e afiliados
+
+Em desenvolvimento na branch `feature/0-10-4-partner-affiliate-experience`. A entrega está dividida em refinamento visual, comissão persistida no snapshot/carteira e atribuição por indicação. A branch não deve ser integrada à main sem autorização específica e sem validação funcional/visual.
+
 ## 0.10.3 — dashboards premium mobile
 
 Branch `feature/0-10-3-premium-app-dashboards` integrada à `main` no commit `3032e561ea94735c95e39bb24bdcabff0f1ab1c8`, com rollback `rollback-before-0.10.3` apontando para `8b60b07b5c5627222059218dba390ba63b575aa2`. Evolui os painéis autenticados para uma experiência mobile compartilhada, responsiva e acessível, sem alterar APIs, regras ou persistência. A homologação visual humana permanece pendente.

@@ -26,3 +26,24 @@ export function evaluateCommission(config, charges) {
   if (commissionCents > serviceTotal) throw new Error('COMMISSION_EXCEEDS_BALANCE')
   return { totalCents: total, eligibleServiceCents: serviceTotal, eligibleHonorariumCents: honorarium, commissionCents }
 }
+
+/**
+ * Produces the immutable commercial snapshot stored with a budget.
+ * The calculation deliberately receives the evaluated billing items, so fees
+ * and technical results are not reconstructed later from mutable catalog data.
+ */
+export function buildCommissionSnapshot(config, charges, { beneficiaryCompanyId = null, origin = 'DIRECT' } = {}) {
+  const safeConfig = config && config.model ? config : { model: 'NONE', percentage: null, fixedAmountCents: null, honorariumOnly: false }
+  const result = evaluateCommission(safeConfig, charges)
+  return {
+    model: safeConfig.model,
+    percentage: safeConfig.percentage ?? null,
+    fixedAmountCents: safeConfig.fixedAmountCents ?? null,
+    honorariumOnly: Boolean(safeConfig.honorariumOnly),
+    beneficiaryCompanyId,
+    origin,
+    eligibleServiceCents: result.eligibleServiceCents,
+    eligibleHonorariumCents: result.eligibleHonorariumCents,
+    commissionCents: result.commissionCents,
+  }
+}

@@ -527,3 +527,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .app-shell .mobile-shortcut-card { min-height: 74px; padding: 10px 6px; }
   .app-shell .mobile-shortcut-card span { font-size: 10px; }
 }
+
+/* Ajustes da experiência autenticada 0.10.4: ações comuns permanecem azuis; vermelho é reservado a erro. */
+.app-shell .admin-pagination button,
+.app-shell .builder-inline button:not(.auth-button-danger),
+.app-shell .admin-action-menu-panel button:not(.auth-button-danger) { border-color: var(--dm-blue, #2563eb); color: var(--dm-blue, #2563eb); }
+.app-shell .admin-pagination button:hover:not(:disabled),
+.app-shell .builder-inline button:not(.auth-button-danger):hover:not(:disabled),
+.app-shell .admin-action-menu-panel button:not(.auth-button-danger):hover:not(:disabled) { background: var(--dm-blue-soft, #eff6ff); border-color: var(--dm-blue, #2563eb); color: var(--dm-blue-dark, #0f172a); }
+.app-shell .admin-pagination button:disabled { border-color: #cbd5e1; color: #94a3b8; }
+.app-shell .mobile-collaborators { scroll-margin-top: 80px; }

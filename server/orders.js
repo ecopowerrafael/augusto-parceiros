@@ -160,6 +160,23 @@ export function createOrderRouter({ databaseRequired }) {
       }); return response.json(result)
     } catch (error) { if (error.code === 'ORDER_NOT_FOUND') return response.status(404).json({ error: error.code }); if (error.code === 'ORDER_PAYMENT_NOT_CONFIRMED') return response.status(409).json({ error: error.code }); throw error }
   }))
+  router.get('/partner/list', requireAuth, requireRole('PARTNER'), asyncRoute(async (request, response) => {
+    const page = Math.min(1000, Math.max(1, Number.parseInt(String(request.query.page || '1'), 10) || 1))
+    const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(request.query.pageSize || '25'), 10) || 25))
+    const financialStatus = String(request.query.financialStatus || '').trim().slice(0, 32)
+    const operationalStatus = String(request.query.operationalStatus || '').trim().slice(0, 32)
+    const q = String(request.query.q || '').trim().slice(0, 80)
+    const filters = ['cm.user_id = ?', "pc.status = 'ACTIVE'"]
+    const params = [request.auth.user.id]
+    if (financialStatus) { filters.push('o.financial_status = ?'); params.push(financialStatus) }
+    if (operationalStatus) { filters.push('o.operational_status = ?'); params.push(operationalStatus) }
+    if (q) { filters.push('(o.commercial_number LIKE ? OR o.service_name LIKE ? OR o.vehicle_plate LIKE ? OR u.name LIKE ?)'); params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`) }
+    const where = filters.join(' AND ')
+    const pool = getDatabasePool()
+    const [items] = await pool.execute(`SELECT o.id, o.commercial_number, o.budget_id, o.service_code, o.service_name, o.vehicle_plate, o.total_cents, o.operational_status, o.financial_status, o.created_at, o.updated_at, u.name AS client_name, b.commercial_number AS budget_number, p.method AS payment_method, JSON_UNQUOTE(JSON_EXTRACT(o.commission_snapshot, '$.commissionCents')) AS commission_cents, EXISTS (SELECT 1 FROM wallet_ledger wl WHERE wl.order_id = o.id AND wl.entry_type = 'COMMISSION_CREDIT') AS commission_credited FROM service_orders o JOIN company_members cm ON cm.company_id = o.partner_company_id JOIN partner_companies pc ON pc.id = o.partner_company_id LEFT JOIN users u ON u.id = o.client_user_id LEFT JOIN budgets b ON b.id = o.budget_id LEFT JOIN order_payments p ON p.id = (SELECT p2.id FROM order_payments p2 WHERE p2.order_id = o.id ORDER BY p2.created_at DESC LIMIT 1) WHERE ${where} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize])
+    const [[count]] = await pool.execute(`SELECT COUNT(*) AS total FROM service_orders o JOIN company_members cm ON cm.company_id = o.partner_company_id JOIN partner_companies pc ON pc.id = o.partner_company_id LEFT JOIN users u ON u.id = o.client_user_id WHERE ${where}`, params)
+    response.json({ items, total: Number(count?.total || 0), page, pageSize })
+  }))
   router.get('/admin/list', requireAuth, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
     const page = Math.min(1000, Math.max(1, Number.parseInt(String(request.query.page || '1'), 10) || 1)); const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(request.query.pageSize || '25'), 10) || 25)); const q = String(request.query.q || '').trim().slice(0, 80); const params = []; const filters = []
     if (q) { filters.push('(o.commercial_number LIKE ? OR o.service_name LIKE ? OR o.vehicle_plate LIKE ? OR u.name LIKE ? OR pc.trade_name LIKE ?)'); params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`) }

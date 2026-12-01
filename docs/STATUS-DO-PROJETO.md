@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.10.4 — branch dedicada em desenvolvimento
+
+- A branch `feature/0-10-4-partner-affiliate-experience` foi criada a partir da main em `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`.
+- Implementada a primeira base da jornada de parceiros: listagem protegida de serviços contratados, snapshot de comissão calculada e estrutura de indicação com proteção temporal.
+- Migration 023 foi preparada com precheck, atualização e verify para importação manual futura; não foi executada no banco remoto.
+- Pendentes: revisão visual dos painéis, validação real em MariaDB, auditoria final dos fluxos de atribuição/concorrência e autorização explícita para qualquer merge na main.
+- Limitações: não foram realizadas chamadas reais à Simples API, cobranças, transferências ou testes visuais automatizados.
+
 ## 0.10.3 — dashboards premium mobile publicada para homologação
 
 - Branch `feature/0-10-3-premium-app-dashboards` integrada à `main` no commit `3032e561ea94735c95e39bb24bdcabff0f1ab1c8`; rollback `rollback-before-0.10.3` aponta para `8b60b07b5c5627222059218dba390ba63b575aa2`.

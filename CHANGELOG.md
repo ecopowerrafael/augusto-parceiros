@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.4 — experiência de parceiros e indicações — branch dedicada
+
+- Implementada a base de serviços contratados do parceiro, com isolamento por empresa, situação financeira/operacional e comissão prevista versus creditada.
+- Snapshots de orçamento passam a registrar a comissão calculada em centavos, beneficiário, origem comercial e totais elegíveis, excluindo taxas públicas.
+- Adicionada a base declarativa de códigos de indicação, atribuição protegida por 15 dias e associação ao cliente após cadastro/login; a integração ainda aguarda homologação.
+- Criados os artefatos manuais da Migration 023 para persistência de indicações. A migration não foi executada remotamente.
+- Branch: `feature/0-10-4-partner-affiliate-experience`. Não houve merge na `main`; homologação visual e execução real em MariaDB permanecem pendentes.
+
 ## 0.10.3 — dashboards premium mobile — publicada para homologação
 
 - Criada a fundação compartilhada de experiência mobile para os painéis de cliente, parceiro e administrador: header, drawer acessível, navegação inferior, atalhos, métricas, carteira e estados vazios/erro.

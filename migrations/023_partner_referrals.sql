@@ -1,0 +1,37 @@
+-- Doc Motor Fase 0.10.4-C: códigos e atribuições de indicação.
+-- Importação manual pelo phpMyAdmin. Não executar no startup.
+
+CREATE TABLE IF NOT EXISTS partner_referrals (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  partner_company_id CHAR(36) NOT NULL,
+  referral_code VARCHAR(16) NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  disabled_at DATETIME NULL,
+  UNIQUE KEY uq_partner_referral_company (partner_company_id),
+  UNIQUE KEY uq_partner_referral_code (referral_code),
+  CONSTRAINT fk_partner_referral_company FOREIGN KEY (partner_company_id) REFERENCES partner_companies(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS referral_attributions (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  visitor_hash CHAR(64) NOT NULL,
+  client_user_id CHAR(36) NULL,
+  partner_company_id CHAR(36) NOT NULL,
+  referral_code VARCHAR(16) NOT NULL,
+  first_indication_at DATETIME NOT NULL,
+  last_indication_at DATETIME NOT NULL,
+  protected_until DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_referral_attribution_visitor (visitor_hash),
+  KEY idx_referral_attribution_client (client_user_id, protected_until),
+  KEY idx_referral_attribution_partner (partner_company_id, last_indication_at),
+  CONSTRAINT fk_referral_attribution_client FOREIGN KEY (client_user_id) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_referral_attribution_partner FOREIGN KEY (partner_company_id) REFERENCES partner_companies(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO schema_migrations (name)
+SELECT '023_partner_referrals.sql'
+WHERE NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name = '023_partner_referrals.sql')
+  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('partner_referrals', 'referral_attributions')) = 2;

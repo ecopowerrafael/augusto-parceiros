@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## 0.10.4 — preparação em branch dedicada
+
+- Branch: `feature/0-10-4-partner-affiliate-experience`.
+- A Migration 023 possui arquivos para importação manual, mas não foi executada remotamente nesta etapa.
+- Não executar SQL no startup, não importar a Migration 023 sem precheck/verify e confirmação do proprietário.
+- Staging, noindex, Mercado Pago TEST e ausência de chamadas reais à Simples API permanecem obrigatórios.
+- Não há deploy desta fase na main; a homologação visual deverá ocorrer somente após publicação autorizada.
+
 ## 0.10.3 — dashboards premium mobile publicada para homologação
 
 - Commit final da `main`: `3032e561ea94735c95e39bb24bdcabff0f1ab1c8`.
