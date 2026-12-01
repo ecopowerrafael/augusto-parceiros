@@ -3,6 +3,7 @@
 ## 0.10.4 — auditoria final em branch dedicada
 
 - A branch `feature/0-10-4-partner-affiliate-experience` foi criada a partir da main em `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`.
+- Auditoria final publicada na branch no commit `a9fa5e2cafe2d1f6cef9cbcd35c93852ef04083a`.
 - Implementada a primeira base da jornada de parceiros: listagem protegida de serviços contratados, snapshot de comissão calculada e estrutura de indicação com proteção temporal.
 - Migration 023 foi importada e verificada pelo proprietário na Hostinger: MariaDB 11.8.9, `migration_023_count=1`, três tabelas presentes, zero códigos duplicados, zero referências inválidas e zero eventos órfãos. Não reexecutar.
 - A auditoria corrigiu persistência longa do visitante, atribuição por conta, transação/concorrência, códigos escaláveis e métricas separadas por origem.

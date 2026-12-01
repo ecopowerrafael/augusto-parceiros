@@ -2,7 +2,7 @@
 
 ## 0.10.4 — experiência de parceiros e afiliados
 
-Implementação e auditoria em andamento na branch `feature/0-10-4-partner-affiliate-experience`, commit de referência `1ba5fc86e7d2634a01837207d975687fef370aba`. A Migration 023 foi homologada no banco remoto. A correção atual mantém a branch sem merge; a segregação financeira por ambiente está preparada na Migration 024 e aguarda importação manual/autorização.
+Implementação e auditoria em andamento na branch `feature/0-10-4-partner-affiliate-experience`, commit final da correção `a9fa5e2cafe2d1f6cef9cbcd35c93852ef04083a`. A Migration 023 foi homologada no banco remoto. A correção atual mantém a branch sem merge; a segregação financeira por ambiente está preparada na Migration 024 e aguarda importação manual/autorização.
 
 ## 0.10.3 — dashboards premium mobile
 
