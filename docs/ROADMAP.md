@@ -1,13 +1,15 @@
 # Roadmap
 
-## Frente de experiência comercial — em desenvolvimento
+## Frente de experiência comercial — etapa A publicada para homologação
 
-Versão `0.10.1` concluída na branch `feature/jornada-comercial` e publicada para revisão. A publicação na `main`, o deploy e a homologação online permanecem pendentes de autorização/teste.
+Versão `0.10.1` integrada à `main` no commit `5b2253ed5c29e3e25b8498f082df08a1eb0fb532` e publicada no GitHub para deploy da Hostinger. A homologação online permanece pendente; a resolução DNS não permitiu confirmação HTTP nesta sessão.
 
 - Simplificar a jornada para orçamento → identificação necessária → pagamento → acompanhamento.
 - Unificar visualmente contratação e checkout, mantendo aceite jurídico, idempotência, snapshots e vínculo seguro.
 - Modernizar acompanhamento e painéis sem alterar formulários, regras técnicas, preços, comissões ou exigências documentais.
-- Validar Pix, cartão, recuperação de pedido, histórico financeiro e responsividade antes de qualquer integração na `main`.
+- Validar Pix, cartão, recuperação de pedido, histórico financeiro e responsividade diretamente na Hostinger.
+
+O escopo 0.10.1-B não foi iniciado.
 
 ## Complemento 0.10.0.1
 

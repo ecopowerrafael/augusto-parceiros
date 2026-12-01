@@ -1,9 +1,13 @@
 # Deploy na Hostinger
 
-## Versão 0.10.1 — branch em validação
+## Versão 0.10.1 — etapa A publicada para homologação
 
 - Branch: `feature/jornada-comercial`.
-- A versão está em desenvolvimento e ainda não foi integrada à `main` nem publicada.
+- Commit publicado na `main`: `5b2253ed5c29e3e25b8498f082df08a1eb0fb532`.
+- Rollback: `rollback-before-0.10.1` → `ad618799bd301737f13fff5c8af132f9ef857cfc`.
+- Push para `origin/main` e da tag de rollback concluídos.
+- O deploy automático da Hostinger não pôde ser confirmado nesta sessão: `docmotor.online` não resolveu DNS no ambiente do Codex. Isso não comprova falha do deploy.
+- A versão permanece destinada à homologação manual pelo proprietário.
 - Manter `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`.
 - Não executar SQL/migrations, cobranças reais ou chamadas reais à Simples API durante a validação.
 

@@ -1,18 +1,20 @@
 # Changelog
 
-## 0.10.1 — jornada comercial em desenvolvimento
+## 0.10.1 — etapa A publicada para homologação
 
 - Evolução da jornada orçamento → identificação → pagamento → acompanhamento na branch `feature/jornada-comercial`.
 - Checkout com métodos habilitados, confirmação pós-pagamento e recuperação idempotente de eventos.
 - Modernização incremental das telas administrativas e de acompanhamento, preservando staging, noindex e Mercado Pago em TEST.
-- Etapa 0.10.1-A concluída na branch, aguardando homologação online; nenhuma alteração foi feita na `main`.
+- Etapa 0.10.1-A integrada à `main` no commit `5b2253ed5c29e3e25b8498f082df08a1eb0fb532`.
+- Rollback publicado em `rollback-before-0.10.1`, apontando para `ad618799bd301737f13fff5c8af132f9ef857cfc`.
+- Deploy automático da Hostinger pendente de confirmação por falha de resolução DNS no ambiente do Codex; homologação manual permanece necessária.
 
 ## Jornada comercial — branch `feature/jornada-comercial`
 
 - Contratação autenticada passa diretamente da aceitação dos termos para o checkout na mesma jornada, sem página intermediária adicional.
 - Checkout apresenta seleção de Pix/cartão, resumo preservado do orçamento, confirmação financeira e próximos passos.
 - Status comercial diferencia pagamento confirmado de andamento operacional; eventos `PAYMENT_CONFIRMED` ausentes são recuperados de forma idempotente durante reconciliação autenticada.
-- Trabalho ainda não integrado à `main`, sem alteração de formulários, preços, comissões, documentos ou banco.
+- Publicado na `main`, sem alteração de formulários, preços, comissões, documentos ou banco.
 
 ## 0.10.0.3 — ajustes finais de pagamentos
 

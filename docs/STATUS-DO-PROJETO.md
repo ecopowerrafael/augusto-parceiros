@@ -1,19 +1,20 @@
 # Status do projeto
 
-## Jornada comercial — branch `feature/jornada-comercial`
+## Jornada comercial — etapa 0.10.1-A publicada
 
-- Versão 0.10.1 concluída na branch `feature/jornada-comercial`; merge e deploy ainda não autorizados nesta etapa.
+- Versão 0.10.1 integrada à `main` no commit `5b2253ed5c29e3e25b8498f082df08a1eb0fb532`.
+- Rollback publicado: `rollback-before-0.10.1` → `ad618799bd301737f13fff5c8af132f9ef857cfc`.
 - Contratação e checkout foram aproximados na mesma tela; o Card Payment Brick existente foi preservado.
 - Acompanhamento traduz documentos, andamento e pagamento, apresentando `Aguardando análise` quando o financeiro está pago e o status operacional persistido ainda é `AWAITING_PAYMENT`.
 - Reconciliação recupera o evento `PAYMENT_CONFIRMED` somente quando há confirmação autenticada e o evento ainda não existe.
-- Homologação visual, testes completos e publicação da branch ainda pendentes.
+- Homologação visual e funcional permanecem pendentes do proprietário. O deploy online não foi confirmado porque `docmotor.online` não resolveu DNS nesta sessão.
 
-## Etapa 0.10.1-A — implementação concluída
+## Etapa 0.10.1-A — publicação concluída
 
 - Desenvolvimento concluído na branch `feature/jornada-comercial`, commit `ad9fcc58c4d197a02c83ba91d8cd15f0b65cf951`.
 - Checkout, acompanhamento e administração receberam os ajustes finais desta etapa.
 - Testes locais aprovados: lint, typecheck, 370 testes, build, sintaxe Node.js e `git diff --check`.
-- Branch publicada no GitHub; `main` e deploy não foram alterados.
+- Branch integrada na `main` e publicada no GitHub; não foram executados migrations, SQL remoto, cobranças reais ou chamadas reais à Simples API.
 - Homologação online e conferência visual permanecem pendentes.
 
 ## Hotfix 0.10.0.3 — publicado para homologação
