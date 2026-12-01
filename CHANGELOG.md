@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1 — fundação premium
+
+- Branch `feature/0-10-1-premium-foundation`: componentes administrativos reutilizáveis, direção visual azul premium e alinhamento dos números comerciais aos orçamentos de origem.
+- Criados primitives em `src/components/ui/DesignSystem.tsx` para botões, campos, status, paginação, carregamento, estados vazios, etapas e avisos, sempre com textos em português.
+- Validação local: lint, typecheck, 376 testes, build, sintaxe Node.js e `git diff --check` aprovados.
+- Branch publicada no GitHub; não integrada à `main` e não publicada na Hostinger.
+
 ## Hotfix 0.10.1 — homologação da jornada
 
 - Branch `fix/0-10-1-homologacao-jornada`, commit `8f263067caee7687b4747d377da7038b60c78b1d`.

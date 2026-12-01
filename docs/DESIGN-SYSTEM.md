@@ -32,6 +32,8 @@ As áreas autenticadas usam um shell SaaS consistente, separado visualmente do s
 
 `src/components/admin/AdminDataTable.tsx` concentra a moldura de tabelas administrativas e o menu compacto de ações. As telas de orçamentos e serviços solicitados devem usar essa mesma base, com ações por ícone em desktop e menu de três pontos em larguras menores. `SuccessState.tsx` oferece uma celebração em português, com armazenamento de sessão para não repetir o evento e respeito a `prefers-reduced-motion`.
 
+Os primitives compartilhados de `src/components/ui/DesignSystem.tsx` concentram botões, botões de ícone, badges de status, cartões, campos, checkbox, paginação, carregamento, estado vazio, etapas e avisos. Eles usam os tokens premium e mantêm a interface em português; módulos de negócio existentes podem adotá-los progressivamente sem duplicar regras ou criar outro shell autenticado.
+
 Não usar vermelho em botões normais, links, títulos ou seletores. Não exibir textos em inglês na interface.
 
 ## Limites da fase

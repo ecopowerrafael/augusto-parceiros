@@ -1,5 +1,14 @@
 # Status do projeto
 
+## Fundação premium 0.10.1 — branch de homologação
+
+- Branch: `feature/0-10-1-premium-foundation`.
+- Commit atual: `c5ce7d3`.
+- Painéis administrativos de orçamentos e serviços solicitados usam tabela reutilizável, ações responsivas, filtros, paginação e detalhes em português.
+- Tokens premium e primitives reutilizáveis foram adicionados sem substituir o shell, permissões ou regras de negócio existentes.
+- Validações locais aprovadas: lint, typecheck, 376 testes, build, sintaxe Node.js e `git diff --check`.
+- A branch foi publicada no GitHub, mas não foi integrada à `main` nem publicada na Hostinger. A conferência visual humana continua pendente.
+
 ## Hotfix de homologação 0.10.1-A
 
 - Branch integrada na `main`: `fix/0-10-1-homologacao-jornada`.
