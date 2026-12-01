@@ -1,5 +1,9 @@
 # Roadmap
 
+## Etapa 0.10.1-B1 — ajustes complementares mobile
+
+Branch `fix/0-10-1-mobile-app-experience` recebeu o refinamento final da hero, quatro cards em duas colunas, card estático de consultas, alinhamento de etapas e acabamento do acompanhamento contextual. O escopo continua exclusivamente visual/frontend; a homologação real em viewport mobile deve ocorrer após o próximo deploy.
+
 ## Etapa 0.10.1-B1 — experiência mobile
 
 Branch `fix/0-10-1-mobile-app-experience` integrada à `main` no commit `77a57757cab4224ec72dabeddadd6c19fef36d18`, com rollback `rollback-before-0.10.1-mobile-app-experience` apontando para `885798829ac3ad3cad1390569f64946cc8f88b20`. O escopo corrige o menu mobile, compacta a home para uso em telas estreitas e ajusta o vínculo semântico das imagens dos serviços. Desktop, APIs, autenticação, catálogo, pagamentos, banco e integrações permanecem fora do escopo. Homologação visual humana ainda pendente.

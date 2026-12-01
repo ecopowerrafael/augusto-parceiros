@@ -1,11 +1,13 @@
 # Deploy na Hostinger
 
-## 0.10.1-B1 — experiência mobile publicada para homologação
+## 0.10.1-B1 — faixa editorial da home publicada para homologação
 
-- Branch: `fix/0-10-1-mobile-app-experience`, baseada na `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`.
-- Commit final da `main`: `77a57757cab4224ec72dabeddadd6c19fef36d18`.
-- Rollback: `rollback-before-0.10.1-mobile-app-experience` → `885798829ac3ad3cad1390569f64946cc8f88b20`.
-- Push para `origin/main` concluído em `83fb76e83445277b8cf327fa4497300115a98e96`.
+- Branch: `fix/0-10-1-mobile-app-experience`.
+- Commit final da `main`: será registrado após a resolução deste merge.
+- Rollback: `rollback-before-0.10.1-mobile-home-footer` → `27cb1f9357b30615b5d0e364017f5dcbecfbb805`.
+- A faixa `public/assets/rodape.png` aparece somente na home, antes do rodapé institucional, com altura automática para não cortar informações no mobile.
+- O pacote mantém `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex`, Mercado Pago em `TEST` e nenhuma migration/SQL remoto.
+- A verificação HTTP e a homologação visual devem ser realizadas após o deploy automático.
 - A verificação HTTP de `/`, `/api/health`, `/api/runtime-config` e `/manifest.json` não pôde ser concluída nesta sessão porque `docmotor.online` não resolveu DNS no ambiente local; isso não comprova falha do deploy da Hostinger.
 - Nenhuma migration, SQL remoto, alteração de banco, chamada real à Simples API ou mudança de credenciais faz parte do escopo.
 - Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`.

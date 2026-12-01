@@ -1,15 +1,18 @@
 # Status do projeto
 
-## 0.10.1-B1 — experiência mobile publicada para homologação
+## 0.10.1-B1 — faixa editorial da home publicada para homologação
 
-- Branch `fix/0-10-1-mobile-app-experience` criada a partir da `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`.
+- Branch: `fix/0-10-1-mobile-app-experience`.
+- Hero mobile preserva melhor a imagem, o título mantém as duas linhas solicitadas, a grade exibe quatro cards em duas colunas e `Consultas` permanece sem link.
+- Ícones e números de “Como funciona” ficam na mesma linha; o botão contextual “Acompanhar pedido” recebeu acabamento premium azul.
+- `public/assets/rodape.png` foi adicionada somente à home, imediatamente antes do rodapé institucional, com escala proporcional no mobile.
+- Nenhuma alteração em backend, banco, pagamentos, regras, integrações ou rotas foi realizada.
+- Validações aprovadas: lint, typecheck, 60 arquivos/380 testes, build, sintaxe Node.js e `git diff --check`.
+- Inspeção visual real em viewport mobile e deploy online permanecem pendentes de confirmação humana.
 - Menu mobile corrigido na origem da especificidade CSS; o contexto de cliente é limpo quando a sessão não é ativa, expira, falha ou não possui orçamento autorizado.
 - Home mobile compactada sem alterar contratos de API, formulários, preços, pagamentos, permissões ou banco.
 - Imagens dos cards corrigidas após inspeção visual dos arquivos reais.
 - Validações locais aprovadas: lint, typecheck, 380 testes, build, sintaxe Node.js e `git diff --check`.
-- Branch integrada à `main` no commit `77a57757cab4224ec72dabeddadd6c19fef36d18`; rollback `rollback-before-0.10.1-mobile-app-experience` aponta para `885798829ac3ad3cad1390569f64946cc8f88b20`.
-- Push final para `origin/main`: `83fb76e83445277b8cf327fa4497300115a98e96`.
-- Deploy e endpoints online não foram confirmados nesta sessão porque `docmotor.online` não resolveu DNS no ambiente local; homologação visual humana permanece pendente.
 
 ## Ajustes da home premium — prontos para homologação visual
 

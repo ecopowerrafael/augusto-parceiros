@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.1-B1 — ajustes complementares mobile
+
+- Mantida a branch `fix/0-10-1-mobile-app-experience` para os ajustes de homologação da home mobile.
+- Hero mobile usa enquadramento integral com `object-fit: contain`, mantendo a leitura comercial da imagem sem corte excessivo.
+- Título da hero passou a ter duas linhas responsivas estáveis: `Seu veículo regularizado.` e `Tudo começa online.`.
+- Grade mobile passou a exibir quatro cards em duas colunas, incluindo `Consultas` como card visual sem link ou backend.
+- Etapas de “Como funciona” mantêm número e ícone na mesma linha; “Acompanhar pedido” recebeu acabamento premium azul sem alterar o contrato de navegação.
+- Validações: lint, typecheck, 380 testes, build, sintaxe Node.js e `git diff --check` aprovados. Validação visual em viewport mobile real aguarda navegador/implantação desta branch.
+
 ## 0.10.1-B1 — experiência mobile da home
 
 - Branch `fix/0-10-1-mobile-app-experience` criada a partir da `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`.
