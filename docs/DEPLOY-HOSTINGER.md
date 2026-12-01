@@ -1,5 +1,11 @@
 # Deploy na Hostinger
 
+## 0.10.1-B1 — ajustes complementares mobile aguardando publicação
+
+- Branch: `fix/0-10-1-mobile-app-experience`.
+- O pacote mantém `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex`, Mercado Pago em `TEST` e nenhuma migration/SQL remoto.
+- Antes de declarar a homologação, conferir em viewport mobile: imagem integral da hero, duas linhas do título, quatro cards em 2×2, card Consultas sem link, botão de acompanhamento e linha número + ícone.
+
 ## 0.10.1-B1 — experiência mobile em branch
 
 - Branch: `fix/0-10-1-mobile-app-experience`, baseada na `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`.

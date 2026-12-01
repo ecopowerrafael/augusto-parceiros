@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.10.1-B1 — ajustes complementares mobile prontos na branch
+
+- Branch: `fix/0-10-1-mobile-app-experience`.
+- Hero mobile preserva melhor a imagem, o título mantém as duas linhas solicitadas, a grade exibe quatro cards em duas colunas e `Consultas` permanece sem link.
+- Ícones e números de “Como funciona” ficam na mesma linha; o botão contextual “Acompanhar pedido” recebeu acabamento premium azul.
+- Nenhuma alteração em backend, banco, pagamentos, regras, integrações ou rotas foi realizada.
+- Validações aprovadas: lint, typecheck, 60 arquivos/380 testes, build, sintaxe Node.js e `git diff --check`.
+- Inspeção visual real da branch em viewport mobile ainda depende de disponibilizar este commit no ambiente online; não foi considerada concluída por testes de componente.
+
 ## 0.10.1-B1 — experiência mobile aguardando publicação
 
 - Branch `fix/0-10-1-mobile-app-experience` criada a partir da `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`.
