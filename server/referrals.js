@@ -42,7 +42,7 @@ export async function recordReferralVisit({ pool = getDatabasePool(), code, visi
   const [[current]] = await pool.execute('SELECT partner_company_id AS partnerCompanyId, protected_until AS protectedUntil FROM referral_attributions WHERE visitor_hash = ? LIMIT 1', [hash])
   const nowTime = now.getTime()
   const protectedUntil = current?.protectedUntil ? new Date(current.protectedUntil).getTime() : 0
-  if (current && protectedUntil > nowTime && current.partnerCompanyId !== partner.partnerCompanyId) return { accepted: true, partnerCompanyId: current.partnerCompanyId, protectedUntil: new Date(protectedUntil), retained: true }
+  if (current && protectedUntil > nowTime) return { accepted: true, partnerCompanyId: current.partnerCompanyId, protectedUntil: new Date(protectedUntil), retained: true }
   const nextProtection = new Date(nowTime + PROTECTION_DAYS * 86400000)
   await pool.execute(`INSERT INTO referral_attributions (id, visitor_hash, client_user_id, partner_company_id, referral_code, first_indication_at, last_indication_at, protected_until)
     VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)
@@ -50,12 +50,12 @@ export async function recordReferralVisit({ pool = getDatabasePool(), code, visi
   return { accepted: true, partnerCompanyId: partner.partnerCompanyId, protectedUntil: nextProtection, retained: false }
 }
 
-export async function currentReferralAttribution(pool, { visitorId, clientUserId = null, now = new Date() }) {
+export async function currentReferralAttribution(pool, { visitorId, clientUserId = null }) {
   if (!visitorId && !clientUserId) return null
   const hash = visitorId ? visitorHash(visitorId) : ''
   const [[row]] = await pool.execute(`SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode, protected_until AS protectedUntil, last_indication_at AS lastIndicationAt
     FROM referral_attributions WHERE (visitor_hash = ? OR (? IS NOT NULL AND client_user_id = ?)) ORDER BY protected_until DESC LIMIT 1`, [hash, clientUserId, clientUserId])
-  if (!row || !row.protectedUntil || new Date(row.protectedUntil).getTime() <= now.getTime()) return null
+  if (!row) return null
   return row
 }
 

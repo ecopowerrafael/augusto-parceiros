@@ -24,7 +24,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
   ],
   PARTNER: [
     { href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList },
-    { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro#colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
+    { href: '/parceiro/servicos-contratados', label: 'Meus serviços', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro/colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
     { href: '/parceiro/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
     { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/parceiro/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText },
     { href: '/parceiro/servicos/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },

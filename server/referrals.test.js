@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { readReferralVisitor, recordReferralVisit, referralCode } from './referrals.js'
+import { currentReferralAttribution, readReferralVisitor, recordReferralVisit, referralCode } from './referrals.js'
 
 describe('indicações de parceiros', () => {
   it('gera códigos curtos sem dados pessoais e lê apenas o cookie opaco', () => {
@@ -14,5 +14,17 @@ describe('indicações de parceiros', () => {
     const result = await recordReferralVisit({ pool, code: '2222', visitorId: 'opaque-visitor' })
     expect(result).toMatchObject({ accepted: true, partnerCompanyId: 'partner-old', retained: true })
     expect(pool.execute).toHaveBeenCalledTimes(2)
+  })
+
+  it('não renova o próprio link dentro da proteção e mantém a atribuição no retorno direto após o prazo', async () => {
+    const pool = { execute: vi.fn()
+      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-a', referralCode: '1111' }]])
+      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-a', protectedUntil: new Date('2026-01-10T00:00:00Z') }]])
+      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-a', referralCode: '1111', protectedUntil: new Date('2026-01-10T00:00:00Z') }]]) }
+    const result = await recordReferralVisit({ pool, code: '1111', visitorId: 'visitor-a', now: new Date('2026-01-05T00:00:00Z') })
+    expect(result.retained).toBe(true)
+    expect(pool.execute).toHaveBeenCalledTimes(2)
+    const attribution = await currentReferralAttribution(pool, { visitorId: 'visitor-a', now: new Date('2026-01-20T00:00:00Z') })
+    expect(attribution?.partnerCompanyId).toBe('partner-a')
   })
 })

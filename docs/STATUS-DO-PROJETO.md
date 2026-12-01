@@ -6,6 +6,8 @@
 - Implementada a primeira base da jornada de parceiros: listagem protegida de serviços contratados, snapshot de comissão calculada e estrutura de indicação com proteção temporal.
 - Migration 023 foi preparada com precheck, atualização e verify para importação manual futura; não foi executada no banco remoto.
 - Pendentes: revisão visual dos painéis, validação real em MariaDB, auditoria final dos fluxos de atribuição/concorrência e autorização explícita para qualquer merge na main.
+- O dashboard não exibe mais o formulário de colaboradores no início; o gerenciamento está em `/parceiro/colaboradores`, preservando a autorização do responsável. A atribuição direta após o prazo de proteção mantém o parceiro anterior até uma nova indicação válida.
+- Os SQLs gerados da Migration 023 foram corrigidos para consultar `information_schema` com `table_schema = 'u891593158_doc'`; a execução real continua pendente.
 - Limitações: não foram realizadas chamadas reais à Simples API, cobranças, transferências ou testes visuais automatizados.
 
 ## 0.10.3 — dashboards premium mobile publicada para homologação

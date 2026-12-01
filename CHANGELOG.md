@@ -6,6 +6,8 @@
 - Snapshots de orçamento passam a registrar a comissão calculada em centavos, beneficiário, origem comercial e totais elegíveis, excluindo taxas públicas.
 - Adicionada a base declarativa de códigos de indicação, atribuição protegida por 15 dias e associação ao cliente após cadastro/login; a integração ainda aguarda homologação.
 - Criados os artefatos manuais da Migration 023 para persistência de indicações. A migration não foi executada remotamente.
+- O gerenciamento de colaboradores foi separado do início do dashboard e recebeu rota própria; a navegação do parceiro agora expõe “Meus serviços” e “Colaboradores” com destinos reais.
+- Corrigido o gerador Hostinger para manter nomes simples em `information_schema.table_schema`, evitando qualificadores com crases dentro de strings SQL.
 - Branch: `feature/0-10-4-partner-affiliate-experience`. Não houve merge na `main`; homologação visual e execução real em MariaDB permanecem pendentes.
 
 ## 0.10.3 — dashboards premium mobile — publicada para homologação

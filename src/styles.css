@@ -537,3 +537,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .app-shell .admin-action-menu-panel button:not(.auth-button-danger):hover:not(:disabled) { background: var(--dm-blue-soft, #eff6ff); border-color: var(--dm-blue, #2563eb); color: var(--dm-blue-dark, #0f172a); }
 .app-shell .admin-pagination button:disabled { border-color: #cbd5e1; color: #94a3b8; }
 .app-shell .mobile-collaborators { scroll-margin-top: 80px; }
+.app-shell .desktop-dashboard-view > .password-change,
+.app-shell .mobile-dashboard .mobile-collaborators { display: none; }

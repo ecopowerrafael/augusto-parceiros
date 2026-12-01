@@ -12,6 +12,12 @@ A Fase 3.5 implementa o modelo genérico de comissão, mas o modelo inicial inst
 
 O proprietário importou `migrations/004_partner_commissions.sql` manualmente pelo phpMyAdmin no banco `u891593158_doc`. O verify confirmou as duas tabelas, registro da migration, configuração `NONE` e zero overrides inválidos. Não importe novamente.
 
+## Snapshot e indicações — Fase 0.10.4
+
+Orçamentos novos persistem o modelo, a configuração, o beneficiário, a origem comercial, os totais elegíveis e `commissionCents` calculado em centavos. O cálculo exclui taxas públicas por `is_public_fee`/`charge_nature`, sem confiar no frontend ou em descrições.
+
+A atribuição por indicação é persistida separadamente na Migration 023. O código do parceiro é único, não contém PII e a proteção comercial dura 15 dias. Dentro do prazo, outro acesso não substitui a indicação; repetição do mesmo link não renova o prazo. Depois do prazo, um retorno direto mantém a atribuição anterior até que uma nova indicação válida a substitua. A carteira permanece a autoridade para comissão efetivamente creditada.
+
 ## Homologação
 
 Use os casos unitários em `server/commissions.test.js`. Antes de ativar qualquer modelo, valide no ambiente real a leitura da configuração, a persistência do override e a auditoria administrativa.
