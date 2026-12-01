@@ -19,7 +19,11 @@ const paymentSchema = z.object({ method: z.enum(['PIX', 'CARD']), idempotencyKey
 export const productionPaymentsAllowed = () => process.env.APP_ENV === 'production' && process.env.ALLOW_PRODUCTION_PAYMENTS === 'true'
 
 function orderView(row) {
-  return { id: row.id, commercialNumber: row.commercial_number, budgetId: row.budget_id, serviceCode: row.service_code, serviceName: row.service_name, vehiclePlate: row.vehicle_plate, totalCents: Number(row.total_cents), operationalStatus: row.operational_status, financialStatus: row.financial_status, acceptedAt: row.accepted_at, createdAt: row.created_at }
+  let pricingSnapshot = row.pricing_snapshot
+  if (typeof pricingSnapshot === 'string') {
+    try { pricingSnapshot = JSON.parse(pricingSnapshot) } catch { pricingSnapshot = null }
+  }
+  return { id: row.id, commercialNumber: row.commercial_number, budgetId: row.budget_id, serviceCode: row.service_code, serviceName: row.service_name, vehiclePlate: row.vehicle_plate, totalCents: Number(row.total_cents), operationalStatus: row.operational_status, financialStatus: row.financial_status, acceptedAt: row.accepted_at, createdAt: row.created_at, pricingSnapshot: pricingSnapshot && typeof pricingSnapshot === 'object' ? pricingSnapshot : null }
 }
 
 export function paymentConfiguration(settings) {

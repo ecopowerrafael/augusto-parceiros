@@ -2,7 +2,7 @@
 
 ## Jornada comercial — branch `feature/jornada-comercial`
 
-- Primeira etapa de simplificação em desenvolvimento, sem iniciar ou publicar oficialmente a versão 0.10.1.
+- Versão 0.10.1 em desenvolvimento na branch `feature/jornada-comercial`; merge e deploy ainda não autorizados nesta etapa.
 - Contratação e checkout foram aproximados na mesma tela; o Card Payment Brick existente foi preservado.
 - Acompanhamento traduz documentos, andamento e pagamento, apresentando `Aguardando análise` quando o financeiro está pago e o status operacional persistido ainda é `AWAITING_PAYMENT`.
 - Reconciliação recupera o evento `PAYMENT_CONFIRMED` somente quando há confirmação autenticada e o evento ainda não existe.

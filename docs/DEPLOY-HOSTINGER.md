@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## Versão 0.10.1 — branch em validação
+
+- Branch: `feature/jornada-comercial`.
+- A versão está em desenvolvimento e ainda não foi integrada à `main` nem publicada.
+- Manter `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`.
+- Não executar SQL/migrations, cobranças reais ou chamadas reais à Simples API durante a validação.
+
 ## Hotfix 0.10.0.3 — publicado para homologação
 
 - Branch: `hotfix/0-10-0-3-finalizacao-pagamentos`.

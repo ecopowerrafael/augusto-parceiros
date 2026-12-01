@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 — jornada comercial em desenvolvimento
+
+- Evolução da jornada orçamento → identificação → pagamento → acompanhamento na branch `feature/jornada-comercial`.
+- Checkout com métodos habilitados, confirmação pós-pagamento e recuperação idempotente de eventos.
+- Modernização incremental das telas administrativas e de acompanhamento, preservando staging, noindex e Mercado Pago em TEST.
+
 ## Jornada comercial — branch `feature/jornada-comercial`
 
 - Contratação autenticada passa diretamente da aceitação dos termos para o checkout na mesma jornada, sem página intermediária adicional.

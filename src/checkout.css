@@ -19,8 +19,11 @@
   border-color: #2563eb;
 }
 
-.payment-method-selector button:first-child {
-  border-left: 3px solid #2563eb;
+.payment-method-selector button.is-active {
+  color: #fff;
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, .16);
 }
 
 .payment-confirmation {
@@ -40,6 +43,54 @@
   color: #2563eb;
   font-size: 12px;
   font-weight: 800;
+}
+
+.payment-snapshot {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+  border-top: 1px solid #d1fae5;
+}
+
+.payment-snapshot li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid #d1fae5;
+}
+
+.tracking-stages {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 24px;
+}
+
+.tracking-stage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #64748b;
+}
+
+.tracking-stage span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.tracking-stage.is-complete {
+  color: #166534;
+}
+
+.tracking-stage.is-complete span {
+  border-color: #16a34a;
+  background: #dcfce7;
 }
 
 @media (max-width: 560px) {
