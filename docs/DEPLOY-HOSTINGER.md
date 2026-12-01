@@ -4,6 +4,7 @@
 
 - Branch: `feature/0-10-4-partner-affiliate-experience`.
 - A Migration 023 possui arquivos para importação manual, mas não foi executada remotamente nesta etapa.
+- A Migration 023 cria `partner_referrals`, `referral_attributions` e `referral_events`; importar `database/updates/023_partner_referrals_precheck.sql`, revisar, depois `023_partner_referrals.sql` e por fim `023_partner_referrals_verify.sql`.
 - Não executar SQL no startup, não importar a Migration 023 sem precheck/verify e confirmação do proprietário.
 - Staging, noindex, Mercado Pago TEST e ausência de chamadas reais à Simples API permanecem obrigatórios.
 - Não há deploy desta fase na main; a homologação visual deverá ocorrer somente após publicação autorizada.

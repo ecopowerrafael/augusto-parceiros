@@ -2,7 +2,7 @@
 
 ## 0.10.4 — experiência de parceiros e afiliados
 
-Em desenvolvimento na branch `feature/0-10-4-partner-affiliate-experience`. A entrega está dividida em refinamento visual, comissão persistida no snapshot/carteira e atribuição por indicação. A branch não deve ser integrada à main sem autorização específica e sem validação funcional/visual.
+Implementação local concluída na branch `feature/0-10-4-partner-affiliate-experience`, commit `e8a4a36e9f8ab4d1535205abb7e874b3cdcdcaa8`. A entrega cobre refinamento visual, comissão persistida no snapshot/carteira, link exclusivo, atribuição protegida por 15 dias, histórico de eventos, métricas por período e habilitação administrativa. A branch não deve ser integrada à main sem autorização específica; MariaDB real e homologação visual continuam pendentes.
 
 ## 0.10.3 — dashboards premium mobile
 
