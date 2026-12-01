@@ -971,3 +971,12 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 - Evidência posterior do proprietário: a Migration 021 foi registrada no Hostinger, porém o marcador temporário excedeu `VARCHAR(32)` e gerou `#1265`. A recuperação 022 foi importada com sucesso: `migration_022_count = 1`, `orders_not_aligned = 0` e `duplicate_active_numbers = 0`. Os três pedidos existentes foram alinhados aos respectivos orçamentos.
 - Homologação visual: pendente de conferência humana; a branch ainda não foi integrada ou publicada.
 - Próxima missão: revisar a migration e conectar a moldura `AdminDataTable` às duas listagens administrativas sem alterar operações existentes.
+
+## Atualização — Fase 0.10.4 — indicação e experiência do parceiro
+
+- Branch dedicada: `feature/0-10-4-partner-affiliate-experience`.
+- Commit remoto atual: `b64ae4295b40b4c8aa00b6ca31f7843042690dd1`; a `main` continua em `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`.
+- Snapshots de comissão, serviços contratados, navegação de parceiro, link de indicação e isolamento por empresa foram implementados.
+- A Migration 023 inclui `partner_referrals`, `referral_attributions` e `referral_events`; os arquivos manuais foram regenerados, mas a importação no Hostinger ainda aguarda autorização.
+- Lint, typecheck, 391 testes, build, sintaxe Node.js, validador SQL e `git diff --check` foram aprovados localmente.
+- MariaDB descartável, homologação visual autenticada e validação online não foram executados nesta sessão. Não houve SQL remoto, cobrança, transferência ou chamada paga à Simples API.

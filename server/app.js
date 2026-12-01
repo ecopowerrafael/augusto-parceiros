@@ -658,16 +658,21 @@ app.get('/api/partner/referral', databaseRequired, requireRole('PARTNER'), activ
 app.get('/api/partner/referrals', databaseRequired, requireRole('PARTNER'), activeAccount, asyncRoute(async (request, response) => {
   const [[company]] = await getDatabasePool().execute("SELECT c.id FROM partner_companies c JOIN company_members cm ON cm.company_id = c.id WHERE cm.user_id = ? AND c.status = 'ACTIVE' LIMIT 1", [request.auth.user.id])
   if (!company) return response.status(403).json({ error: 'PARTNER_COMPANY_REQUIRED' })
+  const validDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))
+  const from = validDate(request.query.from) ? `${request.query.from} 00:00:00` : null
+  const to = validDate(request.query.to) ? `${request.query.to} 23:59:59` : null
+  const params = []; const period = (column) => { if (!from && !to) return ''; const conditions = []; if (from) { conditions.push(`${column} >= ?`); params.push(from) } if (to) { conditions.push(`${column} <= ?`); params.push(to) } return ` AND ${conditions.join(' AND ')}` }; const partnerPeriod = (column) => { params.push(company.id); return period(column) }
   const [[stats]] = await getDatabasePool().execute(`SELECT
-    (SELECT COUNT(*) FROM referral_attributions WHERE partner_company_id = ?) AS total_indications,
-    (SELECT COUNT(DISTINCT client_user_id) FROM referral_attributions WHERE partner_company_id = ? AND client_user_id IS NOT NULL) AS unique_clients,
-    (SELECT COUNT(*) FROM budgets WHERE partner_company_id = ?) AS budgets_generated,
-    (SELECT COUNT(*) FROM service_orders WHERE partner_company_id = ?) AS services_contracted,
-    (SELECT COUNT(*) FROM service_orders WHERE partner_company_id = ? AND financial_status = 'PAID') AS payments_confirmed,
-    (SELECT COUNT(*) FROM service_orders WHERE partner_company_id = ? AND operational_status = 'COMPLETED') AS services_completed,
-    (SELECT COALESCE(SUM(CAST(JSON_UNQUOTE(JSON_EXTRACT(commission_snapshot, '$.commissionCents')) AS UNSIGNED)), 0) FROM service_orders WHERE partner_company_id = ?) AS commissions_expected,
-    (SELECT COALESCE(SUM(amount_cents), 0) FROM wallet_ledger WHERE partner_company_id = ? AND entry_type = 'COMMISSION_CREDIT') AS commissions_credited`, [company.id, company.id, company.id, company.id, company.id, company.id, company.id, company.id])
-  response.json({ totalIndications: Number(stats?.total_indications || 0), uniqueClients: Number(stats?.unique_clients || 0), budgetsGenerated: Number(stats?.budgets_generated || 0), servicesContracted: Number(stats?.services_contracted || 0), paymentsConfirmed: Number(stats?.payments_confirmed || 0), servicesCompleted: Number(stats?.services_completed || 0), commissionsExpectedCents: Number(stats?.commissions_expected || 0), commissionsCreditedCents: Number(stats?.commissions_credited || 0) })
+    (SELECT COUNT(*) FROM referral_events WHERE partner_company_id = ?${partnerPeriod('created_at')}) AS linkAccesses,
+    (SELECT COUNT(*) FROM referral_attributions WHERE partner_company_id = ?${partnerPeriod('last_indication_at')}) AS total_indications,
+    (SELECT COUNT(DISTINCT client_user_id) FROM referral_attributions WHERE partner_company_id = ? AND client_user_id IS NOT NULL${partnerPeriod('last_indication_at')}) AS unique_clients,
+    (SELECT COUNT(*) FROM budgets WHERE partner_company_id = ?${partnerPeriod('created_at')}) AS budgets_generated,
+    (SELECT COUNT(*) FROM service_orders WHERE partner_company_id = ?${partnerPeriod('created_at')}) AS services_contracted,
+    (SELECT COUNT(*) FROM service_orders WHERE partner_company_id = ? AND financial_status = 'PAID'${partnerPeriod('created_at')}) AS payments_confirmed,
+    (SELECT COUNT(*) FROM service_orders WHERE partner_company_id = ? AND operational_status = 'COMPLETED'${partnerPeriod('created_at')}) AS services_completed,
+    (SELECT COALESCE(SUM(CAST(JSON_UNQUOTE(JSON_EXTRACT(commission_snapshot, '$.commissionCents')) AS UNSIGNED)), 0) FROM service_orders WHERE partner_company_id = ?${partnerPeriod('created_at')}) AS commissions_expected,
+    (SELECT COALESCE(SUM(amount_cents), 0) FROM wallet_ledger WHERE partner_company_id = ? AND entry_type = 'COMMISSION_CREDIT'${partnerPeriod('created_at')}) AS commissions_credited`, params)
+  response.json({ from, to, linkAccesses: Number(stats?.linkAccesses || 0), totalIndications: Number(stats?.total_indications || 0), uniqueClients: Number(stats?.unique_clients || 0), budgetsGenerated: Number(stats?.budgets_generated || 0), servicesContracted: Number(stats?.services_contracted || 0), paymentsConfirmed: Number(stats?.payments_confirmed || 0), servicesCompleted: Number(stats?.services_completed || 0), commissionsExpectedCents: Number(stats?.commissions_expected || 0), commissionsCreditedCents: Number(stats?.commissions_credited || 0) })
 }))
 
 app.get('/api/partner/status', databaseRequired, requireRole('PARTNER'), asyncRoute(async (request, response) => {

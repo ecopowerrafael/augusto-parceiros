@@ -10,21 +10,35 @@ describe('indicações de parceiros', () => {
   it('não substitui a indicação protegida por outro parceiro', async () => {
     const pool = { execute: vi.fn()
       .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-new', referralCode: '2222' }]])
-      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-old', protectedUntil: new Date(Date.now() + 86400000) }]]) }
+      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-old', protectedUntil: new Date(Date.now() + 86400000) }]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }]) }
     const result = await recordReferralVisit({ pool, code: '2222', visitorId: 'opaque-visitor' })
     expect(result).toMatchObject({ accepted: true, partnerCompanyId: 'partner-old', retained: true })
-    expect(pool.execute).toHaveBeenCalledTimes(2)
+    expect(pool.execute).toHaveBeenCalledTimes(3)
   })
 
   it('não renova o próprio link dentro da proteção e mantém a atribuição no retorno direto após o prazo', async () => {
     const pool = { execute: vi.fn()
       .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-a', referralCode: '1111' }]])
       .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-a', protectedUntil: new Date('2026-01-10T00:00:00Z') }]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
       .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-a', referralCode: '1111', protectedUntil: new Date('2026-01-10T00:00:00Z') }]]) }
     const result = await recordReferralVisit({ pool, code: '1111', visitorId: 'visitor-a', now: new Date('2026-01-05T00:00:00Z') })
     expect(result.retained).toBe(true)
-    expect(pool.execute).toHaveBeenCalledTimes(2)
+    expect(pool.execute).toHaveBeenCalledTimes(3)
     const attribution = await currentReferralAttribution(pool, { visitorId: 'visitor-a', now: new Date('2026-01-20T00:00:00Z') })
     expect(attribution?.partnerCompanyId).toBe('partner-a')
+  })
+
+  it('registra uma nova atribuição depois do vencimento e aceita somente códigos válidos', async () => {
+    const pool = { execute: vi.fn()
+      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-b', referralCode: '2222' }]])
+      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-a', protectedUntil: new Date('2026-01-10T00:00:00Z') }]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+      .mockResolvedValueOnce([{ affectedRows: 1 }]) }
+    const result = await recordReferralVisit({ pool, code: 'ref2222', visitorId: 'visitor-b', now: new Date('2026-01-20T00:00:00Z') })
+    expect(result).toMatchObject({ accepted: true, partnerCompanyId: 'partner-b', retained: false })
+    expect(pool.execute).toHaveBeenCalledTimes(4)
+    expect((await recordReferralVisit({ pool, code: 'bad', visitorId: 'visitor-b' })).accepted).toBe(false)
   })
 })

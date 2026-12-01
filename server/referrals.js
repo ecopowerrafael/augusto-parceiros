@@ -42,11 +42,15 @@ export async function recordReferralVisit({ pool = getDatabasePool(), code, visi
   const [[current]] = await pool.execute('SELECT partner_company_id AS partnerCompanyId, protected_until AS protectedUntil FROM referral_attributions WHERE visitor_hash = ? LIMIT 1', [hash])
   const nowTime = now.getTime()
   const protectedUntil = current?.protectedUntil ? new Date(current.protectedUntil).getTime() : 0
-  if (current && protectedUntil > nowTime) return { accepted: true, partnerCompanyId: current.partnerCompanyId, protectedUntil: new Date(protectedUntil), retained: true }
+  if (current && protectedUntil > nowTime) {
+    await pool.execute('INSERT INTO referral_events (id, visitor_hash, client_user_id, partner_company_id, referral_code, event_type, accepted, protected_until) VALUES (?, ?, ?, ?, ?, \'PROTECTED_RETAINED\', 0, ?)', [randomUUID(), hash, clientUserId, partner.partnerCompanyId, partner.referralCode, new Date(protectedUntil)])
+    return { accepted: true, partnerCompanyId: current.partnerCompanyId, protectedUntil: new Date(protectedUntil), retained: true }
+  }
   const nextProtection = new Date(nowTime + PROTECTION_DAYS * 86400000)
   await pool.execute(`INSERT INTO referral_attributions (id, visitor_hash, client_user_id, partner_company_id, referral_code, first_indication_at, last_indication_at, protected_until)
     VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)
     ON DUPLICATE KEY UPDATE client_user_id = COALESCE(VALUES(client_user_id), client_user_id), partner_company_id = VALUES(partner_company_id), referral_code = VALUES(referral_code), last_indication_at = UTC_TIMESTAMP(), protected_until = VALUES(protected_until)`, [randomUUID(), hash, clientUserId, partner.partnerCompanyId, partner.referralCode, nextProtection])
+  await pool.execute('INSERT INTO referral_events (id, visitor_hash, client_user_id, partner_company_id, referral_code, event_type, accepted, protected_until) VALUES (?, ?, ?, ?, ?, \'ATTRIBUTED\', 1, ?)', [randomUUID(), hash, clientUserId, partner.partnerCompanyId, partner.referralCode, nextProtection])
   return { accepted: true, partnerCompanyId: partner.partnerCompanyId, protectedUntil: nextProtection, retained: false }
 }
 

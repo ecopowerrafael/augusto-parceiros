@@ -1683,7 +1683,23 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`referral_attributions` (
   CONSTRAINT fk_referral_attribution_partner FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`referral_events` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  visitor_hash CHAR(64) NOT NULL,
+  client_user_id CHAR(36) NULL,
+  partner_company_id CHAR(36) NULL,
+  referral_code VARCHAR(16) NULL,
+  event_type VARCHAR(32) NOT NULL,
+  accepted TINYINT(1) NOT NULL DEFAULT 0,
+  protected_until DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_referral_events_partner_created (partner_company_id, created_at),
+  KEY idx_referral_events_visitor_created (visitor_hash, created_at),
+  CONSTRAINT fk_referral_event_client FOREIGN KEY (client_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_referral_event_partner FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT INTO `u891593158_doc`.`schema_migrations` (name)
 SELECT '023_partner_referrals.sql'
 WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '023_partner_referrals.sql')
-  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('partner_referrals', 'referral_attributions')) = 2;
+  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('partner_referrals', 'referral_attributions', 'referral_events')) = 3;
