@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   budget: {
-    id: 'budget-1', client_user_id: 'client-1', partner_company_id: null, partner_user_id: null,
+    id: 'budget-1', commercial_number: 'DM-2026-000009', client_user_id: 'client-1', partner_company_id: null, partner_user_id: null,
     service_code: 'ENGINE_REGISTRATION', service_name: 'Cadastro de motor', vehicle_plate: 'AAA1234',
     result_snapshot: '{"commercial_available":true}', pricing_snapshot: '{}', commission_snapshot: '{}',
     total_cents: 97580, status: 'AVAILABLE', valid_until: '2099-12-06 12:00:00', is_active: 1, available_to_client: 1,
@@ -76,7 +76,6 @@ describe('router de contratação de orçamento', () => {
       const statement = String(sql)
       if (statement.includes('FROM budgets b')) return [[state.budget]]
       if (statement.includes('FROM service_orders WHERE budget_id')) return [[]]
-      if (statement.includes('FROM order_sequences')) return [[{ next_number: 9 }]]
       if (statement.includes('FROM service_orders WHERE id')) return [[order]]
       return [{ affectedRows: 1 }, []]
     })

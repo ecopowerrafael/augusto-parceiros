@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fundação premium 0.10.1 — em branch
+
+A branch `feature/0-10-1-premium-foundation` consolida os tokens azul-marinho/royal blue, tabelas administrativas reutilizáveis, primitives de interface e a derivação do número da ordem a partir do orçamento. Mantém a versão `0.10.1`, staging, noindex, Mercado Pago TEST e não altera formulários, preços ou regras técnicas. A integração à `main` aguarda autorização específica.
+
 ## Frente de experiência comercial — etapa A publicada para homologação
 
 Versão `0.10.1` integrada à `main` no commit `5b2253ed5c29e3e25b8498f082df08a1eb0fb532` e publicada no GitHub para deploy da Hostinger. A homologação online permanece pendente; a resolução DNS não permitiu confirmação HTTP nesta sessão.
@@ -190,3 +194,6 @@ Concluída e incorporada à Fase 3.9 na versão `0.4.2`. A Migration 007 foi ins
 - Regras técnicas semânticas centralizadas no backend, catálogo e preços persistidos reutilizados.
 - Documentos informativos de peças/instalação em React, sem nova migration.
 - Aguardar testes locais, publicação da branch e homologação manual antes de integrar à `main`.
+# Atualização 0.10.1 — fundação premium
+
+Em preparação na branch `feature/0-10-1-premium-foundation`: alinhamento de numeração comercial, base visual premium dos painéis e componentes reutilizáveis. A branch não foi integrada à `main` nem publicada nesta missão.

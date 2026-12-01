@@ -1,5 +1,14 @@
 # Status do projeto
 
+## Fundação premium 0.10.1 — branch de homologação
+
+- Branch: `feature/0-10-1-premium-foundation`.
+- Commit final: consultar o relatório de entrega e o histórico da branch no GitHub.
+- Painéis administrativos de orçamentos e serviços solicitados usam tabela reutilizável, ações responsivas, filtros, paginação e detalhes em português.
+- Tokens premium e primitives reutilizáveis foram adicionados sem substituir o shell, permissões ou regras de negócio existentes.
+- Validações locais aprovadas: lint, typecheck, 376 testes, build, sintaxe Node.js e `git diff --check`.
+- A branch foi publicada no GitHub, mas não foi integrada à `main` nem publicada na Hostinger. A conferência visual humana continua pendente.
+
 ## Hotfix de homologação 0.10.1-A
 
 - Branch integrada na `main`: `fix/0-10-1-homologacao-jornada`.
@@ -857,3 +866,12 @@ Próxima missão: homologar visualmente a home, catálogo, páginas de serviço,
 - Homologação visual e funcional na Hostinger permanece pendente do proprietário.
 
 Próximo passo: homologação manual do fluxo de motor na Hostinger. Não iniciar a Fase 3.19 antes da confirmação do proprietário.
+# Status da etapa 0.10.1-A — fundação premium
+
+- Branch: `feature/0-10-1-premium-foundation`.
+- Base: `64c53ff7e166bca97b95a49f9f3f1a5f2b8e0968`.
+- Implementado localmente: derivação de pedidos a partir do orçamento; artefatos da Migration 021; tokens visuais premium; componentes reutilizáveis de tabela, menu e sucesso.
+- Banco remoto: nenhuma operação executada. A Migration 021 aguarda revisão, backup e autorização independente.
+- Evidência posterior do proprietário: a Migration 021 foi registrada no Hostinger, porém o marcador temporário excedeu `VARCHAR(32)` e gerou `#1265`. A recuperação 022 foi importada com sucesso: `migration_022_count = 1`, `orders_not_aligned = 0` e `duplicate_active_numbers = 0`. Os três pedidos existentes foram alinhados aos respectivos orçamentos.
+- Homologação visual: pendente de conferência humana; a branch ainda não foi integrada ou publicada.
+- Próxima missão: revisar a migration e conectar a moldura `AdminDataTable` às duas listagens administrativas sem alterar operações existentes.

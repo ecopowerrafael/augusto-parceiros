@@ -35,6 +35,12 @@ export function paymentConfiguration(settings) {
 const paymentStatusLabel = (status) => String(status || 'PENDING').toUpperCase()
 const paymentIsConfirmed = (status, detail) => ['PROCESSED', 'APPROVED'].includes(paymentStatusLabel(status)) && String(detail || '').toLowerCase() === 'accredited'
 
+export function deriveOrderCommercialNumber(budgetCommercialNumber) {
+  const value = String(budgetCommercialNumber || '')
+  if (!/^DM-\d{4}-\d{6}$/.test(value)) throw Object.assign(new Error('BUDGET_COMMERCIAL_NUMBER_INVALID'), { code: 'BUDGET_COMMERCIAL_NUMBER_INVALID' })
+  return value.replace(/^DM-/, 'OS-')
+}
+
 export async function reconcileOrderPayment({ pool, orderId, paymentId = null }) {
   const [[payment]] = await pool.execute(`SELECT p.*, o.total_cents AS order_total_cents, o.financial_status AS order_financial_status
     FROM order_payments p JOIN service_orders o ON o.id = p.order_id
@@ -98,10 +104,8 @@ async function createFromBudget({ budgetId, user, termsVersion, privacyVersion }
     if (budget.status !== 'AVAILABLE') throw Object.assign(new Error('BUDGET_NOT_CONTRACTABLE'), { code: 'BUDGET_NOT_CONTRACTABLE' })
     if (!budget.is_active || !budget.available_to_client) throw Object.assign(new Error('SERVICE_NOT_AVAILABLE'), { code: 'SERVICE_NOT_AVAILABLE' })
     if (new Date(budget.valid_until).getTime() < Date.now()) throw Object.assign(new Error('BUDGET_EXPIRED'), { code: 'BUDGET_EXPIRED' })
-    const [[sequence]] = await connection.execute('SELECT next_number FROM order_sequences WHERE id = 1 FOR UPDATE')
-    if (!sequence) throw Object.assign(new Error('ORDER_SEQUENCE_MISSING'), { code: 'ORDER_SEQUENCE_MISSING' })
-    const orderId = randomUUID(); const number = Number(sequence.next_number); const year = new Date().getUTCFullYear(); const commercialNumber = `OS-${year}-${String(number).padStart(6, '0')}`
-    await connection.execute('UPDATE order_sequences SET next_number = next_number + 1, updated_at = UTC_TIMESTAMP() WHERE id = 1')
+    const commercialNumber = deriveOrderCommercialNumber(budget.commercial_number)
+    const orderId = randomUUID()
     const terms = await currentLegalDocument(connection, 'TERMS_OF_USE', LEGAL_DOCUMENTS.terms)
     const privacy = await currentLegalDocument(connection, 'PRIVACY_POLICY', LEGAL_DOCUMENTS.privacy)
     if (!termsVersion || !privacyVersion) throw Object.assign(new Error('LEGAL_DOCUMENT_VERSION_REQUIRED'), { code: 'LEGAL_DOCUMENT_VERSION_REQUIRED' })
@@ -125,6 +129,7 @@ export function createOrderRouter({ databaseRequired }) {
     if (!parsed.success) return response.status(400).json({ error: 'TERMS_CONFIRMATION_REQUIRED' })
     try { return response.status(201).json(await createFromBudget({ budgetId: request.params.budgetId, user: request.auth.user, termsVersion: parsed.data.termsVersion, privacyVersion: parsed.data.privacyVersion })) } catch (error) {
       if (['BUDGET_NOT_FOUND', 'SERVICE_NOT_AVAILABLE'].includes(error.code)) return response.status(404).json({ error: error.code })
+      if (error.code === 'BUDGET_COMMERCIAL_NUMBER_INVALID') return response.status(409).json({ error: error.code })
       if (['BUDGET_NOT_CONTRACTABLE', 'BUDGET_EXPIRED'].includes(error.code)) return response.status(409).json({ error: error.code })
       if (error.code === 'LEGAL_DOCUMENT_VERSION_REQUIRED') return response.status(400).json({ error: error.code })
       if (error.code === 'LEGAL_DOCUMENT_VERSION_CHANGED') return response.status(409).json({ error: error.code })

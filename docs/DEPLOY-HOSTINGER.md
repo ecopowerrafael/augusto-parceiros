@@ -512,3 +512,12 @@ Após a confirmação, o administrador acessa `/admin/documentos-legais`, cria u
 A Migration 019 deve ser importada somente depois da 018, na ordem `019_operational_documents_precheck.sql`, `019_operational_documents.sql` e `019_operational_documents_verify.sql`. Ela cria o checklist persistido do pedido e documentos privados; o diretório configurado em `PRIVATE_DOCUMENTS_DIR` não deve estar dentro de `dist` nem ser servido pelo Express.
 
 A Migration 020 depende da 019 e cria a carteira e o ledger. Importar `020_partner_wallet_precheck.sql`, `020_partner_wallet.sql` e `020_partner_wallet_verify.sql`. Saques são apenas solicitações e pagamentos manuais administrativos; nenhum banco é acionado automaticamente.
+# Etapa 0.10.1-A — publicação pendente
+
+A implementação está somente na branch `feature/0-10-1-premium-foundation`. Não houve merge, push para `main`, deploy ou SQL remoto nesta etapa.
+
+Antes de publicar, revisar e executar manualmente pelo phpMyAdmin os artefatos da Migration 021 somente após backup e autorização específica: `database/updates/021_budget_order_number_alignment_precheck.sql`, `021_budget_order_number_alignment.sql`, `021_budget_order_number_alignment_verify.sql` e, se necessário, `021_budget_order_number_alignment_rollback.sql`.
+
+## Recuperação da Migration 021
+
+Com a 021 já registrada e o estado real contendo três pedidos desalinhados, não reimporte a 021. A recuperação 022 foi executada e verificada pelo proprietário: `migration_022_count = 1`, `orders_not_aligned = 0` e `duplicate_active_numbers = 0`. Não executar novamente a 022.
