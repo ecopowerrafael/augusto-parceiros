@@ -6,6 +6,7 @@
 - Dashboards mobile utilizam dados dos endpoints já existentes, sem rotas fictícias, alterações de backend, banco, pagamentos, preços, comissões ou integrações.
 - Versão sincronizada no pacote, lockfile e manifest PWA. Não há Service Worker próprio; a atualização dos assets depende dos nomes hash do build.
 - Branch de trabalho: `feature/0-10-3-premium-app-dashboards`. A homologação visual nos viewports 320, 360, 390 e 430 permanece pendente de conferência humana/deploy.
+- Listagens mobile de orçamentos e pedidos agora expõem o botão compartilhado “Filtros”, que abre os critérios existentes sem alterar os parâmetros das APIs; resultados continuam em cards compactos e tabelas desktop permanecem preservadas.
 
 ## 0.10.2 — correção mobile da hero e do menu — publicada
 

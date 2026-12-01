@@ -556,6 +556,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .mobile-app-header-copy strong { color: var(--dm-deep-navy); display: block; font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mobile-app-header-copy span { color: var(--dm-muted); display: block; font-size: .7rem; margin-top: 2px; }
   .mobile-app-header-toggle { align-items: center; background: #eff4ff; border: 1px solid #c7d7ff; border-radius: 10px; color: var(--dm-royal-blue); display: inline-flex; height: 42px; justify-content: center; width: 42px; }
+  .mobile-filter-toggle { align-items: center; background: #eff4ff; border: 1px solid #c7d7ff; border-radius: 10px; color: var(--dm-royal-blue); display: inline-flex; font-size: .75rem; font-weight: 800; gap: 5px; margin-left: auto; min-height: 40px; padding: 0 10px; }
+  .mobile-filter-toggle:active { background: #dbe7ff; transform: translateY(1px); }
+  .mobile-filter-form { background: #fff; border: 1px solid #dbe4f0; border-radius: 14px; box-shadow: 0 10px 24px rgb(23 35 60 / 7%); display: grid !important; gap: 9px !important; margin-top: 12px; padding: 12px; }
+  .mobile-filter-form input { grid-column: 1 / -1; }
+  .mobile-filter-form select { display: none; grid-column: 1 / -1; }
+  .mobile-filter-form.is-filter-open select { display: block; }
+  .mobile-filter-form button[type='submit'] { grid-column: 1 / -1; }
   .mobile-app-drawer-layer { inset: 0; position: fixed; z-index: 70; }
   .mobile-app-drawer-layer.is-open { display: block; }
   .mobile-app-drawer-backdrop { background: rgb(8 19 40 / 54%); inset: 0; position: absolute; }

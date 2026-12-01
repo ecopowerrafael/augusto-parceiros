@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
-import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, LogOut, Menu, MoreHorizontal, Search, Settings2, UserRound, WalletCards, Wrench, X } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, WalletCards, Wrench, X } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 
 export type MobileRole = 'ADMINISTRATOR' | 'PARTNER' | 'CLIENT'
@@ -34,7 +34,22 @@ function roleItems(role: MobileRole): NavItem[] {
 }
 
 export function MobileAppHeader({ user, open, onToggle }: { user: MobileUser; open: boolean; onToggle: () => void }) {
-  return <header className="mobile-app-header"><a href="/" aria-label="Doc Motor, início"><BrandLogo /></a><span className="mobile-app-profile">{profileLabel(user.role as MobileRole)}</span><button className="mobile-app-menu-button" type="button" aria-expanded={open} aria-controls="mobile-app-drawer" aria-label={open ? 'Fechar menu' : 'Abrir menu'} onClick={onToggle}>{open ? <X size={21} /> : <Menu size={21} />}</button></header>
+  const filterPage = ['/cliente/orcamentos', '/parceiro/orcamentos', '/admin/orcamentos', '/admin/servicos-solicitados'].includes(window.location.pathname)
+  return <header className="mobile-app-header"><a href="/" aria-label="Doc Motor, início"><BrandLogo /></a><span className="mobile-app-profile">{profileLabel(user.role as MobileRole)}</span>{filterPage && <ResponsiveFilterToggle />}<button className="mobile-app-menu-button" type="button" aria-expanded={open} aria-controls="mobile-app-drawer" aria-label={open ? 'Fechar menu' : 'Abrir menu'} onClick={onToggle}>{open ? <X size={21} /> : <Menu size={21} />}</button></header>
+}
+
+export function ResponsiveFilterToggle() {
+  const [open, setOpen] = useState(false)
+  const toggle = () => {
+    const form = document.querySelector('form.premium-filter-bar, form.builder-inline')
+    if (!form) return
+    const nextOpen = !open
+    form.classList.add('mobile-filter-form')
+    form.id = 'mobile-filter-panel'
+    form.classList.toggle('is-filter-open', nextOpen)
+    setOpen(nextOpen)
+  }
+  return <button className="mobile-filter-toggle" type="button" aria-expanded={open} aria-controls="mobile-filter-panel" onClick={toggle}><SlidersHorizontal size={17} /> Filtros</button>
 }
 
 export function MobileNavigationDrawer({ role, open, onClose, onLogout }: { role: MobileRole; open: boolean; onClose: () => void; onLogout: () => void }) {

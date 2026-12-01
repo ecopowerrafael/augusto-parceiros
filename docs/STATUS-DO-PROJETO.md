@@ -9,6 +9,7 @@
 - Administrador: indicadores alimentados por resumo, listagem de pedidos e saques existentes; contagens indisponíveis não são inventadas.
 - Banco, migrations, regras comerciais, pagamentos, credenciais e integrações não foram alterados.
 - Validação visual em dispositivo real ainda pendente; não considerar a etapa homologada antes da conferência do proprietário.
+- Listagens de orçamentos e pedidos receberam o controle mobile compartilhado “Filtros”; o painel reaproveita pesquisa, situação, serviço e situação financeira já existentes.
 
 ## 0.10.2 — correção mobile publicada para homologação
 

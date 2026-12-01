@@ -31,6 +31,7 @@ As áreas autenticadas usam um shell SaaS consistente, separado visualmente do s
 - A navegação mobile não cria rotas artificiais: destinos inexistentes ou ainda não liberados são apresentados como “Em breve” e não são clicáveis.
 - O drawer fecha por seleção, backdrop ou Escape, restaura o scroll do documento e mantém foco visual nativo; a validação final em leitores de tela e dispositivos reais permanece necessária.
 - O breakpoint mobile oculta a navegação desktop e mantém área segura para a barra inferior, respeitando `prefers-reduced-motion`.
+- `ResponsiveFilterToggle` apresenta filtros de listagens em um painel compacto no mobile, sem duplicar estado ou contrato de API; a pesquisa permanece visível e os demais critérios são expandidos sob demanda.
 - Valores monetários aparecem em reais na interface e permanecem em centavos no backend.
 - Códigos técnicos e status são traduzidos antes da exibição.
 - Itens não implementados não simulam operação: usam o rótulo “Em breve” e não são links acionáveis.

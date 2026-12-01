@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { Home } from 'lucide-react'
 import { describe, expect, it, vi } from 'vitest'
-import { DashboardEmptyState, DashboardMetricCard, DashboardShortcutCard, MobileBottomNavigation, MobileNavigationDrawer } from './MobileApp'
+import { DashboardEmptyState, DashboardMetricCard, DashboardShortcutCard, MobileBottomNavigation, MobileNavigationDrawer, ResponsiveFilterToggle } from './MobileApp'
 
 describe('fundação mobile dos painéis', () => {
   it('renderiza atalhos reais e mantém itens indisponíveis sem link', () => {
@@ -27,5 +27,14 @@ describe('fundação mobile dos painéis', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('abre o painel de filtros na página de orçamentos sem alterar seus campos', () => {
+    window.history.pushState({}, '', '/cliente/orcamentos')
+    render(<><ResponsiveFilterToggle /><form className="premium-filter-bar"><input aria-label="Pesquisa" /><select aria-label="Status"><option>Todos</option></select></form></>)
+    fireEvent.click(screen.getByRole('button', { name: /filtros/i }))
+    expect(screen.getByRole('button', { name: /filtros/i }).getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('form')?.className).toContain('is-filter-open')
+    expect(screen.getByRole('combobox', { name: 'Status' })).toBeTruthy()
   })
 })
