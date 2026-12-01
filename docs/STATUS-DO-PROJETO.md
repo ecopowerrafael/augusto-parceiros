@@ -8,7 +8,8 @@
 - Imagens dos cards corrigidas após inspeção visual dos arquivos reais.
 - Validações locais aprovadas: lint, typecheck, 380 testes, build, sintaxe Node.js e `git diff --check`.
 - Branch integrada à `main` no commit `77a57757cab4224ec72dabeddadd6c19fef36d18`; rollback `rollback-before-0.10.1-mobile-app-experience` aponta para `885798829ac3ad3cad1390569f64946cc8f88b20`.
-- Push para `origin/main` e deploy automático ainda serão confirmados; homologação visual humana permanece pendente.
+- Push final para `origin/main`: `83fb76e83445277b8cf327fa4497300115a98e96`.
+- Deploy e endpoints online não foram confirmados nesta sessão porque `docmotor.online` não resolveu DNS no ambiente local; homologação visual humana permanece pendente.
 
 ## Ajustes da home premium — prontos para homologação visual
 

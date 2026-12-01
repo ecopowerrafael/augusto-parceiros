@@ -5,7 +5,8 @@
 - Branch: `fix/0-10-1-mobile-app-experience`, baseada na `main` em `885798829ac3ad3cad1390569f64946cc8f88b20`.
 - Commit final da `main`: `77a57757cab4224ec72dabeddadd6c19fef36d18`.
 - Rollback: `rollback-before-0.10.1-mobile-app-experience` → `885798829ac3ad3cad1390569f64946cc8f88b20`.
-- Push para `origin/main` será realizado após este registro; o deploy automático e os endpoints online serão confirmados somente por evidência real.
+- Push para `origin/main` concluído em `83fb76e83445277b8cf327fa4497300115a98e96`.
+- A verificação HTTP de `/`, `/api/health`, `/api/runtime-config` e `/manifest.json` não pôde ser concluída nesta sessão porque `docmotor.online` não resolveu DNS no ambiente local; isso não comprova falha do deploy da Hostinger.
 - Nenhuma migration, SQL remoto, alteração de banco, chamada real à Simples API ou mudança de credenciais faz parte do escopo.
 - Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`.
 
