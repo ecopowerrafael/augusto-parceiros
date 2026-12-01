@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.10.2 — correção mobile preparada para homologação
+
+- Branch: `fix/0-10-2-mobile-hero-menu`, baseada na `main` em `f6f9c32`.
+- Hero mobile usa o mesmo modelo da imagem do rodapé: largura total, sem espaçamento lateral, `height: auto`, `display: block` e sem recorte/bordas.
+- O botão contextual “Acompanhar pedido” recebe estilo específico dentro do menu hambúrguer, sem afetar outros links de acompanhamento.
+- Versão sincronizada em `package.json`, `package-lock.json` e `public/manifest.json`.
+- Não existe Service Worker próprio no repositório; a atualização de assets ocorre pelos arquivos hash gerados pelo Vite.
+- Validação visual real nos viewports 320, 360, 390 e 430 permanece pendente de navegador/deploy. Não declarar homologação concluída sem essa conferência.
+
 ## 0.10.1-B1 — refinamento da hero e do acompanhamento mobile
 
 - Branch: `fix/0-10-1-hero-mobile-button`, baseada na `main` em `ae72e65`.
