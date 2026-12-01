@@ -7,7 +7,9 @@
 - Painéis administrativos de orçamentos e serviços solicitados usam tabela reutilizável, ações responsivas, filtros, paginação e detalhes em português.
 - Tokens premium e primitives reutilizáveis foram adicionados sem substituir o shell, permissões ou regras de negócio existentes.
 - Validações locais aprovadas: lint, typecheck, 376 testes, build, sintaxe Node.js e `git diff --check`.
-- A branch foi publicada no GitHub, mas não foi integrada à `main` nem publicada na Hostinger. A conferência visual humana continua pendente.
+- Branch integrada à `main` no merge `399b5c09c487e42f633ace2a50215fd8e468a523`.
+- Rollback publicado: `rollback-before-0.10.1-premium-foundation` → `64c53ff7e166bca97b95a49f9f3f1a5f2b8e0968`.
+- O deploy na Hostinger não pôde ser confirmado por falha de resolução DNS de `docmotor.online`; a conferência visual humana continua pendente.
 
 ## Hotfix de homologação 0.10.1-A
 

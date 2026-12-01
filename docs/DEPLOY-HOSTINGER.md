@@ -512,9 +512,13 @@ Após a confirmação, o administrador acessa `/admin/documentos-legais`, cria u
 A Migration 019 deve ser importada somente depois da 018, na ordem `019_operational_documents_precheck.sql`, `019_operational_documents.sql` e `019_operational_documents_verify.sql`. Ela cria o checklist persistido do pedido e documentos privados; o diretório configurado em `PRIVATE_DOCUMENTS_DIR` não deve estar dentro de `dist` nem ser servido pelo Express.
 
 A Migration 020 depende da 019 e cria a carteira e o ledger. Importar `020_partner_wallet_precheck.sql`, `020_partner_wallet.sql` e `020_partner_wallet_verify.sql`. Saques são apenas solicitações e pagamentos manuais administrativos; nenhum banco é acionado automaticamente.
-# Etapa 0.10.1-A — publicação pendente
+# Etapa 0.10.1-A — fundação premium publicada no GitHub
 
-A implementação está somente na branch `feature/0-10-1-premium-foundation`. Não houve merge, push para `main`, deploy ou SQL remoto nesta etapa.
+A branch `feature/0-10-1-premium-foundation` foi integrada à `main` no merge `399b5c09c487e42f633ace2a50215fd8e468a523` e publicada no GitHub. O deploy automático da Hostinger não pôde ser confirmado nesta sessão porque `docmotor.online` não resolveu DNS. Não houve SQL remoto nem reimportação das Migrations 021/022.
+
+Rollback de código: `rollback-before-0.10.1-premium-foundation` → `64c53ff7e166bca97b95a49f9f3f1a5f2b8e0968`. O rollback não deve reativar a geração antiga por sequência sem compatibilidade com os números já alinhados.
+
+Pendência conhecida: o rollback histórico da Migration 021 contém marcador temporário superior a `VARCHAR(32)` e não deve ser utilizado sem correção e revisão.
 
 Antes de publicar, revisar e executar manualmente pelo phpMyAdmin os artefatos da Migration 021 somente após backup e autorização específica: `database/updates/021_budget_order_number_alignment_precheck.sql`, `021_budget_order_number_alignment.sql`, `021_budget_order_number_alignment_verify.sql` e, se necessário, `021_budget_order_number_alignment_rollback.sql`.
 

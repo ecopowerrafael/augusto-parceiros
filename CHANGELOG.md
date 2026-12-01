@@ -5,7 +5,9 @@
 - Branch `feature/0-10-1-premium-foundation`: componentes administrativos reutilizáveis, direção visual azul premium e alinhamento dos números comerciais aos orçamentos de origem.
 - Criados primitives em `src/components/ui/DesignSystem.tsx` para botões, campos, status, paginação, carregamento, estados vazios, etapas e avisos, sempre com textos em português.
 - Validação local: lint, typecheck, 376 testes, build, sintaxe Node.js e `git diff --check` aprovados.
-- Branch publicada no GitHub; não integrada à `main` e não publicada na Hostinger.
+- Branch integrada à `main` no merge `399b5c09c487e42f633ace2a50215fd8e468a523`.
+- Rollback publicado: `rollback-before-0.10.1-premium-foundation` → `64c53ff7e166bca97b95a49f9f3f1a5f2b8e0968`.
+- Deploy automático não pôde ser confirmado porque `docmotor.online` não resolveu DNS nesta sessão; homologação visual permanece pendente.
 
 ## Hotfix 0.10.1 — homologação da jornada
 

@@ -2,7 +2,7 @@
 
 ## Fundação premium 0.10.1 — em branch
 
-A branch `feature/0-10-1-premium-foundation` consolida os tokens azul-marinho/royal blue, tabelas administrativas reutilizáveis, primitives de interface e a derivação do número da ordem a partir do orçamento. Mantém a versão `0.10.1`, staging, noindex, Mercado Pago TEST e não altera formulários, preços ou regras técnicas. A integração à `main` aguarda autorização específica.
+A branch `feature/0-10-1-premium-foundation` consolida os tokens azul-marinho/royal blue, tabelas administrativas reutilizáveis, primitives de interface e a derivação do número da ordem a partir do orçamento. Foi integrada à `main` no merge `399b5c09c487e42f633ace2a50215fd8e468a523`, mantendo a versão `0.10.1`, staging, noindex, Mercado Pago TEST e sem alterar formulários, preços ou regras técnicas. O deploy automático aguarda confirmação porque o domínio não resolveu DNS nesta sessão.
 
 ## Frente de experiência comercial — etapa A publicada para homologação
 
