@@ -2,7 +2,7 @@
 
 ## 0.10.3 — dashboards premium mobile
 
-Em branch `feature/0-10-3-premium-app-dashboards`. Evolui os painéis autenticados para uma experiência mobile compartilhada, responsiva e acessível, sem alterar APIs, regras ou persistência. A publicação na `main` depende de autorização posterior; a homologação visual humana permanece pendente.
+Branch `feature/0-10-3-premium-app-dashboards` integrada à `main` no commit `3032e561ea94735c95e39bb24bdcabff0f1ab1c8`, com rollback `rollback-before-0.10.3` apontando para `8b60b07b5c5627222059218dba390ba63b575aa2`. Evolui os painéis autenticados para uma experiência mobile compartilhada, responsiva e acessível, sem alterar APIs, regras ou persistência. A homologação visual humana permanece pendente.
 
 ## 0.10.2 — correção mobile da home publicada
 

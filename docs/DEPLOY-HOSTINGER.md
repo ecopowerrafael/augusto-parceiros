@@ -1,5 +1,14 @@
 # Deploy na Hostinger
 
+## 0.10.3 — dashboards premium mobile publicada para homologação
+
+- Commit final da `main`: `3032e561ea94735c95e39bb24bdcabff0f1ab1c8`.
+- Rollback: `rollback-before-0.10.3` → `8b60b07b5c5627222059218dba390ba63b575aa2`.
+- Push para `origin/main` e tag de rollback publicados. O deploy automático depende do processamento da Hostinger e não foi confirmado diretamente nesta sessão.
+- Versão 0.10.3 confirmada em `package.json`, `package-lock.json` e `public/manifest.json`.
+- Staging, noindex e Mercado Pago TEST preservados; nenhuma migration, SQL remoto ou chamada paga foi executada.
+- A homologação visual e funcional autenticada permanece pendente de conferência pelo proprietário.
+
 ## 0.10.2 — correção mobile da hero e menu publicada
 
 - Branch: `fix/0-10-2-mobile-hero-menu`.

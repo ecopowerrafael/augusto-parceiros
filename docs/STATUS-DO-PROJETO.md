@@ -1,8 +1,8 @@
 # Status do projeto
 
-## 0.10.3 — dashboards premium mobile em branch
+## 0.10.3 — dashboards premium mobile publicada para homologação
 
-- Branch: `feature/0-10-3-premium-app-dashboards`, derivada da `main` em `8b60b07`.
+- Branch `feature/0-10-3-premium-app-dashboards` integrada à `main` no commit `3032e561ea94735c95e39bb24bdcabff0f1ab1c8`; rollback `rollback-before-0.10.3` aponta para `8b60b07b5c5627222059218dba390ba63b575aa2`.
 - Implementada uma camada mobile compartilhada para os três perfis autenticados, mantendo o shell desktop e os contratos de API existentes.
 - Cliente: atalhos, CTA de regularização, orçamentos recentes e estados reais de carregamento/erro/vazio.
 - Parceiro: carteira com saldo real, atalhos operacionais e serviços existentes; itens ainda não disponíveis permanecem desabilitados.
