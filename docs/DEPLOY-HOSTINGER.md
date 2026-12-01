@@ -1,13 +1,14 @@
 # Deploy na Hostinger
 
-## Hotfix 0.10.0.3 — aguardando autorização de merge
+## Hotfix 0.10.0.3 — publicado para homologação
 
 - Branch: `hotfix/0-10-0-3-finalizacao-pagamentos`.
 - Base: `aa954c231f8fe370cfaeaf6f6c2fc92da8d2e3f8`.
-- Versão local: `0.10.0.3`; ainda não publicada na `main`.
+- Versão: `0.10.0.3`; commit da `main`: `2de08f2`.
+- Rollback: `rollback-before-0.10.0.3` → `aa954c231f8fe370cfaeaf6f6c2fc92da8d2e3f8`.
 - Após autorização, publicar e validar `/api/health`, `/api/runtime-config` e `/manifest.json`, mantendo staging, noindex e Mercado Pago em `TEST`.
 - A implementação também inclui o Card Payment Brick com container por ID, os mapeamentos financeiros de `PAID`, filtros e indicadores administrativos e a reconciliação de valores pagos do contrato Orders.
-- Não executar SQL/migrations, cobranças reais ou consultas reais à Simples API durante a publicação.
+- Não foram executados SQL/migrations, cobranças reais ou consultas reais à Simples API durante a publicação.
 - Não executar SQL/migrations nem chamadas reais aos provedores durante a homologação.
 
 ## Hotfix 0.10.0.2 — publicado; verificação online pendente

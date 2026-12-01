@@ -1,11 +1,12 @@
 # Status do projeto
 
-## Hotfix 0.10.0.3 — ajustes finais prontos para publicação
+## Hotfix 0.10.0.3 — publicado para homologação
 
-- Branch: `hotfix/0-10-0-3-finalizacao-pagamentos`; a `main` permanece preservada.
+- Branch: `hotfix/0-10-0-3-finalizacao-pagamentos`, integrada à `main` no commit `2de08f2`.
+- Rollback: `rollback-before-0.10.0.3` → `aa954c231f8fe370cfaeaf6f6c2fc92da8d2e3f8`.
 - Card Payment Brick, status financeiros, filtros, indicadores, reconciliação e acompanhamento do cliente foram alinhados aos contratos existentes.
 - Validações locais executadas: lint, typecheck, 369 testes, build, sintaxe Node.js e `git diff --check`.
-- Publicação na branch e homologação online ainda pendentes.
+- Push para `origin/main` concluído; homologação visual e funcional online aguardam o proprietário.
 - Não executados SQL/migrations, cobranças reais ou chamadas reais à Simples API.
 
 ## Hotfix 0.10.0.3 — branch dedicada

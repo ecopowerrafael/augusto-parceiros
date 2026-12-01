@@ -5,7 +5,8 @@
 - Card Payment Brick alinhado ao contrato oficial com ID textual do container, tratamento visual de erro e desmontagem segura.
 - Situação financeira `PAID` foi diferenciada das tentativas de pagamento e traduzida nas telas de pedido, orçamento e acompanhamento.
 - A reconciliação aceita `total_paid_amount` e `transactions.payments[].paid_amount` sem aprovar divergências de valor, moeda ou referência.
-- Esta branch permanece fora da `main`; não houve migration, SQL remoto, cobrança real ou chamada real à Simples API.
+- Integrado à `main` no commit `2de08f2`; rollback `rollback-before-0.10.0.3` aponta para `aa954c231f8fe370cfaeaf6f6c2fc92da8d2e3f8`.
+- Publicação destinada à homologação; não houve migration, SQL remoto, cobrança real ou chamada real à Simples API.
 
 ## 0.10.0.3 — reconciliação financeira e checkout de homologação
 
