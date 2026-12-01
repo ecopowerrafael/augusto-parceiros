@@ -1,5 +1,9 @@
 # Roadmap
 
+## Hotfix administrativo premium 0.10.1
+
+Correções preparadas na branch `hotfix/0-10-1-admin-orders`: contrato correto da listagem de pedidos, filtros completos de orçamentos e estados de consulta resilientes. A versão continua `0.10.1`, sem alteração de banco, pagamentos, formulários ou integrações. A publicação e a homologação online permanecem pendentes até o merge autorizado após as validações.
+
 ## Fundação premium 0.10.1 — em branch
 
 A branch `feature/0-10-1-premium-foundation` consolida os tokens azul-marinho/royal blue, tabelas administrativas reutilizáveis, primitives de interface e a derivação do número da ordem a partir do orçamento. Foi integrada à `main` no merge `399b5c09c487e42f633ace2a50215fd8e468a523`, mantendo a versão `0.10.1`, staging, noindex, Mercado Pago TEST e sem alterar formulários, preços ou regras técnicas. O deploy automático aguarda confirmação porque o domínio não resolveu DNS nesta sessão.

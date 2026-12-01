@@ -1,5 +1,12 @@
 # Changelog
 
+## Hotfix 0.10.1 — pedidos administrativos premium
+
+- Corrigida a consulta da página premium de pedidos para usar `/api/orders/admin/list`, contrato existente no backend, evitando que `admin` fosse interpretado como ID.
+- Restaurados os filtros de serviço e situação financeira na listagem premium de orçamentos.
+- Adicionados estados explícitos de carregamento, sucesso vazio, sucesso com registros e erro com tentativa novamente; falhas não exibem indicadores zerados como se fossem dados válidos.
+- Criados testes dos contratos efetivamente utilizados pelas URLs administrativas. Nenhuma migration, SQL remoto, alteração financeira ou chamada à Simples API foi realizada.
+
 ## 0.10.1 — fundação premium
 
 - Branch `feature/0-10-1-premium-foundation`: componentes administrativos reutilizáveis, direção visual azul premium e alinhamento dos números comerciais aos orçamentos de origem.
