@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.10.6 — performance e otimização
+
+- Branch criada: `feature/0-10-6-performance-optimization`, baseada na `main` em `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b6`.
+- Code splitting implementado em `src/App.tsx` com `React.lazy`/`Suspense`, preservando URLs, APIs, permissões e módulos funcionais.
+- Build de referência: JavaScript 1.453,60 kB / 627,95 kB gzip; primeiro build otimizado: entrypoint 154,63 kB / 49,33 kB gzip. CSS caiu de 100,85 kB para 98,80 kB.
+- Imagens da home receberam dimensões/decodificação adequadas; hero priorizada e faixa editorial abaixo da dobra com lazy loading. PNGs originais preservados.
+- Testes visuais, Lighthouse, métricas reais de navegador e homologação online ainda pendentes. A `main` permanece inalterada nesta etapa.
+- Pendências anteriores preservadas: homologação financeira da 0.10.4 no commit `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`, central autenticada/QR/WhatsApp/isolamento da 0.10.5 e artes comerciais oficiais.
+
 ## 0.10.5 — crescimento comercial e aquisição de parceiros
 
 - Branch dedicada criada: `feature/0-10-5-commercial-growth`, baseada na `main` em `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.

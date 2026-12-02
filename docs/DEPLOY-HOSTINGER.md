@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## 0.10.6 — performance em branch dedicada
+
+- Branch: `feature/0-10-6-performance-optimization`, baseada na `main` `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b6`.
+- Não fazer merge ou deploy automático desta branch sem autorização explícita.
+- Preservar staging, noindex, `ALLOW_INDEXING=false`, Mercado Pago TEST, banco, migrations e credenciais.
+- Após publicação autorizada, conferir HTML/chunks, `/api/health`, `/api/runtime-config`, `/manifest.json` e atualização do cache de assets sem armazenar dados privados offline.
+
 ## 0.10.5 — crescimento comercial em branch dedicada
 
 - Branch: `feature/0-10-5-commercial-growth`, baseada na `main` `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.

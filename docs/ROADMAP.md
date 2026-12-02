@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.6 — performance e otimização
+
+Em desenvolvimento na branch `feature/0-10-6-performance-optimization`, baseada na `main` em `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b6`. Escopo exclusivo de carregamento, code splitting, imagens e experiência de loading; não altera banco, pagamentos, preços, comissões, regras técnicas ou integrações. A `main` não deve ser alterada sem autorização específica.
+
 ## 0.10.5 — crescimento comercial e aquisição de parceiros
 
 Em desenvolvimento na branch `feature/0-10-5-commercial-growth`, baseada na `main` em `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`. A etapa cria páginas comerciais segmentadas e uma central autenticada de divulgação reutilizando cadastro, aprovação, indicações e carteira existentes. A pendência financeira da 0.10.4 continua formalmente aberta e impede liberação comercial definitiva do comissionamento em produção.

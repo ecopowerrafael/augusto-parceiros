@@ -1,5 +1,9 @@
 # Arquitetura
 
+## 0.10.6 — carregamento por rota
+
+`src/App.tsx` mantém o roteamento existente, mas importa autenticação, páginas comerciais, pedidos, orçamento, documentos e formulários operacionais por `React.lazy`. O backend, as permissões e os contratos HTTP não mudam: code splitting é uma otimização de carregamento, não uma fronteira de segurança. `Suspense` apresenta um estado breve e acessível enquanto o chunk é baixado. O gerador de PDF/QR continua isolado nos módulos funcionais que já os utilizam.
+
 ## Fase 7 — pedidos e pagamentos
 
 `server/orders.js` converte um orçamento `AVAILABLE` em `service_orders` dentro de uma transação, bloqueando o orçamento por ID e reutilizando pedido existente em repetições. O pedido conserva snapshots técnicos, financeiros e de comissão; `order_events`, `order_payments` e `payment_events` formam o histórico persistente.

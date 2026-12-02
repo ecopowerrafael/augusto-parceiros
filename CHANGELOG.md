@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.6 — performance e otimização
+
+- Branch criada a partir da `main` em `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b6`; não integrada à `main`.
+- Implementada divisão de código por rota com `React.lazy`/`Suspense`, preservando URLs, permissões, APIs e componentes existentes.
+- O build de referência tinha aproximadamente 1.453,60 kB de JavaScript e 627,95 kB gzip. O primeiro build com code splitting reduziu o entrypoint para 154,63 kB e 49,33 kB gzip; o maior chunk restante é o gerador de PDF, carregado sob demanda.
+- Imagens comerciais receberam dimensões explícitas, `decoding="async"` e carregamento prioritário/lazy conforme a posição; arquivos originais foram preservados.
+- Bundle grande, leitura real de QR Code, homologação autenticada/online e pendências financeiras da 0.10.4 permanecem documentados.
+
 ## 0.10.5 — crescimento comercial e aquisição de parceiros
 
 - Versão sincronizada em `package.json`, `package-lock.json` e manifest PWA.

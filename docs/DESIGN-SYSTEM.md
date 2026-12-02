@@ -1,5 +1,11 @@
 # Design System dos painéis — Fase 3.6 e fundação premium 0.10.1
 
+## Performance 0.10.6
+
+- Estados de rota usam `RouteLoading` com `aria-live="polite"`; a divisão de código não altera os tokens Luxury Premium nem cria uma navegação paralela.
+- Skeletons e estados existentes continuam responsáveis por carregamento, vazio, erro e indisponibilidade dentro dos painéis; não exibir indicadores financeiros fictícios.
+- Imagens acima da primeira dobra são priorizadas; imagens editoriais abaixo da dobra usam lazy loading e dimensões explícitas para reduzir deslocamento de layout.
+
 ## Frente comercial de parceiros — 0.10.5
 
 - Páginas públicas segmentadas usam `PartnerGrowthPage` e os tokens Luxury Premium existentes, com azul institucional `#1942E8`, azul-marinho, branco, cinza e verde apenas para confirmações.
