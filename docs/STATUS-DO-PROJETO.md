@@ -4,15 +4,15 @@
 
 - Implementação em andamento exclusivamente na branch `feature/0-10-7-consultation-marketplace`, baseada na `main` após a versão 0.10.6.
 - Catálogo oficial v2 incorporado em `docs/catalogos/docmotor-catalogo-consultas-v2.json`: 89 serviços, sendo consultas manuais e CRLV com tabela própria por UF.
-- Migration 025, precheck e verify foram preparados, mas não importados remotamente. A aplicação depende da importação manual pelo phpMyAdmin antes da homologação funcional.
+- Migration 025 foi importada e validada manualmente pelo proprietário no banco `u891593158_doc` em 02/12/2026, MariaDB 11.8.9: `migration_025_count=1`, catálogo=89, ativos=89, CRLV UFs=27, motor=1, desconto padrão=89, duplicidades=0, protegidos ativos=56 e consultas sem modo=0. Não reexecutar.
 - Backend preparado para catálogo publicado, edição administrativa individual, preços por UF do CRLV e atendimento manual via WhatsApp; não há pedidos, comissões, carteira, pagamentos ou chamadas externas.
 - Catálogo público autenticado, formulário dinâmico e card da home usam carregamento sob demanda dentro do módulo autenticado; a home não importa o JSON nem as telas da central.
 - Configuração inicial: os 89 serviços são semeados como `PUBLISHED` para solicitação manual; o administrador pode desativar cada serviço individualmente. Consulta por Motor usa o identificador `VEICULAR_SIMPLES_INPUT_MOTOR`, preço de R$ 79,90 e campo obrigatório `MOTOR`.
 - Privacidade: solicitações com dados protegidos são aceitas para atendimento manual, mas identificadores pessoais não são enviados em URLs de WhatsApp; finalidade, autorização e disponibilidade ficam sob conferência do suporte.
-- Validação local concluída: 69 arquivos e 428 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js, validação estática dos INSERTs/JSON/ordem da Migration 025 e `git diff --check`.
+- Validação local concluída: 70 arquivos e 433 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js, validação estática dos INSERTs/JSON/ordem da Migration 025 e `git diff --check`.
 - `/admin/consultas` expõe cadastro/edição de campos, obrigatoriedade, preço, modo, desconto, ordem, destaque, status e tabela de 27 UFs do CRLV. A edição comum não marca automaticamente revisão de privacidade nem publica um rascunho.
 - A central do parceiro usa um olho global para os valores de parceiro, com preço final visível por padrão e desconto/margem ocultos. O catálogo usa atendimento manual e não cria movimentações financeiras.
-- Pendentes: execução real em MariaDB, importação manual da Migration 025, homologação visual autenticada e confirmação do fluxo WhatsApp pelo proprietário. Não houve merge na `main` nem deploy desta etapa.
+- Pendentes: homologação visual autenticada, confirmação do fluxo WhatsApp e deploy desta revisão. Não houve merge na `main` nem deploy desta revisão.
 
 ## 0.10.6 — performance e otimização
 

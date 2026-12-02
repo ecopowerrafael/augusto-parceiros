@@ -1,6 +1,7 @@
 import express from 'express'
 import { getDatabasePool } from './database.js'
 import { requireCsrf, requireRole, writeAudit } from './auth.js'
+import { canAccessPartnerOperations } from './partner-flow.js'
 
 const router = express.Router()
 const EDITABLE = {
@@ -39,7 +40,7 @@ function normalizeInputs(value) {
 
 function normalizePrice(value, mode) {
   if (mode === 'QUOTE' || mode === 'UF_TABLE') return null
-  if (value == null || value === '') return null
+  if (value == null || value === '') return undefined
   const cents = Number(value)
   return Number.isInteger(cents) && cents >= 0 ? cents : undefined
 }
@@ -62,15 +63,17 @@ function publicRow(row, audience) {
 
 async function approvedPartner(request, response, next) {
   if (request.auth?.user.role !== 'PARTNER') return next()
-  const [rows] = await getDatabasePool().execute('SELECT pc.status FROM company_members cm JOIN partner_companies pc ON pc.id = cm.company_id WHERE cm.user_id = ? AND cm.status = \'ACTIVE\' LIMIT 1', [request.auth.user.id])
-  if (String(rows[0]?.status || '').toUpperCase() !== 'APPROVED') return response.status(403).json({ error: 'PARTNER_COMPANY_NOT_APPROVED' })
+  if (!canAccessPartnerOperations(request.auth.user.status)) return response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
+  const [rows] = await getDatabasePool().execute('SELECT pc.status FROM company_members cm JOIN partner_companies pc ON pc.id = cm.company_id WHERE cm.user_id = ? AND pc.status = \'ACTIVE\' LIMIT 1', [request.auth.user.id])
+  if (String(rows[0]?.status || '').toUpperCase() !== 'ACTIVE') return response.status(403).json({ error: 'PARTNER_COMPANY_NOT_ACTIVE' })
   return next()
 }
 
 export function createConsultationRouter({ databaseRequired, activeAccount }) {
+  const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
   const catalog = express.Router()
-  catalog.use(databaseRequired, requireRole('CLIENT', 'PARTNER'), activeAccount, approvedPartner)
-  catalog.get('/catalog', async (request, response) => {
+  catalog.use(databaseRequired, requireRole('CLIENT', 'PARTNER'), activeAccount, asyncRoute(approvedPartner))
+  catalog.get('/catalog', asyncRoute(async (request, response) => {
     const search = String(request.query.q || '').trim()
     const category = String(request.query.category || '').trim()
     const conditions = ['status = \'PUBLISHED\'']
@@ -78,6 +81,7 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     if (search) { conditions.push('(title LIKE ? OR description LIKE ? OR category LIKE ?)'); values.push(`%${search}%`, `%${search}%`, `%${search}%`) }
     if (category) { conditions.push('category = ?'); values.push(category) }
     const [rows] = await getDatabasePool().execute(`SELECT code, title, description, category, input_types_json, required_inputs_json, client_price_cents, price_mode, partner_discount_percent, is_crlv, highlighted FROM consultation_catalog WHERE ${conditions.join(' AND ')} ORDER BY highlighted DESC, display_order, title`, values)
+    const [categoryRows] = await getDatabasePool().execute("SELECT DISTINCT category FROM consultation_catalog WHERE status = 'PUBLISHED' AND category IS NOT NULL AND category <> '' ORDER BY category")
     const items = rows.map((row) => publicRow(row, request.auth.user.role))
     const crlv = items.filter((item) => item.isCrlv).map((item) => item.code)
     let ufPrices = []
@@ -88,11 +92,11 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     }
     let partnerCompanyName
     if (request.auth.user.role === 'PARTNER') {
-      const [[company]] = await getDatabasePool().execute('SELECT COALESCE(NULLIF(trade_name, \'\'), legal_name) AS company_name FROM partner_companies pc JOIN company_members cm ON cm.company_id = pc.id WHERE cm.user_id = ? AND cm.status = \'ACTIVE\' LIMIT 1', [request.auth.user.id])
+      const [[company]] = await getDatabasePool().execute('SELECT COALESCE(NULLIF(trade_name, \'\'), legal_name) AS company_name FROM partner_companies pc JOIN company_members cm ON cm.company_id = pc.id WHERE cm.user_id = ? AND pc.status = \'ACTIVE\' LIMIT 1', [request.auth.user.id])
       partnerCompanyName = company?.company_name || undefined
     }
-    response.json({ items, crlvUfPrices: ufPrices, partnerCompanyName })
-  })
+    response.json({ items, categories: categoryRows.map((row) => row.category), crlvUfPrices: ufPrices, partnerCompanyName })
+  }))
   router.use('/api/consultations', catalog)
 
   const admin = express.Router()
@@ -132,6 +136,7 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     if (!current) return response.status(404).json({ error: 'CONSULTATION_NOT_FOUND' })
     const sets = []; const values = []
     let nextPrice = current.client_price_cents == null ? null : Number(current.client_price_cents)
+    let nextPriceMode = current.price_mode
     let nextInputTypes = decodeJson(current.input_types_json, [])
     let nextRequiredInputs = decodeJson(current.required_inputs_json, [])
     for (const [key, value] of entries) {
@@ -140,7 +145,7 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
       if (key === 'priceMode' && !['FIXED', 'QUOTE', 'UF_TABLE'].includes(String(value))) return response.status(400).json({ error: 'INVALID_CONSULTATION_PRICE_MODE' })
       if (key === 'inputTypes' || key === 'requiredInputs') { const normalized = normalizeInputs(value); if (!normalized) return response.status(400).json({ error: 'INVALID_CONSULTATION_INPUTS' }); if (key === 'inputTypes') nextInputTypes = normalized; else nextRequiredInputs = normalized; values.push(JSON.stringify(normalized)) }
       else if (key === 'clientPriceCents') { const price = normalizePrice(value, request.body.priceMode || current.price_mode); if (price === undefined) return response.status(400).json({ error: 'INVALID_CONSULTATION_PRICE' }); nextPrice = price; values.push(price) }
-      else if (key === 'priceMode') values.push(value)
+      else if (key === 'priceMode') { nextPriceMode = value; if (value !== 'FIXED') nextPrice = null; values.push(value) }
       else if (key === 'partnerDiscountPercent') { const discount = Number(value); if (!Number.isFinite(discount) || discount < 0 || discount > 100) return response.status(400).json({ error: 'INVALID_PARTNER_DISCOUNT' }); values.push(discount) }
       else if (key === 'displayOrder') { const order = Number(value); if (!Number.isInteger(order) || order < 0) return response.status(400).json({ error: 'INVALID_DISPLAY_ORDER' }); values.push(order) }
       else if (key === 'privacyReviewed' || key === 'highlighted') values.push(value ? 1 : 0)
@@ -152,7 +157,7 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     const publishing = nextStatus === 'PUBLISHED' && current.status !== 'PUBLISHED'
     const priceChanged = Object.hasOwn(request.body, 'clientPriceCents') || Object.hasOwn(request.body, 'priceMode')
     if (publishing && current.requires_privacy_review && !(request.body.privacyReviewed || current.privacy_reviewed)) return response.status(409).json({ error: 'PRIVACY_REVIEW_REQUIRED' })
-    if ((publishing || priceChanged) && current.price_confirmation_required && request.body.priceConfirmed !== true && nextPrice !== Number(current.client_price_cents)) return response.status(409).json({ error: 'PRICE_CONFIRMATION_REQUIRED' })
+    if ((publishing || priceChanged) && current.price_confirmation_required && request.body.priceConfirmed !== true && (nextPrice !== Number(current.client_price_cents) || nextPriceMode !== current.price_mode)) return response.status(409).json({ error: 'PRICE_CONFIRMATION_REQUIRED' })
     sets.push('updated_at = UTC_TIMESTAMP()'); await getDatabasePool().execute(`UPDATE consultation_catalog SET ${sets.join(', ')} WHERE code = ?`, [...values, request.params.code])
     await writeAudit(request.auth.user.id, 'CONSULTATION_CATALOG_UPDATED', 'consultation_catalog', request.params.code, { fields: entries.map(([key]) => key) })
     response.json({ status: 'updated' })
