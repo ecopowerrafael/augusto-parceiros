@@ -6,6 +6,7 @@ import { consumeRateLimit, requireCsrf, requireRole, writeAudit, validationError
 import { actionSchema, billingItemSchema, documentSchema, evaluateService, externalQuerySchema, fieldSchema, messageSchema, optionSchema, queryMappingSchema, ruleSchema, sectionSchema, serviceBillingSchema, serviceSchema, simulationRequestSchema, validateConfiguration, vehicleModificationDocumentSchema, vehicleModificationMessageSchema, vehicleModificationSchema } from './service-config.js'
 import { HYBRID_SERVICES, isCommercialBillingReady, validateHybridPublication } from './commercial-config.js'
 import { changeServiceVersionStatus } from './service-version-publication.js'
+import { MODIFICATION_RULE_CATALOG } from './modification-details.js'
 
 const router = express.Router()
 const JSON_COLUMNS = new Set(['conditions', 'technical_limits', 'calculation', 'condition_expression', 'visibility_condition', 'required_condition', 'editability_condition', 'default_value', 'payload', 'supported_fields'])
@@ -225,7 +226,9 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     const categoriesByModification = new Map(); const ufsByModification = new Map()
     for (const scope of categoryScopes) { const values = categoriesByModification.get(scope.modification_id) || []; values.push(scope.code); categoriesByModification.set(scope.modification_id, values) }
     for (const scope of ufScopes) { const values = ufsByModification.get(scope.modification_id) || []; values.push(scope.uf); ufsByModification.set(scope.modification_id, values) }
-    response.json({ items: items.map((item) => ({ ...item, billing_name: publicBillingName({ code: item.billing_code, name: item.billing_name }), vehicle_category_codes: categoriesByModification.get(item.id) || [], ufs: ufsByModification.get(item.id) || [] })) })
+    const enriched = items.map((item) => ({ ...item, billing_name: publicBillingName({ code: item.billing_code, name: item.billing_name }), vehicle_category_codes: categoriesByModification.get(item.id) || [], ufs: ufsByModification.get(item.id) || [], rule_metadata: MODIFICATION_RULE_CATALOG[item.code] || null }))
+    const indicators = { total: enriched.length, active: enriched.filter((item) => item.status === 'ACTIVE').length, confirmed: enriched.filter((item) => item.legal_status === 'CONFIRMED').length, pendingLegal: enriched.filter((item) => item.legal_status !== 'CONFIRMED').length, manualReview: enriched.filter((item) => item.requires_manual_review || item.rule_metadata?.mode === 'MANUAL_REVIEW').length, automaticPaths: enriched.filter((item) => item.rule_metadata?.mode === 'AUTOMATIC_WITH_REQUIREMENTS').length }
+    response.json({ items: enriched, indicators })
   })
   router.get('/modification-catalog-reference-data', async (_request, response) => {
     const [[categories], [states], [billingItems]] = await Promise.all([

@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.10.11 — motor de regras em desenvolvimento
+
+- Branch `feature/0-10-11-modifications-rules-engine`, baseada na main 0.10.10.
+- Implementado o registro de regras das 24 modalidades de `OTHER_MODIFICATIONS`, mantendo `legal_status` como autoridade para impedir aprovação automática sem confirmação administrativa.
+- A matriz, fontes, limitações e critérios estão em `docs/REGRAS-MODIFICACOES-0.10.11.md`.
+- O endpoint administrativo do catálogo retorna metadados de regra e indicadores de itens ativos, confirmados, pendentes e sujeitos a análise.
+- Validação ainda em andamento; não houve merge na main, migration, SQL remoto ou chamada à Simples API.
+
 ## 0.10.10 — preparação para homologação de Outras Modificações
 
 - Branch `fix/0-10-10-modifications-homologation`: fluxo público persistente corrigido para chamar `evaluateModifications`, preservando o catálogo e as cobranças do backend.

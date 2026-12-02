@@ -1,5 +1,9 @@
 # Arquitetura
 
+## 0.10.11 — regras de modificações
+
+`server/modification-details.js` mantém o catálogo de regras específicas e a função `assessModificationRule`, enquanto `server/service-config.js` continua como autoridade de validação e cálculo. O catálogo persistido em `vehicle_modifications` mantém status, escopos, documentos e `legal_status`; metadados da regra não substituem essa configuração. O frontend recebe a definição estruturada e não decide permissões, preços ou homologação. Modalidades sem enquadramento seguro permanecem em `MANUAL_REVIEW`.
+
 ## 0.10.6 — carregamento por rota
 
 `src/App.tsx` mantém o roteamento existente, mas importa autenticação, páginas comerciais, pedidos, orçamento, documentos e formulários operacionais por `React.lazy`. O backend, as permissões e os contratos HTTP não mudam: code splitting é uma otimização de carregamento, não uma fronteira de segurança. `Suspense` apresenta um estado breve e acessível enquanto o chunk é baixado. O gerador de PDF/QR continua isolado nos módulos funcionais que já os utilizam.

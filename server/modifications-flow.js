@@ -5,6 +5,7 @@ import { evaluateService, normalizePlate, SERVICE_CONTEXTS } from './service-con
 import { loadActiveModificationCatalog } from './services.js'
 import { isCommercialBillingReady } from './commercial-rules.js'
 import { HYBRID_SERVICES } from './commercial-config.js'
+import { MODIFICATION_RULE_CATALOG, MODIFICATION_RULE_CODES } from './modification-details.js'
 
 export const MODIFICATIONS_IMPLEMENTATION = 'MODIFICATIONS_V1'
 export const MODIFICATIONS_RULES_VERSION = '2026-11-28'
@@ -19,7 +20,7 @@ const fields = [
 ]
 
 export function modificationsFormDefinition(catalog = []) {
-  return { implementation: MODIFICATIONS_IMPLEMENTATION, rulesVersion: MODIFICATIONS_RULES_VERSION, version: 1, service: { code: 'OTHER_MODIFICATIONS', name: 'Outras modificações' }, fields, options: { 'vehicle_target.category': categories, 'vehicle_target.state': states }, modificationCatalog: catalog, allowedAdditionalCodes: [...new Set(catalog.map((item) => String(item.code || '').toUpperCase()).filter((code) => code && !MODIFICATIONS_EXCLUDED_CODES.has(code)))], externalCalls: 0 }
+  return { implementation: MODIFICATIONS_IMPLEMENTATION, rulesVersion: MODIFICATIONS_RULES_VERSION, version: 1, service: { code: 'OTHER_MODIFICATIONS', name: 'Outras modificações' }, fields, options: { 'vehicle_target.category': categories, 'vehicle_target.state': states }, modificationCatalog: catalog, ruleCatalog: MODIFICATION_RULE_CODES.map((code) => ({ code, ...MODIFICATION_RULE_CATALOG[code] })), allowedAdditionalCodes: [...new Set(catalog.map((item) => String(item.code || '').toUpperCase()).filter((code) => code && !MODIFICATIONS_EXCLUDED_CODES.has(code)))], externalCalls: 0 }
 }
 
 async function loadCommercialConfig(pool, role) {

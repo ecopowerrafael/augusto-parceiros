@@ -83,7 +83,7 @@ export function friendlyApiDetails(code: unknown, details: unknown) {
       const message = 'message' in detail ? String(detail.message) : ''
       return message ? `${simulationFieldLabels[field] || 'Campo informado'}: ${message}` : ''
     }).filter(Boolean)
-    return messages.length ? `Dados inválidos no simulador: ${messages.join(' ')}` : ''
+    return messages.length ? `Confira os campos destacados para continuar. ${messages.join(' ')}` : ''
   }
   return ''
 }

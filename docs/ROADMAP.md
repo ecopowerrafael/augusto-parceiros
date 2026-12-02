@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.11 — motor de regras de Outras Modificações
+
+Em desenvolvimento na branch `feature/0-10-11-modifications-rules-engine`. A etapa organiza as 24 modalidades em uma matriz declarativa baseada em fontes oficiais, com avaliação específica e análise manual conservadora. Não iniciar homologação jurídica ou publicação comercial antes de validar os testes, o catálogo persistido e os critérios documentados.
+
 ## 0.10.9 — refinamento da central de consultas
 
 Branch `fix/0-10-9-consultations-branding`: identidade azul `#1942E8`, textos e modal simplificados, preço do CRLV reativo por UF e fechamento global por Escape. Validação local concluída; publicação e homologação visual/WhatsApp permanecem pendentes. Não iniciar a versão 0.11.0 antes da homologação visual.

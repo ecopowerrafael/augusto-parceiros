@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { MODIFICATION_RULE_CODES, MODIFICATION_RULE_CATALOG, assessModificationRule } from './modification-details.js'
+
+describe('motor de regras de Outras Modificações 0.10.11', () => {
+  it('mantém as 24 modalidades cobertas por metadados oficiais', () => {
+    expect(MODIFICATION_RULE_CODES).toHaveLength(24)
+    for (const code of MODIFICATION_RULE_CODES) {
+      expect(MODIFICATION_RULE_CATALOG[code]).toMatchObject({ mode: expect.any(String), source: expect.any(String) })
+    }
+  })
+
+  it('classifica caminhos documentados sem transformar o catálogo em aprovação jurídica', () => {
+    const automatic = [
+      ['COLOR_CHANGE', { coverage: 'YES' }],
+      ['WHEELS_TIRES', { compliance: 'YES' }],
+      ['GNV_INSTALLATION', { service_invoice: 'YES', components_invoice: 'YES', inmetro_registration: 'YES' }],
+      ['FUEL_CHANGE', { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'NO', service_invoice: 'YES', parts_invoice: 'YES' }],
+      ['SECURITY_ARMOR_INSTALLATION', { structural_change: 'NO', service_invoice: 'YES', materials_invoice: 'YES' }],
+      ['POWER_CHANGE', { original_power_cv: '100', new_power_cv: '110', engine_replaced: 'NO', parts_invoice: 'YES', service_invoice: 'YES' }],
+      ['SPECIES_COLLECTION', { manufacture_year: String(new Date().getFullYear() - 31), condition: 'ORIGINAL', has_certificate: 'YES' }],
+      ['PCD_ADAPTATION', { structural_change: 'NO', safety_components_change: 'NO', parts_invoice: 'YES', service_invoice: 'YES' }],
+      ['PASSENGER_CAPACITY_CHANGE', { current_seats: 7, new_seats: 5, interior_rearrangement: 'NO', safety_belts_change: 'NO', parts_invoice: 'YES', service_invoice: 'YES' }],
+      ['BODY_CHANGE', { body_transition_code: 'UTILITY_TO_CARGO', homologation_document: 'YES', body_invoice: 'YES', service_invoice: 'YES' }],
+      ['LOAD_DEVICE_CHANGE', { device_type: 'BOX', within_limits: 'YES', device_invoice: 'YES', service_invoice: 'YES' }],
+    ]
+    for (const [code, details] of automatic) expect(assessModificationRule({ code, details }, 'AUTOMOBILE').manualReview).toBe(false)
+  })
+
+  it('mantém modalidades ambíguas, negativas e de homologação em análise manual', () => {
+    const manual = [
+      'SPECIES_COMPETITION', 'DRIVING_SCHOOL_CONTROLS_INSTALLATION', 'DRIVING_SCHOOL_CONTROLS_REMOVAL',
+      'CHASSIS_LENGTHENING', 'CHASSIS_SHORTENING', 'AXLE_ADDITION', 'MOTORHOME_CONVERSION', 'SPECIES_OTHER', 'OTHER_MODIFICATION',
+    ]
+    for (const code of manual) expect(assessModificationRule({ code, details: {} }, 'AUTOMOBILE').manualReview).toBe(true)
+    expect(assessModificationRule({ code: 'POWER_CHANGE', details: { original_power_cv: '100', new_power_cv: '130', engine_replaced: 'NO', parts_invoice: 'YES', service_invoice: 'YES' } }, 'AUTOMOBILE').manualReview).toBe(true)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { compliance: 'NO' } }, 'AUTOMOBILE').manualReview).toBe(true)
+  })
+})

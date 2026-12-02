@@ -16,6 +16,42 @@ export const COLOR_MODIFICATION_CODES = COLOR_CODES
 export const WHEELS_MODIFICATION_CODE = WHEELS_CODE
 export const SPECIALIZED_MODIFICATION_CODES = new Set([...COLOR_CODES, WHEELS_CODE, ...GNV_CODES, FUEL_CODE, ...ARMOR_CODES, ...PERFORMANCE_CODES, ...SPECIES_CODES, ...ADDITIONAL_CODES])
 
+export const MODIFICATION_RULE_CODES = [
+  'COLOR_CHANGE', 'WRAPPING', 'WHEELS_TIRES', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE',
+  'SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL', 'POWER_CHANGE', 'CYLINDER_CHANGE',
+  'SPECIES_COLLECTION', 'SPECIES_COMPETITION', 'PCD_ADAPTATION', 'DRIVING_SCHOOL_CONTROLS_INSTALLATION',
+  'DRIVING_SCHOOL_CONTROLS_REMOVAL', 'PASSENGER_CAPACITY_CHANGE', 'BODY_CHANGE', 'CHASSIS_LENGTHENING',
+  'CHASSIS_SHORTENING', 'AXLE_ADDITION', 'MOTORHOME_CONVERSION', 'LOAD_DEVICE_CHANGE', 'SPECIES_OTHER',
+  'OTHER_MODIFICATION',
+]
+
+export const MODIFICATION_RULE_CATALOG = Object.freeze({
+  COLOR_CHANGE: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ART_14', note: 'Abrangência superior a 50% da área não envidraçada.' },
+  WRAPPING: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ART_14', note: 'Abrangência superior a 50% da área não envidraçada.' },
+  WHEELS_TIRES: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ANNEX_V_ITEM_37', note: 'Tolerância geral de diâmetro externo de ±3% e ausência de contato.' },
+  GNV_INSTALLATION: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ART_7', note: 'Registro e documentação do sistema devem ser confirmados.' },
+  GNV_REMOVAL: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ART_7', note: 'Retirada e atualização cadastral dependem da documentação.' },
+  FUEL_CHANGE: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ART_7', note: 'Combustível e documentação compatíveis com o procedimento.' },
+  SECURITY_ARMOR_INSTALLATION: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ANNEX_IV_V', note: 'Blindagem e segurança podem exigir homologação específica.' },
+  SECURITY_ARMOR_REMOVAL: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ANNEX_IV_V', note: 'Retirada e alteração cadastral dependem da documentação.' },
+  POWER_CHANGE: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ANNEX_IV_ITEM_04', note: 'Acima de 10% é transformação sujeita à homologação compulsória.' },
+  CYLINDER_CHANGE: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ANNEX_IV_ITEM_04', note: 'Acima de 10% é transformação sujeita à homologação compulsória.' },
+  SPECIES_COLLECTION: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_957_2022', note: 'Registro como coleção depende de certificado e procedimento aplicável.' },
+  SPECIES_COMPETITION: { mode: 'MANUAL_REVIEW', source: 'CTB_AND_DETRAN_SP', note: 'Circulação, finalidade e classificação exigem análise individual.' },
+  PCD_ADAPTATION: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'CTB_AND_DETRAN_SP', note: 'Segurança e estrutura determinam o encaminhamento.' },
+  DRIVING_SCHOOL_CONTROLS_INSTALLATION: { mode: 'MANUAL_REVIEW', source: 'RESOLUTION_1020_2025', note: 'O uso em aprendizagem não equivale automaticamente a modificação homologada.' },
+  DRIVING_SCHOOL_CONTROLS_REMOVAL: { mode: 'MANUAL_REVIEW', source: 'RESOLUTION_1020_2025', note: 'A retirada deve ser conferida no procedimento do veículo.' },
+  PASSENGER_CAPACITY_CHANGE: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ANNEX_IV_V', note: 'Lotação e nova classificação devem corresponder ao anexo aplicável.' },
+  BODY_CHANGE: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_ANNEX_I_IV_V_ART_15', note: 'A carroceria e a transição de classificação precisam ser identificadas.' },
+  CHASSIS_LENGTHENING: { mode: 'MANUAL_REVIEW', source: 'RESOLUTION_916_ANNEX_V_ITEM_39', note: 'Medidas, construção e enquadramento do item 39 exigem conferência.' },
+  CHASSIS_SHORTENING: { mode: 'MANUAL_REVIEW', source: 'RESOLUTION_916_ANNEX_V_ITEM_39', note: 'Medidas, construção e enquadramento do item 39 exigem conferência.' },
+  AXLE_ADDITION: { mode: 'MANUAL_REVIEW', source: 'RESOLUTION_916_ARTS_10_11_12', note: 'Eixo, conformidade, ART e configuração do veículo exigem conferência.' },
+  MOTORHOME_CONVERSION: { mode: 'MANUAL_REVIEW', source: 'RESOLUTION_743_2018_AND_916_ANNEX_IV', note: 'Motorcasa, camper e trailer não são equivalentes para fins de registro.' },
+  LOAD_DEVICE_CHANGE: { mode: 'AUTOMATIC_WITH_REQUIREMENTS', source: 'RESOLUTION_916_AND_DETRAN_SP', note: 'O dispositivo e a finalidade devem estar dentro do escopo confirmado.' },
+  SPECIES_OTHER: { mode: 'MANUAL_REVIEW', source: 'RESOLUTION_916_ANNEXES_I_IV_V', note: 'A espécie atual e a pretendida precisam ser enquadradas no anexo.' },
+  OTHER_MODIFICATION: { mode: 'MANUAL_REVIEW', source: 'RESOLUTION_916_ANNEXES_I_IV_V', note: 'Descrição excepcional não deve ser homologada automaticamente.' },
+})
+
 const options = {
   yesNoUnknown: ['YES', 'NO', 'UNKNOWN'],
   invoice: ['YES', 'NO', 'NOT_PERFORMED'],
@@ -232,35 +268,46 @@ export function effectiveModificationCompliance(entry) {
       return 'UNKNOWN'
     }
   }
-  return upper(entry?.compliance)
+  return upper(entry?.compliance || details.compliance)
+}
+
+const affirmative = (value) => upper(value) === 'YES'
+const invoiceOk = (value) => ['YES', 'NOT_PERFORMED'].includes(upper(value))
+const partsInvoiceOk = (value) => ['YES', 'NOT_PURCHASED'].includes(upper(value))
+
+export function assessModificationRule(entry, category = '') {
+  const code = upper(entry?.code)
+  const details = entry?.details && typeof entry.details === 'object' ? entry.details : {}
+  const vehicleCategory = upper(category || entry?.vehicle_category || entry?.category)
+  const manual = (reason) => ({ code, mode: MODIFICATION_RULE_CATALOG[code]?.mode || 'MANUAL_REVIEW', manualReview: true, reason })
+  const automatic = () => ({ code, mode: MODIFICATION_RULE_CATALOG[code]?.mode || 'AUTOMATIC_WITH_REQUIREMENTS', manualReview: false, reason: null })
+
+  if (COLOR_CODES.has(code)) return upper(details.coverage) === 'UNKNOWN' ? manual('A abrangência da alteração de cor ainda precisa ser confirmada.') : automatic()
+  if (code === WHEELS_CODE) return effectiveModificationCompliance(entry) === 'YES' ? automatic() : manual('A conformidade de rodas e pneus não foi confirmada.')
+  if (GNV_CODES.has(code)) return invoiceOk(details.service_invoice) && affirmative(details.inmetro_registration) && (code !== 'GNV_INSTALLATION' || partsInvoiceOk(details.components_invoice)) && !(['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory) && code === 'GNV_INSTALLATION') ? automatic() : manual('A documentação ou a homologação do sistema de GNV exige conferência.')
+  if (code === FUEL_CODE) return upper(details.current_fuel) !== upper(details.new_fuel) && !['DIESEL', 'OTHER'].includes(upper(details.new_fuel)) && upper(details.engine_replaced) === 'NO' && (invoiceOk(details.service_invoice) || (upper(details.service_invoice) === 'NO' && affirmative(details.responsible_declaration))) && partsInvoiceOk(details.parts_invoice) ? automatic() : manual('A alteração de combustível exige conferência documental.')
+  if (ARMOR_CODES.has(code)) return upper(details.structural_change) === 'NO' && invoiceOk(details.service_invoice) && partsInvoiceOk(details.materials_invoice) ? automatic() : manual('A blindagem exige conferência de estrutura e documentação.')
+  if (PERFORMANCE_CODES.has(code)) {
+    const data = performanceDetails(code, details)
+    const lightVehicle = ['AUTOMOBILE', 'PICKUP', 'UTILITY', 'VAN'].includes(vehicleCategory)
+    const motorcycle = ['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory)
+    const exceedsLightVehicleLimit = lightVehicle && data.variation !== null && data.variation > 10
+    return upper(details.engine_replaced) === 'NO' && !motorcycle && !exceedsLightVehicleLimit && data.variation !== null && partsInvoiceOk(details.parts_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A alteração de potência ou cilindrada depende de enquadramento e documentação.')
+  }
+  if (code === 'SPECIES_COLLECTION') {
+    const age = new Date().getFullYear() - Number(details.manufacture_year)
+    return age > 30 && upper(details.condition) === 'ORIGINAL' && affirmative(details.has_certificate) ? automatic() : manual('O registro de coleção depende de idade, originalidade e certificado.')
+  }
+  if (code === 'PCD_ADAPTATION') return upper(details.structural_change) === 'NO' && upper(details.safety_components_change) === 'NO' && partsInvoiceOk(details.parts_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A adaptação PCD exige conferência de segurança e documentação.')
+  if (code === 'PASSENGER_CAPACITY_CHANGE') return Number(details.new_seats) < Number(details.current_seats) && upper(details.interior_rearrangement) === 'NO' && upper(details.safety_belts_change) === 'NO' && partsInvoiceOk(details.parts_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A alteração de lotação depende do enquadramento e da segurança do veículo.')
+  if (code === 'BODY_CHANGE') return Boolean(text(details.body_transition_code)) && affirmative(details.homologation_document) && partsInvoiceOk(details.body_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A carroceria exige identificação da transição e documentação de homologação.')
+  if (code === 'LOAD_DEVICE_CHANGE') return upper(details.device_type) !== 'OTHER' && affirmative(details.within_limits) && partsInvoiceOk(details.device_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('O dispositivo de carga exige conferência de finalidade, limites e documentos.')
+  if (SPECIES_CODES.has(code) || ADDITIONAL_CODES.has(code)) return manual('Esta modalidade permanece sujeita à análise individual e à homologação declarativa.')
+  return ['NO', 'UNKNOWN'].includes(effectiveModificationCompliance(entry)) ? manual('A conformidade informada não permite aprovação automática.') : automatic()
 }
 
 export function requiresModificationManualReview(entry, category = '') {
-  const code = upper(entry?.code)
-  const details = entry?.details && typeof entry.details === 'object' ? entry.details : {}
-  if (COLOR_CODES.has(code)) return upper(details.coverage) === 'UNKNOWN'
-  if (code === WHEELS_CODE) {
-    if (upper(details.compliance) === 'NO') return true
-    if (upper(details.compliance) === 'UNKNOWN') return !(effectiveModificationCompliance(entry) === 'YES')
-  }
-  if (GNV_CODES.has(code)) return upper(details.service_invoice) === 'NO' || upper(details.inmetro_registration) !== 'YES'
-  if (code === FUEL_CODE) return upper(details.current_fuel) === upper(details.new_fuel) || ['DIESEL', 'OTHER'].includes(upper(details.new_fuel)) || upper(details.engine_replaced) !== 'NO' || (upper(details.service_invoice) === 'NO' && upper(details.responsible_declaration) !== 'YES')
-  if (ARMOR_CODES.has(code)) return upper(details.structural_change) !== 'NO' || upper(details.service_invoice) === 'NO'
-  if (PERFORMANCE_CODES.has(code)) {
-    const data = performanceDetails(code, details)
-    const vehicleCategory = upper(category || entry?.vehicle_category || entry?.category)
-    if (upper(details.engine_replaced) !== 'NO') return true
-    if (['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory)) return true
-    if (data.variation !== null && data.variation > 10 && ['AUTOMOBILE', 'PICKUP', 'UTILITY', 'VAN'].includes(vehicleCategory)) return true
-  }
-  if (code === 'SPECIES_COLLECTION') {
-    const year = Number(details.manufacture_year)
-    const age = new Date().getFullYear() - year
-    return age <= 30 || upper(details.condition) === 'UNKNOWN' || upper(details.has_certificate) === 'NO' || (upper(details.condition) === 'MODIFIED' && upper(details.modifications_regularized) !== 'YES')
-  }
-  if (code === 'SPECIES_COMPETITION') return true
-  if (ADDITIONAL_CODES.has(code)) return true
-  return ['NO', 'UNKNOWN'].includes(effectiveModificationCompliance(entry))
+  return assessModificationRule(entry, category).manualReview
 }
 
 export function blocksModificationAutomatically(entry, category) {

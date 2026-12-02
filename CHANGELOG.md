@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.11 — motor de regras para Outras Modificações
+
+- Criado o registro declarativo das 24 modalidades de `OTHER_MODIFICATIONS`, com fontes oficiais, critérios condicionais e encaminhamento conservador para análise manual.
+- A avaliação específica cobre documentação, categoria, limites técnicos, respostas desconhecidas e exigências de homologação sem aprovar automaticamente itens ainda não confirmados no catálogo.
+- A definição do formulário expõe metadados de regra ao frontend sem hardcode de preços ou catálogo comercial; o painel administrativo passa a receber indicadores e a classificação de cada modalidade.
+- Incluída a matriz oficial em `docs/REGRAS-MODIFICACOES-0.10.11.md`. Não houve migration, SQL remoto, alteração de preços/comissões ou chamada à Simples API.
+
 ## 0.10.10 — homologação de Outras Modificações
 
 - Orçamentos públicos de `OTHER_MODIFICATIONS` agora usam o avaliador híbrido persistido, com catálogo, cobranças e análise manual coerentes com os fluxos autenticados.
