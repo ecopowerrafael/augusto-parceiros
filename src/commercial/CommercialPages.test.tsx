@@ -38,7 +38,7 @@ describe('frente comercial pública', () => {
     expect(screen.getByRole('heading', { name: 'Modificações veiculares' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Consultas' })).toBeTruthy()
     expect(screen.getByText('Consultas e emissão de documento.')).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Consultas' }).closest('article')?.querySelector('a')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Consultas' }).closest('article')?.querySelector('a')?.getAttribute('href')).toBe('/login?next=%2Fcliente%2Fconsultas')
     expect(screen.getByRole('link', { name: /Iniciar minha regularização/i })).toBeTruthy()
     await waitFor(() => expect(screen.getAllByText('DISPONÍVEL PARA ORÇAMENTO').length).toBe(3))
     expect(screen.queryByText('Regularização online, sem precisar comparecer à nossa empresa.')).toBeNull()

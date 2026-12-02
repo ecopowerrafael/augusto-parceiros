@@ -14,7 +14,7 @@ describe('central de divulgação do parceiro', () => {
     render(<PartnerDisclosurePage user={{ id: 'partner-1', role: 'PARTNER', status: 'ACTIVE', name: 'Parceiro Doc', email: 'partner@example.com' }} />)
     await waitFor(() => expect(screen.getAllByText(`${window.location.origin}/ref0101`).length).toBeGreaterThan(0))
     expect(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toContain('wa.me')
-    expect(screen.getByRole('img', { name: /QR Code do link/ })).toBeTruthy()
+    await waitFor(() => expect(screen.getByRole('img', { name: /QR Code do link/ })).toBeTruthy())
     expect(screen.getAllByRole('button', { name: 'Copiar texto' })).toHaveLength(4)
   })
 

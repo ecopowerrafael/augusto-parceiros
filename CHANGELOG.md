@@ -8,6 +8,10 @@
 - Criada a central autenticada de consultas com formulário dinâmico e atendimento manual pelo WhatsApp; dados protegidos não são incluídos na URL.
 - Mantidos sem implementação: fornecedores, variantes, fallback automático, API externa, pedidos financeiros, comissões, carteira e pagamentos.
 - Migration 025 não executada remotamente; branch ainda não integrada à `main`.
+- Ajustada a entrada existente `VEICULAR_SIMPLES_INPUT_MOTOR` para Consulta por Motor, com preço de R$ 79,90 e campo MOTOR obrigatório.
+- A carga inicial da Migration 025 deixa os 89 serviços ativos (`PUBLISHED`), preservando alterações posteriores do administrador.
+- Validação local concluída: 68 arquivos de teste e 424 testes aprovados em worker único (`--maxWorkers=1`), além de lint, typecheck, build, sintaxe Node.js, validação estática da Migration 025 e `git diff --check`.
+- A validação SQL foi estática; a Migration 025 ainda não foi executada em MariaDB nem remotamente. A branch continua aguardando importação manual e homologação do proprietário.
 
 ## 0.10.6 — performance e otimização
 

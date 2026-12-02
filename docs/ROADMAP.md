@@ -2,7 +2,7 @@
 
 ## 0.10.7 — central de consultas e emissão de CRLV
 
-Em desenvolvimento na branch `feature/0-10-7-consultation-marketplace`. O catálogo v2 foi incorporado com 89 entradas, preço comercial por faixa, tabela de CRLV por UF, desconto de parceiro sem comissionamento e atendimento manual pelo WhatsApp. A Migration 025 está preparada para importação manual, sem execução remota. A etapa não está integrada à `main` e aguarda validação de banco, publicação administrativa e homologação visual.
+Em desenvolvimento na branch `feature/0-10-7-consultation-marketplace`. O catálogo v2 foi incorporado com 89 entradas inicialmente ativas, incluindo Consulta por Motor a R$ 79,90, preço comercial por faixa, tabela de CRLV por UF, desconto de parceiro sem comissionamento e atendimento manual pelo WhatsApp. A Migration 025 está preparada para importação manual, sem execução remota. A validação local concluiu 68 arquivos/424 testes, lint, typecheck, build, sintaxe Node.js, validação SQL estática e `git diff --check`. A etapa não está integrada à `main` e aguarda execução real em MariaDB e homologação visual.
 
 ## 0.10.6 — performance e otimização
 

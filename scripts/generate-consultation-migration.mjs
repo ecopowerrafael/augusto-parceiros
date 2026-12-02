@@ -21,12 +21,13 @@ const normalized = catalog.consultas.map((item) => ({
   priceConfirmation: item.custoOrigemTipo === 'A_PARTIR_DE' || item.precoClienteCentavos === null,
   clientPrice: item.precoClienteCentavos,
   priceMode: item.precoClienteCentavos === null ? 'QUOTE' : 'FIXED',
+  status: 'PUBLISHED',
   order: Number(item.ordem),
   highlighted: item.id === 'veicular-simples-input-placa',
   isCrlv: item.nomeOriginal === 'CRLV-e' || item.id.toLowerCase().includes('crlv'),
 }))
 
-const serviceRows = normalized.map((item) => `(${quote(item.code)}, ${quote(item.title)}, ${quote(item.description)}, ${quote(item.category)}, ${json(item.inputTypes)}, ${json(item.inputTypes)}, ${item.originCost === null ? 'NULL' : item.originCost}, ${quote(item.originPriceType)}, ${item.hasVariants ? 1 : 0}, ${item.privacyReview ? 1 : 0}, ${item.priceConfirmation ? 1 : 0}, ${item.clientPrice === null ? 'NULL' : item.clientPrice}, ${quote(item.priceMode)}, ${item.isCrlv ? 1 : 0}, ${item.order}, ${item.highlighted ? 1 : 0})`).join(',\n')
+const serviceRows = normalized.map((item) => `(${quote(item.code)}, ${quote(item.title)}, ${quote(item.description)}, ${quote(item.category)}, ${json(item.inputTypes)}, ${json(item.inputTypes)}, ${item.originCost === null ? 'NULL' : item.originCost}, ${quote(item.originPriceType)}, ${item.hasVariants ? 1 : 0}, ${item.privacyReview ? 1 : 0}, ${item.priceConfirmation ? 1 : 0}, ${item.clientPrice === null ? 'NULL' : item.clientPrice}, ${quote(item.priceMode)}, 30.00, ${quote(item.status)}, ${item.isCrlv ? 1 : 0}, ${item.order}, ${item.highlighted ? 1 : 0})`).join(',\n')
 const ufRows = catalog.crlvPorUf.map((item) => `(${quote(crlvCode)}, ${quote(item.uf)}, ${quote(item.nome)}, ${item.precoClienteCentavos === null ? 'NULL' : item.precoClienteCentavos}, ${quote(item.tipoPreco === 'SOB_CONSULTA' ? 'QUOTE' : 'FIXED')})`).join(',\n')
 
 const sql = `-- Migration 025: catálogo interno de consultas e emissão de CRLV-e.
@@ -72,7 +73,7 @@ CREATE TABLE IF NOT EXISTS consultation_uf_prices (
   CONSTRAINT fk_consultation_uf_service FOREIGN KEY (service_code) REFERENCES consultation_catalog(code) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO consultation_catalog (code, title, description, category, input_types_json, required_inputs_json, source_cost_cents, source_price_type, source_has_variants, requires_privacy_review, price_confirmation_required, client_price_cents, price_mode, is_crlv, display_order, highlighted)
+INSERT INTO consultation_catalog (code, title, description, category, input_types_json, required_inputs_json, source_cost_cents, source_price_type, source_has_variants, requires_privacy_review, price_confirmation_required, client_price_cents, price_mode, partner_discount_percent, status, is_crlv, display_order, highlighted)
 VALUES
 ${serviceRows}
 ON DUPLICATE KEY UPDATE title = VALUES(title), description = VALUES(description), category = VALUES(category), input_types_json = VALUES(input_types_json), source_cost_cents = VALUES(source_cost_cents), source_price_type = VALUES(source_price_type), source_has_variants = VALUES(source_has_variants), requires_privacy_review = VALUES(requires_privacy_review), price_confirmation_required = VALUES(price_confirmation_required), is_crlv = VALUES(is_crlv), display_order = VALUES(display_order), highlighted = VALUES(highlighted);
@@ -103,7 +104,10 @@ const verify = `-- Verificação somente leitura da Migration 025.
 SELECT VERSION() AS mysql_version;
 SELECT COUNT(*) AS migration_025_count FROM schema_migrations WHERE name = '025_consultation_catalog.sql';
 SELECT COUNT(*) AS consultation_catalog_count FROM consultation_catalog;
+SELECT COUNT(*) AS active_consultation_count FROM consultation_catalog WHERE status = 'PUBLISHED';
 SELECT COUNT(*) AS crlv_uf_price_count FROM consultation_uf_prices WHERE service_code = '${crlvCode}';
+SELECT COUNT(*) AS consultation_motor_price FROM consultation_catalog WHERE code = 'VEICULAR_SIMPLES_INPUT_MOTOR' AND title = 'Consulta por Motor' AND description = 'Dados veiculares completos a partir do número do motor.' AND category = 'Veicular' AND client_price_cents = 7990 AND price_mode = 'FIXED' AND partner_discount_percent = 30.00 AND JSON_CONTAINS(required_inputs_json, JSON_QUOTE('MOTOR')) = 1;
+SELECT COUNT(*) AS default_partner_discount_rows FROM consultation_catalog WHERE partner_discount_percent = 30.00;
 SELECT COUNT(*) AS duplicate_consultation_codes FROM (SELECT code FROM consultation_catalog GROUP BY code HAVING COUNT(*) > 1) duplicates;
 SELECT COUNT(*) AS duplicate_crlv_ufs FROM (SELECT service_code, uf FROM consultation_uf_prices WHERE service_code = '${crlvCode}' GROUP BY service_code, uf HAVING COUNT(*) > 1) duplicates;
 SELECT COUNT(*) AS protected_active_rows FROM consultation_catalog WHERE requires_privacy_review = 1 AND status = 'PUBLISHED' AND privacy_reviewed = 0;

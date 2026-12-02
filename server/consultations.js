@@ -84,6 +84,20 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     const [rows] = await getDatabasePool().execute('SELECT * FROM consultation_catalog ORDER BY display_order, title')
     response.json({ items: rows.map((row) => ({ code: row.code, title: row.title, description: row.description, category: row.category, inputTypes: decodeJson(row.input_types_json, []), requiredInputs: decodeJson(row.required_inputs_json, []), clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode, status: row.status, highlighted: Boolean(row.highlighted), isCrlv: Boolean(row.is_crlv), requiresPrivacyReview: Boolean(row.requires_privacy_review), privacyReviewed: Boolean(row.privacy_reviewed), priceConfirmationRequired: Boolean(row.price_confirmation_required), partnerDiscountPercent: Number(row.partner_discount_percent) })) })
   })
+  admin.post('/', requireCsrf, async (request, response) => {
+    const body = request.body || {}
+    const code = String(body.code || '').trim().toUpperCase().replace(/[^A-Z0-9_]+/g, '_')
+    const title = String(body.title || '').trim(); const description = String(body.description || '').trim(); const category = String(body.category || '').trim()
+    if (!code || !title || !description || !category || !Array.isArray(body.requiredInputs)) return response.status(400).json({ error: 'INVALID_CONSULTATION_DATA' })
+    const priceMode = ['FIXED', 'QUOTE', 'UF_TABLE'].includes(String(body.priceMode)) ? String(body.priceMode) : 'QUOTE'
+    const price = body.clientPriceCents == null || body.clientPriceCents === '' ? null : Number(body.clientPriceCents)
+    if (priceMode === 'FIXED' && (!Number.isInteger(price) || price < 0)) return response.status(400).json({ error: 'INVALID_CONSULTATION_PRICE' })
+    try {
+      await getDatabasePool().execute('INSERT INTO consultation_catalog (code, title, description, category, input_types_json, required_inputs_json, client_price_cents, price_mode, partner_discount_percent, status, display_order, highlighted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'DRAFT\', ?, ?)', [code, title, description, category, JSON.stringify(body.inputTypes || body.requiredInputs), JSON.stringify(body.requiredInputs), priceMode === 'FIXED' ? price : null, priceMode, Number(body.partnerDiscountPercent ?? 30), Number(body.displayOrder || 0), body.highlighted ? 1 : 0])
+    } catch (error) { if (error?.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'CONSULTATION_CODE_ALREADY_EXISTS' }); throw error }
+    await writeAudit(request.auth.user.id, 'CONSULTATION_CATALOG_CREATED', 'consultation_catalog', code, { status: 'DRAFT' })
+    response.status(201).json({ code, status: 'DRAFT' })
+  })
   admin.get('/crlv-prices', async (_request, response) => {
     const [rows] = await getDatabasePool().execute('SELECT service_code, uf, uf_name, client_price_cents, price_mode FROM consultation_uf_prices ORDER BY uf')
     response.json({ items: rows.map((row) => ({ ...row, clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents) })) })

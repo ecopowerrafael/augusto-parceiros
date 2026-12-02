@@ -7,8 +7,10 @@
 - Migration 025, precheck e verify foram preparados, mas não importados remotamente. A aplicação depende da importação manual pelo phpMyAdmin antes da homologação funcional.
 - Backend preparado para catálogo publicado, edição administrativa individual, preços por UF do CRLV e atendimento manual via WhatsApp; não há pedidos, comissões, carteira, pagamentos ou chamadas externas.
 - Catálogo público autenticado, formulário dinâmico e card da home usam carregamento sob demanda dentro do módulo autenticado; a home não importa o JSON nem as telas da central.
-- Privacidade: serviços que exigem revisão permanecem DRAFT até revisão explícita do administrador; dados protegidos não são enviados em URLs de WhatsApp.
-- Pendentes: validação com MariaDB real, importação manual da Migration 025, publicação administrativa dos serviços autorizados e homologação visual autenticada. Não houve merge na `main` nem deploy desta etapa.
+- Configuração inicial: os 89 serviços são semeados como `PUBLISHED` para solicitação manual; o administrador pode desativar cada serviço individualmente. Consulta por Motor usa o identificador `VEICULAR_SIMPLES_INPUT_MOTOR`, preço de R$ 79,90 e campo obrigatório `MOTOR`.
+- Privacidade: solicitações com dados protegidos são aceitas para atendimento manual, mas identificadores pessoais não são enviados em URLs de WhatsApp; finalidade, autorização e disponibilidade ficam sob conferência do suporte.
+- Validação local concluída: 68 arquivos e 424 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js, validação estática dos INSERTs/JSON/ordem da Migration 025 e `git diff --check`.
+- Pendentes: execução real em MariaDB, importação manual da Migration 025, homologação visual autenticada e confirmação do fluxo WhatsApp pelo proprietário. Não houve merge na `main` nem deploy desta etapa.
 
 ## 0.10.6 — performance e otimização
 

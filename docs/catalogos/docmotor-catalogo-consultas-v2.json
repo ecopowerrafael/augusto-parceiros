@@ -1222,9 +1222,9 @@
     {
       "id": "veicular-simples-input-motor",
       "ordem": 50,
-      "nomeOriginal": "Veicular Simples (Input Motor)",
+      "nomeOriginal": "Consulta por Motor",
       "categoriaOriginal": "Veicular",
-      "descricaoOriginal": "Cadastro do veiculo pelo numero do motor: placa, chassi, RENAVAM, marca/modelo, ano, cor, municipio e UF, conforme o registro.",
+      "descricaoOriginal": "Dados veiculares completos a partir do número do motor.",
       "entradaOriginal": "número do motor",
       "tiposEntrada": [
         "MOTOR"
@@ -1236,9 +1236,9 @@
       "acaoOriginal": "Consultar",
       "variantesNaoCapturadas": false,
       "tipoPreco": "FIXO_PROPOSTO",
-      "precoClienteCentavos": 2000,
-      "precoParceiroCentavos": 1400,
-      "margemParceiroCentavos": 600,
+      "precoClienteCentavos": 7990,
+      "precoParceiroCentavos": 5593,
+      "margemParceiroCentavos": 2397,
       "revisaoPrivacidadeNecessaria": true,
       "status": "RASCUNHO",
       "observacaoPreco": "Preço calculado pela faixa comercial definida."
