@@ -6,6 +6,8 @@
 - Linguagem do formulário ajustada para o consumidor: “Regularize as modificações do seu veículo”, “Solicitar orçamento”, “Solicitar serviço” e “Solicitar análise”.
 - Criado `docs/HOMOLOGACAO-OUTRAS-MODIFICACOES.md` com a matriz operacional dos 27 itens e roteiro de homologação.
 - Não houve migration, SQL remoto, alteração de preços/comissões ou chamada externa paga. Homologação online ainda pendente.
+- Correção final: `OTHER_MODIFICATIONS` carrega todas as cobranças declarativas persistidas (`billing_mode`, condições, quantidades, valores personalizados, natureza e visibilidade), preservando o cálculo completo quando configurado e `ANALYSIS_REQUIRED` com total nulo quando incompleto.
+- Ações comerciais do formulário de modificações usam o azul institucional `#1942E8`; vermelho permanece reservado a erro e ações destrutivas. Validação local concluída com 448 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
 
 ## 0.10.9 — refinamento da central de consultas
 

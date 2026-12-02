@@ -6,6 +6,8 @@
 - O painel administrativo mantém o catálogo em `/admin/catalogo-modificacoes` e a configuração comercial em `/admin/servicos-e-precos`; nenhum item foi marcado como legalmente confirmado por código.
 - Documento de homologação: `docs/HOMOLOGACAO-OUTRAS-MODIFICACOES.md`.
 - Validação online, revisão dos 27 itens, documentos, escopos por UF/categoria e aprovação comercial permanecem pendentes do proprietário.
+- Cobranças declarativas do fluxo público agora carregam a estrutura completa persistida, incluindo condições e quantidades; configuração completa calcula o orçamento e configuração incompleta permanece em `ANALYSIS_REQUIRED`, sem total ou contratação.
+- Ações de `OTHER_MODIFICATIONS` usam azul institucional; validação local final: 71 arquivos e 448 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados. Homologação visual e online continuam pendentes.
 
 ## 0.10.9 — refinamento da central de consultas
 
