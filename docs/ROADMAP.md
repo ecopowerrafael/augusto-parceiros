@@ -2,7 +2,7 @@
 
 ## 0.10.8 — navegação e central pública de consultas
 
-Em preparação na branch `fix/0-10-8-consultations-navigation-ui`. O escopo separa a central pública `/consultas` dos painéis autenticados, preserva o atendimento manual e melhora o catálogo administrativo. Não criar migration: a Migration 025 permanece instalada e imutável. O merge na `main` depende de autorização posterior e da validação local.
+Em preparação na branch `fix/0-10-8-consultations-navigation-ui`. O escopo separa a central pública `/consultas` dos painéis autenticados, preserva o atendimento manual e melhora o catálogo administrativo. A correção final do editor de preços usa conversão única e consistente para prévia e salvamento. Não criar migration: a Migration 025 permanece instalada e imutável. O merge na `main` depende da publicação autorizada e da validação online.
 
 ## 0.10.7 — central de consultas e emissão de CRLV
 

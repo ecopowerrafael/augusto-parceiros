@@ -2,6 +2,8 @@
 
 ## 0.10.8 — preparação para homologação
 
+- Correção final do editor de preços concluída na branch: prévia, CRLV e salvamento usam a mesma conversão de reais para centavos. Validação local: 71 arquivos/443 testes em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+
 - Revisão final validada localmente: CRLV público sem campos comerciais internos, menu CLIENT alinhado ao `admin-navigation`, painel estilizado e preços alternáveis entre fixo/sob consulta com confirmação administrativa quando exigida.
 - Testes finais: 71 arquivos, 437 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
 - Implementação em `fix/0-10-8-consultations-navigation-ui`; não integrada à `main` nesta etapa.

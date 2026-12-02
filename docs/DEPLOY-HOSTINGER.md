@@ -2,6 +2,8 @@
 
 ## 0.10.8 — branch de homologação
 
+- Publicação preparada com correção do cálculo monetário do painel de consultas; a conversão de reais para centavos é compartilhada entre prévia e persistência. Não houve SQL remoto nem alteração da Migration 025.
+
 - Revisão final validada no commit desta branch; não houve alteração de banco nem execução da Migration 025.
 - Branch: `fix/0-10-8-consultations-navigation-ui`; ainda não publicada na `main`.
 - Antes de qualquer merge, executar lint, typecheck, testes, build, sintaxe Node.js e `git diff --check`.
