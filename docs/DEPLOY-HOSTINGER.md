@@ -7,6 +7,7 @@
 - Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, noindex, Mercado Pago TEST e ausência de chamadas pagas à Simples API.
 - Não executar SQL remoto nem reimportar as Migrations 023/024.
 - Validação local concluída: 65 arquivos de teste e 400 testes aprovados, lint/typecheck/build/sintaxe Node.js/`git diff --check` aprovados. A branch ainda não foi integrada à `main`; deploy e endpoints online permanecem pendentes de autorização/publicação.
+- Revisão visual local parcial concluída em navegador real; a rota autenticada `/parceiro/divulgacao` redirecionou para não autorizado sem sessão, portanto não declarar QR Code ou dashboard homologados. A tag `rollback-before-0.10.5` aponta para `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
 
 ## 0.10.4 — auditoria e Migration 024 em branch dedicada
 

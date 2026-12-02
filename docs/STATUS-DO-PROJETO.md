@@ -8,6 +8,9 @@
 - A dashboard do parceiro também oferece o atalho `Divulgar`; menu, rota e QR Code reutilizam a atribuição persistida existente.
 - A pendência financeira/comercial da 0.10.4 permanece aberta em `docs/HOMOLOGACAO-FASE-0.10.4.md`.
 - Validação automatizada: 65 arquivos de teste e 400 testes aprovados; lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados. Validação visual real ainda pendente; não há merge na `main` nem chamadas pagas, pagamentos ou SQL remoto.
+- Revisão visual local: páginas públicas verificadas em navegador real em desktop maximizado e viewport reduzido; CTAs, imagens, copy segmentada e ausência de materiais fictícios foram conferidos. Não foi possível reproduzir exatamente 390×844, 1440×900 e 320px nem autenticar um parceiro neste ambiente; dashboard, QR Code decodificado e isolamento entre contas permanecem pendentes de homologação autenticada.
+- Performance: `dist/assets/index-*.js` ficou em aproximadamente 1,45 MB (628 kB gzip) e `index-*.css` em 100,85 kB (19,36 kB gzip). O aviso é causado pelo bundle monolítico existente e por `qrcode`, também usado estaticamente em pedidos/PDF; não foi aplicada refatoração estrutural nesta versão.
+- Rollback preparado: `rollback-before-0.10.5` aponta para a main remota confirmada `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
 
 ## 0.10.4 — auditoria final em branch dedicada
 

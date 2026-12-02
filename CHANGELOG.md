@@ -8,6 +8,7 @@
 - Adicionado o atalho `Divulgar` à dashboard e à navegação compartilhada do parceiro.
 - Mantida aberta a pendência de homologação financeira/comercial da 0.10.4; não houve alteração de carteira, comissões, pagamentos ou banco.
 - Validação local aprovada: 65 arquivos de teste, 400 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+- Revisão visual local parcial registrada; autenticação real, QR Code decodificado e homologação online permanecem pendentes. Bundle medido em cerca de 1,45 MB (628 kB gzip), sem refatoração estrutural para esta versão.
 
 ## 0.10.4 — auditoria de indicações e segregação financeira
 
