@@ -38,7 +38,7 @@ export function diagnoseService(service, version, billing, commission, catalogPe
     if (billingAmountIsMissing(item)) issues.push(diagnostic('BILLING_AMOUNT_MISSING', `Valor não definido para ${item.code}.`))
   }
   if (!commission) issues.push(diagnostic('COMMISSION_MISSING', 'Configuração padrão de comissão não encontrada.'))
-  if (catalogPending > 0 && spec.code === 'OTHER_MODIFICATIONS') issues.push(diagnostic('CATALOG_PENDING', `${catalogPending} item(ns) do catálogo ainda exigem homologação ou análise manual.`, 'INFO'))
+  if (catalogPending > 0 && spec.code === 'OTHER_MODIFICATIONS') issues.push(diagnostic('CATALOG_PENDING', `${catalogPending} item(ns) do catálogo ainda exigem homologação ou análise manual. Revise os itens em /admin/catalogo-modificacoes antes de publicar.`, 'INFO'))
   return issues
 }
 

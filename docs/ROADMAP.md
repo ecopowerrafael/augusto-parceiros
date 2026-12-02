@@ -257,3 +257,9 @@ Concluída e incorporada à Fase 3.9 na versão `0.4.2`. A Migration 007 foi ins
 # Atualização 0.10.1 — fundação premium
 
 Em preparação na branch `feature/0-10-1-premium-foundation`: alinhamento de numeração comercial, base visual premium dos painéis e componentes reutilizáveis. A branch não foi integrada à `main` nem publicada nesta missão.
+# Próxima homologação — versão 0.10.10
+
+- Corrigir e homologar o orçamento persistente de `OTHER_MODIFICATIONS` usando o avaliador híbrido e os 27 itens do catálogo da Migration 010.
+- Revisar no painel `/admin/catalogo-modificacoes` os requisitos jurídicos, documentos, categorias e UFs antes de publicar qualquer combinação.
+- Validar os fluxos público, cliente, parceiro e administrador; manter itens não confirmados em análise manual.
+- Não executar migrations, SQL remoto, chamadas pagas ou iniciar a versão 0.11.0 nesta etapa.

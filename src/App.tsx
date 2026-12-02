@@ -67,7 +67,8 @@ function RouteBoundary({ children }: { children: ReactNode }) {
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" />
-  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><img src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>{commercialCopy.subtitle}</p></div>{form}</main></div>
+  const subtitle = serviceCode === 'OTHER_MODIFICATIONS' ? 'Informe as modificações realizadas e consulte a viabilidade da regularização.' : commercialCopy.subtitle
+  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><img src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>{subtitle}</p></div>{form}</main></div>
 }
 
 function App() {
@@ -101,11 +102,11 @@ function App() {
   if (path === '/cadastro-de-motor-sem-nota-fiscal') return <RouteBoundary><LegacyCommercialRedirect to="/cadastro-de-motor" /></RouteBoundary>
   if (path === '/suspensao-rebaixada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." description="Consulte as taxas e serviços para regularizar seu veículo." /></RouteBoundary>
   if (path === '/suspensao-elevada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." /></RouteBoundary>
-  if (path === '/modificacoes-veiculares') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." /></RouteBoundary>
+  if (path === '/modificacoes-veiculares') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo." description="Informe as modificações realizadas e consulte a viabilidade da regularização." /></RouteBoundary>
   if (path === '/rodas-e-pneus') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularização de rodas e pneus" description="Orientação especializada para alterações em rodas e pneus, vinculada ao catálogo de modificações veiculares." /></RouteBoundary>
   if (path === '/orcamento/cadastro-de-motor') return <RouteBoundary><PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." /></RouteBoundary>
   if (path === '/orcamento/suspensao') return <RouteBoundary><PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." /></RouteBoundary>
-  if (path === '/orcamento/outras-modificacoes') return <RouteBoundary><PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo junto ao Detran." /></RouteBoundary>
+  if (path === '/orcamento/outras-modificacoes') return <RouteBoundary><PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo." /></RouteBoundary>
   if (path.startsWith('/orcamento/recuperar/')) return <RouteBoundary><BudgetRecoveryPage token={decodeURIComponent(path.split('/').pop() || '')} /></RouteBoundary>
   return <RouteBoundary><CommercialHomePage /></RouteBoundary>
 }

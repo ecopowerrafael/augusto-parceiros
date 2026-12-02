@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.10 — homologação de Outras Modificações
+
+- Orçamentos públicos de `OTHER_MODIFICATIONS` agora usam o avaliador híbrido persistido, com catálogo, cobranças e análise manual coerentes com os fluxos autenticados.
+- Linguagem do formulário ajustada para o consumidor: “Regularize as modificações do seu veículo”, “Solicitar orçamento”, “Solicitar serviço” e “Solicitar análise”.
+- Criado `docs/HOMOLOGACAO-OUTRAS-MODIFICACOES.md` com a matriz operacional dos 27 itens e roteiro de homologação.
+- Não houve migration, SQL remoto, alteração de preços/comissões ou chamada externa paga. Homologação online ainda pendente.
+
 ## 0.10.9 — refinamento da central de consultas
 
 - Ajustes finais: azul institucional `#1942E8` nos controles da central, preço do CRLV atualizado imediatamente por UF (incluindo “Sob consulta”) e fechamento global por Escape.

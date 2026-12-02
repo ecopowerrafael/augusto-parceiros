@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { getDatabasePool, withTransaction } from './database.js'
 import { consumeRateLimit, requireAuth, requireCsrf, requireRole, writeAudit, writeAuditWithExecutor } from './auth.js'
 import { loadActiveModificationCatalog, loadEditor, simulateLoadedService } from './services.js'
+import { evaluateModifications } from './modifications-flow.js'
 import { HYBRID_SERVICES, isCommercialBillingReady } from './commercial-config.js'
 import { simulationRequestSchema } from './service-config.js'
 import { buildCommissionSnapshot } from './commissions.js'
@@ -38,7 +39,14 @@ async function loadPublicVersion(pool, serviceCode, role = 'PUBLIC') {
   const spec = HYBRID_SERVICES.find((item) => item.code === service.code)
   if (spec && !isCommercialBillingReady(spec, billing, new Date(), role === 'PARTNER' ? 'partner' : 'client')) return null
   const editor = await loadEditor(service.version_id)
-  return { service, editor }
+  return { service, editor, billing }
+}
+
+export function simulateBudgetService({ serviceCode, loaded, answers, modificationCatalog }) {
+  if (serviceCode === 'OTHER_MODIFICATIONS') {
+    return { version: loaded.editor.version?.version_number || 1, result: evaluateModifications({ answers, billingItems: loaded.billing, modificationCatalog }) }
+  }
+  return simulateLoadedService({ ...loaded.editor, modificationCatalog }, { answers, fixtureContext: {} })
 }
 
 async function loadBudgetSettings(pool) {
@@ -116,7 +124,7 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
   const loaded = await loadPublicVersion(pool, serviceCode, request.auth?.user?.role || 'PUBLIC')
   if (!loaded) throw Object.assign(new Error('SERVICE_NOT_AVAILABLE'), { code: 'SERVICE_NOT_AVAILABLE' })
   const modificationCatalog = await loadActiveModificationCatalog(pool).catch((error) => error.code === 'ER_NO_SUCH_TABLE' ? [] : Promise.reject(error))
-  const simulation = simulateLoadedService({ ...loaded.editor, modificationCatalog }, parsed.data)
+  const simulation = simulateBudgetService({ serviceCode, loaded, answers: parsed.data.answers, modificationCatalog })
   const result = simulation.result
   const settings = await loadBudgetSettings(pool)
   if (!settings.public_budget_enabled && !request.auth?.user) throw Object.assign(new Error('PUBLIC_BUDGETS_DISABLED'), { code: 'PUBLIC_BUDGETS_DISABLED' })
@@ -164,6 +172,7 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
     budgetId, commercialNumber, publicToken: rawToken, validUntil,
     status: result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED',
     result,
+    manualContact: { manual_whatsapp: String(settings.support_whatsapp || '') },
     budget: { id: budgetId, commercialNumber, publicToken: rawToken, serviceCode, serviceName: loaded.service.name, issuedAt: now, validUntil, status: result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED', technicalStatus: technicalStatus(result), totalCents: result.total_cents },
   }
 }

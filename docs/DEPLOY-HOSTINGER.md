@@ -658,3 +658,10 @@ Após eventual publicação autorizada, verificar `/api/health`, `/api/runtime-c
 # Versão 0.10.7 — central de consultas
 
 Publicação concluída na `main` em `746ff38ea5497e992ae8445b2d9a001b0a14c3c1`. O rollback `rollback-before-0.10.7` aponta para `9bff02f13507fbf0c604912fdf02330ffd144c4f`. O proprietário confirmou a importação manual e o verify da Migration 025 no banco `u891593158_doc` em 02/12/2026, MariaDB 11.8.9, com 89 consultas, 89 ativas, 27 UFs e sem duplicidades; o agente não executou SQL remoto nem reimportou a migration. O deploy foi confirmado por HTTP: `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram `0.10.7`, com `staging`, `allowIndexing=false` e `X-Robots-Tag: noindex`. A homologação visual/WhatsApp permanece manual.
+# 0.10.10 — instruções de homologação
+
+- Esta versão deve ser publicada somente na branch `fix/0-10-10-modifications-homologation` até autorização explícita para integração.
+- Não há SQL ou migration para importar nesta entrega. A Migration 010 permanece histórica e não deve ser reexecutada.
+- Após o deploy, testar `/modificacoes-veiculares` e `/orcamento/outras-modificacoes` no ambiente staging, além dos fluxos autenticados equivalentes.
+- Revisar os 27 itens em `/admin/catalogo-modificacoes`; itens `A_CONFIRMAR`, incompatíveis ou incompletos devem resultar em análise manual.
+- Preservar `ALLOW_INDEXING=false`, noindex, Mercado Pago `TEST`, credenciais, preços, comissões e regras técnicas.

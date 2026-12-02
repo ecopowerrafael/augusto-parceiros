@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.10.10 — preparação para homologação de Outras Modificações
+
+- Branch `fix/0-10-10-modifications-homologation`: fluxo público persistente corrigido para chamar `evaluateModifications`, preservando o catálogo e as cobranças do backend.
+- O painel administrativo mantém o catálogo em `/admin/catalogo-modificacoes` e a configuração comercial em `/admin/servicos-e-precos`; nenhum item foi marcado como legalmente confirmado por código.
+- Documento de homologação: `docs/HOMOLOGACAO-OUTRAS-MODIFICACOES.md`.
+- Validação online, revisão dos 27 itens, documentos, escopos por UF/categoria e aprovação comercial permanecem pendentes do proprietário.
+
 ## 0.10.9 — refinamento da central de consultas
 
 - Implementação concluída na branch `fix/0-10-9-consultations-branding`; catálogo público, cliente e parceiro usam ações azuis escopadas e modal comercial simplificado.

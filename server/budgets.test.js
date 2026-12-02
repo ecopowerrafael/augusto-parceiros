@@ -10,7 +10,8 @@ vi.mock('./services.js', () => ({
   simulateLoadedService: vi.fn().mockReturnValue({ version: 2, result: { viability: 'VIABLE', commercial_available: true, values: { 'vehicle_target.plate': 'AAA1234' }, items: [{ code: 'SERVICE_FEE', total_cents: 16000 }], display_items: [{ code: 'SERVICE_FEE', total_cents: 16000 }], documents: [], reasons: [], total_cents: 16000 } }),
 }))
 vi.mock('./commercial-config.js', () => ({ HYBRID_SERVICES: [{ code: 'ENGINE_REGISTRATION', requiredBilling: [] }], isCommercialBillingReady: vi.fn().mockReturnValue(true) }))
-const { budgetTechnicalStatus, createBudget, createBudgetRouter, hashBudgetToken, publicBudgetView } = await import('./budgets.js')
+const { loadActiveModificationCatalog, simulateLoadedService } = await import('./services.js')
+const { budgetTechnicalStatus, createBudget, createBudgetRouter, hashBudgetToken, publicBudgetView, simulateBudgetService } = await import('./budgets.js')
 
 const pendingToken = 'a'.repeat(43)
 let pendingRow
@@ -59,6 +60,37 @@ describe('orçamentos persistentes', () => {
   it('separates commercial status from technical viability', () => {
     expect(budgetTechnicalStatus({ commercial_available: true })).toBe('COMMERCIAL_READY')
     expect(budgetTechnicalStatus({ commercial_available: false })).toBe('ANALYSIS_REQUIRED')
+  })
+
+  it('usa o avaliador híbrido de modificações ao gerar orçamento persistente', () => {
+    const simulation = simulateBudgetService({
+      serviceCode: 'OTHER_MODIFICATIONS',
+      loaded: { editor: { version: { version_number: 1 } }, billing: [{ code: 'ADDITIONAL_MODIFICATION', billing_mode: 'CONDITIONAL', condition_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, quantity_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, default_amount_cents: 30000, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', payment_mode: 'DOC_MOTOR', include_in_total: 1 } ] },
+      answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES', details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } }] },
+      modificationCatalog: [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }],
+    })
+    expect(simulation.result.values['modifications.additional'][0].code).toBe('COLOR_CHANGE')
+    expect(simulation.result.total_cents).toBe(30000)
+    expect(simulateLoadedService).not.toHaveBeenCalled()
+  })
+
+  it('gera orçamento público de outras modificações pelo endpoint híbrido', async () => {
+    loadActiveModificationCatalog.mockResolvedValueOnce([{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }])
+    execute.mockImplementation(async (sql) => {
+      const text = String(sql)
+      if (text.includes('FROM services')) return [[{ id: 'other-service-id', code: 'OTHER_MODIFICATIONS', name: 'Outras modificações', slug: 'outras-modificacoes', version_id: 'other-version-id' }]]
+      if (text.includes('FROM service_billing_items')) return [[{ code: 'ADDITIONAL_MODIFICATION', default_amount_cents: 30000, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', payment_mode: 'DOC_MOTOR', item_status: 'PUBLISHED', visible_to_client: 1, billing_mode: 'CONDITIONAL', condition_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, quantity_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, include_in_total: 1 }]]
+      if (text.includes('FROM application_settings')) return [[{ company_name: 'Doc Motor', support_whatsapp: '5515997118125', budget_validity_days: 7, public_budget_enabled: 1 }]]
+      if (text.includes('FROM commission_settings')) return [[]]
+      if (text.includes('FROM partner_referrals') || text.includes('FROM referral')) return [[]]
+      if (text.includes('FROM budget_sequences')) return [[{ next_number: 9 }]]
+      return [{ affectedRows: 1 }]
+    })
+    const response = await invokeBudgetRoute('POST', '/public', { body: { serviceCode: 'OTHER_MODIFICATIONS', answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES', details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } }] } } })
+    expect(response.status).toBe(201)
+    expect(response.body.result.values['modifications.additional'][0].code).toBe('COLOR_CHANGE')
+    expect(response.body.result.total_cents).toBe(30000)
+    expect(response.body.manualContact).toEqual({ manual_whatsapp: '5515997118125' })
   })
 
   it('does not expose internal commission data in the public recovery view', () => {
