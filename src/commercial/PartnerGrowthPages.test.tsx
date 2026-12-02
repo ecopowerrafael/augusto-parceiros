@@ -7,7 +7,7 @@ describe('captação comercial de parceiros', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); document.head.innerHTML = '' })
 
   it('mantém páginas segmentadas com CTAs reais e catálogo publicado', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [{ code: 'ENGINE_REGISTRATION' }, { code: 'OTHER_MODIFICATIONS' }] }), { status: 200 }))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input).includes('/api/auth/me') ? new Response(JSON.stringify({ user: null }), { status: 200 }) : new Response(JSON.stringify({ items: [{ code: 'ENGINE_REGISTRATION' }, { code: 'OTHER_MODIFICATIONS' }] }), { status: 200 }))
     render(<PartnerGrowthPage variant="oficinas" />)
     expect(screen.getByRole('heading', { name: /Você modifica o veículo/ })).toBeTruthy()
     expect(screen.getAllByRole('link', { name: /Quero ser parceiro/ })[0].getAttribute('href')).toBe('/cadastro-parceiro')
@@ -17,10 +17,23 @@ describe('captação comercial de parceiros', () => {
   })
 
   it('expõe conteúdo específico para afiliados sem prometer renda garantida', () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input).includes('/api/auth/me') ? new Response(JSON.stringify({ user: null }), { status: 200 }) : new Response(JSON.stringify({ items: [] }), { status: 200 }))
     render(<PartnerGrowthPage variant="empreendedores" />)
     expect(screen.getByText(/sem estabelecimento físico/)).toBeTruthy()
     expect(screen.getByText(/Comissões dependem das condições comerciais/)).toBeTruthy()
     expect(screen.queryByText(/renda garantida/i)).toBeNull()
+  })
+
+  it('diferencia falha de catálogo de catálogo sem serviços publicados', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input).includes('/api/auth/me') ? new Response(JSON.stringify({ user: null }), { status: 200 }) : Promise.reject(new Error('offline')))
+    render(<PartnerGrowthPage variant="desmanches" />)
+    await waitFor(() => expect(screen.getAllByText('Não foi possível consultar o catálogo agora.')).toHaveLength(3))
+    expect(screen.queryByText('Atendimento especializado')).toBeNull()
+  })
+
+  it('leva parceiro ativo ao painel em vez de exibir cadastro novamente', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input).includes('/api/auth/me') ? new Response(JSON.stringify({ user: { role: 'PARTNER', status: 'ACTIVE' } }), { status: 200 }) : new Response(JSON.stringify({ items: [] }), { status: 200 }))
+    render(<PartnerGrowthPage variant="general" />)
+    await waitFor(() => expect(screen.getAllByRole('link', { name: /Ir para meu painel/ })[0].getAttribute('href')).toBe('/parceiro'))
   })
 })

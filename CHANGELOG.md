@@ -7,8 +7,11 @@
 - Criada a central autenticada `/parceiro/divulgacao`, reutilizando o link persistido do parceiro e gerando QR Code local, textos copiáveis, WhatsApp e compartilhamento nativo.
 - Adicionado o atalho `Divulgar` à dashboard e à navegação compartilhada do parceiro.
 - Mantida aberta a pendência de homologação financeira/comercial da 0.10.4; não houve alteração de carteira, comissões, pagamentos ou banco.
-- Validação local aprovada: 65 arquivos de teste, 400 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+- Validação local aprovada nesta revisão: 66 arquivos de teste, 404 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
 - Revisão visual local parcial registrada; autenticação real, QR Code decodificado e homologação online permanecem pendentes. Bundle medido em cerca de 1,45 MB (628 kB gzip), sem refatoração estrutural para esta versão.
+- Correções finais: texto de desmanches revisado, CTAs de parceiro ativo direcionados ao painel, links de indicação inativos ocultados e falhas de catálogo distinguidas de catálogo sem serviços.
+- A central de divulgação agora só confirma cópia quando a API ou o fallback móvel efetivamente conseguem copiar; cancelamentos/falhas do compartilhamento nativo preservam WhatsApp e cópia manual.
+- Metadados Open Graph/Twitter e canonical das landing pages são renderizados no fallback HTML do servidor para compartilhadores sem JavaScript. O QR Code tem teste real de geração de matriz e PNG; leitura por câmera e homologação autenticada continuam pendentes.
 
 ## 0.10.4 — auditoria de indicações e segregação financeira
 

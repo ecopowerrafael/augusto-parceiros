@@ -739,12 +739,29 @@ app.use('/api/admin/commercial-config', createCommercialConfigRouter({ databaseR
 app.use('/api/partner/modifications', createModificationsRouter({ databaseRequired, activeAccount, role: 'PARTNER' }))
 
 app.use(express.static(dist, { index: false }))
-app.get('*', asyncRoute(async (_request, response, next) => {
+const publicPartnerMetadata = {
+  '/parceiros': { title: 'Programa de parceiros | Doc Motor', description: 'Ofereça regularização veicular aos seus clientes ou compartilhe o Doc Motor como parceiro.', image: '/assets/partner.png' },
+  '/parceiros/desmanches': { title: 'Parceria para desmanches e vendedores de motores | Doc Motor', description: 'Agregue a regularização documental à venda de motores e amplie as oportunidades de atendimento.', image: '/assets/service-motor.png' },
+  '/parceiros/oficinas': { title: 'Parceria para oficinas e centros automotivos | Doc Motor', description: 'Ofereça uma solução complementar de documentação veicular aos clientes da sua oficina.', image: '/assets/service-suspensao.png' },
+  '/parceiros/comercios': { title: 'Parceria para comércios | Doc Motor', description: 'Apresente serviços de documentação veicular aos clientes do seu comércio.', image: '/assets/hero.png' },
+  '/parceiros/empreendedores': { title: 'Parceria para afiliados e empreendedores | Doc Motor', description: 'Compartilhe o Doc Motor com sua rede e acompanhe as indicações elegíveis.', image: '/assets/partner.png' },
+}
+const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]))
+function renderPublicMetadata(html, request) {
+  const metadata = publicPartnerMetadata[request.path] || { title: 'Regularização veicular online | Doc Motor', description: 'Consulte a viabilidade, conheça os valores e acompanhe sua regularização pelo Doc Motor.', image: '/assets/brand/doc-motor-logo-retangular.png' }
+  const origin = `${request.protocol}://${request.get('host')}`
+  const url = `${origin}${request.path === '/' ? '/' : request.path}`
+  const values = { title: metadata.title, description: metadata.description, image: `${origin}${metadata.image}`, url }
+  const withoutDynamicTags = html.replace(/<title>[^<]*<\/title>|<meta name="description"[^>]*>\s*|<meta property="og:(?:title|description|image|url|type|locale)"[^>]*>\s*|<meta name="twitter:[^"]+"[^>]*>\s*|<link rel="canonical"[^>]*>\s*/gi, '')
+  const tags = `<title>${escapeHtml(values.title)}</title>\n<meta name="description" content="${escapeHtml(values.description)}" />\n<meta property="og:title" content="${escapeHtml(values.title)}" />\n<meta property="og:description" content="${escapeHtml(values.description)}" />\n<meta property="og:type" content="website" />\n<meta property="og:locale" content="pt_BR" />\n<meta property="og:image" content="${escapeHtml(values.image)}" />\n<meta property="og:url" content="${escapeHtml(values.url)}" />\n<meta name="twitter:card" content="summary_large_image" />\n<meta name="twitter:title" content="${escapeHtml(values.title)}" />\n<meta name="twitter:description" content="${escapeHtml(values.description)}" />\n<meta name="twitter:image" content="${escapeHtml(values.image)}" />\n<link rel="canonical" href="${escapeHtml(values.url)}" />`
+  return withoutDynamicTags.replace('</head>', `${tags}\n</head>`)
+}
+app.get('*', asyncRoute(async (request, response, next) => {
   try {
     const html = await fs.readFile(indexFile, 'utf8')
     const robots = config.allowIndexing ? 'index, follow' : 'noindex, nofollow'
     const runtimeConfig = JSON.stringify({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing })
-    response.type('html').send(html.replace('</head>', `<meta name="robots" content="${robots}" />\n</head>`).replace('<body>', `<body><script>window.__DOC_MOTOR_CONFIG__=${runtimeConfig}</script>`))
+    response.type('html').send(renderPublicMetadata(html, request).replace('</head>', `<meta name="robots" content="${robots}" />\n</head>`).replace('<body>', `<body><script>window.__DOC_MOTOR_CONFIG__=${runtimeConfig}</script>`))
   } catch (error) { next(error) }
 }))
 
