@@ -12,9 +12,10 @@
 - Performance: `dist/assets/index-*.js` ficou em aproximadamente 1,45 MB (628 kB gzip) e `index-*.css` em 100,85 kB (19,36 kB gzip). O aviso é causado pelo bundle monolítico existente e por `qrcode`, também usado estaticamente em pedidos/PDF; não foi aplicada refatoração estrutural nesta versão.
 - Rollback preparado: `rollback-before-0.10.5` aponta para a main remota confirmada `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
 - Correções complementares da branch: CTA contextual para parceiro ativo, validação do status do link de indicação, fallback móvel de clipboard sem falso sucesso, tratamento de cancelamento/falha do compartilhamento e metadados Open Graph/Twitter renderizados no HTML do servidor.
-- O texto da landing de desmanches foi corrigido para `PARA DESMACHES E VENDEDORES DE MOTORES`; a falha do catálogo agora é distinta de um catálogo carregado sem serviços elegíveis.
+- O texto da landing de desmanches foi corrigido para `PARA DESMANCHES E VENDEDORES DE MOTORES`; a falha do catálogo agora é distinta de um catálogo carregado sem serviços elegíveis.
 - QR Code validado por geração efetiva de matriz e PNG nos testes. Permanecem pendentes a leitura em dispositivo real, a homologação autenticada da central, o isolamento entre parceiros e a conferência visual nas resoluções exatas solicitadas.
 - Artes comerciais oficiais continuam pendentes; a otimização estrutural do bundle JavaScript permanece fora do escopo da 0.10.5.
+- Correção final validada antes da publicação: texto de desmanches revisado. A homologação financeira da 0.10.4 permanece pendente e vinculada ao commit `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
 
 ## 0.10.4 — auditoria final em branch dedicada
 
