@@ -33,7 +33,7 @@ async function loadPublicVersion(pool, serviceCode, role = 'PUBLIC') {
     ORDER BY v.version_number DESC LIMIT 1`, [serviceCode])
   if (!service) return null
   const visibility = role === 'PARTNER' ? 'sbi.visible_to_partner = 1' : role === 'ADMINISTRATOR' ? '1 = 1' : 'sbi.visible_to_client = 1'
-  const [billing] = await pool.execute(`SELECT sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, sbi.visible_to_partner, bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.valid_from, bi.valid_until, bi.status AS item_status
+  const [billing] = await pool.execute(`SELECT sbi.*, bi.code, bi.name, bi.description, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.status AS item_status
     FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id
     WHERE sbi.service_version_id = ? AND ${visibility} AND bi.status NOT IN ('INACTIVE', 'ARCHIVED')`, [service.version_id])
   const spec = HYBRID_SERVICES.find((item) => item.code === service.code)

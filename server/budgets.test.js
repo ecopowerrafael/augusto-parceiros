@@ -91,6 +91,7 @@ describe('orçamentos persistentes', () => {
     expect(response.status).toBe(201)
     expect(response.body.result.values['modifications.additional'][0].code).toBe('COLOR_CHANGE')
     expect(response.body.result.total_cents).toBe(30000)
+    expect(response.body.result.items[0]).toMatchObject({ code: 'ADDITIONAL_MODIFICATION', total_cents: 30000 })
     expect(response.body.manualContact).toEqual({ manual_whatsapp: '5515997118125' })
   })
 
