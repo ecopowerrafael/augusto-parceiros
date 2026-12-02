@@ -888,3 +888,10 @@
 - Mantidos staging, noindex, Mercado Pago em TEST, preços, comissões, credenciais e integrações existentes.
 - A recuperação 022 foi aplicada e verificada pelo proprietário após o truncamento observado na importação da 021; nenhum SQL adicional é necessário.
 
+# [0.10.11] — SMTP, armazenamento persistente e homologação do Grupo A
+
+- Registrada a evidência fornecida pelo proprietário de que as Migrations 001–025 e 026 estão aplicadas e verificadas no banco remoto; a Migration 013 não existe no projeto e não deve ser criada.
+- Corrigido o cadastro inicial da senha SMTP, preservada a senha existente quando o campo fica vazio e adicionados modos SSL/TLS e STARTTLS, diagnóstico com `transporter.verify()` e mensagens sanitizadas.
+- Centralizado o armazenamento privado em `PRIVATE_DOCUMENTS_DIR`, com criação restrita, diagnóstico administrativo, validação de caminho e proteção contra exposição pública.
+- Mantida pendente a homologação funcional online dos orçamentos do Grupo A e a confirmação de persistência após novo deploy.
+

@@ -11,6 +11,7 @@ import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoO
 import { resolveIntegrationCredential } from './integrations/credentials.js'
 import { LEGAL_DOCUMENTS, legalDocumentText } from './legal-documents.js'
 import { documentStorageKey, OPERATIONAL_STATUSES, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
 import { creditPartnerForCompletedOrder, reversePartnerCommissionForOrder } from './wallet.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
@@ -67,12 +68,6 @@ export async function reconcileOrderPayment({ pool, orderId, paymentId = null })
     if (!confirmationEvents?.[0]) await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, NULL, ?)', [randomUUID(), orderId, 'PAYMENT_CONFIRMED', JSON.stringify({ provider: 'MERCADO_PAGO', orderId: provider.id, paymentId: provider.paymentId, status: provider.status, statusDetail: provider.statusDetail, recoveredFromFinancialStatus: orderResult.affectedRows !== 1 })])
   })
   return { confirmed: statusConfirmed, paymentId: payment.id, providerOrderId: provider.id, status: statusConfirmed ? 'APPROVED' : paymentStatusLabel(provider.status), statusDetail: provider.statusDetail, amountMatches, paidAmountMatches, referenceMatches, currencyMatches }
-}
-
-function privateDocumentsRoot() {
-  const root = path.resolve(process.env.PRIVATE_DOCUMENTS_DIR || path.join(process.cwd(), 'private-documents'))
-  if (root === path.resolve(process.cwd(), 'dist') || root.startsWith(`${path.resolve(process.cwd(), 'dist')}${path.sep}`)) throw Object.assign(new Error('PRIVATE_STORAGE_INVALID'), { code: 'PRIVATE_STORAGE_INVALID' })
-  return root
 }
 
 async function authorizedOrder(pool, request, orderId) {
@@ -143,7 +138,7 @@ export function createOrderRouter({ databaseRequired }) {
   router.post('/:id/documents', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     const documentCode = String(request.body?.documentCode || '').trim().slice(0, 80); const documentName = String(request.body?.documentName || '').trim().slice(0, 180); if (!documentCode || !documentName) return response.status(400).json({ error: 'DOCUMENT_IDENTIFICATION_REQUIRED' }); const requestedDocuments = requestedDocumentSnapshot(order.documents_snapshot); if (requestedDocuments.length && !requestedDocuments.some((item) => item.documentCode === documentCode)) return response.status(422).json({ error: 'DOCUMENT_NOT_REQUESTED' })
-    const payload = validateDocumentPayload({ contentBase64: request.body?.contentBase64, contentType: request.body?.contentType }); const id = randomUUID(); const storageKey = documentStorageKey({ orderId: order.id, documentId: id, contentType: String(request.body.contentType).toLowerCase() }); const root = privateDocumentsRoot(); const filePath = path.join(root, storageKey); await fs.mkdir(path.dirname(filePath), { recursive: true }); await fs.writeFile(filePath, payload.buffer, { flag: 'wx' })
+    const payload = validateDocumentPayload({ contentBase64: request.body?.contentBase64, contentType: request.body?.contentType }); const id = randomUUID(); const storageKey = documentStorageKey({ orderId: order.id, documentId: id, contentType: String(request.body.contentType).toLowerCase() }); const root = privateDocumentsRoot(); await ensurePrivateDocumentsStorage({ root }); const filePath = await assertPrivateStoragePath({ root, storageKey }); await fs.mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 }); await fs.writeFile(filePath, payload.buffer, { flag: 'wx', mode: 0o600 })
     try {
       await pool.execute('INSERT INTO service_order_documents (id, order_id, document_code, document_name, content_type, storage_key, file_size, sha256, status, uploaded_by, due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'RECEIVED\', ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))', [id, order.id, documentCode, documentName, String(request.body.contentType).toLowerCase(), storageKey, payload.size, payload.sha256, request.auth.user.id]); await pool.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, \'DOCUMENT_RECEIVED\', ?, ?)', [randomUUID(), id, order.id, request.auth.user.id, JSON.stringify({ documentCode, size: payload.size })]); await pool.execute("UPDATE service_orders SET operational_status = IF(operational_status = 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', operational_status), updated_at = UTC_TIMESTAMP() WHERE id = ?", [order.id]); return response.status(201).json({ document: { id, documentCode, documentName, status: 'RECEIVED', fileSize: payload.size } })
     } catch (error) { await fs.rm(filePath, { force: true }); throw error }

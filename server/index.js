@@ -5,9 +5,11 @@ import { diagnoseDatabase } from './database.js'
 import { runCommercialMaintenance } from './commercial-maintenance.js'
 import { getDatabasePool } from './database.js'
 import { runDocumentReminderMaintenance } from './order-document-maintenance.js'
+import { ensurePrivateDocumentsStorage } from './private-storage.js'
 
 app.listen(config.port, '0.0.0.0', () => {
   console.log(`Doc Motor listening on port ${config.port} (${config.appEnv})`)
+  void ensurePrivateDocumentsStorage().then((status) => console.log(JSON.stringify({ event: 'private_storage_ready', configuredPath: status.configuredPath, operational: status.operational }))).catch((error) => console.error(JSON.stringify({ event: 'private_storage_unavailable', code: error.code || 'PRIVATE_STORAGE_UNAVAILABLE' })))
   void diagnoseDatabase()
   void runCommercialMaintenance().then((result) => console.log(JSON.stringify({ event: 'commercial_maintenance_completed', result: { status: result.status, legacy: result.legacy?.updatedCodes || [], otherModifications: result.otherModifications?.status || null } }))).catch((error) => console.error(JSON.stringify({ event: 'commercial_maintenance_failed', code: error.code || 'UNKNOWN', errno: error.errno || null, sqlState: error.sqlState || null })))
   const pool = getDatabasePool()

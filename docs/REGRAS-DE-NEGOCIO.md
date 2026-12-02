@@ -2,6 +2,9 @@
 
 As regras abaixo são política operacional inicial e precisam de validação antes de uso comercial definitivo.
 
+- Recuperação de senha depende de SMTP completo e autenticado; falhas de configuração ou conexão não podem expor se uma conta existe.
+- Documentos pessoais e de pedidos são privados, persistidos fora do diretório público e acessíveis apenas ao cliente, parceiro autorizado ou administrador conforme o vínculo do pedido.
+
 - Motocicletas: mesma cilindrada = cadastro comum; diferente = bloquear orçamento automático; insuficiente = análise manual.
 - Automóveis: mesma potência e cilindrada = cadastro comum; potência inferior ou superior até 10%, inclusive = modificação + inspeção ITL/CSV; superior a 10% = bloquear automático; mesma potência com cilindrada diferente e alteração de combustível = análise manual.
 - Caminhões: diferença de potência não bloqueia automaticamente; alterações técnicas vão para análise administrativa; necessidade de ITL/CSV pendente.

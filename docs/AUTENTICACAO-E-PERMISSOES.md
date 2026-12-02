@@ -6,6 +6,10 @@ O login cria um token aleatório opaco, grava somente seu SHA-256 na tabela `ses
 
 O token CSRF é separado do cookie de sessão. Ele é entregue apenas após autenticação/cadastro e deve ser enviado no header `X-CSRF-Token` em mutações autenticadas. A origem também é conferida.
 
+## Integrações e documentos privados
+
+Somente administradores ativos acessam a configuração SMTP e o diagnóstico de armazenamento. Senhas e demais credenciais são armazenadas criptografadas com AES-256-GCM ou resolvidas de variáveis de ambiente, nunca retornadas em claro. Documentos de pedidos são gravados fora do diretório público e somente podem ser consultados por endpoints que validam sessão, papel e vínculo com o pedido.
+
 ## Matriz inicial
 
 | Área | Administrador | Parceiro | Cliente |

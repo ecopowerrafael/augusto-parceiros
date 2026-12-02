@@ -1,9 +1,16 @@
 # Status do projeto
 
+## 0.10.11 — SMTP, armazenamento persistente e Grupo A
+
+- O proprietário confirmou no MariaDB 11.8.9 da Hostinger a aplicação das Migrations 001–025 e da Migration 026. O verify definitivo confirmou 5 tabelas necessárias, migration 026 registrada, 3 modalidades do Grupo A confirmadas e nenhuma duplicidade. A Migration 013 não pertence ao projeto.
+- Configuração SMTP revisada para cadastro inicial, atualização sem sobrescrever senha vazia, credenciais AES-256-GCM, fallback controlado para ambiente, SSL/TLS na porta 465 e STARTTLS obrigatório na 587. O painel não retorna segredos e exibe somente máscara, origem e diagnóstico sanitizado.
+- Documentos privados usam `PRIVATE_DOCUMENTS_DIR`, com criação restrita, diagnóstico administrativo, validação de caminho, assinatura, tamanho e armazenamento fora de `dist`/pastas públicas. A persistência online após deploy ainda depende de teste real na Hostinger.
+- A homologação funcional dos orçamentos do Grupo A ainda depende de publicação da versão 0.10.11 e testes no navegador. Não houve merge na `main`, envio real de e-mail ou SQL remoto pelo agente.
+
 ## 0.10.11 — motor de regras em desenvolvimento
 
 - Grupo A (SP) recebeu preparação de homologação efetiva para `COLOR_CHANGE`, `WRAPPING` e `WHEELS_TIRES`; os formulários agora coletam dados estruturados e o backend calcula o diâmetro das rodas antes de classificar o caso.
-- A Migration 026 está pronta localmente, com quatro arquivos SQL gerados, mas não foi importada nem executada remotamente. O catálogo real continua pendente de confirmação do proprietário.
+- A Migration 026 está aplicada e validada manualmente pelo proprietário; seus quatro arquivos SQL permanecem documentados para auditoria e não devem ser reexecutados.
 - Documento operacional: `docs/HOMOLOGACAO-GRUPO-A-0.10.11.md`. Casos desconhecidos, incompatíveis ou sem comprovação continuam em análise manual; não há homologação jurídica automática das demais modalidades.
 - Branch `feature/0-10-11-modifications-rules-engine`, baseada na main 0.10.10.
 - Implementado o registro de regras das 24 modalidades de `OTHER_MODIFICATIONS`, mantendo `legal_status` como autoridade para impedir aprovação automática sem confirmação administrativa.

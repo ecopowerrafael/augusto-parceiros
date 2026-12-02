@@ -22,17 +22,17 @@ Casos em que a alteração não ultrapassa 50%, não há alteração predominant
 
 ## Configuração persistida e SQL
 
-A Migration 026 foi preparada para atualizar somente os três códigos já existentes, preservar preços/vínculos, preencher referência oficial apenas quando vazia e registrar-se somente após as três linhas atingirem o estado esperado. Ela não altera outras modalidades nem executa SQL automaticamente.
+A Migration 026 foi aplicada e validada pelo proprietário no MariaDB 11.8.9 da Hostinger em 02/12/2026. O verify confirmou `required_tables_present=5`, `migration_026_count=1`, `group_a_rows_confirmed=3` e `duplicate_group_a_codes=0`; os três códigos estão `ACTIVE`/`CONFIRMED`, com autorização prévia e ECV exigidos, CSV não exigido e revisão manual desativada. Cada modalidade possui um vínculo de cobrança e nenhum documento individual vinculado. Ela atualiza somente os três códigos, preserva preços/vínculos e não altera outras modalidades.
 
-Arquivos para importação manual, após revisão e autorização do proprietário:
+Arquivos SQL históricos da importação manual:
 
 - `database/updates/026_group_a_modifications_homologation_precheck.sql`
 - `database/updates/026_group_a_modifications_homologation.sql`
 - `database/updates/026_group_a_modifications_homologation_verify.sql`
 - `database/updates/026_group_a_modifications_homologation_rollback.sql`
 
-O precheck é somente leitura; o verify confere contagens, flags, referências, documentos, vínculos de cobrança e duplicidades. A execução real em MariaDB/Hostinger ainda não foi feita nesta sessão.
+O precheck é somente leitura; o verify confere contagens, flags, referências, documentos, vínculos de cobrança e duplicidades. A execução foi realizada manualmente pelo proprietário; não reexecutar a Migration 026.
 
 ## Homologação operacional pendente
 
-Antes de considerar o grupo liberado, o proprietário deve importar manualmente o precheck, revisar a configuração, importar o update, executar o verify e testar um caso favorável e um caso manual de cada modalidade. Também devem ser conferidos o endpoint de orçamento persistente, recuperação, PDF e WhatsApp. Não houve merge na `main`, deploy, SQL remoto ou chamada à Simples API.
+Antes de considerar o grupo liberado comercialmente, ainda devem ser testados no navegador um caso favorável e um caso manual de cada modalidade, além do endpoint de orçamento persistente, recuperação, PDF e WhatsApp. A Migration 026 está aplicada e validada; não houve execução de SQL remoto pelo agente, merge na `main` ou chamada à Simples API.

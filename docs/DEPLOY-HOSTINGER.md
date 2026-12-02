@@ -673,3 +673,15 @@ Publicação concluída na `main` em `746ff38ea5497e992ae8445b2d9a001b0a14c3c1`.
 - Após o deploy, testar `/modificacoes-veiculares` e `/orcamento/outras-modificacoes` no ambiente staging, além dos fluxos autenticados equivalentes.
 - Revisar os 27 itens em `/admin/catalogo-modificacoes`; itens `A_CONFIRMAR`, incompatíveis ou incompletos devem resultar em análise manual.
 - Preservar `ALLOW_INDEXING=false`, noindex, Mercado Pago `TEST`, credenciais, preços, comissões e regras técnicas.
+# 0.10.11 — verificação operacional
+
+Configure na Hostinger, sem versionar valores secretos:
+
+- `SMTP_HOST=smtp.hostinger.com`
+- `SMTP_PORT=465` e `SMTP_TLS_MODE=SSL_TLS`, ou porta `587` com `SMTP_TLS_MODE=STARTTLS`
+- `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` e opcionalmente `SMTP_FROM_NAME`
+- `PRIVATE_DOCUMENTS_DIR=/home/u891593158/domains/docmotor.online/private_uploads`
+
+Depois do deploy, o administrador deve abrir Integrações e APIs → SMTP, confirmar a origem mascarada da senha, executar o teste autorizado de envio e conferir Integrações e APIs → Armazenamento privado. O diagnóstico testa criação, leitura e escrita de um arquivo temporário sem dados pessoais.
+
+Documentos privados não devem estar em `public_html`, `dist`, `hbuilds` ou diretórios temporários. A persistência só é considerada comprovada após upload, novo deploy e recuperação autenticada do documento.

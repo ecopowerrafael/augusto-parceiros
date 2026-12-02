@@ -1,6 +1,7 @@
 /* global Buffer */
 
 import { createHash } from 'node:crypto'
+import { privateStoragePath } from './private-storage.js'
 
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 const signatures = {
@@ -24,6 +25,8 @@ export function documentStorageKey({ orderId, documentId, contentType }) {
   const ext = contentType === 'application/pdf' ? 'pdf' : contentType === 'image/png' ? 'png' : 'jpg'
   return `${orderId}/${documentId}.${ext}`
 }
+
+export { privateStoragePath }
 
 export const OPERATIONAL_STATUSES = new Set(['AWAITING_PAYMENT', 'PAID', 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', 'IN_ANALYSIS', 'IN_PROCESSING', 'AWAITING_INSPECTION', 'AWAITING_CSV', 'PROTOCOLLED', 'COMPLETED', 'SUSPENDED', 'DENIED', 'CANCELLED'])
 

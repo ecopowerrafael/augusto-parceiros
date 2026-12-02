@@ -1,5 +1,11 @@
 # Decisões técnicas
 
+## 2026-12-02 — SMTP e armazenamento privado da 0.10.11
+
+O SMTP mantém uma única configuração efetiva para recuperação de senha e notificações: credenciais persistidas criptografadas têm prioridade, com fallback para variáveis de ambiente somente quando não existe registro. A porta 465 usa SSL/TLS e a 587 exige STARTTLS; `transporter.verify()` é executado antes do envio de teste e falhas são classificadas sem registrar segredos.
+
+Documentos privados usam `PRIVATE_DOCUMENTS_DIR`, fora de `dist` e de diretórios públicos. A aplicação cria o diretório com permissões restritas, valida a chave relativa e oferece diagnóstico administrativo controlado. Não existe fallback silencioso para `public_html`, `hbuilds` ou diretórios temporários.
+
 ## 2026-11-30 — comunicação comercial da versão 0.9.0
 
 A experiência pública passa a tratar o Doc Motor como plataforma de contratação de serviços de regularização, e não como simulador técnico. Os textos comerciais ficam centralizados em `src/commercial/commercial-copy.ts`; resultados usam linguagem de contratação, distinguem taxas, despesas externas e honorários e mantêm o CTA após o valor total. A camada técnica continua disponível apenas no simulador interno. A consulta pública de placas reutiliza cache, limites por IP/aplicação, auditoria e credencial privada; a flag administrativa continua sendo a chave de habilitação e, quando desligada, o cliente recebe orientação curta para preenchimento manual.

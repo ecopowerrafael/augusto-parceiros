@@ -1,5 +1,11 @@
 # Arquitetura
 
+## 0.10.11 — SMTP e armazenamento privado
+
+SMTP usa `server/integrations/smtp.js` como fonte única de configuração efetiva, credenciais criptografadas ou variáveis de ambiente, modo SSL/TLS ou STARTTLS e classificação sanitizada de falhas. O painel administrativo nunca recebe o segredo completo.
+
+Documentos de pedidos usam `PRIVATE_DOCUMENTS_DIR` através de `server/private-storage.js`. A chave persistida é relativa, o caminho físico é validado contra traversal e pastas públicas, o diretório é criado com permissão restrita e o acesso ocorre somente por endpoints autenticados/autorizados.
+
 ## 0.10.11 — regras de modificações
 
 `server/modification-details.js` mantém o catálogo de regras específicas e a função `assessModificationRule`, enquanto `server/service-config.js` continua como autoridade de validação e cálculo. O catálogo persistido em `vehicle_modifications` mantém status, escopos, documentos e `legal_status`; metadados da regra não substituem essa configuração. O frontend recebe a definição estruturada e não decide permissões, preços ou homologação. Modalidades sem enquadramento seguro permanecem em `MANUAL_REVIEW`.
