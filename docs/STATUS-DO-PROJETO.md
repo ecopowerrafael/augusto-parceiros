@@ -2,12 +2,13 @@
 
 ## 0.10.6 — performance e otimização
 
+- Publicação autorizada e integrada na `main` no commit `74270ba5fe61b61975bf400f2a82965069e71107`; rollback `rollback-before-0.10.6` aponta para `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b`.
 - Branch criada: `feature/0-10-6-performance-optimization`, baseada na `main` em `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b6`.
 - Code splitting implementado em `src/App.tsx` com `React.lazy`/`Suspense`, preservando URLs, APIs, permissões e módulos funcionais.
 - `RouteBoundary` agora trata falhas de carregamento de chunks com mensagem acessível e atualização manual; recuperação de orçamento e formulários públicos usam o mesmo fluxo.
 - Build de referência: JavaScript 1.453,60 kB / 627,95 kB gzip; build otimizado final: entrypoint 155,52 kB / 49,64 kB gzip. CSS final: 99,34 kB / 19,06 kB gzip.
 - Imagens da home receberam dimensões/decodificação adequadas; hero priorizada e faixa editorial abaixo da dobra com lazy loading. PNGs originais preservados.
-- Testes visuais, Lighthouse, métricas reais de rede/cache frio e homologação online ainda pendentes. A `main` permanece inalterada nesta etapa.
+- Testes visuais, Lighthouse, métricas reais de rede/cache frio e confirmação online da Hostinger permanecem pendentes; a versão não deve ser considerada implantada até os endpoints retornarem `0.10.6`.
 - Pendências anteriores preservadas: homologação financeira da 0.10.4 no commit `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`, central autenticada/QR/WhatsApp/isolamento da 0.10.5 e artes comerciais oficiais.
 
 ## 0.10.5 — crescimento comercial e aquisição de parceiros

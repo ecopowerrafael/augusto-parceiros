@@ -2,6 +2,7 @@
 
 ## 0.10.6 — performance e otimização
 
+- Publicação autorizada na `main` no commit `74270ba5fe61b61975bf400f2a82965069e71107`; rollback `rollback-before-0.10.6` aponta para `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b`.
 - Branch criada a partir da `main` em `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b6`; não integrada à `main`.
 - Implementada divisão de código por rota com `React.lazy`/`Suspense`, preservando URLs, permissões, APIs e componentes existentes.
 - Adicionado boundary único por rota para falhas de chunks, com recuperação manual e sem recarregamento automático ou limpeza de sessão.

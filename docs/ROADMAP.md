@@ -2,7 +2,7 @@
 
 ## 0.10.6 — performance e otimização
 
-Em desenvolvimento na branch `feature/0-10-6-performance-optimization`, baseada na `main` em `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b6`. Escopo exclusivo de carregamento, code splitting, imagens e experiência de loading; não altera banco, pagamentos, preços, comissões, regras técnicas ou integrações. A `main` não deve ser alterada sem autorização específica.
+Publicada na `main` no commit `74270ba5fe61b61975bf400f2a82965069e71107`, com rollback `rollback-before-0.10.6` apontando para `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b`. Permanecem pendentes a medição de rede completa por rota, métricas reais de navegador, homologação visual/autenticada, otimização do chunk de PDF e conversão futura de imagens para WebP.
 
 ## 0.10.5 — crescimento comercial e aquisição de parceiros
 
