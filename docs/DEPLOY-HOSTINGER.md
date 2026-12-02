@@ -6,6 +6,7 @@
 - Nenhum SQL remoto ou migration foi executado; a Migration 025 permanece instalada e imutável.
 - Validação local concluída: 71 arquivos/443 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
 - Após o merge autorizado, confirmar `/api/health`, `/api/runtime-config`, `/manifest.json` e `/consultas` retornando `0.10.9`. Sem essa evidência, não declarar o deploy confirmado.
+- Verificação realizada após o push: `/api/health`, `/api/runtime-config` e `/manifest.json` ainda retornaram `0.10.8`; `/consultas` retornou HTTP 200. A publicação no GitHub não foi refletida online nesta consulta.
 - Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, noindex e Mercado Pago TEST; homologação visual e WhatsApp continuam sob responsabilidade do proprietário.
 
 ## 0.10.8 — branch de homologação
