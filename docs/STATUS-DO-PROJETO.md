@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.10.5 — crescimento comercial e aquisição de parceiros
+
+- Branch dedicada criada: `feature/0-10-5-commercial-growth`, baseada na `main` em `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
+- Implementação inicial: páginas públicas segmentadas em `/parceiros`, `/parceiros/desmanches`, `/parceiros/oficinas`, `/parceiros/comercios` e `/parceiros/empreendedores`, preservando a home pública.
+- Central autenticada `/parceiro/divulgacao` reutiliza o link real do parceiro, com cópia, WhatsApp, compartilhamento nativo e QR Code local. Materiais oficiais ainda não são apresentados como disponíveis.
+- A dashboard do parceiro também oferece o atalho `Divulgar`; menu, rota e QR Code reutilizam a atribuição persistida existente.
+- A pendência financeira/comercial da 0.10.4 permanece aberta em `docs/HOMOLOGACAO-FASE-0.10.4.md`.
+- Validação automatizada: 65 arquivos de teste e 400 testes aprovados; lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados. Validação visual real ainda pendente; não há merge na `main` nem chamadas pagas, pagamentos ou SQL remoto.
+
 ## 0.10.4 — auditoria final em branch dedicada
 
 - Publicada na `main` pelo fast-forward do commit `3e1f76fc52fd284dda589f431d9642620987650f`; o push para `origin/main` retornou sucesso em 2026-12-01. A confirmação online da Hostinger permanece pendente por falha de resolução DNS neste ambiente.

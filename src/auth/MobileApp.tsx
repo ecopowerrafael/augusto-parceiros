@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, Link2, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 
 export type MobileRole = 'ADMINISTRATOR' | 'PARTNER' | 'CLIENT'
@@ -24,7 +24,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
   ],
   PARTNER: [
     { href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList },
-    { href: '/parceiro/servicos-contratados', label: 'Meus serviços', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro/colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
+    { href: '/parceiro/servicos-contratados', label: 'Meus serviços', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro/divulgacao', label: 'Divulgar', icon: Link2 }, { href: '/parceiro/colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
     { href: '/parceiro/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
     { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/parceiro/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText },
     { href: '/parceiro/servicos/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },
@@ -75,7 +75,10 @@ export function MobileBottomNavigation({ role, onMore }: { role: MobileRole; onM
   return <nav className="mobile-app-bottom-nav" aria-label="Navegação inferior">{bottomNavigation(role).map(({ href, label, icon: Icon, action }) => action === 'open-drawer' ? <button type="button" onClick={onMore} key={label}><Icon size={19} /><span>{label}</span></button> : <a className={window.location.pathname === href ? 'is-active' : ''} href={href} key={label}><Icon size={19} /><span>{label}</span></a>)}</nav>
 }
 
-export function DashboardShortcutGrid({ children }: { children: ReactNode }) { return <div className="mobile-shortcut-grid">{children}</div> }
+export function DashboardShortcutGrid({ children }: { children: ReactNode }) {
+  const partnerDashboard = window.location.pathname === '/parceiro' && Array.isArray(children) && children.length === 3
+  return <div className="mobile-shortcut-grid">{children}{partnerDashboard && <DashboardShortcutCard href="/parceiro/divulgacao" label="Divulgar" icon={Link2} />}</div>
+}
 
 export function DashboardShortcutCard({ href, label, icon: Icon, disabled = false }: { href?: string; label: string; icon: LucideIcon; disabled?: boolean }) {
   const effectiveHref = href || (label === 'Meus serviços' ? '/parceiro/servicos-contratados' : undefined)

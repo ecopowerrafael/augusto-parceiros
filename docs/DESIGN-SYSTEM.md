@@ -1,5 +1,11 @@
 # Design System dos painéis — Fase 3.6 e fundação premium 0.10.1
 
+## Frente comercial de parceiros — 0.10.5
+
+- Páginas públicas segmentadas usam `PartnerGrowthPage` e os tokens Luxury Premium existentes, com azul institucional `#1942E8`, azul-marinho, branco, cinza e verde apenas para confirmações.
+- A central autenticada usa cartões, botões e estados do shell SaaS existente; QR Codes são gerados localmente e não expõem credenciais ou dados internos.
+- Materiais de divulgação não publicados permanecem explicitamente indisponíveis; não usar imagens fictícias ou links quebrados.
+
 ## Objetivo
 
 As áreas autenticadas usam um shell SaaS consistente, separado visualmente do site comercial. O backend continua sendo a autoridade para permissões, dados, cálculos e estados.

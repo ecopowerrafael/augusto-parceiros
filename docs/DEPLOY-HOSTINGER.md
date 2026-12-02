@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## 0.10.5 — crescimento comercial em branch dedicada
+
+- Branch: `feature/0-10-5-commercial-growth`, baseada na `main` `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
+- Não há deploy na `main` nesta etapa. A validação visual deve ocorrer somente após autorização de publicação.
+- Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, noindex, Mercado Pago TEST e ausência de chamadas pagas à Simples API.
+- Não executar SQL remoto nem reimportar as Migrations 023/024.
+- Validação local concluída: 65 arquivos de teste e 400 testes aprovados, lint/typecheck/build/sintaxe Node.js/`git diff --check` aprovados. A branch ainda não foi integrada à `main`; deploy e endpoints online permanecem pendentes de autorização/publicação.
+
 ## 0.10.4 — auditoria e Migration 024 em branch dedicada
 
 - Branch: `feature/0-10-4-partner-affiliate-experience`.

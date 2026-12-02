@@ -1,0 +1,26 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PartnerGrowthPage } from './PartnerGrowthPages'
+
+describe('captação comercial de parceiros', () => {
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); document.head.innerHTML = '' })
+
+  it('mantém páginas segmentadas com CTAs reais e catálogo publicado', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [{ code: 'ENGINE_REGISTRATION' }, { code: 'OTHER_MODIFICATIONS' }] }), { status: 200 }))
+    render(<PartnerGrowthPage variant="oficinas" />)
+    expect(screen.getByRole('heading', { name: /Você modifica o veículo/ })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: /Quero ser parceiro/ })[0].getAttribute('href')).toBe('/cadastro-parceiro')
+    await waitFor(() => expect(screen.getAllByText('Disponível para orçamento').length).toBeGreaterThan(0))
+    expect(screen.getAllByText('Atendimento especializado').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: /Conhecer serviço/ })[0].getAttribute('href')).toBe('/cadastro-de-motor')
+  })
+
+  it('expõe conteúdo específico para afiliados sem prometer renda garantida', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+    render(<PartnerGrowthPage variant="empreendedores" />)
+    expect(screen.getByText(/sem estabelecimento físico/)).toBeTruthy()
+    expect(screen.getByText(/Comissões dependem das condições comerciais/)).toBeTruthy()
+    expect(screen.queryByText(/renda garantida/i)).toBeNull()
+  })
+})

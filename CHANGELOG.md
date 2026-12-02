@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.5 — crescimento comercial e aquisição de parceiros
+
+- Versão sincronizada em `package.json`, `package-lock.json` e manifest PWA.
+- Criadas páginas segmentadas de captação em `/parceiros`, `/parceiros/desmanches`, `/parceiros/oficinas`, `/parceiros/comercios` e `/parceiros/empreendedores`.
+- Criada a central autenticada `/parceiro/divulgacao`, reutilizando o link persistido do parceiro e gerando QR Code local, textos copiáveis, WhatsApp e compartilhamento nativo.
+- Adicionado o atalho `Divulgar` à dashboard e à navegação compartilhada do parceiro.
+- Mantida aberta a pendência de homologação financeira/comercial da 0.10.4; não houve alteração de carteira, comissões, pagamentos ou banco.
+- Validação local aprovada: 65 arquivos de teste, 400 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+
 ## 0.10.4 — auditoria de indicações e segregação financeira
 
 - Publicada na `main` no commit `3e1f76fc52fd284dda589f431d9642620987650f`; a confirmação online da Hostinger permanece pendente por limitação de DNS desta sessão.

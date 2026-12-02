@@ -2,12 +2,13 @@ import { MotorForm } from './motor/MotorForm'
 import { SuspensionForm } from './suspension/SuspensionForm'
 import { ModificationsForm } from './modifications/ModificationsForm'
 import { BrandLogo } from './components/BrandLogo'
-import { CommercialHomePage, CommercialServicePage, CommercialServicesPage, LegacyCommercialRedirect, PartnerCommercialPage } from './commercial/CommercialPages'
+import { CommercialHomePage, CommercialServicePage, CommercialServicesPage, LegacyCommercialRedirect } from './commercial/CommercialPages'
 import { ClientRegistrationPage, DashboardPage, LoginPage, PartnerAreaPage, PartnerRegistrationPage, PartnerStatusPage, PasswordRecoveryPage, ResetPasswordPage, StatusPage } from './auth/AuthPages'
 import { BudgetRecoveryPage } from './budgets/BudgetRecoveryPage'
 import { commercialCopy } from './commercial/commercial-copy'
 import { BudgetClaimPage, BudgetDetailPage, ContractReviewPage, OrderTrackingPage, PaymentPage } from './orders/OrderPages'
 import { LegalPage } from './legal/LegalPages'
+import { PartnerGrowthPage } from './commercial/PartnerGrowthPages'
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" />
@@ -35,7 +36,11 @@ function App() {
   if (path === '/recuperar-senha') return <PasswordRecoveryPage />
   if (path === '/redefinir-senha') return <ResetPasswordPage />
   if (path === '/servicos') return <CommercialServicesPage />
-  if (path === '/parceiros') return <PartnerCommercialPage />
+  if (path === '/parceiros') return <PartnerGrowthPage variant="general" />
+  if (path === '/parceiros/desmanches') return <PartnerGrowthPage variant="desmanches" />
+  if (path === '/parceiros/oficinas') return <PartnerGrowthPage variant="oficinas" />
+  if (path === '/parceiros/comercios') return <PartnerGrowthPage variant="comercios" />
+  if (path === '/parceiros/empreendedores') return <PartnerGrowthPage variant="empreendedores" />
   if (path === '/cadastro-de-motor') return <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." />
   if (path === '/cadastro-de-motor-sem-nota-fiscal') return <LegacyCommercialRedirect to="/cadastro-de-motor" />
   if (path === '/suspensao-rebaixada') return <CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." description="Consulte as taxas e serviços para regularizar seu veículo." />

@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.5 — crescimento comercial e aquisição de parceiros
+
+Em desenvolvimento na branch `feature/0-10-5-commercial-growth`, baseada na `main` em `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`. A etapa cria páginas comerciais segmentadas e uma central autenticada de divulgação reutilizando cadastro, aprovação, indicações e carteira existentes. A pendência financeira da 0.10.4 continua formalmente aberta e impede liberação comercial definitiva do comissionamento em produção.
+
 ## 0.10.4 — experiência de parceiros e afiliados
 
 Implementação e auditoria concluídas na branch `feature/0-10-4-partner-affiliate-experience`, integrada à `main` no commit `3e1f76fc52fd284dda589f431d9642620987650f`. O rollback `rollback-before-0.10.4` aponta para `424dec3ea7556cb26f50bf04c6d4bf71aeb42807`. As Migrations 023 e 024 foram importadas e verificadas manualmente pelo proprietário no banco remoto. A homologação visual/funcional online ainda está pendente; a resolução DNS não esteve disponível nesta sessão.
