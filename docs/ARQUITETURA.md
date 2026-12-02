@@ -76,3 +76,4 @@ As áreas autenticadas usam `GET /api/budgets` com filtros derivados do perfil: 
 # Central de consultas 0.10.7
 
 O catálogo de consultas é persistido em `consultation_catalog` e `consultation_uf_prices`, com autoridade no backend. A interface autenticada carrega as telas sob demanda dentro do módulo de autenticação; o catálogo não entra no bundle inicial da home. A etapa usa atendimento manual pelo suporte e não cria pedidos, comissões, carteiras, pagamentos ou integrações externas.
+A administração usa a mesma fonte persistida para campos, obrigatoriedade, preços, desconto, ordem, destaque e status. O CRLV mantém seus preços por UF em `consultation_uf_prices`; a camada pública consulta as UFs com placeholders individuais, sem assumir a primeira linha como preço do serviço.

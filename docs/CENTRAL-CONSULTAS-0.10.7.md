@@ -22,6 +22,12 @@ Os arquivos `database/updates/025_consultation_catalog_precheck.sql`, `025_consu
 
 Ordem: executar precheck, revisar dependências, importar o update uma única vez, executar verify e só então publicar serviços pelo painel. Não executar SQL remoto pelo agente.
 
+## Administração e validação
+
+`/admin/consultas` permite cadastrar e editar nome, descrição, categoria, campos disponíveis e obrigatórios, preço/modo, desconto inicial do parceiro, ordem, destaque e status. A tabela do CRLV permite editar individualmente preço ou “sob consulta” para cada UF. O backend valida que todo campo obrigatório esteja entre os campos disponíveis e preserva a confirmação necessária para publicação/preço quando aplicável.
+
+O catálogo inicial continua com 89 entradas e a Migration 025 sem execução remota. A validação local atual tem 69 arquivos e 428 testes; a validação SQL foi estática, sem servidor MariaDB descartável.
+
 ## Homologação pendente
 
-Confirmar no MariaDB MariaDB 11.8.x a Migration 025, publicar apenas serviços revisados, conferir as 27 UFs do CRLV, testar o desconto visual do parceiro e validar WhatsApp sem dados protegidos. A integração ainda não foi publicada na `main`.
+Confirmar no MariaDB 11.8.x a Migration 025, publicar apenas serviços revisados, conferir as 27 UFs do CRLV, testar o desconto visual do parceiro e validar WhatsApp sem dados protegidos. A integração ainda não foi publicada na `main`.

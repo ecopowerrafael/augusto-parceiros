@@ -4,8 +4,8 @@ import { requireCsrf, requireRole, writeAudit } from './auth.js'
 
 const router = express.Router()
 const EDITABLE = {
-  title: 'title', description: 'description', category: 'category', clientPriceCents: 'client_price_cents',
-  priceMode: 'price_mode', requiredInputs: 'required_inputs_json', status: 'status', displayOrder: 'display_order',
+  title: 'title', description: 'description', category: 'category', inputTypes: 'input_types_json', requiredInputs: 'required_inputs_json', clientPriceCents: 'client_price_cents',
+  priceMode: 'price_mode', status: 'status', displayOrder: 'display_order',
   highlighted: 'highlighted', partnerDiscountPercent: 'partner_discount_percent', privacyReviewed: 'privacy_reviewed',
 }
 const inputLabels = { PLACA: 'placa', RENAVAM: 'RENAVAM', CHASSI: 'chassi', CNPJ: 'CNPJ', CPF: 'CPF', MOTOR: 'identificação do motor', CNH: 'CNH', TELEFONE: 'telefone', EMAIL: 'e-mail', CODIGO_IMOVEL_RURAL: 'código do imóvel rural', CHAVE_NFE: 'chave da NF-e' }
@@ -33,6 +33,17 @@ function decodeJson(value, fallback) {
   try { return JSON.parse(value || '') } catch { return fallback }
 }
 
+function normalizeInputs(value) {
+  return Array.isArray(value) ? [...new Set(value.map((item) => String(item).trim().toUpperCase()).filter((item) => Object.hasOwn(inputLabels, item)))] : null
+}
+
+function normalizePrice(value, mode) {
+  if (mode === 'QUOTE' || mode === 'UF_TABLE') return null
+  if (value == null || value === '') return null
+  const cents = Number(value)
+  return Number.isInteger(cents) && cents >= 0 ? cents : undefined
+}
+
 function publicRow(row, audience) {
   const clientPriceCents = row.price_mode === 'QUOTE' ? null : row.client_price_cents == null ? null : Number(row.client_price_cents)
   const result = {
@@ -44,7 +55,7 @@ function publicRow(row, audience) {
   if (audience === 'PARTNER') {
     result.partnerDiscountPercent = Number(row.partner_discount_percent)
     result.partnerPriceCents = partnerPriceFromClient(clientPriceCents, row.partner_discount_percent)
-    result.partnerMarginCents = clientPriceCents == null ? null : clientPriceCents - result.partnerPriceCents
+    result.partnerMarginCents = clientPriceCents == null || result.partnerPriceCents == null ? null : clientPriceCents - result.partnerPriceCents
   }
   return result
 }
@@ -71,10 +82,16 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     const crlv = items.filter((item) => item.isCrlv).map((item) => item.code)
     let ufPrices = []
     if (crlv.length) {
-      const [prices] = await getDatabasePool().execute('SELECT service_code, uf, uf_name, client_price_cents, price_mode FROM consultation_uf_prices WHERE service_code IN (?) ORDER BY uf', [crlv])
-      ufPrices = prices.map((row) => ({ ...row, clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode, partnerPriceCents: request.auth.user.role === 'PARTNER' ? partnerPriceFromClient(row.client_price_cents) : undefined }))
+      const placeholders = crlv.map(() => '?').join(', ')
+      const [prices] = await getDatabasePool().execute(`SELECT p.service_code, p.uf, p.uf_name, p.client_price_cents, p.price_mode, c.partner_discount_percent FROM consultation_uf_prices p JOIN consultation_catalog c ON c.code = p.service_code WHERE p.service_code IN (${placeholders}) ORDER BY p.uf`, crlv)
+      ufPrices = prices.map((row) => ({ ...row, clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode, partnerPriceCents: request.auth.user.role === 'PARTNER' ? partnerPriceFromClient(row.client_price_cents, row.partner_discount_percent) : undefined }))
     }
-    response.json({ items, crlvUfPrices: ufPrices })
+    let partnerCompanyName
+    if (request.auth.user.role === 'PARTNER') {
+      const [[company]] = await getDatabasePool().execute('SELECT COALESCE(NULLIF(trade_name, \'\'), legal_name) AS company_name FROM partner_companies pc JOIN company_members cm ON cm.company_id = pc.id WHERE cm.user_id = ? AND cm.status = \'ACTIVE\' LIMIT 1', [request.auth.user.id])
+      partnerCompanyName = company?.company_name || undefined
+    }
+    response.json({ items, crlvUfPrices: ufPrices, partnerCompanyName })
   })
   router.use('/api/consultations', catalog)
 
@@ -82,7 +99,7 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
   admin.use(databaseRequired, requireRole('ADMINISTRATOR'), activeAccount)
   admin.get('/', async (_request, response) => {
     const [rows] = await getDatabasePool().execute('SELECT * FROM consultation_catalog ORDER BY display_order, title')
-    response.json({ items: rows.map((row) => ({ code: row.code, title: row.title, description: row.description, category: row.category, inputTypes: decodeJson(row.input_types_json, []), requiredInputs: decodeJson(row.required_inputs_json, []), clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode, status: row.status, highlighted: Boolean(row.highlighted), isCrlv: Boolean(row.is_crlv), requiresPrivacyReview: Boolean(row.requires_privacy_review), privacyReviewed: Boolean(row.privacy_reviewed), priceConfirmationRequired: Boolean(row.price_confirmation_required), partnerDiscountPercent: Number(row.partner_discount_percent) })) })
+    response.json({ items: rows.map((row) => ({ code: row.code, title: row.title, description: row.description, category: row.category, inputTypes: decodeJson(row.input_types_json, []), requiredInputs: decodeJson(row.required_inputs_json, []), displayOrder: Number(row.display_order), clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode, status: row.status, highlighted: Boolean(row.highlighted), isCrlv: Boolean(row.is_crlv), requiresPrivacyReview: Boolean(row.requires_privacy_review), privacyReviewed: Boolean(row.privacy_reviewed), priceConfirmationRequired: Boolean(row.price_confirmation_required), partnerDiscountPercent: Number(row.partner_discount_percent) })) })
   })
   admin.post('/', requireCsrf, async (request, response) => {
     const body = request.body || {}
@@ -91,9 +108,14 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     if (!code || !title || !description || !category || !Array.isArray(body.requiredInputs)) return response.status(400).json({ error: 'INVALID_CONSULTATION_DATA' })
     const priceMode = ['FIXED', 'QUOTE', 'UF_TABLE'].includes(String(body.priceMode)) ? String(body.priceMode) : 'QUOTE'
     const price = body.clientPriceCents == null || body.clientPriceCents === '' ? null : Number(body.clientPriceCents)
+    const discount = Number(body.partnerDiscountPercent ?? 30)
     if (priceMode === 'FIXED' && (!Number.isInteger(price) || price < 0)) return response.status(400).json({ error: 'INVALID_CONSULTATION_PRICE' })
+    if (!Number.isFinite(discount) || discount < 0 || discount > 100) return response.status(400).json({ error: 'INVALID_PARTNER_DISCOUNT' })
     try {
-      await getDatabasePool().execute('INSERT INTO consultation_catalog (code, title, description, category, input_types_json, required_inputs_json, client_price_cents, price_mode, partner_discount_percent, status, display_order, highlighted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'DRAFT\', ?, ?)', [code, title, description, category, JSON.stringify(body.inputTypes || body.requiredInputs), JSON.stringify(body.requiredInputs), priceMode === 'FIXED' ? price : null, priceMode, Number(body.partnerDiscountPercent ?? 30), Number(body.displayOrder || 0), body.highlighted ? 1 : 0])
+      const inputTypes = normalizeInputs(body.inputTypes || body.requiredInputs)
+      const requiredInputs = normalizeInputs(body.requiredInputs)
+      if (!inputTypes?.length || !requiredInputs || requiredInputs.some((item) => !inputTypes.includes(item))) return response.status(400).json({ error: 'INVALID_CONSULTATION_INPUTS' })
+      await getDatabasePool().execute('INSERT INTO consultation_catalog (code, title, description, category, input_types_json, required_inputs_json, client_price_cents, price_mode, partner_discount_percent, status, display_order, highlighted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'DRAFT\', ?, ?)', [code, title, description, category, JSON.stringify(inputTypes), JSON.stringify(requiredInputs), priceMode === 'FIXED' ? price : null, priceMode, discount, Number(body.displayOrder || 0), body.highlighted ? 1 : 0])
     } catch (error) { if (error?.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'CONSULTATION_CODE_ALREADY_EXISTS' }); throw error }
     await writeAudit(request.auth.user.id, 'CONSULTATION_CATALOG_CREATED', 'consultation_catalog', code, { status: 'DRAFT' })
     response.status(201).json({ code, status: 'DRAFT' })
@@ -109,18 +131,28 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     const current = currentRows[0]
     if (!current) return response.status(404).json({ error: 'CONSULTATION_NOT_FOUND' })
     const sets = []; const values = []
+    let nextPrice = current.client_price_cents == null ? null : Number(current.client_price_cents)
+    let nextInputTypes = decodeJson(current.input_types_json, [])
+    let nextRequiredInputs = decodeJson(current.required_inputs_json, [])
     for (const [key, value] of entries) {
       const column = EDITABLE[key]
       if (key === 'status' && !['DRAFT', 'PUBLISHED', 'INACTIVE'].includes(String(value))) return response.status(400).json({ error: 'INVALID_CONSULTATION_STATUS' })
       if (key === 'priceMode' && !['FIXED', 'QUOTE', 'UF_TABLE'].includes(String(value))) return response.status(400).json({ error: 'INVALID_CONSULTATION_PRICE_MODE' })
-      if (key === 'requiredInputs') { if (!Array.isArray(value)) return response.status(400).json({ error: 'INVALID_REQUIRED_INPUTS' }); values.push(JSON.stringify(value)) } else if (key === 'clientPriceCents') values.push(value == null ? null : Number(value))
+      if (key === 'inputTypes' || key === 'requiredInputs') { const normalized = normalizeInputs(value); if (!normalized) return response.status(400).json({ error: 'INVALID_CONSULTATION_INPUTS' }); if (key === 'inputTypes') nextInputTypes = normalized; else nextRequiredInputs = normalized; values.push(JSON.stringify(normalized)) }
+      else if (key === 'clientPriceCents') { const price = normalizePrice(value, request.body.priceMode || current.price_mode); if (price === undefined) return response.status(400).json({ error: 'INVALID_CONSULTATION_PRICE' }); nextPrice = price; values.push(price) }
+      else if (key === 'priceMode') values.push(value)
+      else if (key === 'partnerDiscountPercent') { const discount = Number(value); if (!Number.isFinite(discount) || discount < 0 || discount > 100) return response.status(400).json({ error: 'INVALID_PARTNER_DISCOUNT' }); values.push(discount) }
+      else if (key === 'displayOrder') { const order = Number(value); if (!Number.isInteger(order) || order < 0) return response.status(400).json({ error: 'INVALID_DISPLAY_ORDER' }); values.push(order) }
       else if (key === 'privacyReviewed' || key === 'highlighted') values.push(value ? 1 : 0)
       else values.push(value)
       sets.push(`${column} = ?`)
     }
+    if (nextRequiredInputs.some((item) => !nextInputTypes.includes(item))) return response.status(400).json({ error: 'INVALID_CONSULTATION_INPUTS' })
     const nextStatus = Object.hasOwn(request.body, 'status') ? request.body.status : current.status
-    if (nextStatus === 'PUBLISHED' && current.requires_privacy_review && !(request.body.privacyReviewed || current.privacy_reviewed)) return response.status(409).json({ error: 'PRIVACY_REVIEW_REQUIRED' })
-    if (nextStatus === 'PUBLISHED' && current.price_confirmation_required && request.body.priceConfirmed !== true) return response.status(409).json({ error: 'PRICE_CONFIRMATION_REQUIRED' })
+    const publishing = nextStatus === 'PUBLISHED' && current.status !== 'PUBLISHED'
+    const priceChanged = Object.hasOwn(request.body, 'clientPriceCents') || Object.hasOwn(request.body, 'priceMode')
+    if (publishing && current.requires_privacy_review && !(request.body.privacyReviewed || current.privacy_reviewed)) return response.status(409).json({ error: 'PRIVACY_REVIEW_REQUIRED' })
+    if ((publishing || priceChanged) && current.price_confirmation_required && request.body.priceConfirmed !== true && nextPrice !== Number(current.client_price_cents)) return response.status(409).json({ error: 'PRICE_CONFIRMATION_REQUIRED' })
     sets.push('updated_at = UTC_TIMESTAMP()'); await getDatabasePool().execute(`UPDATE consultation_catalog SET ${sets.join(', ')} WHERE code = ?`, [...values, request.params.code])
     await writeAudit(request.auth.user.id, 'CONSULTATION_CATALOG_UPDATED', 'consultation_catalog', request.params.code, { fields: entries.map(([key]) => key) })
     response.json({ status: 'updated' })

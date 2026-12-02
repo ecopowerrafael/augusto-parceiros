@@ -9,7 +9,9 @@
 - Catálogo público autenticado, formulário dinâmico e card da home usam carregamento sob demanda dentro do módulo autenticado; a home não importa o JSON nem as telas da central.
 - Configuração inicial: os 89 serviços são semeados como `PUBLISHED` para solicitação manual; o administrador pode desativar cada serviço individualmente. Consulta por Motor usa o identificador `VEICULAR_SIMPLES_INPUT_MOTOR`, preço de R$ 79,90 e campo obrigatório `MOTOR`.
 - Privacidade: solicitações com dados protegidos são aceitas para atendimento manual, mas identificadores pessoais não são enviados em URLs de WhatsApp; finalidade, autorização e disponibilidade ficam sob conferência do suporte.
-- Validação local concluída: 68 arquivos e 424 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js, validação estática dos INSERTs/JSON/ordem da Migration 025 e `git diff --check`.
+- Validação local concluída: 69 arquivos e 428 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js, validação estática dos INSERTs/JSON/ordem da Migration 025 e `git diff --check`.
+- `/admin/consultas` expõe cadastro/edição de campos, obrigatoriedade, preço, modo, desconto, ordem, destaque, status e tabela de 27 UFs do CRLV. A edição comum não marca automaticamente revisão de privacidade nem publica um rascunho.
+- A central do parceiro usa um olho global para os valores de parceiro, com preço final visível por padrão e desconto/margem ocultos. O catálogo usa atendimento manual e não cria movimentações financeiras.
 - Pendentes: execução real em MariaDB, importação manual da Migration 025, homologação visual autenticada e confirmação do fluxo WhatsApp pelo proprietário. Não houve merge na `main` nem deploy desta etapa.
 
 ## 0.10.6 — performance e otimização
