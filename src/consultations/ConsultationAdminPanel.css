@@ -1,0 +1,45 @@
+.consultation-admin-tabs {
+  display: flex;
+  gap: .5rem;
+  border-bottom: 1px solid var(--dm-line);
+  margin: 1rem 0;
+}
+.consultation-admin-tabs button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--dm-muted);
+  font: inherit;
+  font-weight: 800;
+  padding: .75rem 1rem;
+  cursor: pointer;
+}
+.consultation-admin-tabs button.is-active { border-bottom-color: var(--dm-blue); color: var(--dm-blue); }
+.admin-edit-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  background: var(--dm-card);
+  border: 1px solid var(--dm-line);
+  border-radius: var(--dm-radius);
+  padding: 1.25rem;
+}
+.admin-edit-form textarea { min-height: 96px; resize: vertical; }
+.admin-edit-form select[multiple] { min-height: 8rem; }
+.consultation-price-reference { grid-column: 1 / -1; color: var(--dm-muted); font-size: .8rem; }
+.consultation-admin-crlv { display: grid; gap: 1rem; }
+.consultation-admin-crlv .admin-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(170px, 1fr) minmax(150px, 1fr) auto;
+  align-items: end;
+  background: var(--dm-card);
+  border: 1px solid var(--dm-line);
+  border-radius: var(--dm-radius);
+  padding: 1rem;
+}
+.consultation-admin-crlv .admin-row small { display: block; color: var(--dm-muted); line-height: 1.5; margin-top: .35rem; }
+@media (max-width: 800px) {
+  .admin-edit-form { grid-template-columns: 1fr; }
+  .consultation-price-reference { grid-column: auto; }
+  .consultation-admin-crlv .admin-row { grid-template-columns: 1fr; align-items: stretch; gap: .75rem; }
+}

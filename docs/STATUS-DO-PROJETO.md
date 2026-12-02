@@ -2,6 +2,8 @@
 
 ## 0.10.8 — preparação para homologação
 
+- Revisão final validada localmente: CRLV público sem campos comerciais internos, menu CLIENT alinhado ao `admin-navigation`, painel estilizado e preços alternáveis entre fixo/sob consulta com confirmação administrativa quando exigida.
+- Testes finais: 71 arquivos, 437 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
 - Implementação em `fix/0-10-8-consultations-navigation-ui`; não integrada à `main` nesta etapa.
 - `/consultas` é público e usa endpoint próprio; `/cliente/consultas`, `/parceiro/consultas` e `/admin/consultas` permanecem contextos separados.
 - O catálogo público não retorna preço/desconto/margem de parceiro, custos de fornecedor ou dados administrativos. A central do parceiro mantém economia oculta por padrão.

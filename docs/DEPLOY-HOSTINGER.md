@@ -2,6 +2,7 @@
 
 ## 0.10.8 — branch de homologação
 
+- Revisão final validada no commit desta branch; não houve alteração de banco nem execução da Migration 025.
 - Branch: `fix/0-10-8-consultations-navigation-ui`; ainda não publicada na `main`.
 - Antes de qualquer merge, executar lint, typecheck, testes, build, sintaxe Node.js e `git diff --check`.
 - Não executar SQL remoto nem reimportar a Migration 025. Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, noindex e Mercado Pago TEST.

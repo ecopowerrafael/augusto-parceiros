@@ -2,6 +2,9 @@
 
 ## 0.10.8 — central pública de consultas e navegação
 
+- Revisão final: endpoint público de CRLV agora usa allowlist explícita e não retorna campos internos mesmo quando acessado com sessão de parceiro.
+- Menu lateral do cliente passou a usar a navegação compartilhada do design system; painel administrativo recebeu estilos próprios, edição dinâmica FIXED/QUOTE, confirmação de preço e todos os tipos de entrada suportados.
+- Validação final: 71 arquivos e 437 testes aprovados, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
 - Branch dedicada `fix/0-10-8-consultations-navigation-ui`, ainda sem merge na `main`.
 - Central pública `/consultas` criada com catálogo publicado e atendimento manual; dados de parceiro e custos internos não são expostos.
 - Consultas autenticadas permanecem separadas em `/cliente/consultas` e `/parceiro/consultas`; administração em `/admin/consultas` com filtros, abas e edição persistente.

@@ -86,7 +86,11 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     if (crlv.length) {
       const placeholders = crlv.map(() => '?').join(', ')
       const [prices] = await getDatabasePool().execute(`SELECT p.service_code, p.uf, p.uf_name, p.client_price_cents, p.price_mode, c.partner_discount_percent FROM consultation_uf_prices p JOIN consultation_catalog c ON c.code = p.service_code WHERE p.service_code IN (${placeholders}) ORDER BY p.uf`, crlv)
-      ufPrices = prices.map((row) => ({ ...row, clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode, partnerPriceCents: audience === 'PARTNER' ? partnerPriceFromClient(row.client_price_cents, row.partner_discount_percent) : undefined }))
+      ufPrices = prices.map((row) => {
+        const publicPrice = { service_code: row.service_code, uf: row.uf, uf_name: row.uf_name, clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode }
+        if (audience === 'PARTNER') publicPrice.partnerPriceCents = partnerPriceFromClient(row.client_price_cents, row.partner_discount_percent)
+        return publicPrice
+      })
     }
     let partnerCompanyName
     if (audience === 'PARTNER') {
