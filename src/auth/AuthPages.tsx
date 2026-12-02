@@ -1,6 +1,6 @@
 import { createContext, FormEvent, ReactNode, useContext, useLayoutEffect as useEffect, useState } from 'react'
 import { BrandLogo } from '../components/BrandLogo'
-import { friendlyApiDetails, friendlyApiMessage, friendlyValidationMessages } from '../error-messages'
+import { api, csrfKey, saveCsrf, type ApiResult } from './api'
 import { documentTypeFor, formatCep, formatCpfCnpj, formatPhone } from '../formats'
 import { evaluateDeclarativeCondition } from '../simulator/conditions'
 import { ServiceFieldRenderer, shouldRenderServiceField } from '../simulator/ServiceFieldRenderer'
@@ -26,13 +26,10 @@ import { commercialOperationalStatusLabel, financialStatusLabel, operationalStat
 import { DashboardEmptyState, DashboardMetricCard, DashboardShortcutCard, DashboardShortcutGrid, MobileAppHeader, MobileBottomNavigation, MobileNavigationDrawer, roleNavigation, type MobileRole } from './MobileApp'
 import { Activity, BriefcaseBusiness, CarFront, ClipboardList, Cog, FileCheck2, FileText, KeyRound, LayoutDashboard, LogOut, Search, Settings2, UserRound, Users, WalletCards, Wrench, type LucideIcon } from 'lucide-react'
 import QRCode from 'qrcode'
+import { ConsultationAdminPage, ConsultationCatalogPage } from '../consultations/ConsultationPages'
 export type User = { id: string; role: string; status: string; name: string; email: string }
-type ApiResult = { user?: User; csrfToken?: string; status?: string; error?: string; fields?: Array<{ field: string; message: string }>; [key: string]: unknown }
 type AdminSummary = { users?: Record<string, string | number>; partners?: Record<string, string | number> }
 
-const csrfKey = 'doc_motor_csrf'
-const saveCsrf = (value?: string) => { if (value) sessionStorage.setItem(csrfKey, value) }
-const csrf = () => sessionStorage.getItem(csrfKey) || ''
 async function copyText(text: string): Promise<boolean> {
   try {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true }
@@ -44,17 +41,6 @@ async function copyText(text: string): Promise<boolean> {
   try { return document.execCommand('copy') } catch { return false } finally { textarea.remove() }
 }
 
-async function api<T extends ApiResult = ApiResult>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers)
-  headers.set('Content-Type', 'application/json')
-  const token = csrf()
-  if (token) headers.set('X-CSRF-Token', token)
-  const response = await fetch(path, { ...options, headers, credentials: 'include' })
-  const body = response.status === 204 ? {} : await response.json().catch(() => ({}))
-  if (!response.ok) { const message = friendlyApiDetails(body.error, body.details) || friendlyValidationMessages(body.fields) || friendlyApiMessage(body.error, response.status); const error = new Error(message) as Error & { code?: string; details?: unknown }; error.code = String(body.error || ''); error.details = body.details || body.fields; throw error }
-  saveCsrf(body.csrfToken)
-  return body as T
-}
 
 function hasPendingBudget() { return Boolean(sessionStorage.getItem('doc_motor_pending_budget_token') || localStorage.getItem('doc_motor_pending_budget_token')) }
 
@@ -363,7 +349,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/admin/servicos/suspensao') return <SuspensionOperationalPage user={user} />
     if (path === '/admin/servicos/outras-modificacoes') return <ModificationsOperationalPage user={user} />
     if (path === '/admin/servicos/emissor-crlv') return <OperationalServicePage user={user} title="Emissor de CRLV" description="A emissão de CRLV está em desenvolvimento. Nenhum documento oficial é gerado nesta fase." available={false} />
-    if (path === '/admin/servicos/consultas') return <OperationalServicePage user={user} title="Consultas" description="As modalidades de consulta serão adicionadas futuramente, sem chamadas externas nesta fase." available={false} />
+    if (path === '/admin/servicos/consultas' || path === '/admin/consultas') return <DashboardFrame user={user} title="CATÁLOGO DE CONSULTAS"><ConsultationAdminPage /></DashboardFrame>
     if (path === '/admin/catalogo-modificacoes') return <DashboardFrame user={user} title="CATÁLOGO DE MODIFICAÇÕES"><ModificationCatalogAdminPage /></DashboardFrame>
     if (path === '/admin/comissoes') return <AdminCommissionsPage user={user} />
     if (path === '/admin/servicos-solicitados') return <PremiumAdminOrdersPage user={user} />
@@ -382,6 +368,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/parceiro/servicos-contratados') return <PartnerServicesPage user={user} />
     if (path === '/parceiro/indicacoes') return <PartnerReferralPage user={user} />
     if (path === '/parceiro/divulgacao') return <PartnerDisclosurePage user={user} />
+    if (path === '/parceiro/consultas' || path === '/parceiro/servicos/consultas') return <DashboardFrame user={user} title="CONSULTAS"><ConsultationCatalogPage audience="PARTNER" /></DashboardFrame>
     if (path === '/parceiro/colaboradores') return <PartnerCollaboratorsPage user={user} />
     if (path.startsWith('/parceiro/servico/')) return <OrderTrackingPage orderId={decodeURIComponent(path.slice('/parceiro/servico/'.length))} />
     const servicePages: Record<string, { title: string; description: string; code?: string }> = { '/parceiro/servicos/regularizacao-motor': { title: 'Regularização de motor', code: 'ENGINE_REGISTRATION', description: 'A regularização de motor ficará disponível assim que a configuração do serviço estiver pronta.' }, '/parceiro/servicos/suspensao': { title: 'Regularizar suspensão', code: 'LOWERED_SUSPENSION', description: 'A regularização de suspensão ficará disponível assim que a configuração do serviço estiver pronta.' }, '/parceiro/servicos/outras-modificacoes': { title: 'Outras modificações', description: 'O catálogo central será utilizado nesta operação.' }, '/parceiro/servicos/emissor-crlv': { title: 'Emissor de CRLV', description: 'A emissão de CRLV está em desenvolvimento e não gera documentos oficiais.' }, '/parceiro/servicos/consultas': { title: 'Consultas', description: 'As modalidades de consulta serão adicionadas futuramente, sem chamadas externas nesta fase.' } }
@@ -392,6 +379,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     return page ? <OperationalServicePage user={user} title={page.title} serviceCode={page.code} apiBase="/api/partner" description={page.description} available={Boolean(page.code)} /> : <PartnerDashboard user={user} />
   }
   if (window.location.pathname === '/cliente/orcamentos') return <BudgetListPage user={user} />
+  if (window.location.pathname === '/cliente/consultas') return <DashboardFrame user={user} title="CONSULTAS"><ConsultationCatalogPage audience="CLIENT" /></DashboardFrame>
   if (window.location.pathname === '/cliente/minha-conta') return <AccountPage user={user} />
   return <ClientDashboard user={user} />
 }

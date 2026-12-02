@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.7 — central de consultas e emissão de CRLV (em desenvolvimento)
+
+- Adicionado o catálogo v2 versionado com 89 serviços, faixas comerciais e tabela de CRLV por UF.
+- Preparados os artefatos da Migration 025 com precheck somente leitura, atualização incremental e verify.
+- Criada a base protegida de catálogo para cliente, parceiro e administrador, com edição individual e preservação de preços personalizados.
+- Criada a central autenticada de consultas com formulário dinâmico e atendimento manual pelo WhatsApp; dados protegidos não são incluídos na URL.
+- Mantidos sem implementação: fornecedores, variantes, fallback automático, API externa, pedidos financeiros, comissões, carteira e pagamentos.
+- Migration 025 não executada remotamente; branch ainda não integrada à `main`.
+
 ## 0.10.6 — performance e otimização
 
 - Publicação autorizada na `main` no commit `74270ba5fe61b61975bf400f2a82965069e71107`; rollback `rollback-before-0.10.6` aponta para `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b`.

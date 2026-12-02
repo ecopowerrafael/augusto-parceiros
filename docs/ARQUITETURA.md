@@ -73,3 +73,6 @@ O contrato oficial da Simples API está em `docs/simples-api-openapi.json`. O ad
 Os formulários públicos continuam usando os avaliadores existentes. O endpoint `POST /api/budgets/public` carrega a versão publicada, reavalia as respostas no backend, gera o número concorrente e salva o snapshot. `GET /api/budgets/public/:token` expõe somente a visão comercial autorizada; a vinculação após login usa `POST /api/budgets/:token/claim` com sessão e CSRF.
 
 As áreas autenticadas usam `GET /api/budgets` com filtros derivados do perfil: administrador vê todos, cliente apenas seus registros e parceiro apenas registros da empresa vinculada. Nenhum filtro é aceito do frontend para ampliar escopo.
+# Central de consultas 0.10.7
+
+O catálogo de consultas é persistido em `consultation_catalog` e `consultation_uf_prices`, com autoridade no backend. A interface autenticada carrega as telas sob demanda dentro do módulo de autenticação; o catálogo não entra no bundle inicial da home. A etapa usa atendimento manual pelo suporte e não cria pedidos, comissões, carteiras, pagamentos ou integrações externas.

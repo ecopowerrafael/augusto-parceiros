@@ -19,7 +19,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/admin/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/admin/catalogo-modificacoes', label: 'Catálogo de modificações', icon: Settings2 },
     { href: '/admin/comissoes', label: 'Comissões', icon: WalletCards }, { href: '/admin/chaves-api', label: 'Integrações e APIs', icon: Settings2 },
     { href: '/admin/configuracoes', label: 'Configurações gerais', icon: Settings2 }, { href: '/admin/documentos-legais', label: 'Documentos legais', icon: FileCheck2 },
-    { href: '/admin/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText }, { href: '/admin/servicos/consultas', label: 'Consultas', icon: Search },
+    { href: '/admin/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText }, { href: '/admin/consultas', label: 'Consultas', icon: Search },
     { href: '/admin/minha-conta', label: 'Minha conta', icon: UserRound },
   ],
   PARTNER: [
@@ -27,7 +27,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/parceiro/servicos-contratados', label: 'Meus serviços', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro/divulgacao', label: 'Divulgar', icon: Link2 }, { href: '/parceiro/colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
     { href: '/parceiro/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
     { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/parceiro/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText },
-    { href: '/parceiro/servicos/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },
+    { href: '/parceiro/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },
   ],
   CLIENT: [
     { href: '/cliente', label: 'Início', icon: Home }, { href: '/cliente/orcamentos', label: 'Pedidos', icon: ClipboardList },

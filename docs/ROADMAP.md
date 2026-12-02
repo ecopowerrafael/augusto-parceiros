@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.7 — central de consultas e emissão de CRLV
+
+Em desenvolvimento na branch `feature/0-10-7-consultation-marketplace`. O catálogo v2 foi incorporado com 89 entradas, preço comercial por faixa, tabela de CRLV por UF, desconto de parceiro sem comissionamento e atendimento manual pelo WhatsApp. A Migration 025 está preparada para importação manual, sem execução remota. A etapa não está integrada à `main` e aguarda validação de banco, publicação administrativa e homologação visual.
+
 ## 0.10.6 — performance e otimização
 
 Publicada na `main` no commit `74270ba5fe61b61975bf400f2a82965069e71107`, com rollback `rollback-before-0.10.6` apontando para `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b`. Permanecem pendentes a medição de rede completa por rota, métricas reais de navegador, homologação visual/autenticada, otimização do chunk de PDF e conversão futura de imagens para WebP.

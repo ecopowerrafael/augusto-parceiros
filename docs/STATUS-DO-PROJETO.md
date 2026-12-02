@@ -1,5 +1,15 @@
 # Status do projeto
 
+## 0.10.7 — central de consultas e emissão de CRLV
+
+- Implementação em andamento exclusivamente na branch `feature/0-10-7-consultation-marketplace`, baseada na `main` após a versão 0.10.6.
+- Catálogo oficial v2 incorporado em `docs/catalogos/docmotor-catalogo-consultas-v2.json`: 89 serviços, sendo consultas manuais e CRLV com tabela própria por UF.
+- Migration 025, precheck e verify foram preparados, mas não importados remotamente. A aplicação depende da importação manual pelo phpMyAdmin antes da homologação funcional.
+- Backend preparado para catálogo publicado, edição administrativa individual, preços por UF do CRLV e atendimento manual via WhatsApp; não há pedidos, comissões, carteira, pagamentos ou chamadas externas.
+- Catálogo público autenticado, formulário dinâmico e card da home usam carregamento sob demanda dentro do módulo autenticado; a home não importa o JSON nem as telas da central.
+- Privacidade: serviços que exigem revisão permanecem DRAFT até revisão explícita do administrador; dados protegidos não são enviados em URLs de WhatsApp.
+- Pendentes: validação com MariaDB real, importação manual da Migration 025, publicação administrativa dos serviços autorizados e homologação visual autenticada. Não houve merge na `main` nem deploy desta etapa.
+
 ## 0.10.6 — performance e otimização
 
 - Publicação autorizada e integrada na `main` no commit `74270ba5fe61b61975bf400f2a82965069e71107`; rollback `rollback-before-0.10.6` aponta para `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b`.

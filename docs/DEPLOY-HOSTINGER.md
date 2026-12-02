@@ -636,3 +636,6 @@ A branch `fix/0-10-1-premium-home-adjustments` foi integrada à `main` no commit
 A entrega deve ser publicada primeiro na branch `feature/0-10-3-premium-app-dashboards`; esta etapa não autoriza merge na `main`. O build é servido pelo mesmo deploy Node/Vite existente, sem migration, SQL remoto ou alteração de configuração de banco.
 
 Após eventual publicação autorizada, verificar `/api/health`, `/api/runtime-config` e `/manifest.json`, mantendo `APP_ENV=staging`, `ALLOW_INDEXING=false`, `X-Robots-Tag: noindex` e Mercado Pago em `TEST`. A homologação visual dos dashboards deve ser feita nos viewports 320, 360, 390 e 430, com sessão de teste apropriada para cada perfil; não registrar como concluída sem conferência humana.
+# Versão 0.10.7 — central de consultas
+
+Esta etapa permanece em branch dedicada e não está publicada na `main`. A Migration 025 deve ser importada manualmente pelo phpMyAdmin somente após revisão do precheck; o agente não executa SQL remoto. Após a importação, executar o verify e publicar individualmente os serviços pelo painel `/admin/consultas`. O ambiente continua `staging`, com indexação bloqueada e sem chamadas externas.
