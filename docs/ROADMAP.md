@@ -2,7 +2,7 @@
 
 ## 0.10.7 — central de consultas e emissão de CRLV
 
-Em desenvolvimento na branch `feature/0-10-7-consultation-marketplace`. O catálogo v2 foi incorporado com 89 entradas inicialmente ativas, incluindo Consulta por Motor a R$ 79,90, preço comercial por faixa, tabela de CRLV por UF, desconto de parceiro sem comissionamento e atendimento manual pelo WhatsApp. A Migration 025 foi importada e validada manualmente pelo proprietário no MariaDB 11.8.9 da Hostinger em 02/12/2026, com 89 serviços e 89 ativos. A validação local atual concluiu 70 arquivos/433 testes, lint, typecheck, build, sintaxe Node.js, validação SQL estática e `git diff --check`. A etapa não está integrada à `main` e aguarda homologação visual.
+Publicada na `main` em `746ff38ea5497e992ae8445b2d9a001b0a14c3c1`, com rollback `rollback-before-0.10.7` apontando para `9bff02f13507fbf0c604912fdf02330ffd144c4f`. O deploy Hostinger foi confirmado por HTTP em 02/12/2026 na versão `0.10.7`, mantendo staging e noindex. O catálogo v2 possui 89 entradas, a Migration 025 foi importada/verificada pelo proprietário no MariaDB 11.8.9 e a validação local concluiu 70 arquivos/433 testes. Permanecem a homologação visual autenticada e a confirmação manual do WhatsApp.
 
 ## 0.10.6 — performance e otimização
 

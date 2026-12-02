@@ -2,6 +2,9 @@
 
 ## 0.10.7 — central de consultas e emissão de CRLV
 
+- Publicada na `main` em `746ff38ea5497e992ae8445b2d9a001b0a14c3c1`; rollback `rollback-before-0.10.7` aponta para `9bff02f13507fbf0c604912fdf02330ffd144c4f`.
+- Deploy online confirmado em 02/12/2026: `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram versão `0.10.7`. `APP_ENV=staging`, `allowIndexing=false`, `X-Robots-Tag: noindex`, `nosniff`, `X-Frame-Options` e `Referrer-Policy` foram observados.
+
 - Implementação em andamento exclusivamente na branch `feature/0-10-7-consultation-marketplace`, baseada na `main` após a versão 0.10.6.
 - Catálogo oficial v2 incorporado em `docs/catalogos/docmotor-catalogo-consultas-v2.json`: 89 serviços, sendo consultas manuais e CRLV com tabela própria por UF.
 - Migration 025 foi importada e validada manualmente pelo proprietário no banco `u891593158_doc` em 02/12/2026, MariaDB 11.8.9: `migration_025_count=1`, catálogo=89, ativos=89, CRLV UFs=27, motor=1, desconto padrão=89, duplicidades=0, protegidos ativos=56 e consultas sem modo=0. Não reexecutar.
@@ -12,7 +15,7 @@
 - Validação local concluída: 70 arquivos e 433 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js, validação estática dos INSERTs/JSON/ordem da Migration 025 e `git diff --check`.
 - `/admin/consultas` expõe cadastro/edição de campos, obrigatoriedade, preço, modo, desconto, ordem, destaque, status e tabela de 27 UFs do CRLV. A edição comum não marca automaticamente revisão de privacidade nem publica um rascunho.
 - A central do parceiro usa um olho global para os valores de parceiro, com preço final visível por padrão e desconto/margem ocultos. O catálogo usa atendimento manual e não cria movimentações financeiras.
-- Pendentes: homologação visual autenticada, confirmação do fluxo WhatsApp e deploy desta revisão. Não houve merge na `main` nem deploy desta revisão.
+- Pendentes: homologação visual autenticada e confirmação do fluxo WhatsApp pelo proprietário. A homologação funcional online não deve ser considerada concluída apenas pelos testes automatizados e HTTP.
 
 ## 0.10.6 — performance e otimização
 

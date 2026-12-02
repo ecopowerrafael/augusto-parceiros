@@ -2,6 +2,9 @@
 
 ## 0.10.7 — central de consultas e emissão de CRLV (em desenvolvimento)
 
+- Publicação concluída na `main` em `746ff38ea5497e992ae8445b2d9a001b0a14c3c1`; rollback `rollback-before-0.10.7` aponta para a main anterior `9bff02f13507fbf0c604912fdf02330ffd144c4f`.
+- Deploy Hostinger confirmado por HTTP em 02/12/2026: `/api/health`, `/api/runtime-config` e `/manifest.json` retornaram `0.10.7`; ambiente `staging`, indexação desabilitada e headers de segurança presentes. As páginas públicas principais retornaram HTTP 200.
+
 - Adicionado o catálogo v2 versionado com 89 serviços, faixas comerciais e tabela de CRLV por UF.
 - Preparados os artefatos da Migration 025 com precheck somente leitura, atualização incremental e verify.
 - Criada a base protegida de catálogo para cliente, parceiro e administrador, com edição individual e preservação de preços personalizados.
