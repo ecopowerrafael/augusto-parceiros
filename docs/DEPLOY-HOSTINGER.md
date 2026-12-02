@@ -3,14 +3,15 @@
 ## 0.10.5 — crescimento comercial em branch dedicada
 
 - Branch: `feature/0-10-5-commercial-growth`, baseada na `main` `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
-- Não há deploy na `main` nesta etapa. A validação visual deve ocorrer somente após autorização de publicação.
+- A versão 0.10.5 foi integrada na `main` em `fff641f6c86d92ea22394d2b7f5951b762454998` e publicada em `origin/main`. A validação visual deve ocorrer após o deploy efetivo.
 - Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, noindex, Mercado Pago TEST e ausência de chamadas pagas à Simples API.
 - Não executar SQL remoto nem reimportar as Migrations 023/024.
-- Validação local concluída nesta revisão: 66 arquivos de teste e 404 testes aprovados, lint/typecheck/build/sintaxe Node.js/`git diff --check` aprovados. A branch ainda não foi integrada à `main`; deploy e endpoints online permanecem pendentes de autorização/publicação.
+- Validação local concluída nesta revisão: 66 arquivos de teste e 404 testes aprovados, lint/typecheck/build/sintaxe Node.js/`git diff --check` aprovados. `/api/health` e `/api/runtime-config` online retornaram 200 em staging, mas ainda reportam `0.10.4`; `/manifest.json` também reporta `0.10.4`. O deploy automático da 0.10.5 permanece pendente.
 - Revisão visual local parcial concluída em navegador real; a rota autenticada `/parceiro/divulgacao` redirecionou para não autorizado sem sessão, portanto não declarar QR Code ou dashboard homologados. A tag `rollback-before-0.10.5` aponta para `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
 - Correções complementares preparadas somente na branch: clipboard com fallback móvel e confirmação real, compartilhamento nativo tolerante a cancelamento/falha, links inativos não apresentados, CTA contextual de parceiro, catálogo com estados distintos e metadados sociais SSR para as cinco landing pages. Nenhuma alteração de banco ou integração foi feita.
 - O teste automatizado do QR Code cobre geração da matriz e PNG com a biblioteca já existente; leitura por câmera, download em dispositivo real, WhatsApp e isolamento entre parceiros devem ser homologados manualmente após deploy.
 - Publicação autorizada da 0.10.5: correção final do texto de desmanches validada; preservar staging, noindex, `ALLOW_INDEXING=false` e Mercado Pago TEST.
+- Limitação real observada: as novas rotas comerciais retornam HTTP 200, porém o HTML online ainda é o bundle anterior e não contém os metadados SSR da 0.10.5. Não declarar deploy concluído até os diagnósticos reportarem `0.10.5`.
 
 ## 0.10.4 — auditoria e Migration 024 em branch dedicada
 

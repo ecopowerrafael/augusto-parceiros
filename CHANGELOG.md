@@ -13,6 +13,7 @@
 - A central de divulgação agora só confirma cópia quando a API ou o fallback móvel efetivamente conseguem copiar; cancelamentos/falhas do compartilhamento nativo preservam WhatsApp e cópia manual.
 - Metadados Open Graph/Twitter e canonical das landing pages são renderizados no fallback HTML do servidor para compartilhadores sem JavaScript. O QR Code tem teste real de geração de matriz e PNG; leitura por câmera e homologação autenticada continuam pendentes.
 - A otimização futura do bundle JavaScript permanece registrada como débito técnico; a homologação financeira da 0.10.4 continua pendente no commit `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
+- Publicação na `main` concluída em `fff641f6c86d92ea22394d2b7f5951b762454998`; a Hostinger ainda respondia `0.10.4` na verificação HTTP, aguardando o deploy automático efetivo.
 
 ## 0.10.4 — auditoria de indicações e segregação financeira
 

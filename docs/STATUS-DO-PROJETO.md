@@ -16,6 +16,7 @@
 - QR Code validado por geração efetiva de matriz e PNG nos testes. Permanecem pendentes a leitura em dispositivo real, a homologação autenticada da central, o isolamento entre parceiros e a conferência visual nas resoluções exatas solicitadas.
 - Artes comerciais oficiais continuam pendentes; a otimização estrutural do bundle JavaScript permanece fora do escopo da 0.10.5.
 - Correção final validada antes da publicação: texto de desmanches revisado. A homologação financeira da 0.10.4 permanece pendente e vinculada ao commit `bbdd75b6105f645d9924b22c0bb21fa55c8487b6`.
+- Publicação autorizada concluída em fast-forward na `main`: `fff641f6c86d92ea22394d2b7f5951b762454998`; push para `origin/main` confirmado. A verificação online encontrou a Hostinger ainda servindo `0.10.4`, portanto o deploy automático da 0.10.5 ainda não está confirmado.
 
 ## 0.10.4 — auditoria final em branch dedicada
 
