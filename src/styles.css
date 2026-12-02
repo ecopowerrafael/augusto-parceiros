@@ -616,3 +616,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .app-shell .password-toggle { color: var(--dm-blue, #2563eb); }
 .app-shell .dashboard-notice { border-left-color: var(--dm-blue, #2563eb); }
 .app-shell .metric { border-top-color: var(--dm-blue, #2563eb); }
+.route-loading{min-height:45vh;display:grid;place-content:center;gap:12px;padding:32px;text-align:center;color:#172033;background:#f5f7fb}.route-loading h1{font-size:clamp(1.5rem,4vw,2.5rem);letter-spacing:-.04em;margin:0}.route-loading p{max-width:34rem;margin:0 auto;color:#64748b;line-height:1.6}.route-loading button{justify-self:center;border:0;border-radius:10px;padding:12px 18px;background:#1942e8;color:#fff;font-weight:800;box-shadow:0 4px 0 #102c73}.route-loading button:active{transform:translateY(2px);box-shadow:0 2px 0 #102c73}

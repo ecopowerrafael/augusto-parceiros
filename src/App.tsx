@@ -1,5 +1,5 @@
 import { commercialCopy } from './commercial/commercial-copy'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Component, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react'
 
 const MotorForm = lazy(() => import('./motor/MotorForm').then((module) => ({ default: module.MotorForm })))
 const SuspensionForm = lazy(() => import('./suspension/SuspensionForm').then((module) => ({ default: module.SuspensionForm })))
@@ -37,11 +37,36 @@ const LegalPage = lazy(() => import('./legal/LegalPages').then((module) => ({ de
 const PartnerGrowthPage = lazy(() => import('./commercial/PartnerGrowthPages').then((module) => ({ default: module.PartnerGrowthPage })))
 
 function RouteLoading() { return <main className="route-loading" aria-live="polite">Carregando…</main> }
-function RouteBoundary({ children }: { children: ReactNode }) { return <Suspense fallback={<RouteLoading />}>{children}</Suspense> }
+
+type RouteErrorBoundaryProps = { children: ReactNode }
+type RouteErrorBoundaryState = { hasError: boolean }
+
+export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBoundaryState> {
+  state: RouteErrorBoundaryState = { hasError: false }
+
+  static getDerivedStateFromError(): RouteErrorBoundaryState {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Falha ao carregar a página solicitada.', error, info)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <main className="route-loading route-error" role="alert"><h1>Não foi possível carregar esta página.</h1><p>Atualize a página e tente novamente. Seus dados e sua sessão serão preservados.</p><button type="button" onClick={() => window.location.reload()}>Atualizar página</button></main>
+    }
+    return this.props.children
+  }
+}
+
+function RouteBoundary({ children }: { children: ReactNode }) {
+  return <RouteErrorBoundary><Suspense fallback={<RouteLoading />}>{children}</Suspense></RouteErrorBoundary>
+}
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" />
-  return <RouteBoundary><div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><img src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>{commercialCopy.subtitle}</p></div>{form}</main></div></RouteBoundary>
+  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><img src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>{commercialCopy.subtitle}</p></div>{form}</main></div>
 }
 
 function App() {
@@ -76,10 +101,10 @@ function App() {
   if (path === '/suspensao-elevada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." /></RouteBoundary>
   if (path === '/modificacoes-veiculares') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." /></RouteBoundary>
   if (path === '/rodas-e-pneus') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularização de rodas e pneus" description="Orientação especializada para alterações em rodas e pneus, vinculada ao catálogo de modificações veiculares." /></RouteBoundary>
-  if (path === '/orcamento/cadastro-de-motor') return <PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." />
-  if (path === '/orcamento/suspensao') return <PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." />
-  if (path === '/orcamento/outras-modificacoes') return <PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo junto ao Detran." />
-  if (path.startsWith('/orcamento/recuperar/')) return <BudgetRecoveryPage token={decodeURIComponent(path.split('/').pop() || '')} />
+  if (path === '/orcamento/cadastro-de-motor') return <RouteBoundary><PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." /></RouteBoundary>
+  if (path === '/orcamento/suspensao') return <RouteBoundary><PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." /></RouteBoundary>
+  if (path === '/orcamento/outras-modificacoes') return <RouteBoundary><PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo junto ao Detran." /></RouteBoundary>
+  if (path.startsWith('/orcamento/recuperar/')) return <RouteBoundary><BudgetRecoveryPage token={decodeURIComponent(path.split('/').pop() || '')} /></RouteBoundary>
   return <RouteBoundary><CommercialHomePage /></RouteBoundary>
 }
 

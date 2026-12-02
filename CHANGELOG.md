@@ -4,7 +4,8 @@
 
 - Branch criada a partir da `main` em `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b6`; não integrada à `main`.
 - Implementada divisão de código por rota com `React.lazy`/`Suspense`, preservando URLs, permissões, APIs e componentes existentes.
-- O build de referência tinha aproximadamente 1.453,60 kB de JavaScript e 627,95 kB gzip. O primeiro build com code splitting reduziu o entrypoint para 154,63 kB e 49,33 kB gzip; o maior chunk restante é o gerador de PDF, carregado sob demanda.
+- Adicionado boundary único por rota para falhas de chunks, com recuperação manual e sem recarregamento automático ou limpeza de sessão.
+- O build de referência tinha aproximadamente 1.453,60 kB de JavaScript e 627,95 kB gzip. O build final com code splitting ficou em 155,52 kB e 49,64 kB gzip; o maior chunk restante é o gerador de PDF, carregado sob demanda.
 - Imagens comerciais receberam dimensões explícitas, `decoding="async"` e carregamento prioritário/lazy conforme a posição; arquivos originais foram preservados.
 - Bundle grande, leitura real de QR Code, homologação autenticada/online e pendências financeiras da 0.10.4 permanecem documentados.
 
