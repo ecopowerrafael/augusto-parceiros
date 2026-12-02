@@ -14,7 +14,7 @@ const router = createConsultationRouter({ databaseRequired: (_request, _response
 
 function invoke(user, url = '/api/consultations/catalog') {
   return new Promise((resolve, reject) => {
-    const request = { method: 'GET', url, query: {}, auth: { user } }
+    const request = { method: 'GET', url, query: {}, ...(user ? { auth: { user } } : {}) }
     const response = {
       statusCode: 200,
       status(code) { this.statusCode = code; return this },
@@ -54,5 +54,16 @@ describe('integração da central de consultas', () => {
     const response = await invoke({ id: 'client-1', role: 'CLIENT', status: 'ACTIVE' })
     expect(response.status).toBe(200)
     expect(response.body.items[0]).not.toHaveProperty('partnerPriceCents')
+  })
+
+  it('expõe catálogo público sem economia interna de parceiro e sem autenticação', async () => {
+    state.execute.mockImplementation(async (sql) => String(sql).includes('SELECT DISTINCT category') ? [[{ category: 'Veicular' }]] : [[catalogRow]])
+    const response = await invoke(undefined, '/api/consultations/public-catalog')
+    expect(response.status).toBe(200)
+    expect(response.body.items[0]).toMatchObject({ code: 'ENGINE_REGISTRATION', clientPriceCents: 7990 })
+    expect(response.body.items[0]).not.toHaveProperty('partnerPriceCents')
+    expect(response.body.items[0]).not.toHaveProperty('partnerDiscountPercent')
+    expect(response.body.items[0]).not.toHaveProperty('partnerMarginCents')
+    expect(response.body).not.toHaveProperty('partnerCompanyName')
   })
 })

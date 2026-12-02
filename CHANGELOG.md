@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.8 — central pública de consultas e navegação
+
+- Branch dedicada `fix/0-10-8-consultations-navigation-ui`, ainda sem merge na `main`.
+- Central pública `/consultas` criada com catálogo publicado e atendimento manual; dados de parceiro e custos internos não são expostos.
+- Consultas autenticadas permanecem separadas em `/cliente/consultas` e `/parceiro/consultas`; administração em `/admin/consultas` com filtros, abas e edição persistente.
+- Privacidade revisada permanece como controle interno independente da disponibilidade manual.
+- Migration 025 não foi alterada ou reexecutada; não houve SQL remoto nem chamadas externas.
+
 ## 0.10.7 — central de consultas e emissão de CRLV (em desenvolvimento)
 
 - Publicação concluída na `main` em `746ff38ea5497e992ae8445b2d9a001b0a14c3c1`; rollback `rollback-before-0.10.7` aponta para a main anterior `9bff02f13507fbf0c604912fdf02330ffd144c4f`.

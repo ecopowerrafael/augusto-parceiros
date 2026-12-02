@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## 0.10.8 — branch de homologação
+
+- Branch: `fix/0-10-8-consultations-navigation-ui`; ainda não publicada na `main`.
+- Antes de qualquer merge, executar lint, typecheck, testes, build, sintaxe Node.js e `git diff --check`.
+- Não executar SQL remoto nem reimportar a Migration 025. Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, noindex e Mercado Pago TEST.
+- Após eventual deploy autorizado, validar `/consultas`, `/cliente/consultas`, `/parceiro/consultas`, `/admin/consultas`, `/api/consultations/public-catalog`, `/api/health`, `/api/runtime-config` e `/manifest.json`.
+
 ## 0.10.6 — performance publicada
 
 - Branch: `feature/0-10-6-performance-optimization`, baseada na `main` `32d9273a52a319cf7a96c12aac1ca7b6d4cec16b6`.

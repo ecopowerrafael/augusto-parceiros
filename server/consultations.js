@@ -71,9 +71,7 @@ async function approvedPartner(request, response, next) {
 
 export function createConsultationRouter({ databaseRequired, activeAccount }) {
   const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
-  const catalog = express.Router()
-  catalog.use(databaseRequired, requireRole('CLIENT', 'PARTNER'), activeAccount, asyncRoute(approvedPartner))
-  catalog.get('/catalog', asyncRoute(async (request, response) => {
+  const loadCatalog = async (request, response, audience) => {
     const search = String(request.query.q || '').trim()
     const category = String(request.query.category || '').trim()
     const conditions = ['status = \'PUBLISHED\'']
@@ -82,21 +80,31 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     if (category) { conditions.push('category = ?'); values.push(category) }
     const [rows] = await getDatabasePool().execute(`SELECT code, title, description, category, input_types_json, required_inputs_json, client_price_cents, price_mode, partner_discount_percent, is_crlv, highlighted FROM consultation_catalog WHERE ${conditions.join(' AND ')} ORDER BY highlighted DESC, display_order, title`, values)
     const [categoryRows] = await getDatabasePool().execute("SELECT DISTINCT category FROM consultation_catalog WHERE status = 'PUBLISHED' AND category IS NOT NULL AND category <> '' ORDER BY category")
-    const items = rows.map((row) => publicRow(row, request.auth.user.role))
+    const items = rows.map((row) => publicRow(row, audience))
     const crlv = items.filter((item) => item.isCrlv).map((item) => item.code)
     let ufPrices = []
     if (crlv.length) {
       const placeholders = crlv.map(() => '?').join(', ')
       const [prices] = await getDatabasePool().execute(`SELECT p.service_code, p.uf, p.uf_name, p.client_price_cents, p.price_mode, c.partner_discount_percent FROM consultation_uf_prices p JOIN consultation_catalog c ON c.code = p.service_code WHERE p.service_code IN (${placeholders}) ORDER BY p.uf`, crlv)
-      ufPrices = prices.map((row) => ({ ...row, clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode, partnerPriceCents: request.auth.user.role === 'PARTNER' ? partnerPriceFromClient(row.client_price_cents, row.partner_discount_percent) : undefined }))
+      ufPrices = prices.map((row) => ({ ...row, clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode, partnerPriceCents: audience === 'PARTNER' ? partnerPriceFromClient(row.client_price_cents, row.partner_discount_percent) : undefined }))
     }
     let partnerCompanyName
-    if (request.auth.user.role === 'PARTNER') {
+    if (audience === 'PARTNER') {
       const [[company]] = await getDatabasePool().execute('SELECT COALESCE(NULLIF(trade_name, \'\'), legal_name) AS company_name FROM partner_companies pc JOIN company_members cm ON cm.company_id = pc.id WHERE cm.user_id = ? AND pc.status = \'ACTIVE\' LIMIT 1', [request.auth.user.id])
       partnerCompanyName = company?.company_name || undefined
     }
-    response.json({ items, categories: categoryRows.map((row) => row.category), crlvUfPrices: ufPrices, partnerCompanyName })
-  }))
+    const payload = { items, categories: categoryRows.map((row) => row.category), crlvUfPrices: ufPrices }
+    if (audience === 'PARTNER') payload.partnerCompanyName = partnerCompanyName
+    response.json(payload)
+  }
+  const publicCatalog = express.Router()
+  publicCatalog.use(databaseRequired)
+  publicCatalog.get('/public-catalog', asyncRoute((request, response) => loadCatalog(request, response, 'CLIENT')))
+  router.use('/api/consultations', publicCatalog)
+
+  const catalog = express.Router()
+  catalog.use(databaseRequired, requireRole('CLIENT', 'PARTNER'), activeAccount, asyncRoute(approvedPartner))
+  catalog.get('/catalog', asyncRoute((request, response) => loadCatalog(request, response, request.auth.user.role)))
   router.use('/api/consultations', catalog)
 
   const admin = express.Router()
@@ -125,8 +133,8 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     response.status(201).json({ code, status: 'DRAFT' })
   })
   admin.get('/crlv-prices', async (_request, response) => {
-    const [rows] = await getDatabasePool().execute('SELECT service_code, uf, uf_name, client_price_cents, price_mode FROM consultation_uf_prices ORDER BY uf')
-    response.json({ items: rows.map((row) => ({ ...row, clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents) })) })
+    const [rows] = await getDatabasePool().execute('SELECT p.service_code, p.uf, p.uf_name, p.client_price_cents, p.price_mode, c.partner_discount_percent FROM consultation_uf_prices p JOIN consultation_catalog c ON c.code = p.service_code ORDER BY p.uf')
+    response.json({ items: rows.map((row) => ({ service_code: row.service_code, uf: row.uf, uf_name: row.uf_name, clientPriceCents: row.client_price_cents == null ? null : Number(row.client_price_cents), priceMode: row.price_mode, partnerDiscountPercent: Number(row.partner_discount_percent) })) })
   })
   admin.patch('/:code', requireCsrf, async (request, response) => {
     const entries = Object.entries(request.body || {}).filter(([key]) => Object.hasOwn(EDITABLE, key))
@@ -156,7 +164,6 @@ export function createConsultationRouter({ databaseRequired, activeAccount }) {
     const nextStatus = Object.hasOwn(request.body, 'status') ? request.body.status : current.status
     const publishing = nextStatus === 'PUBLISHED' && current.status !== 'PUBLISHED'
     const priceChanged = Object.hasOwn(request.body, 'clientPriceCents') || Object.hasOwn(request.body, 'priceMode')
-    if (publishing && current.requires_privacy_review && !(request.body.privacyReviewed || current.privacy_reviewed)) return response.status(409).json({ error: 'PRIVACY_REVIEW_REQUIRED' })
     if ((publishing || priceChanged) && current.price_confirmation_required && request.body.priceConfirmed !== true && (nextPrice !== Number(current.client_price_cents) || nextPriceMode !== current.price_mode)) return response.status(409).json({ error: 'PRICE_CONFIRMATION_REQUIRED' })
     sets.push('updated_at = UTC_TIMESTAMP()'); await getDatabasePool().execute(`UPDATE consultation_catalog SET ${sets.join(', ')} WHERE code = ?`, [...values, request.params.code])
     await writeAudit(request.auth.user.id, 'CONSULTATION_CATALOG_UPDATED', 'consultation_catalog', request.params.code, { fields: entries.map(([key]) => key) })

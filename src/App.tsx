@@ -35,6 +35,7 @@ const OrderTrackingPage = lazy(() => import('./orders/OrderPages').then((module)
 const PaymentPage = lazy(() => import('./orders/OrderPages').then((module) => ({ default: module.PaymentPage })))
 const LegalPage = lazy(() => import('./legal/LegalPages').then((module) => ({ default: module.LegalPage })))
 const PartnerGrowthPage = lazy(() => import('./commercial/PartnerGrowthPages').then((module) => ({ default: module.PartnerGrowthPage })))
+const PublicConsultationPage = lazy(() => import('./consultations/ConsultationPages').then((module) => ({ default: module.PublicConsultationPage })))
 
 function RouteLoading() { return <main className="route-loading" aria-live="polite">Carregando…</main> }
 
@@ -90,6 +91,7 @@ function App() {
   if (path === '/recuperar-senha') return <RouteBoundary><PasswordRecoveryPage /></RouteBoundary>
   if (path === '/redefinir-senha') return <RouteBoundary><ResetPasswordPage /></RouteBoundary>
   if (path === '/servicos') return <RouteBoundary><CommercialServicesPage /></RouteBoundary>
+  if (path === '/consultas') return <RouteBoundary><PublicConsultationPage /></RouteBoundary>
   if (path === '/parceiros') return <RouteBoundary><PartnerGrowthPage variant="general" /></RouteBoundary>
   if (path === '/parceiros/desmanches') return <RouteBoundary><PartnerGrowthPage variant="desmanches" /></RouteBoundary>
   if (path === '/parceiros/oficinas') return <RouteBoundary><PartnerGrowthPage variant="oficinas" /></RouteBoundary>

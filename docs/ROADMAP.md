@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.8 — navegação e central pública de consultas
+
+Em preparação na branch `fix/0-10-8-consultations-navigation-ui`. O escopo separa a central pública `/consultas` dos painéis autenticados, preserva o atendimento manual e melhora o catálogo administrativo. Não criar migration: a Migration 025 permanece instalada e imutável. O merge na `main` depende de autorização posterior e da validação local.
+
 ## 0.10.7 — central de consultas e emissão de CRLV
 
 Publicada na `main` em `746ff38ea5497e992ae8445b2d9a001b0a14c3c1`, com rollback `rollback-before-0.10.7` apontando para `9bff02f13507fbf0c604912fdf02330ffd144c4f`. O deploy Hostinger foi confirmado por HTTP em 02/12/2026 na versão `0.10.7`, mantendo staging e noindex. O catálogo v2 possui 89 entradas, a Migration 025 foi importada/verificada pelo proprietário no MariaDB 11.8.9 e a validação local concluiu 70 arquivos/433 testes. Permanecem a homologação visual autenticada e a confirmação manual do WhatsApp.

@@ -31,7 +31,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
   ],
   CLIENT: [
     { href: '/cliente', label: 'Início', icon: Home }, { href: '/cliente/orcamentos', label: 'Pedidos', icon: ClipboardList },
-    { href: '/servicos', label: 'Serviços', icon: BriefcaseBusiness }, { href: '/cliente/minha-conta', label: 'Minha conta', icon: UserRound },
+    { href: '/servicos', label: 'Serviços', icon: BriefcaseBusiness }, { href: '/cliente/consultas', label: 'Consultas', icon: Search }, { href: '/cliente/minha-conta', label: 'Minha conta', icon: UserRound },
     { href: '/cliente/regularizacoes', label: 'Minhas regularizações', icon: Activity, disabled: true }, { href: '/cliente/pagamentos', label: 'Pagamentos', icon: WalletCards, disabled: true },
     { href: '/cliente/suporte', label: 'Suporte', icon: Search, disabled: true },
   ],

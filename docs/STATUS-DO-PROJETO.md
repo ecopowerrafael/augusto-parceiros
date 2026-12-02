@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.10.8 — preparação para homologação
+
+- Implementação em `fix/0-10-8-consultations-navigation-ui`; não integrada à `main` nesta etapa.
+- `/consultas` é público e usa endpoint próprio; `/cliente/consultas`, `/parceiro/consultas` e `/admin/consultas` permanecem contextos separados.
+- O catálogo público não retorna preço/desconto/margem de parceiro, custos de fornecedor ou dados administrativos. A central do parceiro mantém economia oculta por padrão.
+- Painel administrativo recebeu busca, filtros de categoria/status, contagem, abas Catálogo/CRLV por UF, labels visíveis e edição dos campos persistidos.
+- Pendente: lint, typecheck, suíte completa, build e homologação visual/online após publicação da branch.
+
 ## 0.10.7 — central de consultas e emissão de CRLV
 
 - Publicada na `main` em `746ff38ea5497e992ae8445b2d9a001b0a14c3c1`; rollback `rollback-before-0.10.7` aponta para `9bff02f13507fbf0c604912fdf02330ffd144c4f`.
