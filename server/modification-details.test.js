@@ -3,8 +3,8 @@ import { effectiveModificationCompliance, isChargeableModification, requiresModi
 
 describe('detalhes específicos de modificações', () => {
   it('exige os campos de mudança de cor e composição da descrição', () => {
-    expect(validateModificationSpecificDetails({ code: 'COLOR_CHANGE', details: {} }, 0).length).toBe(4)
-    expect(validateModificationSpecificDetails({ code: 'COLOR_CHANGE', details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } }, 0)).toEqual([])
+    expect(validateModificationSpecificDetails({ code: 'COLOR_CHANGE', details: {} }, 0).length).toBe(7)
+    expect(validateModificationSpecificDetails({ code: 'COLOR_CHANGE', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } }, 0)).toEqual([])
   })
 
   it('encaminha cobertura desconhecida e não seleciona cobrança para até 50%', () => {
@@ -15,7 +15,7 @@ describe('detalhes específicos de modificações', () => {
   })
 
   it('considera o checklist de rodas favorável somente com contato semanticamente negativo', () => {
-    const favorable = { code: 'WHEELS_TIRES', compliance: 'UNKNOWN', details: { compliance: 'UNKNOWN', fender_check: 'YES', contact_check: 'NO_CONTACT', diameter_check: 'YES' } }
+    const favorable = { code: 'WHEELS_TIRES', compliance: 'YES', details: { compliance: 'YES', original_width_mm: 205, original_aspect_ratio: 55, original_rim_inches: 16, intended_width_mm: 205, intended_aspect_ratio: 55, intended_rim_inches: 16, fender_check: 'YES', contact_check: 'NO_CONTACT', exception_scope: 'NONE' } }
     const contact = { ...favorable, details: { ...favorable.details, contact_check: 'CONTACT_PRESENT' } }
     expect(effectiveModificationCompliance(favorable)).toBe('YES')
     expect(requiresModificationManualReview(favorable)).toBe(false)

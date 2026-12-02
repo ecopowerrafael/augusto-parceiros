@@ -66,6 +66,32 @@ export const BODY_CHANGE_OPTIONS = Object.freeze({
   body: ['SEDAN', 'HATCHBACK', 'PICKUP', 'VAN', 'FURGON', 'MINIBUS', 'BUS', 'TRUCK_BODY', 'FLATBED', 'TANK', 'OTHER'],
 })
 
+export const COLOR_OPTIONS = Object.freeze([
+  'WHITE', 'BLACK', 'GRAY', 'SILVER', 'RED', 'BLUE', 'GREEN', 'YELLOW', 'BROWN', 'BEIGE', 'ORANGE', 'PURPLE', 'FANTASY', 'OTHER',
+])
+
+const COLOR_LABELS = Object.freeze({ WHITE: 'Branco', BLACK: 'Preto', GRAY: 'Cinza', SILVER: 'Prata', RED: 'Vermelho', BLUE: 'Azul', GREEN: 'Verde', YELLOW: 'Amarelo', BROWN: 'Marrom', BEIGE: 'Bege', ORANGE: 'Laranja', PURPLE: 'Roxo', FANTASY: 'Fantasia', OTHER: 'Outra' })
+
+const finiteNumber = (value) => {
+  const number = Number(value)
+  return Number.isFinite(number) && number > 0 ? number : null
+}
+
+export function calculateWheelDiameter({ width, aspectRatio, rimInches } = {}) {
+  const widthMm = finiteNumber(width)
+  const aspect = finiteNumber(aspectRatio)
+  const rim = finiteNumber(rimInches)
+  if (!widthMm || !aspect || !rim) return null
+  return rim * 25.4 + (2 * widthMm * aspect / 100)
+}
+
+export function calculateWheelDiameterDifference(details = {}) {
+  const original = calculateWheelDiameter({ width: details.original_width_mm, aspectRatio: details.original_aspect_ratio, rimInches: details.original_rim_inches })
+  const intended = calculateWheelDiameter({ width: details.intended_width_mm, aspectRatio: details.intended_aspect_ratio, rimInches: details.intended_rim_inches })
+  if (!original || !intended) return { originalMm: null, intendedMm: null, percentage: null }
+  return { originalMm: original, intendedMm: intended, percentage: ((intended - original) / original) * 100 }
+}
+
 const BODY_TRANSITION_MATRIX = Object.freeze([
   { code: 'UTILITY_TO_CARGO', vehicleType: 'UTILITY', currentSpecies: 'MIXED', currentBody: 'PICKUP', intendedSpecies: 'CARGO', newBody: 'TRUCK_BODY' },
   { code: 'CARGO_TO_UTILITY', vehicleType: 'UTILITY', currentSpecies: 'CARGO', currentBody: 'TRUCK_BODY', intendedSpecies: 'MIXED', newBody: 'PICKUP' },
@@ -83,7 +109,7 @@ export function buildModificationDescription(code, details = {}, fallback = '') 
   if (COLOR_CODES.has(normalizedCode)) {
     if (upper(details.change_type) === 'PAINTING') parts.push('Pintura')
     if (upper(details.change_type) === 'WRAPPING') parts.push('Envelopamento')
-    if (detailText(details, 'new_color')) parts.push(detailText(details, 'new_color'))
+    if (detailText(details, 'new_color')) parts.push(COLOR_LABELS[upper(details.new_color)] || detailText(details, 'new_color'))
   }
   if (GNV_CODES.has(normalizedCode)) parts.push(normalizedCode === 'GNV_INSTALLATION' ? 'Instalação de GNV' : 'Retirada de GNV')
   if (normalizedCode === FUEL_CODE) {
@@ -145,18 +171,22 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
   const field = (key) => ({ field: 'modifications.additional', detailField: key, entryIndex })
   const required = (key, message) => { if (!text(details[key])) errors.push({ ...field(key), code: 'MODIFICATION_DETAIL_REQUIRED', message }) }
   if (COLOR_CODES.has(code)) {
-    if (!['PAINTING', 'WRAPPING'].includes(upper(details.change_type))) errors.push({ ...field('change_type'), code: 'COLOR_CHANGE_TYPE_REQUIRED', message: 'Informe se a alteração será feita por pintura ou envelopamento.' })
-    required('new_color', 'Informe a nova cor do veículo.')
+    const allowedChange = code === 'COLOR_CHANGE' ? ['PAINTING'] : ['WRAPPING']
+    if (!allowedChange.includes(upper(details.change_type))) errors.push({ ...field('change_type'), code: 'COLOR_CHANGE_TYPE_REQUIRED', message: code === 'COLOR_CHANGE' ? 'Selecione pintura para mudança de cor.' : 'Selecione envelopamento para esta modalidade.' })
+    if (!COLOR_OPTIONS.includes(upper(details.current_color))) errors.push({ ...field('current_color'), code: 'COLOR_CURRENT_REQUIRED', message: 'Selecione a cor atual do veículo.' })
+    if (!COLOR_OPTIONS.includes(upper(details.new_color))) errors.push({ ...field('new_color'), code: 'COLOR_NEW_REQUIRED', message: 'Selecione a cor pretendida do veículo.' })
+    if (COLOR_OPTIONS.includes(upper(details.current_color)) && upper(details.current_color) === upper(details.new_color)) errors.push({ ...field('new_color'), code: 'COLOR_CHANGE_SAME_COLOR', message: 'A cor pretendida deve ser diferente da cor atual.' })
+    if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.predominant_change))) errors.push({ ...field('predominant_change'), code: 'COLOR_PREDOMINANT_REQUIRED', message: 'Informe se haverá alteração da cor predominante.' })
     if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.coverage))) errors.push({ ...field('coverage'), code: 'COLOR_COVERAGE_REQUIRED', message: 'Informe se a alteração ultrapassa 50% da superfície.' })
     if (!['YES', 'NO'].includes(upper(details.already_done))) errors.push({ ...field('already_done'), code: 'COLOR_ALREADY_DONE_REQUIRED', message: 'Informe se a alteração já foi realizada.' })
+    if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.prior_authorization))) errors.push({ ...field('prior_authorization'), code: 'COLOR_AUTHORIZATION_REQUIRED', message: 'Informe a situação da autorização prévia.' })
   }
   if (code === WHEELS_CODE) {
     if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.compliance))) errors.push({ ...field('compliance'), code: 'WHEELS_COMPLIANCE_REQUIRED', message: 'Informe se a instalação das rodas e pneus respeita as regras do Detran.' })
-    if (upper(details.compliance) === 'UNKNOWN') {
-      if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.fender_check))) errors.push({ ...field('fender_check'), code: 'WHEELS_FENDER_CHECK_REQUIRED', message: 'Informe se os pneus estão dentro dos limites dos para-lamas.' })
-      if (!['CONTACT_PRESENT', 'NO_CONTACT', 'UNKNOWN'].includes(upper(details.contact_check))) errors.push({ ...field('contact_check'), code: 'WHEELS_CONTACT_CHECK_REQUIRED', message: 'Informe se os pneus encostam em outros componentes.' })
-      if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.diameter_check))) errors.push({ ...field('diameter_check'), code: 'WHEELS_DIAMETER_CHECK_REQUIRED', message: 'Informe se o diâmetro externo respeita a tolerância aplicável.' })
-    }
+    for (const key of ['original_width_mm', 'original_aspect_ratio', 'original_rim_inches', 'intended_width_mm', 'intended_aspect_ratio', 'intended_rim_inches']) if (!finiteNumber(details[key])) errors.push({ ...field(key), code: 'WHEELS_MEASURE_REQUIRED', message: 'Informe medidas originais e pretendidas válidas.' })
+    if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.fender_check))) errors.push({ ...field('fender_check'), code: 'WHEELS_FENDER_CHECK_REQUIRED', message: 'Informe se os pneus estão dentro dos limites dos para-lamas.' })
+    if (!['CONTACT_PRESENT', 'NO_CONTACT', 'UNKNOWN'].includes(upper(details.contact_check))) errors.push({ ...field('contact_check'), code: 'WHEELS_CONTACT_CHECK_REQUIRED', message: 'Informe se os pneus encostam em outros componentes.' })
+    if (!['NONE', 'REGULATED_EXCEPTION', 'UNKNOWN'].includes(upper(details.exception_scope))) errors.push({ ...field('exception_scope'), code: 'WHEELS_EXCEPTION_SCOPE_REQUIRED', message: 'Informe se existe alguma exceção normativa aplicável.' })
   }
   if (GNV_CODES.has(code)) {
     requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço de GNV.', 'GNV_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
@@ -285,6 +315,9 @@ export function effectiveModificationCompliance(entry) {
   const code = upper(entry?.code)
   const details = entry?.details && typeof entry.details === 'object' ? entry.details : {}
   if (code === WHEELS_CODE) {
+    const metrics = calculateWheelDiameterDifference(details)
+    if (metrics.percentage !== null && upper(details.fender_check) === 'YES' && upper(details.contact_check) === 'NO_CONTACT' && upper(details.exception_scope) === 'NONE' && Math.abs(metrics.percentage) <= 3) return 'YES'
+    if (metrics.percentage !== null && (upper(details.fender_check) === 'NO' || upper(details.contact_check) === 'CONTACT_PRESENT' || upper(details.exception_scope) === 'REGULATED_EXCEPTION' || Math.abs(metrics.percentage) > 3)) return 'NO'
     const hasChecklist = ['fender_check', 'contact_check', 'diameter_check'].some((key) => text(details[key]))
     if (hasChecklist) {
       if (upper(details.fender_check) === 'YES' && upper(details.contact_check) === 'NO_CONTACT' && upper(details.diameter_check) === 'YES') return 'YES'
@@ -306,8 +339,8 @@ export function assessModificationRule(entry, category = '') {
   const manual = (reason) => ({ code, mode: MODIFICATION_RULE_CATALOG[code]?.mode || 'MANUAL_REVIEW', manualReview: true, reason })
   const automatic = () => ({ code, mode: MODIFICATION_RULE_CATALOG[code]?.mode || 'AUTOMATIC_WITH_REQUIREMENTS', manualReview: false, reason: null })
 
-  if (COLOR_CODES.has(code)) return upper(details.coverage) === 'UNKNOWN' ? manual('A abrangência da alteração de cor ainda precisa ser confirmada.') : automatic()
-  if (code === WHEELS_CODE) return effectiveModificationCompliance(entry) === 'YES' ? automatic() : manual('A conformidade de rodas e pneus não foi confirmada.')
+  if (COLOR_CODES.has(code)) return upper(details.coverage) === 'YES' && upper(details.predominant_change) === 'YES' && upper(details.prior_authorization) === 'YES' && upper(details.already_done) === 'NO' && COLOR_OPTIONS.includes(upper(details.current_color)) && COLOR_OPTIONS.includes(upper(details.new_color)) && upper(details.current_color) !== upper(details.new_color) ? automatic() : upper(details.coverage) === 'NO' ? automatic() : manual('A alteração de cor exige abrangência, autorização prévia e identificação das cores.')
+  if (code === WHEELS_CODE) return effectiveModificationCompliance(entry) === 'YES' && upper(details.compliance) === 'YES' ? automatic() : manual('A conformidade de rodas e pneus exige medidas calculadas, limites e ausência de contato.')
   if (GNV_CODES.has(code)) return invoiceOk(details.service_invoice) && affirmative(details.inmetro_registration) && (code !== 'GNV_INSTALLATION' || partsInvoiceOk(details.components_invoice)) && !(['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory) && code === 'GNV_INSTALLATION') ? automatic() : manual('A documentação ou a homologação do sistema de GNV exige conferência.')
   if (code === FUEL_CODE) return upper(details.current_fuel) !== upper(details.new_fuel) && !['DIESEL', 'OTHER'].includes(upper(details.new_fuel)) && upper(details.engine_replaced) === 'NO' && (invoiceOk(details.service_invoice) || (upper(details.service_invoice) === 'NO' && affirmative(details.responsible_declaration))) && partsInvoiceOk(details.parts_invoice) ? automatic() : manual('A alteração de combustível exige conferência documental.')
   if (ARMOR_CODES.has(code)) return upper(details.structural_change) === 'NO' && invoiceOk(details.service_invoice) && partsInvoiceOk(details.materials_invoice) ? automatic() : manual('A blindagem exige conferência de estrutura e documentação.')

@@ -14,7 +14,7 @@ const fuel = { code: 'FUEL_CHANGE', details: { current_fuel: 'GASOLINE', new_fue
 const base = { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'suspension.change_type': 'LOWERING', 'suspension.type': 'FIXED', 'suspension.already_done': 'YES', 'suspension.prior_authorization': 'NO', 'suspension.compliance': 'YES', 'wheels.include': 'NO', 'modifications.include': 'NO', 'suspension.parts_invoice': 'YES', 'suspension.installation_invoice': 'YES' }
 const evaluateSuspension = (args) => {
   const entries = args.answers?.['modifications.additional']
-  const answers = Array.isArray(entries) ? { ...args.answers, 'modifications.additional': entries.map((entry) => ({ description: 'Descrição de teste', compliance: 'YES', ...(entry.code === 'COLOR_CHANGE' ? { details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } } : {}), ...entry })) } : args.answers
+  const answers = Array.isArray(entries) ? { ...args.answers, 'modifications.additional': entries.map((entry) => ({ description: 'Descrição de teste', compliance: 'YES', ...(entry.code === 'COLOR_CHANGE' ? { details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } } : {}), ...entry, ...(entry.code === 'COLOR_CHANGE' && !entry.details?.current_color ? { details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES', ...entry.details } } : {}) })) } : args.answers
   return evaluateSuspensionRaw({ ...args, answers })
 }
 
@@ -24,7 +24,7 @@ describe('SUSPENSION_V1', () => {
   })
   it('encaminha conformidade Não ou Não sei informar para análise manual', () => {
     for (const coverage of ['UNKNOWN']) {
-      const result = evaluateSuspensionRaw({ answers: { ...base, 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Mudança de cor', details: { change_type: 'PAINTING', new_color: 'Preto', coverage, already_done: 'NO' } }] }, billingItems: billing, modificationCatalog: catalog })
+      const result = evaluateSuspensionRaw({ answers: { ...base, 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Mudança de cor', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage, already_done: 'NO', prior_authorization: 'YES' } }] }, billingItems: billing, modificationCatalog: catalog })
       expect(result.viability).toBe('MANUAL_REVIEW')
       expect(result.total_cents).toBeNull()
     }

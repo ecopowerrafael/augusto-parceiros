@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BODY_CHANGE_OPTIONS, MODIFICATION_RULE_CODES, MODIFICATION_RULE_CATALOG, assessModificationRule, isAllowedBodyTransition, validateModificationSpecificDetails } from './modification-details.js'
+import { BODY_CHANGE_OPTIONS, MODIFICATION_RULE_CODES, MODIFICATION_RULE_CATALOG, assessModificationRule, calculateWheelDiameterDifference, isAllowedBodyTransition, validateModificationSpecificDetails } from './modification-details.js'
 
 describe('motor de regras de Outras Modificações 0.10.11', () => {
   it('mantém as 24 modalidades cobertas por metadados oficiais', () => {
@@ -11,8 +11,8 @@ describe('motor de regras de Outras Modificações 0.10.11', () => {
 
   it('classifica caminhos documentados sem transformar o catálogo em aprovação jurídica', () => {
     const automatic = [
-      ['COLOR_CHANGE', { coverage: 'YES' }],
-      ['WHEELS_TIRES', { compliance: 'YES' }],
+      ['COLOR_CHANGE', { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' }],
+      ['WHEELS_TIRES', { compliance: 'YES', original_width_mm: 205, original_aspect_ratio: 55, original_rim_inches: 16, intended_width_mm: 205, intended_aspect_ratio: 55, intended_rim_inches: 16, fender_check: 'YES', contact_check: 'NO_CONTACT', exception_scope: 'NONE' }],
       ['GNV_INSTALLATION', { service_invoice: 'YES', components_invoice: 'YES', inmetro_registration: 'YES' }],
       ['FUEL_CHANGE', { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'NO', service_invoice: 'YES', parts_invoice: 'YES' }],
       ['SECURITY_ARMOR_INSTALLATION', { structural_change: 'NO', service_invoice: 'YES', materials_invoice: 'YES' }],
@@ -34,6 +34,13 @@ describe('motor de regras de Outras Modificações 0.10.11', () => {
     for (const code of manual) expect(assessModificationRule({ code, details: {} }, 'AUTOMOBILE').manualReview).toBe(true)
     expect(assessModificationRule({ code: 'POWER_CHANGE', details: { original_power_cv: '100', new_power_cv: '130', engine_replaced: 'NO', parts_invoice: 'YES', service_invoice: 'YES' } }, 'AUTOMOBILE').manualReview).toBe(true)
     expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { compliance: 'NO' } }, 'AUTOMOBILE').manualReview).toBe(true)
+  })
+
+  it('calcula rodas e pneus sem depender de uma declaração isolada', () => {
+    const details = { original_width_mm: 205, original_aspect_ratio: 55, original_rim_inches: 16, intended_width_mm: 205, intended_aspect_ratio: 55, intended_rim_inches: 16, fender_check: 'YES', contact_check: 'NO_CONTACT', exception_scope: 'NONE', compliance: 'YES' }
+    expect(calculateWheelDiameterDifference(details).percentage).toBe(0)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details }, 'AUTOMOBILE').manualReview).toBe(false)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { ...details, intended_width_mm: 255 } }, 'AUTOMOBILE').manualReview).toBe(true)
   })
 
   it('não aceita transição de carroceria arbitrária ou OTHER no caminho automático', () => {

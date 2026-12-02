@@ -23,10 +23,9 @@ describe('checklists específicos de modificações', () => {
   afterEach(() => { document.body.innerHTML = '' })
   it('renderiza mudança de cor com nova cor livre e cobertura', () => {
     render(<ColorChangeFields entry={{ id: '1', code: 'COLOR_CHANGE' }} onChange={vi.fn()} />)
-    expect(screen.getByText('Nova cor do veículo *')).toBeTruthy()
+    expect(screen.getByText('Cor pretendida predominante *')).toBeTruthy()
     expect(screen.getByText(/mais de 50% da superfície/)).toBeTruthy()
     expect(screen.getByText('Pintura')).toBeTruthy()
-    expect(screen.getByText('Envelopamento')).toBeTruthy()
   })
 
   it('renderiza o checklist de rodas sem inverter contato', () => {

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { evaluateModifications } from './modifications-flow.js'
 
 const billing = [{ code: 'ADDITIONAL_MODIFICATION', billing_mode: 'CONDITIONAL', default_amount_cents: 30000, quantity_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, condition_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, include_in_total: 1 }]
-const base = { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES', details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } }] }
+const base = { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } }] }
 
 describe('MODIFICATIONS_V1', () => {
   it('preserva cada modificação e cobra somente o que veio configurado', () => {
     const result = evaluateModifications({ answers: base, billingItems: billing, modificationCatalog: [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }] })
-    expect(result.values['modifications.additional'][0]).toMatchObject({ code: 'COLOR_CHANGE', description: 'Pintura — Preto', compliance: 'YES' })
+    expect(result.values['modifications.additional'][0]).toMatchObject({ code: 'COLOR_CHANGE', description: 'Pintura — Branco', compliance: 'YES' })
     expect(result.total_cents).toBe(30000)
   })
 

@@ -67,12 +67,29 @@ describe('orçamentos persistentes', () => {
     const simulation = simulateBudgetService({
       serviceCode: 'OTHER_MODIFICATIONS',
       loaded: { editor: { version: { version_number: 1 } }, billing: [{ code: 'ADDITIONAL_MODIFICATION', billing_mode: 'CONDITIONAL', condition_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, quantity_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, default_amount_cents: 30000, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', payment_mode: 'DOC_MOTOR', include_in_total: 1 } ] },
-      answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES', details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } }] },
+      answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } }] },
       modificationCatalog: [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }],
     })
     expect(simulation.result.values['modifications.additional'][0].code).toBe('COLOR_CHANGE')
     expect(simulation.result.total_cents).toBe(30000)
     expect(simulateLoadedService).not.toHaveBeenCalled()
+  })
+
+  it('gera resultado comercial para os três casos favoráveis do Grupo A', () => {
+    const billing = [{ code: 'ADDITIONAL_MODIFICATION', billing_mode: 'CONDITIONAL', condition_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, quantity_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, default_amount_cents: 30000, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', payment_mode: 'DOC_MOTOR', include_in_total: 1 }]
+    const common = { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP' }
+    const catalog = (code) => [{ code, name: code, status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }]
+    const cases = [
+      { code: 'COLOR_CHANGE', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } },
+      { code: 'WRAPPING', details: { change_type: 'WRAPPING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } },
+      { code: 'WHEELS_TIRES', details: { compliance: 'YES', original_width_mm: 205, original_aspect_ratio: 55, original_rim_inches: 16, intended_width_mm: 205, intended_aspect_ratio: 55, intended_rim_inches: 16, fender_check: 'YES', contact_check: 'NO_CONTACT', exception_scope: 'NONE' } },
+    ]
+    for (const item of cases) {
+      const simulation = simulateBudgetService({ serviceCode: 'OTHER_MODIFICATIONS', loaded: { editor: { version: { version_number: 1 } }, billing, commercialReady: true }, answers: { ...common, 'modifications.additional': [{ code: item.code, description: item.code, compliance: 'YES', details: item.details }] }, modificationCatalog: catalog(item.code) })
+      expect(simulation.result.viability).toBe('VIABLE')
+      expect(simulation.result.commercial_available).toBe(true)
+      expect(simulation.result.total_cents).toBe(30000)
+    }
   })
 
   it('gera orçamento público de outras modificações pelo endpoint híbrido', async () => {
@@ -87,7 +104,7 @@ describe('orçamentos persistentes', () => {
       if (text.includes('FROM budget_sequences')) return [[{ next_number: 9 }]]
       return [{ affectedRows: 1 }]
     })
-    const response = await invokeBudgetRoute('POST', '/public', { body: { serviceCode: 'OTHER_MODIFICATIONS', answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES', details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } }] } } })
+    const response = await invokeBudgetRoute('POST', '/public', { body: { serviceCode: 'OTHER_MODIFICATIONS', answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } }] } } })
     expect(response.status).toBe(201)
     expect(response.body.result.values['modifications.additional'][0].code).toBe('COLOR_CHANGE')
     expect(response.body.result.total_cents).toBe(30000)
@@ -108,7 +125,7 @@ describe('orçamentos persistentes', () => {
       if (text.includes('FROM budget_sequences')) return [[{ next_number: 10 }]]
       return [{ affectedRows: 1 }]
     })
-    const response = await invokeBudgetRoute('POST', '/public', { body: { serviceCode: 'OTHER_MODIFICATIONS', answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura pendente', compliance: 'YES', details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } }] } } })
+    const response = await invokeBudgetRoute('POST', '/public', { body: { serviceCode: 'OTHER_MODIFICATIONS', answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura pendente', compliance: 'YES', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } }] } } })
     expect(response.status).toBe(201)
     expect(response.body.status).toBe('ANALYSIS_REQUIRED')
     expect(response.body.result.commercial_available).toBe(false)

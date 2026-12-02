@@ -92,6 +92,7 @@ const migration022 = await read('migrations/022_repair_budget_order_numbers.sql'
 const migration023 = await read('migrations/023_partner_referrals.sql')
 const migration024 = await read('migrations/024_partner_wallet_environments.sql')
 const migration025 = await read('migrations/025_consultation_catalog.sql')
+const migration026 = await read('migrations/026_group_a_modifications_homologation.sql')
 const precheck007 = await read('database/hostinger/007_engine_rules_and_documents_precheck.source.sql')
 const verify007 = await read('database/hostinger/007_engine_rules_and_documents_verify.source.sql')
 const precheck008 = await read('database/hostinger/008_motorcycle_visibility_consistency_precheck.source.sql')
@@ -124,6 +125,9 @@ const precheck024 = await read('database/hostinger/024_partner_wallet_environmen
 const verify024 = await read('database/hostinger/024_partner_wallet_environments_verify.source.sql')
 const precheck025 = await read('database/hostinger/025_consultation_catalog_precheck.source.sql')
 const verify025 = await read('database/hostinger/025_consultation_catalog_verify.source.sql')
+const precheck026 = await read('database/hostinger/026_group_a_modifications_homologation_precheck.source.sql')
+const verify026 = await read('database/hostinger/026_group_a_modifications_homologation_verify.source.sql')
+const rollback026 = await read('database/hostinger/026_group_a_modifications_homologation_rollback.source.sql')
 const migration001 = await read('migrations/001_initial.sql')
 const precheck005 = `-- Pré-verificação somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_already_registered FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS required_base_tables_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name IN ('users', 'schema_migrations');\nSELECT COUNT(*) AS application_settings_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';`
 const verify005 = `-- Verificação posterior somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_count FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS application_settings_count FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';\nSELECT id, company_name, timezone FROM application_settings WHERE id = '55000000-0000-4000-8000-000000000001';`
@@ -131,6 +135,7 @@ const verify005 = `-- Verificação posterior somente leitura da Migration 005.\
 const schemaMigrations = `CREATE TABLE IF NOT EXISTS schema_migrations (name VARCHAR(255) NOT NULL PRIMARY KEY, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`
 const migration001Registration = `INSERT INTO schema_migrations (name)\nSELECT '001_initial.sql'\nFROM information_schema.tables\nWHERE table_schema = '${databaseName}'\n  AND table_name IN ('users', 'partner_companies', 'company_members', 'client_profiles', 'sessions', 'password_reset_tokens', 'rate_limit_events', 'audit_logs')\nGROUP BY table_schema\nHAVING COUNT(*) = 8\n   AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name = '001_initial.sql');`
 const installSource = `${schemaMigrations}\n\n${migration001}\n\n-- Registra a migration somente se as oito tabelas da Fase 2 existirem.\n${migration001Registration}\n\n${migration002}\n\n${migration003}\n\n${migration004}\n\n${migration005}\n\n${migration006}\n\n${migration007}\n\n${migration008}\n\n${migration009}\n\n${migration010}\n\n${migration011}\n\n${migration012}\n\n${migration014}\n\n${migration015}\n\n${migration016}\n\n${migration017}\n\n${migration018}\n\n${migration019}\n\n${migration020}\n\n${migration021}\n\n${migration023}\n\n${migration024}\n\n${migration025}`
+const installSourceWith026 = `${installSource}\n\n${migration026}`
 // Os artefatos 002–004 já foram validados e publicados; não os reescrevemos para evitar
 // qualificação cumulativa quando o gerador é executado novamente.
 await write(path.join(outputDirectory, '005_application_settings_precheck.sql'), header('Pré-verificação da Migration 005') + qualifySql(precheck005))
@@ -185,5 +190,9 @@ await write(path.join(outputDirectory, '024_partner_wallet_environments_verify.s
 await write(path.join(outputDirectory, '025_consultation_catalog_precheck.sql'), header('Pré-verificação da Migration 025') + qualifySql(precheck025))
 await write(path.join(outputDirectory, '025_consultation_catalog.sql'), header('Atualização da Migration 025') + qualifySql(migration025))
 await write(path.join(outputDirectory, '025_consultation_catalog_verify.sql'), header('Verificação da Migration 025') + qualifySql(verify025))
-await write('database/install.sql', header('Instalação completa da estrutura Doc Motor') + qualifySql(installSource))
+await write(path.join(outputDirectory, '026_group_a_modifications_homologation_precheck.sql'), header('Pré-verificação da Migration 026') + qualifySql(precheck026))
+await write(path.join(outputDirectory, '026_group_a_modifications_homologation.sql'), header('Atualização da Migration 026') + qualifySql(migration026))
+await write(path.join(outputDirectory, '026_group_a_modifications_homologation_verify.sql'), header('Verificação da Migration 026') + qualifySql(verify026))
+await write(path.join(outputDirectory, '026_group_a_modifications_homologation_rollback.sql'), header('Rollback manual da Migration 026') + qualifySql(rollback026))
+await write('database/install.sql', header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith026))
 process.stdout.write(`SQLs Hostinger gerados para ${databaseName} em ${outputDirectory}\n`)

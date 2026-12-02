@@ -10,7 +10,7 @@ const fields = [
 ]
 const wheel = { code: 'WHEELS_TIRES', name: 'Rodas e pneus', status: 'ACTIVE', legal_status: 'CONFIRMED' }
 const engine = { code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor', status: 'ACTIVE', legal_status: 'CONFIRMED' }
-const wheelEntry = { id: 'wheel-1', code: 'WHEELS_TIRES', description: 'Rodas e pneus', details: { compliance: 'YES' } }
+const wheelEntry = { id: 'wheel-1', code: 'WHEELS_TIRES', description: 'Rodas e pneus', details: { compliance: 'YES', original_width_mm: 205, original_aspect_ratio: 55, original_rim_inches: 16, intended_width_mm: 205, intended_aspect_ratio: 55, intended_rim_inches: 16, fender_check: 'YES', contact_check: 'NO_CONTACT', exception_scope: 'NONE' } }
 const baseAnswers = { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [wheelEntry] }
 
 describe('contextos comerciais da Fase 3.20 C.5', () => {

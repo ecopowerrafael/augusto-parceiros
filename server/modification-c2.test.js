@@ -33,9 +33,9 @@ describe('Fase 3.20 C.2 — detalhes de modificações', () => {
   })
 
   it('reconstrói a descrição de cor, preserva status jurídico e não cobra item único até 50%', () => {
-    const color = { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' }
+    const color = { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' }
     const result = evaluate({ 'modifications.additional': [entry('COLOR_CHANGE', color, 'texto manipulado')] }, 'COLOR_CHANGE')
-    expect(result.values['modifications.additional'][0].description).toBe('Pintura — Preto')
+    expect(result.values['modifications.additional'][0].description).toBe('Pintura — Branco')
     expect(evaluate({ 'modifications.additional': [entry('COLOR_CHANGE', { ...color, coverage: 'NO' })] }, 'COLOR_CHANGE', [{ code: 'TRANSFER_FEE', billing_mode: 'REQUIRED', default_amount_cents: 29580 }, { code: 'SERVICE_FEE', billing_mode: 'REQUIRED', default_amount_cents: 16000 }]).total_cents).toBe(0)
     expect(evaluateService({ fields, rules, modificationCatalog: [{ ...catalog('COLOR_CHANGE')[0], legal_status: 'A_CONFIRMAR' }], answers: { 'modifications.additional': [entry('COLOR_CHANGE', color)] } }).viability).toBe('MANUAL_REVIEW')
   })

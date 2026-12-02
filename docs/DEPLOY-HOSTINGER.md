@@ -1,5 +1,11 @@
 # Deploy na Hostinger
 
+## 0.10.11 — Grupo A pendente de importação manual
+
+- Migration 026 preparada localmente em `database/updates/026_group_a_modifications_homologation_{precheck,verify,rollback}.sql` e no arquivo de atualização correspondente.
+- Importar somente após revisão do proprietário, na ordem precheck → update → verify; não executar pelo startup e não reimportar migrations anteriores.
+- A execução real em MariaDB/Hostinger não foi realizada pelo agente. Não declarar orçamento automático homologado antes de confirmar as três linhas do catálogo e testar os fluxos completos.
+
 ## 0.10.9 — publicação pendente de confirmação online
 
 - Branch: `fix/0-10-9-consultations-branding`.

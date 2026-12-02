@@ -2,12 +2,15 @@
 
 ## 0.10.11 — motor de regras em desenvolvimento
 
+- Grupo A (SP) recebeu preparação de homologação efetiva para `COLOR_CHANGE`, `WRAPPING` e `WHEELS_TIRES`; os formulários agora coletam dados estruturados e o backend calcula o diâmetro das rodas antes de classificar o caso.
+- A Migration 026 está pronta localmente, com quatro arquivos SQL gerados, mas não foi importada nem executada remotamente. O catálogo real continua pendente de confirmação do proprietário.
+- Documento operacional: `docs/HOMOLOGACAO-GRUPO-A-0.10.11.md`. Casos desconhecidos, incompatíveis ou sem comprovação continuam em análise manual; não há homologação jurídica automática das demais modalidades.
 - Branch `feature/0-10-11-modifications-rules-engine`, baseada na main 0.10.10.
 - Implementado o registro de regras das 24 modalidades de `OTHER_MODIFICATIONS`, mantendo `legal_status` como autoridade para impedir aprovação automática sem confirmação administrativa.
 - A matriz, fontes, limitações e critérios estão em `docs/REGRAS-MODIFICACOES-0.10.11.md`.
 - O endpoint administrativo do catálogo retorna metadados de regra e indicadores de itens ativos, confirmados, pendentes e sujeitos a análise.
 - A validação de carroceria exige tipo, espécie, carroceria, transição e documentação compatíveis; a matriz automática é restrita e não promove `legal_status`. A mensagem superior de validação é única, com detalhes mantidos nos campos.
-- Validação local concluída: 452 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check`. Não houve merge na main, migration, SQL remoto ou chamada à Simples API.
+- Validação local concluída: 454 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check`. Não houve merge na main, migration, SQL remoto ou chamada à Simples API.
 - A implementação cobre 24 modalidades: 15 com caminhos condicionais automatizáveis e 9 sempre encaminhadas para análise manual; qualquer pendência de catálogo, legalidade, documentação ou cobrança mantém o resultado manual. A administração recebe indicadores separados para catálogo, regra, bloqueio de banco, pendência jurídica, análise manual e pendência comercial.
 - Não houve necessidade de atualização de schema ou dados persistidos; nenhum arquivo SQL foi criado ou alterado por esta etapa. Os seis SQLs locais não relacionados permanecem fora do escopo.
 
