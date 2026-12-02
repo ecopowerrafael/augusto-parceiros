@@ -2,7 +2,7 @@
 
 ## 0.10.9 — refinamento da central de consultas
 
-Branch `fix/0-10-9-consultations-branding`: consolidar a identidade visual azul, simplificar textos e modal, e preservar o atendimento manual. Não iniciar a versão 0.11.0 antes da homologação visual.
+Branch `fix/0-10-9-consultations-branding`: identidade azul `#1942E8`, textos e modal simplificados, preço do CRLV reativo por UF e fechamento global por Escape. Validação local concluída; publicação e homologação visual/WhatsApp permanecem pendentes. Não iniciar a versão 0.11.0 antes da homologação visual.
 
 ## 0.10.8 — navegação e central pública de consultas
 

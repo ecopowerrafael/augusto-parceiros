@@ -2,6 +2,7 @@
 
 ## 0.10.9 — refinamento da central de consultas
 
+- Ajustes finais: azul institucional `#1942E8` nos controles da central, preço do CRLV atualizado imediatamente por UF (incluindo “Sob consulta”) e fechamento global por Escape.
 - Branch dedicada `fix/0-10-9-consultations-branding`: identidade azul nos cards, filtros e modais; preços e ações alinhados; textos comerciais simplificados; WhatsApp sem códigos internos ou solicitações redundantes.
 - Modal com preço, fechamento por X/Escape/clique fora e tratamento preservado para dados protegidos. Sem alterações de banco, migrations, preços persistidos ou regras financeiras.
 - Homologação visual desktop/mobile ainda pendente.

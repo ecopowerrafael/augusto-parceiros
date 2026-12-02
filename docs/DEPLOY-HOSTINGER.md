@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## 0.10.9 — publicação pendente de confirmação online
+
+- Branch: `fix/0-10-9-consultations-branding`.
+- Nenhum SQL remoto ou migration foi executado; a Migration 025 permanece instalada e imutável.
+- Validação local concluída: 71 arquivos/443 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
+- Após o merge autorizado, confirmar `/api/health`, `/api/runtime-config`, `/manifest.json` e `/consultas` retornando `0.10.9`. Sem essa evidência, não declarar o deploy confirmado.
+- Preservar `APP_ENV=staging`, `ALLOW_INDEXING=false`, noindex e Mercado Pago TEST; homologação visual e WhatsApp continuam sob responsabilidade do proprietário.
+
 ## 0.10.8 — branch de homologação
 
 - Publicação preparada com correção do cálculo monetário do painel de consultas; a conversão de reais para centavos é compartilhada entre prévia e persistência. Não houve SQL remoto nem alteração da Migration 025.

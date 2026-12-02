@@ -2,9 +2,11 @@
 
 ## 0.10.9 — refinamento da central de consultas
 
-- Implementação em andamento na branch `fix/0-10-9-consultations-branding`; catálogo público, cliente e parceiro usam ações azuis escopadas e modal comercial simplificado.
+- Implementação concluída na branch `fix/0-10-9-consultations-branding`; catálogo público, cliente e parceiro usam ações azuis escopadas e modal comercial simplificado.
+- Ajuste final validado localmente: controles usam `#1942E8`, o modal de CRLV reage à UF selecionada e o Escape fecha o diálogo independentemente do foco.
+- Validação local: 71 arquivos e 443 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
 - Mantidos os 89 serviços, CRLV por UF, descontos de parceiro, controle de margem e administração do catálogo. Não houve migration, SQL remoto ou alteração financeira.
-- Pendente: validação visual manual em desktop e mobile e homologação das mensagens reais no WhatsApp.
+- Pendente: publicação na `main`, confirmação online da versão 0.10.9, validação visual manual em desktop/mobile e homologação das mensagens reais no WhatsApp.
 
 ## 0.10.8 — preparação para homologação
 
