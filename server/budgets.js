@@ -37,14 +37,25 @@ async function loadPublicVersion(pool, serviceCode, role = 'PUBLIC') {
     FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id
     WHERE sbi.service_version_id = ? AND ${visibility} AND bi.status NOT IN ('INACTIVE', 'ARCHIVED')`, [service.version_id])
   const spec = HYBRID_SERVICES.find((item) => item.code === service.code)
-  if (spec && !isCommercialBillingReady(spec, billing, new Date(), role === 'PARTNER' ? 'partner' : 'client')) return null
+  const commercialReady = !spec || isCommercialBillingReady(spec, billing, new Date(), role === 'PARTNER' ? 'partner' : 'client')
+  if (!commercialReady && service.code !== 'OTHER_MODIFICATIONS') return null
   const editor = await loadEditor(service.version_id)
-  return { service, editor, billing }
+  return { service, editor, billing, commercialReady }
 }
 
 export function simulateBudgetService({ serviceCode, loaded, answers, modificationCatalog }) {
   if (serviceCode === 'OTHER_MODIFICATIONS') {
-    return { version: loaded.editor.version?.version_number || 1, result: evaluateModifications({ answers, billingItems: loaded.billing, modificationCatalog }) }
+    const result = evaluateModifications({ answers, billingItems: loaded.billing, modificationCatalog })
+    if (loaded.commercialReady === false) {
+      result.commercial_available = false
+      result.commercial_configuration_status = 'MISSING'
+      result.total_cents = null
+      result.items = []
+      result.display_items = []
+      result.missing_amount_items = []
+      result.reasons = [...(result.reasons || []), 'A configuração comercial deste serviço ainda não está disponível.']
+    }
+    return { version: loaded.editor.version?.version_number || 1, result }
   }
   return simulateLoadedService({ ...loaded.editor, modificationCatalog }, { answers, fixtureContext: {} })
 }
@@ -272,7 +283,8 @@ export function createBudgetRouter({ databaseRequired }) {
       await getDatabasePool().execute("UPDATE budgets SET status = 'EXPIRED', updated_at = UTC_TIMESTAMP() WHERE id = ? AND status IN ('AVAILABLE', 'ANALYSIS_REQUIRED')", [row.id])
       return response.status(410).json({ error: 'BUDGET_EXPIRED' })
     }
-    response.json({ budget: publicView(row) })
+    const settings = await loadBudgetSettings(getDatabasePool())
+    response.json({ budget: publicView(row), manualContact: { manual_whatsapp: String(settings.support_whatsapp || '') } })
   }))
   router.get('/pending/:token', requireAuth, asyncRoute(async (request, response) => {
     if (request.auth.user.role !== 'CLIENT' || request.auth.user.status !== 'ACTIVE') return response.status(403).json({ error: 'CLIENT_ACCOUNT_REQUIRED' })

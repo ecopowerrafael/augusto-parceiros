@@ -9,8 +9,9 @@ vi.mock('./services.js', () => ({
   loadActiveModificationCatalog: vi.fn().mockResolvedValue([]),
   simulateLoadedService: vi.fn().mockReturnValue({ version: 2, result: { viability: 'VIABLE', commercial_available: true, values: { 'vehicle_target.plate': 'AAA1234' }, items: [{ code: 'SERVICE_FEE', total_cents: 16000 }], display_items: [{ code: 'SERVICE_FEE', total_cents: 16000 }], documents: [], reasons: [], total_cents: 16000 } }),
 }))
-vi.mock('./commercial-config.js', () => ({ HYBRID_SERVICES: [{ code: 'ENGINE_REGISTRATION', requiredBilling: [] }], isCommercialBillingReady: vi.fn().mockReturnValue(true) }))
+vi.mock('./commercial-config.js', () => ({ HYBRID_SERVICES: [{ code: 'ENGINE_REGISTRATION', requiredBilling: [] }, { code: 'OTHER_MODIFICATIONS', requiredBilling: ['ADDITIONAL_MODIFICATION'] }], isCommercialBillingReady: vi.fn().mockReturnValue(true) }))
 const { loadActiveModificationCatalog, simulateLoadedService } = await import('./services.js')
+const { isCommercialBillingReady } = await import('./commercial-config.js')
 const { budgetTechnicalStatus, createBudget, createBudgetRouter, hashBudgetToken, publicBudgetView, simulateBudgetService } = await import('./budgets.js')
 
 const pendingToken = 'a'.repeat(43)
@@ -93,6 +94,31 @@ describe('orçamentos persistentes', () => {
     expect(response.body.manualContact).toEqual({ manual_whatsapp: '5515997118125' })
   })
 
+  it('persiste análise manual quando a configuração comercial de outras modificações está incompleta', async () => {
+    isCommercialBillingReady.mockReturnValueOnce(false)
+    loadActiveModificationCatalog.mockResolvedValueOnce([{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'A_CONFIRMAR', requires_manual_review: 1 }])
+    execute.mockImplementation(async (sql) => {
+      const text = String(sql)
+      if (text.includes('FROM services')) return [[{ id: 'other-service-id', code: 'OTHER_MODIFICATIONS', name: 'Outras modificações', slug: 'outras-modificacoes', version_id: 'other-version-id' }]]
+      if (text.includes('FROM service_billing_items')) return [[]]
+      if (text.includes('FROM application_settings')) return [[{ company_name: 'Doc Motor', support_whatsapp: '5515997118125', budget_validity_days: 7, public_budget_enabled: 1 }]]
+      if (text.includes('FROM commission_settings')) return [[]]
+      if (text.includes('FROM partner_referrals') || text.includes('FROM referral')) return [[]]
+      if (text.includes('FROM budget_sequences')) return [[{ next_number: 10 }]]
+      return [{ affectedRows: 1 }]
+    })
+    const response = await invokeBudgetRoute('POST', '/public', { body: { serviceCode: 'OTHER_MODIFICATIONS', answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura pendente', compliance: 'YES', details: { change_type: 'PAINTING', new_color: 'Preto', coverage: 'YES', already_done: 'NO' } }] } } })
+    expect(response.status).toBe(201)
+    expect(response.body.status).toBe('ANALYSIS_REQUIRED')
+    expect(response.body.result.commercial_available).toBe(false)
+    expect(response.body.result.total_cents).toBeNull()
+    expect(response.body.result.items).toEqual([])
+    expect(response.body.manualContact).toEqual({ manual_whatsapp: '5515997118125' })
+    const insert = execute.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO budgets'))
+    expect(insert?.[1][13]).toBe('ANALYSIS_REQUIRED')
+    expect(insert?.[1][22]).toBeNull()
+  })
+
   it('does not expose internal commission data in the public recovery view', () => {
     const view = publicBudgetView({
       id: 'budget-id', commercial_number: 'DM-2026-000001', service_code: 'ENGINE_REGISTRATION', service_name: 'Cadastro de motor',
@@ -131,6 +157,12 @@ describe('orçamentos persistentes', () => {
     const inactive = await invokeBudgetRoute('GET', `/pending/${pendingToken}`, { user: { id: 'client-id', role: 'CLIENT', status: 'SUSPENDED' } })
     expect(inactive.status).toBe(403)
     expect(inactive.body).toEqual({ error: 'CLIENT_ACCOUNT_REQUIRED' })
+  })
+
+  it('preserva o contato de análise manual na recuperação pública', async () => {
+    const response = await invokeBudgetRoute('GET', `/public/${pendingToken}`, { user: null })
+    expect(response.status).toBe(200)
+    expect(response.body.manualContact).toEqual({ manual_whatsapp: '5515997118125' })
   })
 
   it('recusa reivindicação quando o orçamento já pertence a outro cliente', async () => {

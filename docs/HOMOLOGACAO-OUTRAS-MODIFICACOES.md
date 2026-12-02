@@ -44,6 +44,16 @@ Este documento registra a preparação da homologação do serviço `OTHER_MODIF
 
 Os códigos acima são os 27 itens associados pelo SQL canônico da Migration 010. O status efetivo, escopo por categoria/UF, documentos e referências devem ser conferidos pelo proprietário no painel antes de qualquer publicação comercial. Itens `A_CONFIRMAR`, respostas negativas ou desconhecidas e combinações sem compatibilidade confirmada não devem gerar promessa de aprovação.
 
+### Como ler a matriz
+
+- **Previsto no catálogo inicial:** os 27 códigos acima são os itens previstos pelo SQL canônico e pela configuração histórica do projeto.
+- **Efetivamente confirmado no banco:** não foi consultado o banco remoto nesta missão; portanto nenhum item é declarado como confirmado no banco por este documento.
+- **`legal_status = CONFIRMED`:** somente o valor persistido no catálogo pode demonstrar essa condição. O código não altera esse campo e a homologação deve conferir cada registro no painel.
+- **Análise manual:** itens `A_CONFIRMAR`, `requires_manual_review = 1`, respostas negativas/desconhecidas, outros estados ou combinações sem compatibilidade confirmada permanecem `ANALYSIS_REQUIRED`.
+- **Revisão normativa:** referências legais e enquadramentos sujeitos a atualização continuam pendentes de revisão administrativa especializada.
+
+Nenhum dos 27 itens deve ser apresentado como homologado juridicamente apenas por estar listado nesta matriz.
+
 ## Roteiro de homologação
 
 1. Em `/admin/catalogo-modificacoes`, revisar cada item, status, categoria, UF, exigência de descrição, documentos, CSV/ECV e referência oficial.

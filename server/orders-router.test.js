@@ -102,4 +102,22 @@ describe('router de contratação de orçamento', () => {
     expect(response.body).toMatchObject({ reused: true, order: { id: 'order-1', totalCents: 97580 } })
     expect(state.execute.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO service_orders'))).toBe(false)
   })
+
+  it('bloqueia contratação de orçamento que exige análise manual e não possui valor', async () => {
+    state.execute.mockReset()
+    state.budget.status = 'ANALYSIS_REQUIRED'
+    state.budget.total_cents = null
+    state.execute.mockImplementation(async (sql) => {
+      if (String(sql).includes('FROM budgets b')) return [[state.budget]]
+      if (String(sql).includes('FROM service_orders WHERE budget_id')) return [[]]
+      return [{ affectedRows: 1 }, []]
+    })
+
+    const response = await invoke('POST', '/from-budget/budget-1', { acceptTerms: true, termsVersion: '2026-11-30', privacyVersion: '2026-11-30', idempotencyKey: 'analysis-key-123456' })
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual({ error: 'BUDGET_NOT_CONTRACTABLE' })
+    expect(state.execute.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO service_orders'))).toBe(false)
+    state.budget.status = 'AVAILABLE'
+    state.budget.total_cents = 97580
+  })
 })
