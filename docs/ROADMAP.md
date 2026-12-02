@@ -2,7 +2,7 @@
 
 ## 0.10.11 — motor de regras de Outras Modificações
 
-Em desenvolvimento na branch `feature/0-10-11-modifications-rules-engine`. A etapa organiza as 24 modalidades em uma matriz declarativa baseada em fontes oficiais, com avaliação específica e análise manual conservadora. Não iniciar homologação jurídica ou publicação comercial antes de validar os testes, o catálogo persistido e os critérios documentados.
+Em desenvolvimento na branch `feature/0-10-11-modifications-rules-engine`. A etapa organiza as 24 modalidades em uma matriz declarativa baseada em fontes oficiais, com avaliação específica, seletores estruturados de carroceria e análise manual conservadora. Há 15 caminhos condicionais automatizáveis e 9 modalidades sempre manuais; isso não promove `legal_status` nem substitui a revisão administrativa. A liberação automática continua dependente de `legal_status`, revisão administrativa, cobrança e escopos persistidos. Validação local concluída com 452 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check`; não houve mudança de schema, SQL remoto ou merge na `main`.
 
 ## 0.10.9 — refinamento da central de consultas
 

@@ -29,7 +29,7 @@ describe('Fase 3.20 C.4 — formulários de modificações', () => {
   })
 
   it('preserva detalhes de carroceria e separa data do equipamento do ano do veículo', () => {
-    const details = { current_body_type: 'Baú', new_body_type: 'Gaiola', body_condition: 'USED', body_manufacture_date: '2002-05-07', body_invoice: 'YES', service_invoice: 'YES', homologation_document: 'UNKNOWN', complementary_description: 'Substituição da carroceria.' }
+    const details = { vehicle_type: 'UTILITY', current_species: 'MIXED', current_body_type: 'PICKUP', intended_species: 'CARGO', new_body_type: 'TRUCK_BODY', body_transition_code: 'UTILITY_TO_CARGO', body_condition: 'USED', body_manufacture_date: '2002-05-07', body_invoice: 'YES', service_invoice: 'YES', homologation_document: 'UNKNOWN', complementary_description: 'Substituição da carroceria.' }
     expect(validateModificationSpecificDetails({ code: 'BODY_CHANGE', details }, 0)).toEqual([])
     expect(evaluate('BODY_CHANGE', details).viability).toBe('MANUAL_REVIEW')
   })

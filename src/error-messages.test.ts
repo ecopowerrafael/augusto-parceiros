@@ -13,8 +13,8 @@ describe('mensagens amigáveis da API', () => {
     expect(friendlyValidationMessages(undefined)).toBe('')
   })
 
-  it('apresenta detalhes de combustível individualmente por campo', () => {
-    expect(friendlyApiDetails('INVALID_SIMULATION_INPUT', [{ field: 'vehicle_target.fuel', code: 'INVALID_FUEL', message: 'Selecione um combustível válido.' }])).toContain('Combustível original: Selecione')
+  it('mantém o aviso superior único e deixa o detalhe para o campo', () => {
+    expect(friendlyApiDetails('INVALID_SIMULATION_INPUT', [{ field: 'vehicle_target.fuel', code: 'INVALID_FUEL', message: 'Selecione um combustível válido.' }])).toBe('Confira os campos destacados para continuar com sua solicitação.')
   })
 
   it('apresenta referência inválida de configuração', () => {

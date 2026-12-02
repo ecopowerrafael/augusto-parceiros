@@ -6,6 +6,8 @@
 - A avaliação específica cobre documentação, categoria, limites técnicos, respostas desconhecidas e exigências de homologação sem aprovar automaticamente itens ainda não confirmados no catálogo.
 - A definição do formulário expõe metadados de regra ao frontend sem hardcode de preços ou catálogo comercial; o painel administrativo passa a receber indicadores e a classificação de cada modalidade.
 - Incluída a matriz oficial em `docs/REGRAS-MODIFICACOES-0.10.11.md`. Não houve migration, SQL remoto, alteração de preços/comissões ou chamada à Simples API.
+- Carroceria passou a usar seletores estruturados e uma matriz de transições restrita; códigos arbitrários e `OTHER` permanecem em análise manual. O diagnóstico administrativo diferencia regras existentes de modalidades realmente liberadas pela configuração persistida.
+- A validação final local aprovou 452 testes em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check`. A homologação administrativa/visual e a confirmação do estado persistido na Hostinger continuam pendentes.
 
 ## 0.10.10 — homologação de Outras Modificações
 

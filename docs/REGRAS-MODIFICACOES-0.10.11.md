@@ -54,3 +54,11 @@ A lista oficial registra alterações posteriores da Resolução 916, inclusive 
 ## Limitações conhecidas
 
 Não há, nesta versão, base normativa automatizada suficiente para aprovar individualmente todas as transições de carroceria, eixos, chassi, motorcasa, competição, autoescola e espécies. Esses casos são intencionalmente conservadores e devem ser confirmados pelo administrador e pelo suporte antes de qualquer contratação.
+
+## Homologação administrativa e carroceria
+
+O painel deve distinguir a existência de uma regra de sua liberação comercial. A liberação automática exige simultaneamente modalidade ativa, `legal_status = CONFIRMED`, ausência de `requires_manual_review` e vínculo de cobrança. Itens `A_CONFIRMAR`, inativos, sem cobrança ou marcados para revisão são contabilizados como bloqueados pela configuração persistida; nenhuma atualização automática de `legal_status` é realizada.
+
+Para alteração de carroceria, o formulário coleta seletores estruturados para tipo de veículo, espécie atual, carroceria atual, espécie pretendida, nova carroceria, transição e condição do equipamento. A matriz automática local é deliberadamente restrita a duas transições de referência (`UTILITY_TO_CARGO` e `CARGO_TO_UTILITY`), com combinação exata de tipo, espécie e carroceria. `OTHER`, códigos arbitrários e combinações fora da matriz permanecem em análise individual. Observações e exceções continuam em texto livre.
+
+Não há SQL ou migration nesta atualização. A confirmação administrativa individual deve ser feita pelo catálogo persistido, preservando auditoria, escopos, documentos, preços e vínculos existentes. Uma futura atualização SQL somente deverá ser preparada após uma lista revisada de registros, valores anteriores, valores pretendidos e fundamentação normativa individual.

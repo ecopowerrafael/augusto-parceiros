@@ -60,6 +60,23 @@ const options = {
 
 const detailText = (details, key) => text(details?.[key])
 
+export const BODY_CHANGE_OPTIONS = Object.freeze({
+  vehicleType: ['AUTOMOBILE', 'UTILITY', 'TRUCK', 'BUS', 'MOTORCYCLE', 'TRACTOR'],
+  species: ['PASSENGER', 'CARGO', 'MIXED', 'SPECIAL', 'COLLECTION', 'COMPETITION'],
+  body: ['SEDAN', 'HATCHBACK', 'PICKUP', 'VAN', 'FURGON', 'MINIBUS', 'BUS', 'TRUCK_BODY', 'FLATBED', 'TANK', 'OTHER'],
+})
+
+const BODY_TRANSITION_MATRIX = Object.freeze([
+  { code: 'UTILITY_TO_CARGO', vehicleType: 'UTILITY', currentSpecies: 'MIXED', currentBody: 'PICKUP', intendedSpecies: 'CARGO', newBody: 'TRUCK_BODY' },
+  { code: 'CARGO_TO_UTILITY', vehicleType: 'UTILITY', currentSpecies: 'CARGO', currentBody: 'TRUCK_BODY', intendedSpecies: 'MIXED', newBody: 'PICKUP' },
+])
+
+export function isAllowedBodyTransition(details = {}) {
+  const current = BODY_TRANSITION_MATRIX.find((transition) => transition.code === upper(details.body_transition_code))
+  if (!current || upper(details.vehicle_type) !== current.vehicleType) return false
+  return upper(details.current_species) === current.currentSpecies && upper(details.current_body_type) === current.currentBody && upper(details.intended_species) === current.intendedSpecies && upper(details.new_body_type) === current.newBody
+}
+
 export function buildModificationDescription(code, details = {}, fallback = '') {
   const normalizedCode = upper(code)
   const parts = []
@@ -208,8 +225,15 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     required('complementary_description', 'Descreva a alteração da lotação.')
   }
   if (code === 'BODY_CHANGE') {
+    requireOne(details, 'vehicle_type', BODY_CHANGE_OPTIONS.vehicleType, 'Informe o tipo de veículo.', 'BODY_VEHICLE_TYPE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'current_species', BODY_CHANGE_OPTIONS.species, 'Informe a espécie atual do veículo.', 'BODY_CURRENT_SPECIES_REQUIRED', entryIndex, errors)
     required('current_body_type', 'Informe a carroceria atual.')
+    if (!BODY_CHANGE_OPTIONS.body.includes(upper(details.current_body_type))) errors.push({ ...field('current_body_type'), code: 'BODY_CURRENT_BODY_REQUIRED', message: 'Selecione uma carroceria atual válida.' })
+    requireOne(details, 'intended_species', BODY_CHANGE_OPTIONS.species, 'Informe a espécie pretendida.', 'BODY_INTENDED_SPECIES_REQUIRED', entryIndex, errors)
     required('new_body_type', 'Informe a nova carroceria.')
+    if (!BODY_CHANGE_OPTIONS.body.includes(upper(details.new_body_type))) errors.push({ ...field('new_body_type'), code: 'BODY_NEW_BODY_REQUIRED', message: 'Selecione uma nova carroceria válida.' })
+    requireOne(details, 'body_transition_code', ['UTILITY_TO_CARGO', 'CARGO_TO_UTILITY', 'OTHER'], 'Informe a transição de classificação.', 'BODY_TRANSITION_REQUIRED', entryIndex, errors)
+    if (upper(details.body_transition_code) !== 'OTHER' && !isAllowedBodyTransition(details)) errors.push({ ...field('body_transition_code'), code: 'BODY_TRANSITION_UNSUPPORTED', message: 'Essa transição não está na matriz automática; o atendimento deverá analisá-la individualmente.' })
     requireOne(details, 'body_condition', ['NEW', 'USED', 'REFURBISHED', 'NOT_ACQUIRED'], 'Informe a condição da carroceria.', 'BODY_CONDITION_REQUIRED', entryIndex, errors)
     requireOne(details, 'body_invoice', options.partsInvoice, 'Informe a situação da nota fiscal da carroceria.', 'BODY_INVOICE_REQUIRED', entryIndex, errors)
     requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'BODY_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
@@ -300,7 +324,7 @@ export function assessModificationRule(entry, category = '') {
   }
   if (code === 'PCD_ADAPTATION') return upper(details.structural_change) === 'NO' && upper(details.safety_components_change) === 'NO' && partsInvoiceOk(details.parts_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A adaptação PCD exige conferência de segurança e documentação.')
   if (code === 'PASSENGER_CAPACITY_CHANGE') return Number(details.new_seats) < Number(details.current_seats) && upper(details.interior_rearrangement) === 'NO' && upper(details.safety_belts_change) === 'NO' && partsInvoiceOk(details.parts_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A alteração de lotação depende do enquadramento e da segurança do veículo.')
-  if (code === 'BODY_CHANGE') return Boolean(text(details.body_transition_code)) && affirmative(details.homologation_document) && partsInvoiceOk(details.body_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A carroceria exige identificação da transição e documentação de homologação.')
+  if (code === 'BODY_CHANGE') return isAllowedBodyTransition(details) && affirmative(details.homologation_document) && partsInvoiceOk(details.body_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A carroceria exige uma transição prevista na matriz e documentação de homologação.')
   if (code === 'LOAD_DEVICE_CHANGE') return upper(details.device_type) !== 'OTHER' && affirmative(details.within_limits) && partsInvoiceOk(details.device_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('O dispositivo de carga exige conferência de finalidade, limites e documentos.')
   if (SPECIES_CODES.has(code) || ADDITIONAL_CODES.has(code)) return manual('Esta modalidade permanece sujeita à análise individual e à homologação declarativa.')
   return ['NO', 'UNKNOWN'].includes(effectiveModificationCompliance(entry)) ? manual('A conformidade informada não permite aprovação automática.') : automatic()

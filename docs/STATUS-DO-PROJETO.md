@@ -6,7 +6,10 @@
 - Implementado o registro de regras das 24 modalidades de `OTHER_MODIFICATIONS`, mantendo `legal_status` como autoridade para impedir aprovação automática sem confirmação administrativa.
 - A matriz, fontes, limitações e critérios estão em `docs/REGRAS-MODIFICACOES-0.10.11.md`.
 - O endpoint administrativo do catálogo retorna metadados de regra e indicadores de itens ativos, confirmados, pendentes e sujeitos a análise.
-- Validação ainda em andamento; não houve merge na main, migration, SQL remoto ou chamada à Simples API.
+- A validação de carroceria exige tipo, espécie, carroceria, transição e documentação compatíveis; a matriz automática é restrita e não promove `legal_status`. A mensagem superior de validação é única, com detalhes mantidos nos campos.
+- Validação local concluída: 452 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check`. Não houve merge na main, migration, SQL remoto ou chamada à Simples API.
+- A implementação cobre 24 modalidades: 15 com caminhos condicionais automatizáveis e 9 sempre encaminhadas para análise manual; qualquer pendência de catálogo, legalidade, documentação ou cobrança mantém o resultado manual. A administração recebe indicadores separados para catálogo, regra, bloqueio de banco, pendência jurídica, análise manual e pendência comercial.
+- Não houve necessidade de atualização de schema ou dados persistidos; nenhum arquivo SQL foi criado ou alterado por esta etapa. Os seis SQLs locais não relacionados permanecem fora do escopo.
 
 ## 0.10.10 — preparação para homologação de Outras Modificações
 
