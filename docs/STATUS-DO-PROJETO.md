@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.10.9 — refinamento da central de consultas
+
+- Implementação em andamento na branch `fix/0-10-9-consultations-branding`; catálogo público, cliente e parceiro usam ações azuis escopadas e modal comercial simplificado.
+- Mantidos os 89 serviços, CRLV por UF, descontos de parceiro, controle de margem e administração do catálogo. Não houve migration, SQL remoto ou alteração financeira.
+- Pendente: validação visual manual em desktop e mobile e homologação das mensagens reais no WhatsApp.
+
 ## 0.10.8 — preparação para homologação
 
 - Correção final do editor de preços concluída na branch: prévia, CRLV e salvamento usam a mesma conversão de reais para centavos. Validação local: 71 arquivos/443 testes em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check`.

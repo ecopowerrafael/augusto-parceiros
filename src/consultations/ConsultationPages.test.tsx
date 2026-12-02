@@ -22,10 +22,12 @@ describe('central de consultas', () => {
     expect(screen.queryByText(/Valores do parceiro ocultos/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Exibir valores do parceiro' }))
     expect(screen.getByText(/Parceiro: R\$ 55,93/)).toBeTruthy()
-    fireEvent.click(screen.getAllByRole('button', { name: /Solicitar pelo WhatsApp/ })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Solicitar' })[0])
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByLabelText('Placa')).toBeTruthy()
     expect(screen.queryByLabelText('RENAVAM')).toBeNull()
+    expect(screen.queryByText('Solicitação manual')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy()
   })
 
   it('mostra estado vazio quando o filtro não encontra consultas', async () => {

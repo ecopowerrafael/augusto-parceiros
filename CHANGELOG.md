@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.9 — refinamento da central de consultas
+
+- Branch dedicada `fix/0-10-9-consultations-branding`: identidade azul nos cards, filtros e modais; preços e ações alinhados; textos comerciais simplificados; WhatsApp sem códigos internos ou solicitações redundantes.
+- Modal com preço, fechamento por X/Escape/clique fora e tratamento preservado para dados protegidos. Sem alterações de banco, migrations, preços persistidos ou regras financeiras.
+- Homologação visual desktop/mobile ainda pendente.
+
 ## 0.10.8 — central pública de consultas e navegação
 
 - Revisão final: endpoint público de CRLV agora usa allowlist explícita e não retorna campos internos mesmo quando acessado com sessão de parceiro.
