@@ -59,6 +59,7 @@ describe('checklists específicos de modificações', () => {
     expect(screen.getByText('Finalidade *')).toBeTruthy()
     expect(screen.getByText('Quantidade atual de lugares *')).toBeTruthy()
     expect(screen.getByText('Tipo de carroceria atual *')).toBeTruthy()
+    expect(screen.getByText('Transição de classificação, quando aplicável')).toBeTruthy()
     expect(screen.getByText('Tipo de dispositivo *')).toBeTruthy()
     expect(screen.getByText('Espécie atual *')).toBeTruthy()
     expect(screen.getAllByText('Ainda não comprei').length).toBeGreaterThan(0)
