@@ -35,9 +35,11 @@ export const friendlyModificationEntry = (entry: Record<string, unknown>, presen
   const details = entry.details && typeof entry.details === 'object' ? entry.details as Record<string, unknown> : {}
   const detailLabels: string[] = []
   if (details.change_type) detailLabels.push(`Tipo: ${details.change_type === 'PAINTING' ? 'Pintura' : details.change_type === 'WRAPPING' ? 'Envelopamento' : String(details.change_type)}`)
-  if (details.new_color) detailLabels.push(`Nova cor: ${String(details.new_color)}`)
+  const colorLabels: Record<string, string> = { WHITE: 'Branco', BLACK: 'Preto', GRAY: 'Cinza', SILVER: 'Prata', RED: 'Vermelho', BLUE: 'Azul', GREEN: 'Verde', YELLOW: 'Amarelo', BROWN: 'Marrom', BEIGE: 'Bege', ORANGE: 'Laranja', PURPLE: 'Roxo', FANTASY: 'Fantasia', OTHER: 'Outra' }
+  if (details.new_color) detailLabels.push(`Nova cor: ${colorLabels[String(details.new_color).toUpperCase()] || String(details.new_color)}`)
   if (details.coverage) detailLabels.push(`Mais de 50%: ${String(details.coverage) === 'YES' ? 'Sim' : String(details.coverage) === 'NO' ? 'Não' : 'Não sei informar'}`)
   if (details.already_done) detailLabels.push(`Já realizada: ${String(details.already_done) === 'YES' ? 'Sim' : 'Não'}`)
+  if (details.prior_authorization) detailLabels.push(`Autorização prévia: ${String(details.prior_authorization) === 'YES' ? 'Sim' : String(details.prior_authorization) === 'NO' ? 'Não' : 'Não sei informar'}`)
   if (details.compliance) detailLabels.push(`Conformidade: ${String(details.compliance) === 'YES' ? 'Sim' : String(details.compliance) === 'NO' ? 'Não' : 'Não sei informar'}`)
   if (details.fender_check) detailLabels.push(`Para-lamas: ${String(details.fender_check) === 'YES' ? 'Sim' : String(details.fender_check) === 'NO' ? 'Não' : 'Não sei informar'}`)
   if (details.contact_check) detailLabels.push(`Contato: ${String(details.contact_check) === 'NO_CONTACT' ? 'Não, não encostam' : String(details.contact_check) === 'CONTACT_PRESENT' ? 'Sim, encostam' : 'Não sei informar'}`)
