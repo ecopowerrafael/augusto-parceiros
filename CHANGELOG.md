@@ -2,6 +2,9 @@
 
 ## 0.10.12 — regras operacionais do Grupo A
 
+- Corrigida a transição entre pintura (`COLOR_CHANGE`) e envelopamento (`WRAPPING`) no componente compartilhado, preservando descrição, conformidade e detalhes e restringindo as opções ao catálogo ativo compatível com categoria/UF.
+- O avaliador agora conserva motivos específicos de análise manual, incluindo a abrangência e as cores da alteração, em vez de depender somente de uma mensagem genérica.
+- Validação final: 75 arquivos e 468 testes aprovados em worker único, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
 - Removidas das formas comerciais as perguntas genéricas sobre autorização prévia e sobre a modificação já ter sido realizada; respostas antigas continuam aceitas para recuperação de orçamentos.
 - Mudança de cor/envelopamento agora usa uma opção visual unificada, tipo pintura ou envelopamento e cores livres, sem bloquear assistência porque o serviço já foi executado ou porque a autorização ainda será providenciada.
 - A regra de cor mantém a exigência técnica de abrangência, cores diferentes e identificação do tipo; desconhecimento e incompatibilidade continuam em análise individual.

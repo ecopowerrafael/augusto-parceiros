@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import { filterModificationCatalog, ModificationList } from './ModificationList'
 
 const catalog = [
@@ -8,6 +8,8 @@ const catalog = [
   { code: 'GNV_INSTALLATION', name: 'Instalação de GNV', category: 'Combustível e GNV', status: 'ACTIVE', vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] },
   { code: 'INACTIVE', name: 'Inativa', status: 'INACTIVE' },
 ]
+
+afterEach(cleanup)
 
 describe('ModificationList', () => {
   it('não elimina o catálogo quando categoria e UF ainda estão vazias', () => {
@@ -24,7 +26,27 @@ describe('ModificationList', () => {
 
   it('apresenta cor e envelopamento como uma única opção comercial', () => {
     render(<ModificationList catalog={[...catalog, { code: 'WRAPPING', name: 'Envelopamento', category: 'Estética', status: 'ACTIVE' }]} selected={[{ id: '1', code: '', description: '', compliance: '' }]} category="AUTOMOBILE" state="SP" onChange={() => undefined} />)
-    expect(screen.getAllByRole('option', { name: 'Mudança de cor / Envelopamento' })).toHaveLength(2)
+    expect(screen.getAllByRole('option', { name: 'Mudança de cor / Envelopamento' })).toHaveLength(1)
     expect(screen.queryByText('Envelopamento', { selector: 'option', exact: true })).toBeNull()
+  })
+
+  it('preserva os detalhes ao alternar entre pintura e envelopamento', () => {
+    let updated = null as import('./ModificationList').ModificationEntry[] | null
+    render(<ModificationList
+      catalog={[...catalog, { code: 'WRAPPING', name: 'Envelopamento', category: 'Estética', status: 'ACTIVE', vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] }]}
+      selected={[{ id: '1', code: 'COLOR_CHANGE', description: 'Pintura — Amarelo', compliance: 'YES', details: { change_type: 'PAINTING', current_color: 'branco', new_color: 'amarelo', coverage: 'YES' } }]}
+      category="AUTOMOBILE"
+      state="SP"
+      onChange={(entries) => { updated = entries }}
+      renderDetails={(entry, _index, onChange) => <select aria-label="Tipo de alteração" value={String(entry.details?.change_type || '')} onChange={(event) => onChange({ code: 'WRAPPING', details: { ...entry.details, change_type: event.target.value } })}><option value="PAINTING">Pintura</option><option value="WRAPPING">Envelopamento</option></select>}
+    />)
+
+    fireEvent.change(screen.getByLabelText('Tipo de alteração'), { target: { value: 'WRAPPING' } })
+    expect(updated?.[0]).toMatchObject({ code: 'WRAPPING', description: 'Pintura — Amarelo', compliance: 'YES', details: { current_color: 'branco', new_color: 'amarelo', coverage: 'YES', change_type: 'WRAPPING' } })
+  })
+
+  it('não oferece envelopamento quando o catálogo compatível só possui pintura', () => {
+    render(<ModificationList catalog={catalog} selected={[{ id: '1', code: 'COLOR_CHANGE', details: { change_type: 'PAINTING' } }]} category="AUTOMOBILE" state="SP" onChange={() => undefined} renderDetails={(entry, _index, onChange, availableCodes) => <select aria-label="Tipo de alteração" value={String(entry.details?.change_type || '')} onChange={(event) => onChange({ code: event.target.value === 'WRAPPING' ? 'WRAPPING' : 'COLOR_CHANGE', details: { ...entry.details, change_type: event.target.value } })}><option value="PAINTING">Pintura</option>{availableCodes.includes('WRAPPING') && <option value="WRAPPING">Envelopamento</option>}</select>} />)
+    expect(screen.queryByRole('option', { name: 'Envelopamento' })).toBeNull()
   })
 })

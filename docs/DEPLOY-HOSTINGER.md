@@ -1,5 +1,13 @@
 # Deploy na Hostinger
 
+## 0.10.12 — publicação pendente de confirmação online
+
+- Branch: `fix/0-10-12-group-a-operational-rules`.
+- A Migration 026 já foi aplicada e validada pelo proprietário; não reexecutar nem executar rollback. Nenhum SQL remoto foi executado pelo agente.
+- Validação local: 75 arquivos/468 testes em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- Após o merge autorizado, confirmar `/api/health`, `/api/runtime-config`, `/manifest.json`, `/modificacoes-veiculares` e `/orcamento/outras-modificacoes` na versão `0.10.12`. Sem evidência HTTP da versão, não declarar o deploy concluído.
+- Preservar staging, noindex, Mercado Pago TEST, preços, pagamentos, comissões e as nove alterações SQL locais não relacionadas.
+
 ## 0.10.11 — Grupo A pendente de importação manual
 
 - Migration 026 preparada localmente em `database/updates/026_group_a_modifications_homologation_{precheck,verify,rollback}.sql` e no arquivo de atualização correspondente.

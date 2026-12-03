@@ -18,8 +18,8 @@ import { MotorhomeFields } from './MotorhomeFields'
 import { LoadDeviceFields } from './LoadDeviceFields'
 import { OtherSpeciesFields } from './OtherSpeciesFields'
 
-export function renderSpecificModificationFields(entry: ModificationEntry, onChange: (value: Partial<ModificationEntry>) => void): ReactNode {
-  if (entry.code === 'COLOR_CHANGE' || entry.code === 'WRAPPING') return <ColorChangeFields entry={entry} onChange={onChange} />
+export function renderSpecificModificationFields(entry: ModificationEntry, onChange: (value: Partial<ModificationEntry>) => void, availableCodes?: string[]): ReactNode {
+  if (entry.code === 'COLOR_CHANGE' || entry.code === 'WRAPPING') return <ColorChangeFields entry={entry} onChange={onChange} availableCodes={availableCodes} />
   if (entry.code === 'WHEELS_TIRES') return <WheelsTiresFields entry={entry} onChange={onChange} />
   if (entry.code === 'GNV_INSTALLATION' || entry.code === 'GNV_REMOVAL') return <GnvFields entry={entry} onChange={onChange} />
   if (entry.code === 'FUEL_CHANGE') return <FuelChangeFields entry={entry} onChange={onChange} />

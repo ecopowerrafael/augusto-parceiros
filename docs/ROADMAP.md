@@ -2,7 +2,7 @@
 
 ## 0.10.12 — regras operacionais do Grupo A
 
-Em desenvolvimento na branch `fix/0-10-12-group-a-operational-rules`. O objetivo é separar contratação de assistência, requisitos operacionais e aprovação oficial, corrigindo bloqueios indevidos para modificações já realizadas e documentação que será providenciada durante o atendimento. Não criar migration nem iniciar o Grupo B ou a versão 0.11.0.
+Em desenvolvimento na branch `fix/0-10-12-group-a-operational-rules`. A correção final preserva os dados na transição pintura/envelopamento, limita a seleção ao catálogo ativo compatível e mantém motivos específicos de análise manual no orçamento. O objetivo continua sendo separar contratação de assistência, requisitos operacionais e aprovação oficial. Não criar migration nem iniciar o Grupo B ou a versão 0.11.0.
 
 ## 0.10.11 — motor de regras de Outras Modificações
 

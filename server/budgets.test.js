@@ -97,18 +97,19 @@ describe('orçamentos persistentes', () => {
     execute.mockImplementation(async (sql) => {
       const text = String(sql)
       if (text.includes('FROM services')) return [[{ id: 'other-service-id', code: 'OTHER_MODIFICATIONS', name: 'Outras modificações', slug: 'outras-modificacoes', version_id: 'other-version-id' }]]
-      if (text.includes('FROM service_billing_items')) return [[{ code: 'ADDITIONAL_MODIFICATION', default_amount_cents: 30000, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', payment_mode: 'DOC_MOTOR', item_status: 'PUBLISHED', visible_to_client: 1, billing_mode: 'CONDITIONAL', condition_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, quantity_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, include_in_total: 1 }]]
+      if (text.includes('FROM service_billing_items')) return [[{ code: 'ADDITIONAL_MODIFICATION', name: 'Modificação adicional', description: 'Regularização da modificação.', default_amount_cents: 30000, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', payment_mode: 'DOC_MOTOR', is_public_fee: 0, item_status: 'PUBLISHED', visible_to_client: 1, billing_mode: 'CONDITIONAL', condition_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, quantity_expression: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, include_in_total: 1 }]]
       if (text.includes('FROM application_settings')) return [[{ company_name: 'Doc Motor', support_whatsapp: '5515997118125', budget_validity_days: 7, public_budget_enabled: 1 }]]
       if (text.includes('FROM commission_settings')) return [[]]
       if (text.includes('FROM partner_referrals') || text.includes('FROM referral')) return [[]]
       if (text.includes('FROM budget_sequences')) return [[{ next_number: 9 }]]
       return [{ affectedRows: 1 }]
     })
-    const response = await invokeBudgetRoute('POST', '/public', { body: { serviceCode: 'OTHER_MODIFICATIONS', answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura preta', compliance: 'YES', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } }] } } })
+    const response = await invokeBudgetRoute('POST', '/public', { body: { serviceCode: 'OTHER_MODIFICATIONS', answers: { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'modifications.additional': [{ code: 'COLOR_CHANGE', description: 'Pintura — Amarela', compliance: 'YES', details: { change_type: 'PAINTING', current_color: 'branca', new_color: 'amarela', coverage: 'YES', already_done: 'YES' } }] } } })
     expect(response.status).toBe(201)
     expect(response.body.result.values['modifications.additional'][0].code).toBe('COLOR_CHANGE')
     expect(response.body.result.total_cents).toBe(30000)
     expect(response.body.result.items[0]).toMatchObject({ code: 'ADDITIONAL_MODIFICATION', total_cents: 30000 })
+    expect(response.body.result.values['modifications.additional'][0].details).toMatchObject({ current_color: 'branca', new_color: 'amarela', coverage: 'YES' })
     expect(response.body.manualContact).toEqual({ manual_whatsapp: '5515997118125' })
   })
 

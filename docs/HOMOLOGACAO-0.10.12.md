@@ -14,3 +14,9 @@ Esta versão separa a contratação da assistência Doc Motor da conclusão do p
 ## Pendências
 
 Ainda dependem de homologação funcional: orçamento persistente, recuperação, PDF/WhatsApp, fluxo documental operacional e persistência real de documentos privados após deploy na Hostinger. Esta documentação não declara aprovação pelo Detran nem homologação jurídica das modalidades.
+
+## Correção final da branch
+
+Pintura e envelopamento compartilham o mesmo cartão, mas mantêm o código persistido correto (`COLOR_CHANGE` ou `WRAPPING`) e preservam os detalhes durante a troca. A disponibilidade é filtrada pelo catálogo ativo, categoria e UF; itens inativos não são oferecidos indiretamente. O resultado do orçamento mantém os motivos específicos de análise manual retornados pelo avaliador.
+
+Validação local realizada: 75 arquivos e 468 testes aprovados em worker único, com lint, typecheck, build, sintaxe Node.js e `git diff --check`. A confirmação visual e a execução real contra MariaDB/Hostinger continuam pendentes.

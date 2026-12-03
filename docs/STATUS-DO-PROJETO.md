@@ -2,6 +2,10 @@
 
 ## 0.10.12 — regras operacionais do Grupo A
 
+- Correção final aplicada no `ModificationList`: pintura e envelopamento alternam entre si sem apagar os dados preenchidos; a seleção é limitada às modalidades ativas e compatíveis retornadas pelo catálogo.
+- O orçamento persistente de `OTHER_MODIFICATIONS` foi coberto por teste de rota com cobrança condicional, quantidade, valor, nome/descrição e natureza financeira persistidos; a configuração incompleta continua em `ANALYSIS_REQUIRED` com total nulo.
+- Motivos específicos produzidos por `assessModificationRule` agora chegam ao resultado da análise manual. Nenhuma alteração de preço, pagamento, comissão, carteira ou migration foi feita.
+- Validação local final: 75 arquivos e 468 testes aprovados em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check`.
 - Branch dedicada `fix/0-10-12-group-a-operational-rules` em desenvolvimento a partir da main 0.10.11.
 - O fluxo comercial não bloqueia assistência apenas porque a modificação já existe ou porque autorização prévia, CSV ou ECV ainda serão providenciados. Esses itens continuam documentais/operacionais quando aplicáveis.
 - A apresentação de cor/envelopamento foi simplificada para tipo, cores livres, abrangência superior a 50% e observações; a classificação técnica continua no backend.

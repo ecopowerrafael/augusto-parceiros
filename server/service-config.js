@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { normalizePlate as normalizePlateInput, normalizeSimulationAnswers } from './simulator-normalizers.js'
-import { blocksModificationAutomatically, buildModificationDescription, chargeableAdditionalEntries, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
+import { assessModificationRule, blocksModificationAutomatically, buildModificationDescription, chargeableAdditionalEntries, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
 import { billingAmountIsMissing, isDocMotorCharge } from './commercial-rules.js'
 
 export const FIELD_TYPES = ['TEXT', 'LONG_TEXT', 'INTEGER', 'DECIMAL', 'MONEY', 'PERCENT', 'DATE', 'PHONE', 'EMAIL', 'CPF_CNPJ', 'VEHICLE_PLATE', 'SINGLE_SELECT', 'MULTI_SELECT', 'REPEATABLE_MODIFICATIONS', 'RADIO', 'CHECKBOX', 'YES_NO', 'CALCULATED', 'API_FIELD', 'INFO', 'DOCUMENT_REQUIREMENT']
@@ -359,6 +359,12 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
   if (legalStatusPending) { manualReview = true; trace.push({ rule: 'Status jurídico da modificação ainda não confirmado', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'A modificação selecionada possui requisitos documentais ou jurídicos ainda pendentes de confirmação.' }) }
   const nonCompliantAdditional = Array.isArray(values['modifications.additional']) && values['modifications.additional'].some((entry) => requiresModificationManualReview(entry, values['vehicle_target.category']))
   if (nonCompliantAdditional) { manualReview = true; trace.push({ rule: 'Conformidade da modificação adicional não confirmada', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'Uma modificação adicional foi informada como não conforme ou sem confirmação.' }) }
+  if (Array.isArray(values['modifications.additional'])) {
+    for (const entry of values['modifications.additional']) {
+      const assessment = assessModificationRule(entry, values['vehicle_target.category'])
+      if (assessment.manualReview && assessment.reason) trace.push({ rule: `Análise manual: ${assessment.code}`, matched: true, expectedResult: 'MANUAL_REVIEW', description: assessment.reason })
+    }
+  }
   for (const item of modificationCatalog) for (const document of item.documents || []) if (selectedModificationCodes.has(String(item.code)) && document.requirement_type !== 'DISPENSED') { const condition = document.condition_expression ? (typeof document.condition_expression === 'string' ? JSON.parse(document.condition_expression) : document.condition_expression) : null; if (!condition || evaluateCondition(condition, values)) documentsResult.push(document) }
   const uniqueDocuments = [...new Map(documentsResult.map((document) => [String(document.document_code || document.name), document])).values()]
   const onlyNonChargeableChange = Array.isArray(values['modifications.additional']) && values['modifications.additional'].length > 0 && chargeableAdditionalEntries(values['modifications.additional']).length === 0 && values['modifications.additional'].every((entry) => ['COLOR_CHANGE', 'WRAPPING', 'POWER_CHANGE', 'CYLINDER_CHANGE'].includes(String(entry?.code || '').toUpperCase())) && !values['suspension.change_type'] && !values['wheels.include']
