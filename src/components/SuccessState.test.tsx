@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SuccessState } from './SuccessState'
 
@@ -12,7 +12,7 @@ describe('estado de sucesso premium', () => {
     const first = render(<SuccessState {...props} />)
     expect(first.container.querySelector('.success-confetti')).not.toBeNull()
     first.unmount()
-    render(<SuccessState {...props} />)
-    expect(screen.getByText('Pagamento confirmado').closest('.success-state')?.classList.contains('success-state-compact')).toBe(true)
+    const second = render(<SuccessState {...props} />)
+    expect(second.container.querySelector('.success-state')?.classList.contains('success-state-compact')).toBe(true)
   })
 })

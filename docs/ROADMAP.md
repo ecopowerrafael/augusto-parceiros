@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.16 — Grupo B: GNV, combustível e blindagem
+
+Branch `feature/0-10-16-gnv-fuel-armor` em preparação. O escopo adiciona campos específicos e avaliação preliminar para cinco modalidades do catálogo. A Migration 027 aguarda revisão e importação manual pelo proprietário; não iniciar o Grupo C, não integrar na main e não executar SQL remoto nesta etapa.
+
 ## 0.10.15 — experiência e e-mails institucionais
 
 Branch `fix/0-10-15-budget-scroll-email-branding` em preparação. O escopo cobre rolagem para resultados, estados de processamento, descrição automática de rodas/pneus e template institucional de recuperação de senha. A branch ainda aguarda validação final e autorização de integração; não iniciar o Grupo B nem a versão 0.11.0.

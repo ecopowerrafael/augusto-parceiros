@@ -223,7 +223,7 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
   }
   if (GNV_CODES.has(code)) {
     requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço de GNV.', 'GNV_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'inmetro_registration', options.yesNoUnknown, 'Informe se a empresa possui registro no Inmetro.', 'GNV_INMETRO_REGISTRATION_REQUIRED', entryIndex, errors)
+    if (code === 'GNV_INSTALLATION') requireOne(details, 'inmetro_registration', options.yesNoUnknown, 'Informe se a empresa possui registro no Inmetro.', 'GNV_INMETRO_REGISTRATION_REQUIRED', entryIndex, errors)
     if (code === 'GNV_INSTALLATION') requireOne(details, 'components_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos componentes do kit GNV.', 'GNV_COMPONENTS_INVOICE_REQUIRED', entryIndex, errors)
   }
   if (code === FUEL_CODE) {
@@ -236,7 +236,7 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
   }
   if (ARMOR_CODES.has(code)) {
     requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço de blindagem.', 'ARMOR_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'materials_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos materiais.', 'ARMOR_MATERIALS_INVOICE_REQUIRED', entryIndex, errors)
+    if (code === 'SECURITY_ARMOR_INSTALLATION') requireOne(details, 'materials_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos materiais.', 'ARMOR_MATERIALS_INVOICE_REQUIRED', entryIndex, errors)
     requireOne(details, 'structural_change', options.yesNoUnknown, 'Informe se houve alteração na estrutura original do veículo.', 'ARMOR_STRUCTURE_REQUIRED', entryIndex, errors)
   }
   if (PERFORMANCE_CODES.has(code)) {
@@ -339,7 +339,7 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     required('new_species', 'Informe a espécie pretendida.')
     required('complementary_description', 'Descreva a alteração de espécie.')
   }
-  if (GNV_CODES.has(code) || code === FUEL_CODE || ARMOR_CODES.has(code) || PERFORMANCE_CODES.has(code)) required('complementary_description', 'Descreva a alteração para análise.')
+  if (PERFORMANCE_CODES.has(code)) required('complementary_description', 'Descreva a alteração para análise.')
   if (code === 'SPECIES_COLLECTION' && upper(details.condition) === 'MODIFIED') required('complementary_description', 'Descreva as modificações do veículo.')
   return errors
 }
@@ -395,9 +395,9 @@ export function assessModificationRule(entry, category = '') {
     if (declared === 'UNKNOWN') return manual('Informe as medidas dos pneus, a projeção além dos para-lamas e o contato com componentes para concluir a análise.')
     return manual('A conformidade de rodas e pneus exige uma declaração favorável ou informações técnicas compatíveis.')
   }
-  if (GNV_CODES.has(code)) return invoiceOk(details.service_invoice) && affirmative(details.inmetro_registration) && (code !== 'GNV_INSTALLATION' || partsInvoiceOk(details.components_invoice)) && !(['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory) && code === 'GNV_INSTALLATION') ? automatic() : manual('A documentação ou a homologação do sistema de GNV exige conferência.')
+  if (GNV_CODES.has(code)) return invoiceOk(details.service_invoice) && (code === 'GNV_REMOVAL' || affirmative(details.inmetro_registration)) && (code !== 'GNV_INSTALLATION' || partsInvoiceOk(details.components_invoice)) && !(['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory) && code === 'GNV_INSTALLATION') ? automatic() : manual('A documentação ou a homologação do sistema de GNV exige conferência.')
   if (code === FUEL_CODE) return upper(details.current_fuel) !== upper(details.new_fuel) && !['DIESEL', 'OTHER'].includes(upper(details.new_fuel)) && upper(details.engine_replaced) === 'NO' && (invoiceOk(details.service_invoice) || (upper(details.service_invoice) === 'NO' && affirmative(details.responsible_declaration))) && partsInvoiceOk(details.parts_invoice) ? automatic() : manual('A alteração de combustível exige conferência documental.')
-  if (ARMOR_CODES.has(code)) return upper(details.structural_change) === 'NO' && invoiceOk(details.service_invoice) && partsInvoiceOk(details.materials_invoice) ? automatic() : manual('A blindagem exige conferência de estrutura e documentação.')
+  if (ARMOR_CODES.has(code)) return upper(details.structural_change) === 'NO' && invoiceOk(details.service_invoice) && (code === 'SECURITY_ARMOR_REMOVAL' || partsInvoiceOk(details.materials_invoice)) ? automatic() : manual('A blindagem exige conferência de estrutura e documentação.')
   if (PERFORMANCE_CODES.has(code)) {
     const data = performanceDetails(code, details)
     const lightVehicle = ['AUTOMOBILE', 'PICKUP', 'UTILITY', 'VAN'].includes(vehicleCategory)

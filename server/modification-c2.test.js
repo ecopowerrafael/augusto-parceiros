@@ -12,9 +12,13 @@ describe('Fase 3.20 C.2 — detalhes de modificações', () => {
   it('valida GNV instalado, diferencia retirada e bloqueia instalação em motocicleta', () => {
     const details = { service_invoice: 'YES', inmetro_registration: 'YES', components_invoice: 'YES', complementary_description: 'Kit instalado após revisão.' }
     expect(evaluate({ 'modifications.additional': [entry('GNV_INSTALLATION', details)] }, 'GNV_INSTALLATION').viability).toBe('VIABLE')
-    expect(evaluate({ 'modifications.additional': [entry('GNV_REMOVAL', { service_invoice: 'NOT_PERFORMED', inmetro_registration: 'UNKNOWN', complementary_description: 'Retirada para análise do veículo.' })], 'vehicle_target.category': 'MOTORCYCLE' }, 'GNV_REMOVAL').viability).toBe('MANUAL_REVIEW')
+    expect(evaluate({ 'modifications.additional': [entry('GNV_REMOVAL', { service_invoice: 'NOT_PERFORMED' })], 'vehicle_target.category': 'MOTORCYCLE' }, 'GNV_REMOVAL').viability).toBe('VIABLE')
     expect(() => evaluate({ 'modifications.additional': [entry('GNV_INSTALLATION', details)], 'vehicle_target.category': 'MOTORCYCLE' }, 'GNV_INSTALLATION')).toThrow('INVALID_SIMULATION_INPUT')
     expect(() => evaluate({ 'modifications.additional': [entry('GNV_INSTALLATION', { ...details, service_invoice: 'NO' })] }, 'GNV_INSTALLATION')).not.toThrow()
+  })
+
+  it('não exige registro do Inmetro nem nota de componentes para retirada de GNV', () => {
+    expect(evaluate({ 'modifications.additional': [entry('GNV_REMOVAL', { service_invoice: 'YES' })] }, 'GNV_REMOVAL').viability).toBe('VIABLE')
   })
 
   it('valida combustível, declaração substitutiva e encaminha diesel ou motor substituído', () => {
@@ -28,6 +32,7 @@ describe('Fase 3.20 C.2 — detalhes de modificações', () => {
   it('encaminha blindagem estrutural e aceita retirada sem alteração estrutural como análise inicial', () => {
     const base = { service_invoice: 'YES', materials_invoice: 'YES', structural_change: 'NO', complementary_description: 'Retirada sem alteração estrutural.' }
     expect(evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_REMOVAL', base)] }, 'SECURITY_ARMOR_REMOVAL').viability).toBe('VIABLE')
+    expect(evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_REMOVAL', { service_invoice: 'YES', structural_change: 'NO' })] }, 'SECURITY_ARMOR_REMOVAL').viability).toBe('VIABLE')
     expect(evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_INSTALLATION', { ...base, structural_change: 'YES', complementary_description: 'Instalação com alteração estrutural.' })] }, 'SECURITY_ARMOR_INSTALLATION').viability).toBe('MANUAL_REVIEW')
     expect(() => evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_INSTALLATION', base), entry('SECURITY_ARMOR_REMOVAL', base)] }, 'SECURITY_ARMOR_INSTALLATION')).toThrow('INVALID_SIMULATION_INPUT')
   })

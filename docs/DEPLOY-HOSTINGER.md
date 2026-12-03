@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## 0.10.16 — branch não integrada
+
+- Branch `feature/0-10-16-gnv-fuel-armor`; não houve merge, push para `origin/main` ou deploy desta versão.
+- Migration 027 foi somente preparada localmente. Não executar SQL remoto, chamadas pagas à Simples API ou pagamentos reais.
+- Antes da homologação, o proprietário deve revisar/importar manualmente os três SQLs da Migration 027 conforme o procedimento do projeto e executar o verify no MariaDB 11.8.9.
+- Preservar staging, `ALLOW_INDEXING=false`, noindex, Mercado Pago TEST e os nove SQLs locais não relacionados.
+
 ## 0.10.15 — branch não integrada
 
 - Branch `fix/0-10-15-budget-scroll-email-branding`, baseada na main `535aaf2af721b1a49e4ba2460fb530de64ab7bb7`. Não houve merge, push para `origin/main` ou deploy nesta etapa.

@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.10.16 — Grupo B em preparação
+
+- Branch `feature/0-10-16-gnv-fuel-armor`, baseada na main publicada em `35a93f3`; a versão 0.10.16 ainda não foi integrada à main.
+- Grupo B cobre `GNV_INSTALLATION`, `GNV_REMOVAL`, `FUEL_CHANGE`, `SECURITY_ARMOR_INSTALLATION` e `SECURITY_ARMOR_REMOVAL`, preservando triagem manual para incompatibilidade, desconhecido e documentação insuficiente.
+- Migration 027 foi preparada localmente com precheck, update, verify e rollback; não foi importada nem executada remotamente.
+- MariaDB real, homologação autenticada e versão online ainda não foram validados. Preservar staging, noindex e Mercado Pago TEST.
+
 ## 0.10.15 — branch preparada para homologação
 
 - Branch `fix/0-10-15-budget-scroll-email-branding`, baseada na main `535aaf2af721b1a49e4ba2460fb530de64ab7bb7`; merge e deploy ainda não autorizados/realizados nesta etapa.

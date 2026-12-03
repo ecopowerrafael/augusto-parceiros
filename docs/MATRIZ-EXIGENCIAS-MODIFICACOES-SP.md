@@ -4,6 +4,20 @@ Status: levantamento inicial da Fase 3.20. Esta matriz não é parecer jurídico
 
 Data da consulta das fontes: 28/11/2026. A Resolução CONTRAN nº 916/2022 possui alterações posteriores listadas no portal oficial; a matriz deve ser revisada antes de transformar qualquer requisito em regra automática.
 
+## Fase 0.10.16 — Grupo B: atualização de fontes e escopo
+
+As cinco modalidades abaixo receberam referências oficiais e campos estruturados no código e na Migration 027. `CONFIRMED` no catálogo significa que existe base documental suficiente para a triagem declarativa inicial; não significa aprovação jurídica, autorização prévia concedida ou dispensa de CSV/ECV. O portal oficial deve ser consultado novamente porque a Resolução 916/2022 possui alterações posteriores.
+
+| Modalidade | Base consultada | Escopo inicial do catálogo | Pendência que mantém análise manual |
+|---|---|---|---|
+| GNV instalação | Resolução 916/2022, art. 9 e Inmetro | automóvel, caminhonete/pickup, caminhão, ônibus e outras categorias persistidas compatíveis | motocicletas e equivalentes, registro Inmetro desconhecido, documentos incompatíveis |
+| GNV retirada | Resolução 916/2022, Anexo IV | categorias automotivas persistidas compatíveis | divergência cadastral, documentação ou procedimento do caso |
+| Alteração de combustível | Resolução 916/2022, Anexo IV | categorias automotivas persistidas compatíveis, exceto combinações não confirmadas | diesel/outro, troca de motor, mesmo combustível, documentação incompleta |
+| Blindagem instalação | Resolução 916/2022, Anexo IV/V e Inmetro | categorias abrangidas pelo catálogo persistido | alteração estrutural, documentação desconhecida ou caso específico |
+| Blindagem retirada | Resolução 916/2022, Anexo IV/V e Inmetro | categorias abrangidas pelo catálogo persistido | alteração estrutural, divergência ou documentação insuficiente |
+
+Não foram adicionadas exigências obsoletas de autorização do Exército. A inspeção/CSV e a atualização cadastral continuam etapas operacionais quando aplicáveis.
+
 ## Fase 3.20 C.5 — integração contextual e habilitação comercial
 
 `SUSPENSION_V1` e `MODIFICATIONS_V1` compartilham a lista e os componentes de detalhes, mas não o contexto comercial. No serviço independente, `WHEELS_TIRES` pode ser selecionado sem contratação de suspensão; na suspensão, rodas e pneus continuam na seção própria e não podem ser adicionados novamente. `ENGINE_REGISTRATION` permanece proibido como modificação genérica. A disponibilidade final depende do catálogo persistido, categoria, UF, status jurídico e configuração comercial publicada.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.16 — Grupo B em preparação
+
+- Branch `feature/0-10-16-gnv-fuel-armor` criada a partir da main `35a93f3`, sem merge nesta etapa.
+- Preparadas as cinco modalidades de GNV, alteração de combustível e blindagem com campos estruturados, caminhos preliminares automáticos e análise manual para respostas desconhecidas ou incompatíveis.
+- Formulários deixam observações complementares opcionais; retirada de GNV e retirada de blindagem não reutilizam exigências específicas de instalação.
+- Preparados `database/updates/027_group_b_gnv_fuel_armor_{precheck,verify,rollback}.sql` e atualização do `database/install.sql`. Nenhum SQL remoto foi executado.
+- Validade jurídica, homologação visual, execução em MariaDB e importação da Migration 027 permanecem pendentes.
+
 ## 0.10.15 — preparação para homologação
 
 - Criada a branch `fix/0-10-15-budget-scroll-email-branding` a partir da main `535aaf2af721b1a49e4ba2460fb530de64ab7bb7`; nenhuma integração na main foi realizada.
