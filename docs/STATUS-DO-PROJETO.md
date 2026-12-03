@@ -1,12 +1,13 @@
 # Status do projeto
 
-## 0.10.14 — homologação operacional de rodas e pneus
+## 0.10.14 — publicada para homologação
 
-- Branch criada a partir da main `976fc05a05b540ad5a948c7cb29542ca36871ab2`; sem merge ou deploy.
+- Branch integrada em fast-forward na `main` no commit `3e36c6a557ab3fda1afa7d1c9a4f1895b58d1c57`; rollback `rollback-before-0.10.14` aponta para `976fc05a05b540ad5a948c7cb29542ca36871ab2`.
 - Corrigido o bloqueio indevido de `WHEELS_TIRES`: `YES` não exige medidas/descrição; `NO` é análise manual; `UNKNOWN` usa medidas, diâmetro, para-lamas e contato.
 - O backend preserva incompatibilidades explícitas e retorna motivos específicos. O resultado calculado pelo backend continua autoridade sobre o cálculo auxiliar do frontend.
 - Mudança de cor `DM-2026-000010` permanece homologada pelo proprietário conforme registro anterior; suas regras não foram alteradas.
 - Validação final: 75 arquivos/474 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados. Homologação visual e endpoint persistente ainda pendentes.
+- Recuperação de senha corrigida com resposta uniforme após falha de token/e-mail, OWNER inequívoco por CNPJ, invalidação de tokens pendentes e validação HTTPS da origem. Validação final: 76 arquivos/478 testes. DNS de `docmotor.online` não resolveu nesta sessão; deploy online não foi declarado concluído.
 
 ## 0.10.13 — formulário condicional de rodas e pneus
 

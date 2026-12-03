@@ -1,11 +1,12 @@
 # Deploy na Hostinger
 
-## 0.10.14 — branch aguardando homologação
+## 0.10.14 — publicada; deploy online pendente de confirmação
 
-- Branch: `fix/0-10-14-wheels-operational-homologation`, baseada na main `976fc05a05b540ad5a948c7cb29542ca36871ab2`.
-- Versão local: `0.10.14`; não realizar merge ou deploy sem autorização específica.
+- Branch `fix/0-10-14-wheels-operational-homologation` integrada na `main` em `3e36c6a557ab3fda1afa7d1c9a4f1895b58d1c57`; rollback `rollback-before-0.10.14` aponta para `976fc05a05b540ad5a948c7cb29542ca36871ab2`.
+- Versão publicada no GitHub: `0.10.14`; o push pode disparar o deploy automático, mas não comprova sua conclusão.
 - Não executar a Migration 026, SQL remoto ou chamadas à Simples API. Preservar preços, comissões, pagamentos, SMTP, armazenamento privado e os nove SQLs locais não relacionados.
 - Após eventual publicação, validar os fluxos persistentes de Suspensão e Outras Modificações, recuperação, PDF, WhatsApp e os endpoints de diagnóstico.
+- Nesta sessão, `/api/health`, `/api/runtime-config` e `/manifest.json` não resolveram `docmotor.online` por DNS. A Hostinger e a versão online devem ser confirmadas manualmente pelo proprietário.
 
 ## 0.10.13 — código publicado; deploy aguardando confirmação
 
