@@ -73,4 +73,28 @@ describe('MODIFICATIONS_V1', () => {
       expect(result.commercial_available, entry.code).toBe(true)
     }
   })
+
+  it('mantém análise manual para respostas desconhecidas ou incompatíveis do Grupo B', () => {
+    const catalog = [
+      { code: 'GNV_INSTALLATION', name: 'Instalação de GNV', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
+      { code: 'GNV_REMOVAL', name: 'Retirada de GNV', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
+      { code: 'FUEL_CHANGE', name: 'Alteração de combustível', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
+      { code: 'SECURITY_ARMOR_INSTALLATION', name: 'Instalação de blindagem', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
+      { code: 'SECURITY_ARMOR_REMOVAL', name: 'Retirada de blindagem', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
+    ]
+    const cases = [
+      { code: 'GNV_INSTALLATION', details: { service_invoice: 'YES', inmetro_registration: 'UNKNOWN', components_invoice: 'YES' } },
+      { code: 'GNV_REMOVAL', details: { service_invoice: 'NO' } },
+      { code: 'FUEL_CHANGE', details: { current_fuel: 'GASOLINE', new_fuel: 'DIESEL', engine_replaced: 'NO', service_invoice: 'YES', parts_invoice: 'YES' } },
+      { code: 'SECURITY_ARMOR_INSTALLATION', details: { service_invoice: 'YES', materials_invoice: 'YES', structural_change: 'UNKNOWN' } },
+      { code: 'SECURITY_ARMOR_REMOVAL', details: { service_invoice: 'YES', structural_change: 'YES' } },
+    ]
+    for (const entry of cases) {
+      const result = evaluateModifications({ answers: { ...base, 'modifications.additional': [entry] }, billingItems: billing, modificationCatalog: catalog })
+      expect(result.viability, entry.code).toBe('MANUAL_REVIEW')
+      expect(result.commercial_available, entry.code).toBe(false)
+      expect(result.total_cents, entry.code).toBeNull()
+      expect(result.reasons.length, entry.code).toBeGreaterThan(0)
+    }
+  })
 })
