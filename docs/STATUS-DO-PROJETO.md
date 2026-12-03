@@ -2,6 +2,7 @@
 
 ## 0.10.12 — regras operacionais do Grupo A
 
+- Publicada na `main` no commit `d93b4198b4fce27fda408833eac5ef3f7b18378e`; rollback `rollback-before-0.10.12` aponta para `e64d6717b42c8d2f1bbfd5f580d12691dff6116f`. O push para `origin/main` foi confirmado. A versão online/deploy Hostinger não foi declarada: `docmotor.online` não resolveu por DNS durante as verificações HTTP.
 - Correção final aplicada no `ModificationList`: pintura e envelopamento alternam entre si sem apagar os dados preenchidos; a seleção é limitada às modalidades ativas e compatíveis retornadas pelo catálogo.
 - O orçamento persistente de `OTHER_MODIFICATIONS` foi coberto por teste de rota com cobrança condicional, quantidade, valor, nome/descrição e natureza financeira persistidos; a configuração incompleta continua em `ANALYSIS_REQUIRED` com total nulo.
 - Motivos específicos produzidos por `assessModificationRule` agora chegam ao resultado da análise manual. Nenhuma alteração de preço, pagamento, comissão, carteira ou migration foi feita.

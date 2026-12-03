@@ -2,6 +2,7 @@
 
 ## 0.10.12 — regras operacionais do Grupo A
 
+- Publicação autorizada na `main` pelo commit `d93b4198b4fce27fda408833eac5ef3f7b18378e`; rollback `rollback-before-0.10.12` aponta para `e64d6717b42c8d2f1bbfd5f580d12691dff6116f`. A confirmação HTTP da Hostinger permanece pendente por falha de resolução DNS de `docmotor.online` no ambiente de verificação.
 - Corrigida a transição entre pintura (`COLOR_CHANGE`) e envelopamento (`WRAPPING`) no componente compartilhado, preservando descrição, conformidade e detalhes e restringindo as opções ao catálogo ativo compatível com categoria/UF.
 - O avaliador agora conserva motivos específicos de análise manual, incluindo a abrangência e as cores da alteração, em vez de depender somente de uma mensagem genérica.
 - Validação final: 75 arquivos e 468 testes aprovados em worker único, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.

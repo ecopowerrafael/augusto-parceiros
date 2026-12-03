@@ -2,7 +2,7 @@
 
 ## 0.10.12 — regras operacionais do Grupo A
 
-Em desenvolvimento na branch `fix/0-10-12-group-a-operational-rules`. A correção final preserva os dados na transição pintura/envelopamento, limita a seleção ao catálogo ativo compatível e mantém motivos específicos de análise manual no orçamento. O objetivo continua sendo separar contratação de assistência, requisitos operacionais e aprovação oficial. Não criar migration nem iniciar o Grupo B ou a versão 0.11.0.
+Publicada na `main` no commit `d93b4198b4fce27fda408833eac5ef3f7b18378e`, com rollback `rollback-before-0.10.12` apontando para `e64d6717b42c8d2f1bbfd5f580d12691dff6116f`. A versão online ainda aguarda verificação, pois `docmotor.online` não resolveu por DNS. A correção preserva os dados na transição pintura/envelopamento, limita a seleção ao catálogo ativo compatível e mantém motivos específicos de análise manual no orçamento. Não iniciar o Grupo B ou a versão 0.11.0.
 
 ## 0.10.11 — motor de regras de Outras Modificações
 

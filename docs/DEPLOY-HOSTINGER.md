@@ -7,6 +7,7 @@
 - Validação local: 75 arquivos/468 testes em worker único, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
 - Após o merge autorizado, confirmar `/api/health`, `/api/runtime-config`, `/manifest.json`, `/modificacoes-veiculares` e `/orcamento/outras-modificacoes` na versão `0.10.12`. Sem evidência HTTP da versão, não declarar o deploy concluído.
 - Preservar staging, noindex, Mercado Pago TEST, preços, pagamentos, comissões e as nove alterações SQL locais não relacionadas.
+- Publicação do código: `main` em `d93b4198b4fce27fda408833eac5ef3f7b18378e`; push remoto confirmado. Healthcheck, runtime-config, manifest e páginas públicas não puderam ser confirmados porque `docmotor.online` não resolveu por DNS nos verificadores disponíveis. Não considerar o deploy online concluído até uma verificação HTTP retornar `0.10.12`.
 
 ## 0.10.11 — Grupo A pendente de importação manual
 
