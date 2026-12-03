@@ -6,7 +6,7 @@ Data da consulta das fontes: 28/11/2026. A Resolução CONTRAN nº 916/2022 poss
 
 ## Fase 0.10.16 — Grupo B: atualização de fontes e escopo
 
-As cinco modalidades abaixo receberam referências oficiais e campos estruturados no código e no catálogo administrativo. A ação **Revisar e homologar** apresenta a recomendação e exige confirmação individual; `CONFIRMED` no catálogo significa apenas que a configuração foi confirmada administrativamente, não aprovação jurídica, autorização prévia concedida ou dispensa de CSV/ECV. O portal oficial deve ser consultado novamente porque a Resolução 916/2022 possui alterações posteriores.
+As cinco modalidades abaixo receberam referências oficiais e campos estruturados no código e no catálogo administrativo. `CONFIRMED` no catálogo significa apenas que a configuração foi confirmada no sistema, não aprovação jurídica, autorização prévia concedida ou dispensa de CSV/ECV. O portal oficial deve ser consultado novamente porque a Resolução 916/2022 possui alterações posteriores.
 
 | Modalidade | Base consultada | Escopo inicial do catálogo | Pendência que mantém análise manual |
 |---|---|---|---|

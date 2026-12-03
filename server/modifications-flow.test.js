@@ -11,7 +11,7 @@ describe('MODIFICATIONS_V1', () => {
     expect(result.total_cents).toBe(30000)
   })
 
-  it('encaminha item não homologado, resposta negativa ou desconhecida para análise manual', () => {
+  it('não bloqueia caminho automático por status administrativo legado', () => {
     for (const coverage of ['UNKNOWN']) {
       const result = evaluateModifications({ answers: { ...base, 'modifications.additional': [{ ...base['modifications.additional'][0], details: { ...base['modifications.additional'][0].details, coverage } }] }, billingItems: billing, modificationCatalog: [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }] })
       expect(result.viability).toBe('MANUAL_REVIEW')
@@ -19,7 +19,7 @@ describe('MODIFICATIONS_V1', () => {
       expect(result.reasons.join(' ')).toMatch(/superior a 50%|cor|análise/i)
     }
     const pending = evaluateModifications({ answers: base, billingItems: billing, modificationCatalog: [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'A_CONFIRMAR', requires_manual_review: 0 }] })
-    expect(pending.viability).toBe('MANUAL_REVIEW')
+    expect(pending.viability).toBe('VIABLE')
   })
 
   it('encaminha Outros estados para análise manual sem chamada externa', () => {

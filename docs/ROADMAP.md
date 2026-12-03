@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.17 — catálogo completo de modificações
+
+Branch `feature/0-10-17-complete-modifications` em preparação. A etapa remove a homologação administrativa redundante e consolida os 24 códigos de Outras Modificações, mantendo caminhos automáticos fundamentados e análise individual para exceções. Nenhuma Migration 027 foi criada ou executada; merge e homologação online aguardam revisão do proprietário.
+
 ## 0.10.16 — Grupo B: GNV, combustível e blindagem
 
 Branch `feature/0-10-16-gnv-fuel-armor` em preparação. O escopo adiciona campos específicos, avaliação preliminar e homologação administrativa individual para cinco modalidades do catálogo. A Migration 027 foi removida; não iniciar o Grupo C, não integrar na main e não executar SQL remoto nesta etapa.

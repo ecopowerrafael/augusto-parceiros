@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.10.17 — catálogo completo em preparação
+
+- Branch `feature/0-10-17-complete-modifications` baseada na main `cec2720806fd0aff4eccda9e987e3f874cc3beb7`.
+- Removida a dependência de homologação administrativa individual. Os caminhos automáticos usam as regras do backend; casos insuficientes, contraditórios ou excepcionais continuam em análise individual.
+- Não foi criada nem executada a Migration 027: a revisão confirmou que a disponibilidade e os caminhos de avaliação podem ser corrigidos no código, preservando preços, desativações e configurações persistidas.
+- Validação online e MariaDB remoto não foram executados nesta etapa. Permanecem staging, noindex e Mercado Pago TEST.
+
 ## 0.10.16 — Grupo B em preparação
 
 - Branch `feature/0-10-16-gnv-fuel-armor`, baseada na main publicada em `35a93f3`; a versão 0.10.16 ainda não foi integrada à main.

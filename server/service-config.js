@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { normalizePlate as normalizePlateInput, normalizeSimulationAnswers } from './simulator-normalizers.js'
-import { assessModificationRule, blocksModificationAutomatically, buildModificationDescription, chargeableAdditionalEntries, isChargeableModification, normalizeTireDetails, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
+import { assessModificationRule, blocksModificationAutomatically, buildModificationDescription, chargeableAdditionalEntries, isAutomaticModificationPath, isChargeableModification, normalizeTireDetails, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
 import { billingAmountIsMissing, isDocMotorCharge } from './commercial-rules.js'
 
 export const FIELD_TYPES = ['TEXT', 'LONG_TEXT', 'INTEGER', 'DECIMAL', 'MONEY', 'PERCENT', 'DATE', 'PHONE', 'EMAIL', 'CPF_CNPJ', 'VEHICLE_PLATE', 'SINGLE_SELECT', 'MULTI_SELECT', 'REPEATABLE_MODIFICATIONS', 'RADIO', 'CHECKBOX', 'YES_NO', 'CALCULATED', 'API_FIELD', 'INFO', 'DOCUMENT_REQUIREMENT']
@@ -352,10 +352,10 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
   }
   for (const document of documents) { const condition = document.condition_expression ? (typeof document.condition_expression === 'string' ? JSON.parse(document.condition_expression) : document.condition_expression) : null; if (document.requirement_type === 'REQUIRED' || (condition && evaluateCondition(condition, values))) documentsResult.push(document) }
   const selectedModificationCodes = new Set(Array.isArray(values['modifications.additional']) ? values['modifications.additional'].map((entry) => String(entry?.code || '').trim().toUpperCase()).filter(Boolean) : [])
-  const manualCatalogItems = modificationCatalog.filter((item) => selectedModificationCodes.has(String(item.code || '').trim().toUpperCase()) && item.requires_manual_review)
+  const manualCatalogItems = modificationCatalog.filter((item) => selectedModificationCodes.has(String(item.code || '').trim().toUpperCase()) && !isAutomaticModificationPath(item.code) && item.requires_manual_review)
   if (manualCatalogItems.length) { manualReview = true; trace.push({ rule: 'Modificação adicional exige análise manual', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'Uma das modificações adicionais selecionadas exige análise manual.' }) }
   const selectedCatalogItems = modificationCatalog.filter((item) => selectedModificationCodes.has(String(item.code || '').trim().toUpperCase()))
-  const legalStatusPending = selectedCatalogItems.some((item) => item.legal_status && !['CONFIRMED', 'NOT_APPLICABLE'].includes(String(item.legal_status).toUpperCase()))
+  const legalStatusPending = selectedCatalogItems.some((item) => !isAutomaticModificationPath(item.code) && item.legal_status && !['CONFIRMED', 'NOT_APPLICABLE'].includes(String(item.legal_status).toUpperCase()))
   if (legalStatusPending) { manualReview = true; trace.push({ rule: 'Status jurídico da modificação ainda não confirmado', matched: true, expectedResult: 'MANUAL_REVIEW', description: 'A modificação selecionada possui requisitos documentais ou jurídicos ainda pendentes de confirmação.' }) }
   const nonCompliantAdditional = Array.isArray(values['modifications.additional']) && values['modifications.additional'].some((entry) => requiresModificationManualReview(entry, values['vehicle_target.category']))
   if (nonCompliantAdditional) manualReview = true

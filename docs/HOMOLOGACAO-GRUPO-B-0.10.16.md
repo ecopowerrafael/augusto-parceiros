@@ -22,7 +22,7 @@ As fontes indicam procedimentos, inspeção e documentação que dependem do cas
 
 ## Roteiro de homologação
 
-1. Acessar **Administração → Catálogo de modificações**, localizar cada modalidade e acionar **Revisar e homologar**.
+1. Acessar **Administração → Catálogo de modificações** e conferir cada modalidade. A etapa não exige uma ação separada de homologação.
 2. Conferir diferenças, categorias, referência oficial e orientação; confirmar individualmente somente quando a fundamentação for suficiente. A operação é auditada e não altera preços.
 3. Se necessário, usar **Editar** para revisar descrição, status jurídico, autorização, CSV, ECV, análise manual, categorias, referências, orientações, documentos e cobranças vinculadas.
 4. Testar um automóvel de São Paulo com respostas favoráveis para cada modalidade e confirmar orçamento persistente com valor, recuperação e PDF.

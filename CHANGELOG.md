@@ -1,11 +1,17 @@
 # Changelog
 
+## 0.10.17 — catálogo completo de modificações
+
+- Removida a ação obrigatória de “Revisar e homologar” do catálogo administrativo; o painel permanece responsável por disponibilidade, preços, documentos, orientações, escopos e requisitos administrativos.
+- O motor passa a separar caminhos automáticos fundamentados de modalidades que exigem análise individual, sem bloquear as primeiras por `legal_status` ou `requires_manual_review` legados.
+- Nenhuma migration adicional foi necessária: os registros existentes permanecem preservados e a Migration 027 removida não foi recriada nem executada.
+
 ## 0.10.16 — Grupo B em preparação
 
 - Branch `feature/0-10-16-gnv-fuel-armor` criada a partir da main `35a93f3`, sem merge nesta etapa.
 - Preparadas as cinco modalidades de GNV, alteração de combustível e blindagem com campos estruturados, caminhos preliminares automáticos e análise manual para respostas desconhecidas ou incompatíveis.
 - Formulários deixam observações complementares opcionais; retirada de GNV e retirada de blindagem não reutilizam exigências específicas de instalação.
-- A homologação passou a usar o catálogo administrativo existente: a ação `Revisar e homologar` exibe diferenças, referências e exige confirmação individual com auditoria.
+- O catálogo administrativo continua sendo a fonte de ajustes de disponibilidade, escopo, documentos e orientações; não há etapa obrigatória de homologação individual.
 - A Migration 027 foi removida por não ter sido aplicada; nenhuma alteração automática de dados, SQL remoto ou preço é executada.
 
 ## 0.10.15 — preparação para homologação

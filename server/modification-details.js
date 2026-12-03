@@ -52,6 +52,10 @@ export const MODIFICATION_RULE_CATALOG = Object.freeze({
   OTHER_MODIFICATION: { mode: 'MANUAL_REVIEW', source: 'RESOLUTION_916_ANNEXES_I_IV_V', note: 'Descrição excepcional não deve ser homologada automaticamente.' },
 })
 
+export function isAutomaticModificationPath(code) {
+  return MODIFICATION_RULE_CATALOG[upper(code)]?.mode === 'AUTOMATIC_WITH_REQUIREMENTS'
+}
+
 const options = {
   yesNoUnknown: ['YES', 'NO', 'UNKNOWN'],
   invoice: ['YES', 'NO', 'NOT_PERFORMED'],

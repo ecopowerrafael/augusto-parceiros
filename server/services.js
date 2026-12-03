@@ -7,7 +7,6 @@ import { actionSchema, billingItemSchema, documentSchema, evaluateService, exter
 import { HYBRID_SERVICES, isCommercialBillingReady, validateHybridPublication } from './commercial-config.js'
 import { changeServiceVersionStatus } from './service-version-publication.js'
 import { MODIFICATION_RULE_CATALOG } from './modification-details.js'
-import { getModificationReviewRecommendation } from './modification-catalog-review.js'
 
 const router = express.Router()
 const JSON_COLUMNS = new Set(['conditions', 'technical_limits', 'calculation', 'condition_expression', 'visibility_condition', 'required_condition', 'editability_condition', 'default_value', 'payload', 'supported_fields'])
@@ -230,8 +229,8 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     const enriched = items.map((item) => {
       const ruleMetadata = MODIFICATION_RULE_CATALOG[item.code] || null
       const isAutomaticPath = ruleMetadata?.mode === 'AUTOMATIC_WITH_REQUIREMENTS'
-      const databaseBlocked = item.status !== 'ACTIVE' || item.legal_status !== 'CONFIRMED' || Boolean(item.requires_manual_review)
-      return { ...item, billing_name: publicBillingName({ code: item.billing_code, name: item.billing_name }), vehicle_category_codes: categoriesByModification.get(item.id) || [], ufs: ufsByModification.get(item.id) || [], rule_metadata: ruleMetadata, rule_status: { mode: ruleMetadata?.mode || 'MANUAL_REVIEW', automaticPath: Boolean(isAutomaticPath), availableForAutomaticBudget: Boolean(isAutomaticPath && !databaseBlocked && item.billing_item_id), blockedByDatabase: databaseBlocked, blockedReason: item.status !== 'ACTIVE' ? 'INACTIVE' : item.legal_status !== 'CONFIRMED' ? 'LEGAL_STATUS_PENDING' : item.requires_manual_review ? 'MANUAL_REVIEW_REQUIRED' : !item.billing_item_id ? 'COMMERCIAL_CONFIGURATION_MISSING' : null } }
+      const databaseBlocked = item.status !== 'ACTIVE' || !item.billing_item_id
+      return { ...item, billing_name: publicBillingName({ code: item.billing_code, name: item.billing_name }), vehicle_category_codes: categoriesByModification.get(item.id) || [], ufs: ufsByModification.get(item.id) || [], rule_metadata: ruleMetadata, rule_status: { mode: ruleMetadata?.mode || 'MANUAL_REVIEW', automaticPath: Boolean(isAutomaticPath), availableForAutomaticBudget: Boolean(isAutomaticPath && !databaseBlocked), blockedByDatabase: databaseBlocked, blockedReason: item.status !== 'ACTIVE' ? 'INACTIVE' : !item.billing_item_id ? 'COMMERCIAL_CONFIGURATION_MISSING' : null } }
     })
     const indicators = { total: enriched.length, active: enriched.filter((item) => item.status === 'ACTIVE').length, confirmed: enriched.filter((item) => item.legal_status === 'CONFIRMED').length, pendingLegal: enriched.filter((item) => item.legal_status !== 'CONFIRMED').length, manualReview: enriched.filter((item) => item.requires_manual_review || item.rule_metadata?.mode === 'MANUAL_REVIEW').length, automaticPaths: enriched.filter((item) => item.rule_status.automaticPath).length, availableAutomatic: enriched.filter((item) => item.rule_status.availableForAutomaticBudget).length, blockedByDatabase: enriched.filter((item) => item.rule_status.blockedByDatabase).length, pendingCommercial: enriched.filter((item) => item.rule_status.blockedReason === 'COMMERCIAL_CONFIGURATION_MISSING').length }
     response.json({ items: enriched, indicators })
@@ -271,39 +270,6 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
       pool.execute('SELECT uf FROM vehicle_modification_ufs WHERE modification_id = ? ORDER BY uf', [request.params.modificationId]),
     ]); if (!item) return response.status(404).json({ error: 'MODIFICATION_NOT_FOUND' }); response.json({ item, documents, messages, categories, ufs })
   })
-  router.get('/modification-catalog/:modificationId/review', asyncRoute(async (request, response) => {
-    const pool = getDatabasePool()
-    const [[item], [categories]] = await Promise.all([
-      pool.execute('SELECT vm.*, bi.code AS billing_code, bi.name AS billing_name, bi.default_amount_cents AS billing_amount_cents FROM vehicle_modifications vm LEFT JOIN billing_items bi ON bi.id = vm.billing_item_id WHERE vm.id = ? LIMIT 1', [request.params.modificationId]),
-      pool.execute('SELECT vc.code FROM vehicle_modification_categories vmc JOIN vehicle_categories vc ON vc.id = vmc.vehicle_category_id WHERE vmc.modification_id = ? ORDER BY vc.code', [request.params.modificationId]),
-    ])
-    if (!item) return response.status(404).json({ error: 'MODIFICATION_NOT_FOUND' })
-    const recommendation = getModificationReviewRecommendation(item.code)
-    if (!recommendation) return response.status(404).json({ error: 'MODIFICATION_REVIEW_NOT_AVAILABLE' })
-    const current = { legalStatus: item.legal_status, requiresPriorAuthorization: Boolean(item.requires_prior_authorization), requiresCsv: Boolean(item.requires_csv), requiresEcv: Boolean(item.requires_ecv), requiresManualReview: Boolean(item.requires_manual_review), requiresDescription: Boolean(item.requires_description), officialReferenceUrl: item.official_reference_url || '', guidance: item.guidance || '', vehicleCategoryCodes: categories.map((category) => category.code) }
-    const recommended = { legalStatus: recommendation.legalStatus, requiresPriorAuthorization: recommendation.requiresPriorAuthorization, requiresCsv: recommendation.requiresCsv, requiresEcv: recommendation.requiresEcv, requiresManualReview: recommendation.requiresManualReview, requiresDescription: recommendation.requiresDescription, officialReferenceUrl: recommendation.officialReferenceUrl, guidance: recommendation.guidance, vehicleCategoryCodes: recommendation.categoryCodes }
-    const differences = Object.keys(recommended).filter((key) => JSON.stringify(current[key]) !== JSON.stringify(recommended[key])).map((key) => ({ field: key, current: current[key], recommended: recommended[key] }))
-    response.json({ id: item.id, code: item.code, name: item.name, current, recommended, differences })
-  }))
-  router.post('/modification-catalog/:modificationId/review', requireCsrf, asyncRoute(async (request, response) => {
-    if (request.body?.confirm !== true) return response.status(400).json({ error: 'MODIFICATION_REVIEW_CONFIRMATION_REQUIRED' })
-    const result = await withTransaction(async (connection) => {
-      const [[item]] = await connection.execute('SELECT id, code, legal_status, requires_prior_authorization, requires_csv, requires_ecv, requires_manual_review, requires_description, official_reference_url, guidance FROM vehicle_modifications WHERE id = ? FOR UPDATE', [request.params.modificationId])
-      if (!item) return null
-      const recommendation = getModificationReviewRecommendation(item.code)
-      if (!recommendation) return { unavailable: true }
-      const placeholders = recommendation.categoryCodes.map(() => '?').join(', ')
-      const [categories] = await connection.execute(`SELECT id, code FROM vehicle_categories WHERE code IN (${placeholders})`, recommendation.categoryCodes)
-      await connection.execute('UPDATE vehicle_modifications SET legal_status = ?, requires_prior_authorization = ?, requires_csv = ?, requires_ecv = ?, requires_manual_review = ?, requires_description = ?, official_reference_url = ?, guidance = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [recommendation.legalStatus, recommendation.requiresPriorAuthorization, recommendation.requiresCsv, recommendation.requiresEcv, recommendation.requiresManualReview, recommendation.requiresDescription, recommendation.officialReferenceUrl, recommendation.guidance, item.id])
-      await connection.execute('DELETE FROM vehicle_modification_categories WHERE modification_id = ?', [item.id])
-      for (const category of categories) await connection.execute('INSERT INTO vehicle_modification_categories (modification_id, vehicle_category_id) VALUES (?, ?)', [item.id, category.id])
-      return { code: item.code, fields: ['legal_status', 'requires_prior_authorization', 'requires_csv', 'requires_ecv', 'requires_manual_review', 'requires_description', 'official_reference_url', 'guidance', 'vehicle_modification_categories'], previous: item, recommendation }
-    })
-    if (!result) return response.status(404).json({ error: 'MODIFICATION_NOT_FOUND' })
-    if (result.unavailable) return response.status(404).json({ error: 'MODIFICATION_REVIEW_NOT_AVAILABLE' })
-    await writeAudit(actor(request), 'VEHICLE_MODIFICATION_HOMOLOGATED', 'vehicle_modification', request.params.modificationId, { code: result.code, fields: result.fields, confirmation: 'ADMINISTRATOR_EXPLICIT' })
-    response.json({ status: 'homologated', code: result.code })
-  }))
   router.post('/modification-catalog/:modificationId/documents', requireCsrf, async (request, response) => { const parsed = vehicleModificationDocumentSchema.safeParse(request.body); if (!parsed.success) return bodyError(response, parsed); const d = parsed.data; const newId = id(); await getDatabasePool().execute('INSERT INTO vehicle_modification_documents (id, modification_id, document_code, name, requirement_type, description, condition_expression, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [newId, request.params.modificationId, d.documentCode, d.name, d.requirementType, d.description || null, d.conditionExpression ? JSON.stringify(d.conditionExpression) : null, d.displayOrder]); await writeAudit(actor(request), 'VEHICLE_MODIFICATION_DOCUMENT_CREATED', 'vehicle_modification', request.params.modificationId, { documentId: newId }); response.status(201).json({ id: newId }) })
   router.patch('/modification-catalog-documents/:documentId', requireCsrf, async (request, response) => { const parsed = vehicleModificationDocumentSchema.partial().safeParse(request.body); if (!parsed.success) return bodyError(response, parsed); const d = parsed.data; const values = { ...d, description: d.description, conditionExpression: d.conditionExpression === undefined ? undefined : d.conditionExpression ? JSON.stringify(d.conditionExpression) : null }; const affected = await updateRow('vehicle_modification_documents', request.params.documentId, values, { documentCode: 'document_code', name: 'name', requirementType: 'requirement_type', description: 'description', conditionExpression: 'condition_expression', displayOrder: 'display_order' }); if (!affected) return response.status(404).json({ error: 'MODIFICATION_DOCUMENT_NOT_FOUND' }); await writeAudit(actor(request), 'VEHICLE_MODIFICATION_DOCUMENT_UPDATED', 'vehicle_modification_document', request.params.documentId, { fields: Object.keys(d) }); response.json({ status: 'updated' }) })
   router.post('/modification-catalog/:modificationId/messages', requireCsrf, async (request, response) => { const parsed = vehicleModificationMessageSchema.safeParse(request.body); if (!parsed.success) return bodyError(response, parsed); const d = parsed.data; const newId = id(); await getDatabasePool().execute('INSERT INTO vehicle_modification_messages (id, modification_id, message_key, severity, content, condition_expression, display_order) VALUES (?, ?, ?, ?, ?, ?, ?)', [newId, request.params.modificationId, d.messageKey, d.severity, d.content, d.conditionExpression ? JSON.stringify(d.conditionExpression) : null, d.displayOrder]); await writeAudit(actor(request), 'VEHICLE_MODIFICATION_MESSAGE_CREATED', 'vehicle_modification', request.params.modificationId, { messageId: newId }); response.status(201).json({ id: newId }) })

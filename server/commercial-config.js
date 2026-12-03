@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 import { billingAmountIsMissing, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
+import { isAutomaticModificationPath } from './modification-details.js'
 
 export { billingAmountIsMissing, effectiveBillingAmount, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
 
@@ -38,7 +39,7 @@ export function diagnoseService(service, version, billing, commission, catalogPe
     if (billingAmountIsMissing(item)) issues.push(diagnostic('BILLING_AMOUNT_MISSING', `Valor não definido para ${item.code}.`))
   }
   if (!commission) issues.push(diagnostic('COMMISSION_MISSING', 'Configuração padrão de comissão não encontrada.'))
-  if (catalogPending > 0 && spec.code === 'OTHER_MODIFICATIONS') issues.push(diagnostic('CATALOG_PENDING', `${catalogPending} item(ns) do catálogo ainda exigem homologação ou análise manual. Revise os itens em /admin/catalogo-modificacoes antes de publicar.`, 'INFO'))
+  if (catalogPending > 0 && spec.code === 'OTHER_MODIFICATIONS') issues.push(diagnostic('CATALOG_MANUAL_PATHS', `${catalogPending} modalidade(s) permanecem disponíveis para análise individual.`, 'INFO'))
   return issues
 }
 
@@ -48,7 +49,10 @@ export async function readCommercialServices(pool = getDatabasePool()) {
   const [billing] = await pool.execute("SELECT s.code AS service_code, v.id AS version_id, v.version_number, v.status AS version_status, sbi.id AS link_id, sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, sbi.visible_to_partner, bi.id AS billing_item_id, bi.code, bi.name, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.is_public_fee, bi.valid_from, bi.valid_until, bi.status AS item_status FROM service_billing_items sbi JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE s.code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') ORDER BY s.code, v.version_number DESC, sbi.display_order")
   const [[commission]] = await pool.execute('SELECT default_model, default_percentage, default_fixed_amount_cents, honorarium_only FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
   let catalogPending = 0
-  try { const [[row]] = await pool.execute("SELECT COUNT(*) AS count FROM vehicle_modifications WHERE status = 'ACTIVE' AND (legal_status <> 'CONFIRMED' OR requires_manual_review = 1)"); catalogPending = Number(row?.count || 0) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+  try {
+    const [rows] = await pool.execute("SELECT code, legal_status, requires_manual_review FROM vehicle_modifications WHERE status = 'ACTIVE'")
+    catalogPending = rows.filter((item) => !isAutomaticModificationPath(item.code) && (item.legal_status !== 'CONFIRMED' || item.requires_manual_review)).length
+  } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
   return HYBRID_SERVICES.map((spec) => {
     const service = services.find((item) => item.code === spec.code) || null
     const serviceVersions = versions.filter((item) => item.service_id === service?.id)

@@ -5,7 +5,7 @@ import { evaluateService, normalizePlate, SERVICE_CONTEXTS } from './service-con
 import { loadActiveModificationCatalog } from './services.js'
 import { isCommercialBillingReady } from './commercial-rules.js'
 import { HYBRID_SERVICES } from './commercial-config.js'
-import { MODIFICATION_RULE_CATALOG, MODIFICATION_RULE_CODES } from './modification-details.js'
+import { MODIFICATION_RULE_CATALOG, MODIFICATION_RULE_CODES, isAutomaticModificationPath } from './modification-details.js'
 
 export const MODIFICATIONS_IMPLEMENTATION = 'MODIFICATIONS_V1'
 export const MODIFICATIONS_RULES_VERSION = '2026-11-28'
@@ -38,7 +38,7 @@ export function evaluateModifications({ answers, billingItems = [], modification
   if (plate.pattern !== 'UNKNOWN') input['vehicle_target.plate_pattern'] = plate.pattern
   const result = evaluateService({ fields: fields.map((field) => ({ ...field, id: field.field_key })), options: [], billingItems, rules: [{ name: 'Modificação informada', conditions: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, expected_result: 'VIABLE', priority: 1 }], answers: input, modificationCatalog, serviceContext: SERVICE_CONTEXTS.MODIFICATIONS })
   const selectedCodes = new Set((Array.isArray(input['modifications.additional']) ? input['modifications.additional'] : []).map((entry) => String(entry?.code || '').toUpperCase()).filter(Boolean))
-  const pendingCatalogItems = modificationCatalog.filter((item) => selectedCodes.has(String(item.code || '').toUpperCase()) && (item.legal_status !== 'CONFIRMED' || item.requires_manual_review))
+  const pendingCatalogItems = modificationCatalog.filter((item) => selectedCodes.has(String(item.code || '').toUpperCase()) && !isAutomaticModificationPath(item.code) && (item.legal_status !== 'CONFIRMED' || item.requires_manual_review))
   const manualReasons = [...(pendingCatalogItems.length ? ['A modificação ainda depende de confirmação técnica e documental.'] : []), ...(input['vehicle_target.state'] === 'OTHER_STATE' ? ['Veículos de outros estados seguem para análise manual.'] : [])]
   if (manualReasons.length) { result.viability = 'MANUAL_REVIEW'; result.manual_review = true; result.commercial_available = false; result.total_cents = null; result.items = []; result.display_items = []; result.missing_amount_items = []; result.reasons = [...result.reasons, ...manualReasons] }
   if (result.viability === 'MANUAL_REVIEW' || result.manual_review) { result.commercial_available = false; result.total_cents = null; result.items = []; result.display_items = []; result.missing_amount_items = [] }

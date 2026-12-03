@@ -42,7 +42,7 @@ describe('Fase 3.20 C.2 — detalhes de modificações', () => {
     const result = evaluate({ 'modifications.additional': [entry('COLOR_CHANGE', color, 'texto manipulado')] }, 'COLOR_CHANGE')
     expect(result.values['modifications.additional'][0].description).toBe('Pintura — Branco')
     expect(evaluate({ 'modifications.additional': [entry('COLOR_CHANGE', { ...color, coverage: 'NO' })] }, 'COLOR_CHANGE', [{ code: 'TRANSFER_FEE', billing_mode: 'REQUIRED', default_amount_cents: 29580 }, { code: 'SERVICE_FEE', billing_mode: 'REQUIRED', default_amount_cents: 16000 }]).total_cents).toBe(0)
-    expect(evaluateService({ fields, rules, modificationCatalog: [{ ...catalog('COLOR_CHANGE')[0], legal_status: 'A_CONFIRMAR' }], answers: { 'modifications.additional': [entry('COLOR_CHANGE', color)] } }).viability).toBe('MANUAL_REVIEW')
+    expect(evaluateService({ fields, rules, modificationCatalog: [{ ...catalog('COLOR_CHANGE')[0], legal_status: 'A_CONFIRMAR' }], answers: { 'modifications.additional': [entry('COLOR_CHANGE', color)] } }).viability).toBe('VIABLE')
   })
 
   it('não permite conformidade genérica favorável sobrepor checklist de rodas desfavorável', () => {
