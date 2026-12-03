@@ -65,6 +65,7 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 ## Regras locais
 
 - Não criar migrations exclusivamente para modificar valores, regras de formulário ou homologações que possam ser administrados pelas estruturas persistidas existentes. Priorizar React para campos condicionais, backend para regras e o painel administrativo para configurações; usar migration somente quando houver mudança estrutural ou atualização de dados indispensável que não possa ser feita com segurança pelo mecanismo administrativo.
+- Nas próximas etapas, modalidades com regras devidamente fundamentadas e implementadas devem ser disponibilizadas ativas e configuradas por padrão, preservando a possibilidade de desativação administrativa e todas as configurações personalizadas existentes.
 
 ### Premissa permanente de regularização
 
