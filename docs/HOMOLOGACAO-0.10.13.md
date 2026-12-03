@@ -2,7 +2,7 @@
 
 ## Situação
 
-A versão `0.10.13` foi preparada na branch `fix/0-10-13-wheels-conditional-form`, a partir da main `be49598b6f85b15dfac18ef1266d9e5dacc8a338`. Ainda não houve merge, deploy ou homologação online.
+A versão `0.10.13` foi integrada na `main` no commit `d251211c4aa37a2cbae3e26a38c4d0f6720e41af`, com rollback `rollback-before-0.10.13` apontando para `be49598b6f85b15dfac18ef1266d9e5dacc8a338`. A confirmação do deploy e a homologação online ainda estão pendentes.
 
 O orçamento de mudança de cor do proprietário (`DM-2026-000010`, cor branca para amarela) permanece fora do escopo e não deve ter suas regras alteradas.
 

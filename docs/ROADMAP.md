@@ -2,7 +2,7 @@
 
 ## 0.10.13 — simplificação de rodas e pneus
 
-Preparada na branch `fix/0-10-13-wheels-conditional-form`. A implementação usa divulgação progressiva e componente compartilhado em Suspensão e Outras Modificações, sem migration ou SQL remoto. Permanece fora da `main`, aguardando homologação funcional e visual; não iniciar o Grupo B nem a versão 0.11.0.
+Integrada na `main` no commit `d251211c4aa37a2cbae3e26a38c4d0f6720e41af`, com rollback `rollback-before-0.10.13`. A implementação usa divulgação progressiva e componente compartilhado em Suspensão e Outras Modificações, sem migration ou SQL remoto. A confirmação online e a homologação funcional/visual permanecem pendentes; não iniciar o Grupo B nem a versão 0.11.0.
 
 ## 0.10.12 — regras operacionais do Grupo A
 

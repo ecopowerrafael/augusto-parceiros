@@ -1,10 +1,10 @@
 # Deploy na Hostinger
 
-## 0.10.13 — branch aguardando homologação
+## 0.10.13 — código publicado; deploy aguardando confirmação
 
-- Branch: `fix/0-10-13-wheels-conditional-form`, baseada na main `be49598b6f85b15dfac18ef1266d9e5dacc8a338`.
+- Branch de origem: `fix/0-10-13-wheels-conditional-form`; `main` publicada em `d251211c4aa37a2cbae3e26a38c4d0f6720e41af`. Rollback: `rollback-before-0.10.13` em `be49598b6f85b15dfac18ef1266d9e5dacc8a338`.
 - Versão local `0.10.13`; 75 arquivos/471 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados. O build mantém apenas o aviso conhecido do chunk de PDF grande.
-- Não houve migration, SQL remoto, merge, deploy ou confirmação HTTP. Após autorização, validar `/api/health`, `/api/runtime-config`, `/manifest.json` e os fluxos de rodas e pneus.
+- Não houve migration ou SQL remoto. O merge e o push foram realizados; as URLs de healthcheck, runtime-config, manifest e fluxos de rodas e pneus não puderam ser confirmadas online nesta sessão, portanto o deploy Hostinger permanece não comprovado.
 - Preservar staging, `ALLOW_INDEXING=false`, noindex, credenciais, preços, comissões e Mercado Pago TEST.
 
 ## 0.10.12 — publicação pendente de confirmação online

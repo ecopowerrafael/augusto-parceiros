@@ -2,9 +2,9 @@
 
 ## 0.10.13 — formulário condicional de rodas e pneus
 
-- Implementação concluída na branch `fix/0-10-13-wheels-conditional-form`, baseada na main `be49598b6f85b15dfac18ef1266d9e5dacc8a338`; ainda não integrada.
+- Implementação integrada na `main` em fast-forward no commit `d251211c4aa37a2cbae3e26a38c4d0f6720e41af`; rollback `rollback-before-0.10.13` aponta para `be49598b6f85b15dfac18ef1266d9e5dacc8a338`.
 - Componente compartilhado nos fluxos de Outras Modificações e Suspensão, com respostas Sim, Não e “Não sei informar, preciso de ajuda”. O backend é a autoridade para normalização, cálculo e compatibilidade legada.
-- Validação local: 75 arquivos/471 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados. A avaliação aceita `UNKNOWN` somente quando as medidas e respostas complementares são compatíveis; `NO`, incompleto e incompatível permanecem manuais. Não houve SQL, migration, deploy ou homologação visual online.
+- Validação local: 75 arquivos/471 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados. A avaliação aceita `UNKNOWN` somente quando as medidas e respostas complementares são compatíveis; `NO`, incompleto e incompatível permanecem manuais. O código foi publicado no GitHub; a versão online/deploy Hostinger ainda não foi confirmado.
 - Pendentes: homologação manual cliente/parceiro, recuperação/PDF de orçamentos antigos e confirmação visual na Hostinger após eventual publicação.
 
 ## 0.10.12 — regras operacionais do Grupo A

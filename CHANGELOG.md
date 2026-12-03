@@ -2,7 +2,7 @@
 
 ## 0.10.13 — simplificação condicional de rodas e pneus
 
-- Implementação na branch `fix/0-10-13-wheels-conditional-form`, baseada na main `be49598b6f85b15dfac18ef1266d9e5dacc8a338`; integração e deploy permanecem pendentes.
+- Implementação integrada em fast-forward na `main` no commit `d251211c4aa37a2cbae3e26a38c4d0f6720e41af`; `rollback-before-0.10.13` aponta para `be49598b6f85b15dfac18ef1266d9e5dacc8a338`. A versão online ainda não foi confirmada.
 - `WHEELS_TIRES` usa divulgação progressiva nos fluxos de Suspensão e Outras Modificações: Sim não abre checklist, Não encaminha para análise manual e Não sei solicita somente os dados necessários.
 - Medidas aceitam formatos `185/70/14`, `185/70 R14`, `185/70R14` e equivalentes; o backend normaliza e recalcula diâmetro/diferença, preservando campos legados.
 - Validação: 75 arquivos e 470 testes aprovados em worker único, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`. Sem migration, SQL remoto ou chamada à Simples API.
