@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.15 — experiência e e-mails institucionais
+
+Branch `fix/0-10-15-budget-scroll-email-branding` em preparação. O escopo cobre rolagem para resultados, estados de processamento, descrição automática de rodas/pneus e template institucional de recuperação de senha. A branch ainda aguarda validação final e autorização de integração; não iniciar o Grupo B nem a versão 0.11.0.
+
 ## 0.10.14 — publicada para homologação
 
 Publicada na `main` pelo commit `3e36c6a557ab3fda1afa7d1c9a4f1895b58d1c57`, com rollback `rollback-before-0.10.14`. Corrige o fluxo de conformidade declarada, recuperação de senha e motivos técnicos de análise manual entre Suspensão e Outras Modificações. A confirmação online e homologação funcional continuam pendentes; não iniciar o Grupo B nem a versão 0.11.0.

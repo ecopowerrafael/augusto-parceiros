@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.15 — preparação para homologação
+
+- Criada a branch `fix/0-10-15-budget-scroll-email-branding` a partir da main `535aaf2af721b1a49e4ba2460fb530de64ab7bb7`; nenhuma integração na main foi realizada.
+- Resultado compartilhado passa a conduzir o usuário ao orçamento com rolagem acessível; formulários evitam submissões duplicadas e apresentam processamento.
+- `WHEELS_TIRES` recebe descrição comercial derivada dos dados técnicos, sem exigir descrição manual.
+- Recuperação de senha passa a enviar HTML responsivo com alternativa de texto, marca Doc Motor e link seguro; não há token em logs ou resposta.
+- Homologações confirmadas pelo proprietário: e-mail real de recuperação; rodas/pneus com conformidade declarada gerando o orçamento `DM-2026-000014` de R$ 975,80; e homologação anterior de mudança de cor. Outros cenários permanecem pendentes.
+
 ## 0.10.14 — publicada para homologação
 
 - Integrada em fast-forward na `main` pelo commit `3e36c6a557ab3fda1afa7d1c9a4f1895b58d1c57`. Rollback: `rollback-before-0.10.14`, apontando para `976fc05a05b540ad5a948c7cb29542ca36871ab2`.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveModificationCompliance, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
+import { buildModificationDescription, effectiveModificationCompliance, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
 
 describe('detalhes específicos de modificações', () => {
   it('exige os campos comerciais de cor, sem exigir autorização ou pré-existência', () => {
@@ -25,5 +25,12 @@ describe('detalhes específicos de modificações', () => {
     expect(effectiveModificationCompliance(favorable)).toBe('YES')
     expect(requiresModificationManualReview(favorable)).toBe(false)
     expect(requiresModificationManualReview(contact)).toBe(true)
+  })
+
+  it('gera descrição comercial de rodas e pneus sem exigir texto manual', () => {
+    const description = buildModificationDescription('WHEELS_TIRES', { original_tire_measure: '185/70 R14', intended_tire_measure: '205/55 R16', fender_check: 'YES', contact_check: 'NO_CONTACT' })
+    expect(description).toContain('Regularização de rodas e pneus')
+    expect(description).toContain('185/70 R14 para 205/55 R16')
+    expect(description).toContain('sem contato com componentes')
   })
 })

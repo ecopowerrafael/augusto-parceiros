@@ -225,7 +225,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .builder-error-summary{border-radius:8px;background:#fff1f2;border-left-color:var(--dm-danger)}
 .builder-checkbox{border-left-color:var(--dm-blue);background:#f8fbff;border-radius:var(--dm-radius)}
 .builder-checkbox:has(input:checked){border-color:#86efac;background:var(--dm-green-soft)}
-.service-result{border-color:var(--dm-line);border-radius:var(--dm-radius);box-shadow:var(--dm-shadow);padding:28px;background:#fff}
+.service-result{border-color:var(--dm-line);border-radius:var(--dm-radius);box-shadow:var(--dm-shadow);padding:28px;background:#fff;scroll-margin-top:96px}
 .result-status{border-radius:10px;padding:16px 18px}
 .result-heading h3{font-size:26px;letter-spacing:-.03em;color:var(--dm-text)}
 .result-heading p{color:var(--dm-muted)}

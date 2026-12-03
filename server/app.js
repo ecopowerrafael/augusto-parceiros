@@ -19,6 +19,7 @@ import { fetchSimplesBalance, normalizeBalanceResponse } from './integrations/si
 import { getCredentialMetadata, removeIntegrationCredential, resolveIntegrationCredential, saveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
 import { lookupVehicleByPlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 import { createSmtpTransport, isSmtpConfigured, readSmtpConfiguration, smtpErrorLog, smtpFrom } from './integrations/smtp.js'
+import { passwordRecoveryEmail } from './email-templates.js'
 import { diagnosePrivateDocumentsStorage } from './private-storage.js'
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
 import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocumentText } from './legal-documents.js'
@@ -259,7 +260,8 @@ app.post('/api/auth/forgot-password', databaseRequired, asyncRoute(async (reques
   const resetUrl = `${config.publicBaseUrl}/redefinir-senha?token=${encodeURIComponent(token)}`
   try {
     const transporter = createSmtpTransport(smtp)
-    await transporter.sendMail({ from: smtpFrom(smtp), to: rows[0].email, subject: 'Redefinição de senha — Doc Motor', text: `Olá, ${rows[0].name}. Use este link para redefinir sua senha: ${resetUrl}\n\nO link expira em 30 minutos.` })
+    const email = passwordRecoveryEmail({ name: rows[0].name, resetUrl, publicBaseUrl: config.publicBaseUrl })
+    await transporter.sendMail({ from: smtpFrom(smtp), to: rows[0].email, subject: 'Redefinição de senha — Doc Motor', html: email.html, text: email.text })
   } catch (error) {
     console.error(JSON.stringify({ event: 'password_recovery_email_failed', requestId: request.requestId, ...smtpErrorLog(error) }))
   }

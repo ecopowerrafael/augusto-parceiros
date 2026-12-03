@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.10.15 — branch preparada para homologação
+
+- Branch `fix/0-10-15-budget-scroll-email-branding`, baseada na main `535aaf2af721b1a49e4ba2460fb530de64ab7bb7`; merge e deploy ainda não autorizados/realizados nesta etapa.
+- Inclui rolagem acessível ao resultado compartilhado, proteção contra cliques duplicados, descrição automática de rodas e pneus e template HTML/texto de recuperação de senha.
+- O proprietário confirmou em homologação o recebimento do e-mail de recuperação, o orçamento de rodas/pneus `DM-2026-000014` (R$ 975,80) e a mudança de cor anterior. Não extrapolar essas evidências para outros cenários.
+
 ## 0.10.14 — publicada para homologação
 
 - Branch integrada em fast-forward na `main` no commit `3e36c6a557ab3fda1afa7d1c9a4f1895b58d1c57`; rollback `rollback-before-0.10.14` aponta para `976fc05a05b540ad5a948c7cb29542ca36871ab2`.

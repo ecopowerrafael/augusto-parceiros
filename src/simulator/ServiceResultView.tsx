@@ -23,6 +23,14 @@ export function ServiceResultView({ serviceName, simulation, fields, manualConta
   const result = simulation as Result
   const viability = String(result.viability || 'UNCLASSIFIED'); const commercialAvailable = result.commercial_available !== false && (viability === 'VIABLE' || viability === 'VIABLE_WITH_REQUIREMENTS'); const values = result.values || {}; const contact = manualContact || resolvedContact; const visibleFields = visiblePresentationFields(fields, values); const whatsapp = String(contact?.manual_whatsapp || '').replace(/\D/g, ''); const message = buildManualWhatsAppMessage({ template: contact?.manual_message_template, serviceName, fields, values, reasons: result.reasons, presentation: result.presentation })
   useEffect(() => { if (!commercialAvailable) setManualOpen(true) }, [commercialAvailable])
+  useEffect(() => {
+    const node = document.getElementById('service-result')
+    if (!node) return
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    node.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
+    node.setAttribute('tabindex', '-1')
+    node.focus({ preventScroll: true })
+  }, [simulation])
   const budget = context.__budget; const publicToken = String(budget?.publicToken || ''); const budgetNumber = String(budget?.commercialNumber || ''); const recoveryUrl = publicToken ? `${window.location.origin}/orcamento/recuperar/${encodeURIComponent(publicToken)}` : ''
   const pdfDocument = { serviceName, viability, values, fields: visibleFields, items: result.display_items || result.items || [], documents: result.documents || [], total_cents: result.total_cents, simulated: mode !== 'budget', presentation: result.presentation, platformPhone: String(contact?.manual_whatsapp || contact?.support_whatsapp || ''), commercialNumber: budgetNumber || undefined, budgetId: String(budget?.id || ''), issuedAt: budget?.issuedAt ? new Date(String(budget.issuedAt)).toLocaleDateString('pt-BR') : undefined, validUntil: budget?.validUntil ? new Date(String(budget.validUntil)).toLocaleDateString('pt-BR') : undefined, recoveryUrl: recoveryUrl || undefined }
   const download = async () => { setBusy(true); try { const blob = await generateSimulationPdf(pdfDocument); const url = URL.createObjectURL(blob); const link = window.document.createElement('a'); link.href = url; link.download = `doc-motor-${mode === 'budget' ? 'orcamento' : 'simulacao'}.pdf`; link.click(); URL.revokeObjectURL(url) } finally { setBusy(false) } }

@@ -1,5 +1,11 @@
 # Deploy na Hostinger
 
+## 0.10.15 — branch não integrada
+
+- Branch `fix/0-10-15-budget-scroll-email-branding`, baseada na main `535aaf2af721b1a49e4ba2460fb530de64ab7bb7`. Não houve merge, push para `origin/main` ou deploy nesta etapa.
+- Não executar migrations, SQL remoto, chamadas à Simples API ou e-mails reais sem autorização específica. Preservar SMTP, armazenamento privado, staging, `ALLOW_INDEXING=false`, noindex, Mercado Pago TEST e os nove SQLs locais não relacionados.
+- A confirmação online da Hostinger permanece pendente e não deve ser presumida a partir dos testes locais.
+
 ## 0.10.14 — publicada; deploy online pendente de confirmação
 
 - Branch `fix/0-10-14-wheels-operational-homologation` integrada na `main` em `3e36c6a557ab3fda1afa7d1c9a4f1895b58d1c57`; rollback `rollback-before-0.10.14` aponta para `976fc05a05b540ad5a948c7cb29542ca36871ab2`.

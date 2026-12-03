@@ -160,6 +160,12 @@ export function buildModificationDescription(code, details = {}, fallback = '') 
   if (normalizedCode === 'MOTORHOME_CONVERSION') parts.push('Transformação em motorcasa')
   if (normalizedCode === 'LOAD_DEVICE_CHANGE') parts.push('Regularização de dispositivo de carga — Motofrete')
   if (normalizedCode === 'SPECIES_OTHER') parts.push('Outra alteração de espécie')
+  if (normalizedCode === WHEELS_CODE) {
+    parts.push('Regularização de rodas e pneus')
+    if (detailText(details, 'original_tire_measure') && detailText(details, 'intended_tire_measure')) parts.push(`${detailText(details, 'original_tire_measure')} para ${detailText(details, 'intended_tire_measure')}`)
+    if (upper(details.fender_check) === 'YES') parts.push('pneus dentro dos limites dos para-lamas')
+    if (upper(details.contact_check) === 'NO_CONTACT') parts.push('sem contato com componentes do veículo')
+  }
   if (detailText(details, 'complementary_description')) parts.push(detailText(details, 'complementary_description'))
   return parts.filter(Boolean).join(' — ') || text(fallback)
 }
