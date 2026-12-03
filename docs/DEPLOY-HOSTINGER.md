@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## 0.10.13 — branch aguardando homologação
+
+- Branch: `fix/0-10-13-wheels-conditional-form`, baseada na main `be49598b6f85b15dfac18ef1266d9e5dacc8a338`.
+- Versão local `0.10.13`; 75 arquivos/470 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados.
+- Não houve migration, SQL remoto, merge, deploy ou confirmação HTTP. Após autorização, validar `/api/health`, `/api/runtime-config`, `/manifest.json` e os fluxos de rodas e pneus.
+- Preservar staging, `ALLOW_INDEXING=false`, noindex, credenciais, preços, comissões e Mercado Pago TEST.
+
 ## 0.10.12 — publicação pendente de confirmação online
 
 - Branch: `fix/0-10-12-group-a-operational-rules`.

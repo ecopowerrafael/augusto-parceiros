@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { normalizePlate as normalizePlateInput, normalizeSimulationAnswers } from './simulator-normalizers.js'
-import { assessModificationRule, blocksModificationAutomatically, buildModificationDescription, chargeableAdditionalEntries, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
+import { assessModificationRule, blocksModificationAutomatically, buildModificationDescription, chargeableAdditionalEntries, isChargeableModification, normalizeTireDetails, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
 import { billingAmountIsMissing, isDocMotorCharge } from './commercial-rules.js'
 
 export const FIELD_TYPES = ['TEXT', 'LONG_TEXT', 'INTEGER', 'DECIMAL', 'MONEY', 'PERCENT', 'DATE', 'PHONE', 'EMAIL', 'CPF_CNPJ', 'VEHICLE_PLATE', 'SINGLE_SELECT', 'MULTI_SELECT', 'REPEATABLE_MODIFICATIONS', 'RADIO', 'CHECKBOX', 'YES_NO', 'CALCULATED', 'API_FIELD', 'INFO', 'DOCUMENT_REQUIREMENT']
@@ -342,7 +342,7 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
     const value = normalized.values[field.field_key]
     if (applies && (field.is_required || requiredCondition) && (value === undefined || value === null || value === '')) normalized.errors.push({ field: field.field_key, label: field.label, code: 'REQUIRED_FIELD', message: 'Preencha este campo para continuar.' })
   }
-  if (Array.isArray(normalized.values['modifications.additional'])) normalized.values['modifications.additional'] = normalized.values['modifications.additional'].map((entry) => ({ ...entry, description: buildModificationDescription(entry?.code, entry?.details, entry?.description) }))
+  if (Array.isArray(normalized.values['modifications.additional'])) normalized.values['modifications.additional'] = normalized.values['modifications.additional'].map((entry) => ({ ...entry, details: String(entry?.code || '').toUpperCase() === 'WHEELS_TIRES' ? normalizeTireDetails(entry?.details) : entry?.details, description: buildModificationDescription(entry?.code, entry?.details, entry?.description) }))
   normalized.errors.push(...validateModificationAnswers(normalized.values, modificationCatalog, serviceContext))
   if (normalized.errors.length) { const error = new Error('INVALID_SIMULATION_INPUT'); error.code = 'INVALID_SIMULATION_INPUT'; error.details = normalized.errors; throw error }
   const values = calculateFields(fields, normalized.values); for (const field of fields) if (!visibleFields.has(field.field_key)) delete values[field.field_key]; const targetPlate = normalizePlate(values['vehicle_target.plate']); if (targetPlate.pattern !== 'UNKNOWN') values['vehicle_target.plate_pattern'] = targetPlate.pattern; const donorPlate = normalizePlate(values['vehicle_donor.plate']); if (donorPlate.pattern !== 'UNKNOWN') values['vehicle_donor.plate_pattern'] = donorPlate.pattern; const trace = []; const appliedItems = new Map(); const documentsResult = []; const actions = []; let blocked = false; let manualReview = false; let viability = null

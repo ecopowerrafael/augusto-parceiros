@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.13 — simplificação condicional de rodas e pneus
+
+- Implementação na branch `fix/0-10-13-wheels-conditional-form`, baseada na main `be49598b6f85b15dfac18ef1266d9e5dacc8a338`; integração e deploy permanecem pendentes.
+- `WHEELS_TIRES` usa divulgação progressiva nos fluxos de Suspensão e Outras Modificações: Sim não abre checklist, Não encaminha para análise manual e Não sei solicita somente os dados necessários.
+- Medidas aceitam formatos `185/70/14`, `185/70 R14`, `185/70R14` e equivalentes; o backend normaliza e recalcula diâmetro/diferença, preservando campos legados.
+- Validação: 75 arquivos e 470 testes aprovados em worker único, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`. Sem migration, SQL remoto ou chamada à Simples API.
+
 ## 0.10.12 — regras operacionais do Grupo A
 
 - Publicação autorizada na `main` pelo commit `d93b4198b4fce27fda408833eac5ef3f7b18378e`; rollback `rollback-before-0.10.12` aponta para `e64d6717b42c8d2f1bbfd5f580d12691dff6116f`. A confirmação HTTP da Hostinger permanece pendente por falha de resolução DNS de `docmotor.online` no ambiente de verificação.

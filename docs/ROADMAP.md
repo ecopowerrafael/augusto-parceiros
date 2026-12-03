@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.13 — simplificação de rodas e pneus
+
+Preparada na branch `fix/0-10-13-wheels-conditional-form`. A implementação usa divulgação progressiva e componente compartilhado em Suspensão e Outras Modificações, sem migration ou SQL remoto. Permanece fora da `main`, aguardando homologação funcional e visual; não iniciar o Grupo B nem a versão 0.11.0.
+
 ## 0.10.12 — regras operacionais do Grupo A
 
 Publicada na `main` no commit `d93b4198b4fce27fda408833eac5ef3f7b18378e`, com rollback `rollback-before-0.10.12` apontando para `e64d6717b42c8d2f1bbfd5f580d12691dff6116f`. A versão online ainda aguarda verificação, pois `docmotor.online` não resolveu por DNS. A correção preserva os dados na transição pintura/envelopamento, limita a seleção ao catálogo ativo compatível e mantém motivos específicos de análise manual no orçamento. Não iniciar o Grupo B ou a versão 0.11.0.

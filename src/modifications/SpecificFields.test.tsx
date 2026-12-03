@@ -18,6 +18,7 @@ import { AxleChangeFields } from './AxleChangeFields'
 import { MotorhomeFields } from './MotorhomeFields'
 import { LoadDeviceFields } from './LoadDeviceFields'
 import { OtherSpeciesFields } from './OtherSpeciesFields'
+import { parseTireMeasure, tireDifferencePercent } from './tire-measure'
 
 describe('checklists específicos de modificações', () => {
   afterEach(() => { document.body.innerHTML = '' })
@@ -29,11 +30,20 @@ describe('checklists específicos de modificações', () => {
     expect(screen.getByText('Pintura')).toBeTruthy()
   })
 
-  it('renderiza o checklist de rodas sem inverter contato', () => {
+  it('renderiza os campos auxiliares de rodas somente quando a conformidade é desconhecida', () => {
     render(<WheelsTiresFields entry={{ id: '1', code: 'WHEELS_TIRES', details: { compliance: 'UNKNOWN' } }} onChange={vi.fn()} />)
-    expect(screen.getByText(/rodas ou pneus encostam na carroceria/)).toBeTruthy()
-    expect(screen.getByText('Sim, os pneus encostam.')).toBeTruthy()
-    expect(screen.getByText('Não, os pneus não encostam.')).toBeTruthy()
+    expect(screen.getByText('Medida original do pneu *')).toBeTruthy()
+    expect(screen.getByText(/Existe contato com a carroceria/)).toBeTruthy()
+    expect(screen.queryByText('Existe alguma exceção normativa aplicável ao caso? *')).toBeNull()
+  })
+
+  it('interpreta formatos usuais de medida e calcula a diferença do diâmetro', () => {
+    const original = parseTireMeasure('185/70/14')
+    const intended = parseTireMeasure('185/70 R14')
+    expect(parseTireMeasure('185/70R14')).toEqual(original)
+    expect(parseTireMeasure('205/55 R16')).toEqual({ widthMm: 205, aspectRatio: 55, rimInches: 16 })
+    expect(tireDifferencePercent(original, intended)).toBe(0)
+    expect(parseTireMeasure('medida inválida')).toBeNull()
   })
 
   it('renderiza os campos específicos de GNV, combustível e blindagem', () => {

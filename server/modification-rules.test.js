@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BODY_CHANGE_OPTIONS, MODIFICATION_RULE_CODES, MODIFICATION_RULE_CATALOG, assessModificationRule, calculateWheelDiameterDifference, isAllowedBodyTransition, validateModificationSpecificDetails } from './modification-details.js'
+import { BODY_CHANGE_OPTIONS, MODIFICATION_RULE_CODES, MODIFICATION_RULE_CATALOG, assessModificationRule, calculateWheelDiameterDifference, isAllowedBodyTransition, parseTireMeasure, validateModificationSpecificDetails } from './modification-details.js'
 
 describe('motor de regras de Outras Modificações 0.10.11', () => {
   it('mantém as 24 modalidades cobertas por metadados oficiais', () => {
@@ -41,6 +41,14 @@ describe('motor de regras de Outras Modificações 0.10.11', () => {
     expect(calculateWheelDiameterDifference(details).percentage).toBe(0)
     expect(assessModificationRule({ code: 'WHEELS_TIRES', details }, 'AUTOMOBILE').manualReview).toBe(false)
     expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { ...details, intended_width_mm: 255 } }, 'AUTOMOBILE').manualReview).toBe(true)
+  })
+
+  it('aplica divulgação progressiva para rodas e aceita medidas usuais', () => {
+    expect(parseTireMeasure('185/70/14')).toEqual({ widthMm: 185, aspectRatio: 70, rimInches: 14 })
+    expect(parseTireMeasure('185/70R14')).toEqual({ widthMm: 185, aspectRatio: 70, rimInches: 14 })
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', compliance: 'YES', details: { compliance: 'YES' } }, 'AUTOMOBILE').manualReview).toBe(false)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', compliance: 'NO', details: { compliance: 'NO' } }, 'AUTOMOBILE').manualReview).toBe(true)
+    expect(validateModificationSpecificDetails({ code: 'WHEELS_TIRES', details: { compliance: 'UNKNOWN' } }, 0)).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'WHEELS_MEASURE_REQUIRED' })]))
   })
 
   it('não aceita transição de carroceria arbitrária ou OTHER no caminho automático', () => {

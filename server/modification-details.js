@@ -60,6 +60,31 @@ const options = {
 
 const detailText = (details, key) => text(details?.[key])
 
+export function parseTireMeasure(value) {
+  const match = String(value ?? '').trim().toUpperCase().match(/^(\d{3})\s*\/\s*(\d{2,3})\s*(?:R\s*|\/\s*)?(\d{2}(?:\.\d)?)$/)
+  if (!match) return null
+  const widthMm = Number(match[1]); const aspectRatio = Number(match[2]); const rimInches = Number(match[3])
+  if (!Number.isFinite(widthMm) || !Number.isFinite(aspectRatio) || !Number.isFinite(rimInches) || widthMm <= 0 || aspectRatio <= 0 || rimInches <= 0) return null
+  return { widthMm, aspectRatio, rimInches }
+}
+
+function hasLegacyTireMeasure(details, prefix) {
+  return Number(details?.[`${prefix}_width_mm`]) > 0 && Number(details?.[`${prefix}_aspect_ratio`]) > 0 && Number(details?.[`${prefix}_rim_inches`]) > 0
+}
+
+export function normalizeTireDetails(details = {}) {
+  const next = { ...details }
+  for (const prefix of ['original', 'intended']) {
+    const parsed = parseTireMeasure(next[`${prefix}_tire_measure`])
+    if (parsed) {
+      next[`${prefix}_width_mm`] = parsed.widthMm
+      next[`${prefix}_aspect_ratio`] = parsed.aspectRatio
+      next[`${prefix}_rim_inches`] = parsed.rimInches
+    }
+  }
+  return next
+}
+
 export const BODY_CHANGE_OPTIONS = Object.freeze({
   vehicleType: ['AUTOMOBILE', 'UTILITY', 'TRUCK', 'BUS', 'MOTORCYCLE', 'TRACTOR'],
   species: ['PASSENGER', 'CARGO', 'MIXED', 'SPECIAL', 'COLLECTION', 'COMPETITION'],
@@ -179,10 +204,15 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
   }
   if (code === WHEELS_CODE) {
     if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.compliance))) errors.push({ ...field('compliance'), code: 'WHEELS_COMPLIANCE_REQUIRED', message: 'Informe se a instalação das rodas e pneus respeita as regras do Detran.' })
-    for (const key of ['original_width_mm', 'original_aspect_ratio', 'original_rim_inches', 'intended_width_mm', 'intended_aspect_ratio', 'intended_rim_inches']) if (!finiteNumber(details[key])) errors.push({ ...field(key), code: 'WHEELS_MEASURE_REQUIRED', message: 'Informe medidas originais e pretendidas válidas.' })
-    if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.fender_check))) errors.push({ ...field('fender_check'), code: 'WHEELS_FENDER_CHECK_REQUIRED', message: 'Informe se os pneus estão dentro dos limites dos para-lamas.' })
-    if (!['CONTACT_PRESENT', 'NO_CONTACT', 'UNKNOWN'].includes(upper(details.contact_check))) errors.push({ ...field('contact_check'), code: 'WHEELS_CONTACT_CHECK_REQUIRED', message: 'Informe se os pneus encostam em outros componentes.' })
-    if (!['NONE', 'REGULATED_EXCEPTION', 'UNKNOWN'].includes(upper(details.exception_scope))) errors.push({ ...field('exception_scope'), code: 'WHEELS_EXCEPTION_SCOPE_REQUIRED', message: 'Informe se existe alguma exceção normativa aplicável.' })
+    const normalized = normalizeTireDetails(details)
+    const hasOriginal = hasLegacyTireMeasure(normalized, 'original')
+    const hasIntended = hasLegacyTireMeasure(normalized, 'intended')
+    if (upper(details.compliance) === 'UNKNOWN') {
+      if (!hasOriginal || !hasIntended) errors.push({ ...field('tire_measure'), code: 'WHEELS_MEASURE_REQUIRED', message: 'Informe as medidas original e nova no formato 185/70 R14.' })
+      if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.fender_check))) errors.push({ ...field('fender_check'), code: 'WHEELS_FENDER_CHECK_REQUIRED', message: 'Informe se os pneus ultrapassam os para-lamas.' })
+      if (!['CONTACT_PRESENT', 'NO_CONTACT', 'UNKNOWN'].includes(upper(details.contact_check))) errors.push({ ...field('contact_check'), code: 'WHEELS_CONTACT_CHECK_REQUIRED', message: 'Informe se existe contato com componentes do veículo.' })
+    }
+    for (const prefix of ['original', 'intended']) if (details[`${prefix}_tire_measure`] && !hasLegacyTireMeasure(normalized, prefix)) errors.push({ ...field(`${prefix}_tire_measure`), code: 'WHEELS_MEASURE_INVALID', message: 'Informe a medida do pneu no formato 185/70 R14.' })
   }
   if (GNV_CODES.has(code)) {
     requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço de GNV.', 'GNV_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
@@ -309,11 +339,12 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
 
 export function effectiveModificationCompliance(entry) {
   const code = upper(entry?.code)
-  const details = entry?.details && typeof entry.details === 'object' ? entry.details : {}
+  const details = normalizeTireDetails(entry?.details && typeof entry.details === 'object' ? entry.details : {})
   if (code === WHEELS_CODE) {
     const metrics = calculateWheelDiameterDifference(details)
-    if (metrics.percentage !== null && upper(details.fender_check) === 'YES' && upper(details.contact_check) === 'NO_CONTACT' && upper(details.exception_scope) === 'NONE' && Math.abs(metrics.percentage) <= 3) return 'YES'
-    if (metrics.percentage !== null && (upper(details.fender_check) === 'NO' || upper(details.contact_check) === 'CONTACT_PRESENT' || upper(details.exception_scope) === 'REGULATED_EXCEPTION' || Math.abs(metrics.percentage) > 3)) return 'NO'
+    if (metrics.percentage !== null && Math.abs(metrics.percentage) > 3) return 'NO'
+    if (upper(details.fender_check) === 'NO' || upper(details.contact_check) === 'CONTACT_PRESENT' || upper(details.exception_scope) === 'REGULATED_EXCEPTION') return 'NO'
+    if (metrics.percentage !== null && upper(details.fender_check) === 'YES' && upper(details.contact_check) === 'NO_CONTACT') return 'YES'
     const hasChecklist = ['fender_check', 'contact_check', 'diameter_check'].some((key) => text(details[key]))
     if (hasChecklist) {
       if (upper(details.fender_check) === 'YES' && upper(details.contact_check) === 'NO_CONTACT' && upper(details.diameter_check) === 'YES') return 'YES'

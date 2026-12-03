@@ -177,3 +177,4 @@ npm run build
 - O limite individual por visitante/IP reutiliza, nesta etapa sem migration, o limite persistido de usuário; essa equivalência deve permanecer explícita na documentação e no painel.
 - Mensagens públicas não podem revelar saldo, provedor ou configuração interna: limite individual usa `Você atingiu seu limite diário de consultas. Continue preenchendo os dados manualmente.`; falha global/indisponibilidade usa `Não foi possível consultar os dados do veículo. Por favor, preencha as informações manualmente.`
 - Testes da consulta pública devem usar o contrato real de configuração (`appDailyLimit`) e nunca realizar chamadas reais à Simples API.
+- Formulários técnicos devem usar divulgação progressiva: apresentar primeiro a decisão principal e revelar medidas, exceções ou checklists somente quando a resposta/configuração exigir esses dados. Campos ocultos não podem ser obrigatórios nem influenciar avaliação, cobrança ou mensagens.

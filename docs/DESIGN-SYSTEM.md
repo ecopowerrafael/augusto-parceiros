@@ -35,6 +35,7 @@ As áreas autenticadas usam um shell SaaS consistente, separado visualmente do s
 ## Regras de interface
 
 - Layout responsivo sem overflow horizontal; em telas menores a navegação passa para bloco recolhível visualmente compacto.
+- Formulários com dependências técnicas devem usar divulgação progressiva: mostrar primeiro a decisão principal e revelar medidas, exceções ou checklists somente quando a resposta exigir esses dados. Campos ocultos não podem ser obrigatórios nem influenciar avaliação, cobrança ou mensagens.
 
 ## Fundação mobile dos painéis — 0.10.3
 

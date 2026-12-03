@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.10.13 — formulário condicional de rodas e pneus
+
+- Implementação concluída na branch `fix/0-10-13-wheels-conditional-form`, baseada na main `be49598b6f85b15dfac18ef1266d9e5dacc8a338`; ainda não integrada.
+- Componente compartilhado nos fluxos de Outras Modificações e Suspensão, com respostas Sim, Não e “Não sei informar, preciso de ajuda”. O backend é a autoridade para normalização, cálculo e compatibilidade legada.
+- Validação local: 75 arquivos/470 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados. Não houve SQL, migration, deploy ou homologação visual online.
+- Pendentes: homologação manual cliente/parceiro, recuperação/PDF de orçamentos antigos e confirmação visual na Hostinger após eventual publicação.
+
 ## 0.10.12 — regras operacionais do Grupo A
 
 - Publicada na `main` no commit `d93b4198b4fce27fda408833eac5ef3f7b18378e`; rollback `rollback-before-0.10.12` aponta para `e64d6717b42c8d2f1bbfd5f580d12691dff6116f`. O push para `origin/main` foi confirmado. A versão online/deploy Hostinger não foi declarada: `docmotor.online` não resolveu por DNS durante as verificações HTTP.
