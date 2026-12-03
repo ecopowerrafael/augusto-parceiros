@@ -165,6 +165,23 @@ export function normalizeRecoveryIdentifier(value) {
   return null
 }
 
+export async function findPasswordRecoveryAccounts(executor, identifier) {
+  if (identifier.kind === 'EMAIL') {
+    const [rows] = await executor.execute('SELECT DISTINCT u.id, u.email, u.name FROM users u WHERE u.status NOT IN (\'DISABLED\', \'SUSPENDED\') AND LOWER(u.email) = ? LIMIT 2', [identifier.value])
+    return rows
+  }
+  const [rows] = await executor.execute(`SELECT DISTINCT u.id, u.email, u.name
+    FROM users u
+    JOIN company_members cm ON cm.user_id = u.id AND cm.company_role = 'OWNER'
+    JOIN partner_companies pc ON pc.id = cm.company_id
+    WHERE u.status NOT IN ('DISABLED', 'SUSPENDED')
+      AND pc.status NOT IN ('REJECTED', 'SUSPENDED')
+      AND pc.cpf_cnpj = ?
+    LIMIT 2`, [identifier.value])
+  const [userRows] = await executor.execute('SELECT id, email, name FROM users WHERE status NOT IN (\'DISABLED\', \'SUSPENDED\') AND cpf = ? LIMIT 2', [identifier.value])
+  return [...rows, ...userRows].filter((row, index, list) => list.findIndex((candidate) => candidate.id === row.id) === index)
+}
+
 export function hashToken(value) {
   return createHash('sha256').update(value).digest('hex')
 }

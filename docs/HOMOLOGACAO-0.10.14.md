@@ -4,7 +4,7 @@
 
 O fluxo de `/recuperar-senha` passou a usar um único campo para e-mail, CPF ou CNPJ. O backend mantém compatibilidade com o payload legado, normaliza documentos pontuados e CNPJ alfanumérico, consulta clientes e somente o responsável `OWNER` de empresa parceira ativa, sem revelar se a conta existe.
 
-O diagnóstico confirmado no código era que a rota anterior consultava apenas `users.email`/`users.cpf`, não cobria `partner_companies.cpf_cnpj` e deixava falhas SQL chegarem ao tratador global. A etapa SQL exata do erro observado na Hostinger (request ID `155e2be3-8cc6-40a7-856d-b2b1668ed1d0`) não foi confirmada sem o log remoto correspondente; rate limit, consulta de conta, leitura SMTP e gravação do token são registrados separadamente, sem PII ou credenciais.
+O diagnóstico confirmado no código era que a rota anterior consultava apenas `users.email`/`users.cpf`, não cobria `partner_companies.cpf_cnpj` e deixava falhas SQL chegarem ao tratador global. A etapa SQL exata do erro observado na Hostinger (request ID `155e2be3-8cc6-40a7-856d-b2b1668ed1d0`) não foi confirmada sem o log remoto correspondente; rate limit, consulta de conta, leitura SMTP e gravação do token são registrados separadamente, sem PII ou credenciais. Para CNPJ, somente `OWNER` de empresa não rejeitada/suspensa é elegível; `ACTIVE` e `PENDING` não são alterados.
 
 Tokens continuam armazenados somente como hash, expiram em 30 minutos e agora são consumidos atomicamente dentro de transação, com revogação das sessões após redefinição. O link usa a origem pública configurada (`PUBLIC_APP_URL`/`APP_URL`, com fallback do domínio oficial), nunca o cabeçalho `Host` da requisição.
 

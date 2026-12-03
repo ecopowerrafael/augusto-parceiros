@@ -43,7 +43,7 @@ Os testes que dependem de MySQL, SMTP e contas reais de homologação devem ser 
 
 `/api/auth/forgot-password` aceita o campo `identifier` com e-mail, CPF ou CNPJ, preservando temporariamente os campos legados `email` e `document`. A resposta é uniforme para identificadores inexistentes, contas desabilitadas, suspensas ou ambiguidades.
 
-Documentos de cliente usam `users.cpf`. Para parceiros, o documento da empresa (`partner_companies.cpf_cnpj`) só localiza o usuário vinculado como `OWNER` por `company_members`, e a empresa precisa estar autorizada; colaboradores não são escolhidos arbitrariamente pelo documento empresarial. O backend envia o link apenas ao e-mail da conta encontrada.
+Documentos pessoais usam `users.cpf`. Para documentos empresariais (`partner_companies.cpf_cnpj`), a busca exige vínculo `OWNER` por `company_members` e empresa que não esteja `REJECTED` ou `SUSPENDED`; estados `ACTIVE` e `PENDING` são preservados sem alteração. Colaboradores não são escolhidos arbitrariamente pelo documento empresarial. O backend envia o link apenas ao e-mail da conta encontrada.
 
 Falhas de rate limit, consulta ou emissão do token retornam indisponibilidade genérica ao cliente e registram somente request ID, etapa e classificação técnica. Tokens são hashes SHA-256, têm validade de 30 minutos, uso único e são consumidos sob bloqueio transacional; a redefinição revoga as sessões existentes.
 

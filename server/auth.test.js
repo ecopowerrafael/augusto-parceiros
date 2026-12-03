@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changePasswordSchema, clientRegistrationSchema, collaboratorRegistrationSchema, forgotPasswordSchema, inferDocumentType, isCnpj, isCpf, loginSchema, normalizeDocument, normalizeRecoveryIdentifier, partnerRegistrationSchema, passwordPolicyError, passwordSchemaForRole, resetPasswordSchema, writeAuditWithExecutor } from './auth.js'
+import { changePasswordSchema, clientRegistrationSchema, collaboratorRegistrationSchema, findPasswordRecoveryAccounts, forgotPasswordSchema, inferDocumentType, isCnpj, isCpf, loginSchema, normalizeDocument, normalizeRecoveryIdentifier, partnerRegistrationSchema, passwordPolicyError, passwordSchemaForRole, resetPasswordSchema, writeAuditWithExecutor } from './auth.js'
 
 describe('document validation', () => {
   it('accepts valid CPF and rejects repeated or invalid digits', () => {
@@ -90,5 +90,24 @@ describe('transactional audit helper', () => {
     expect(calls).toHaveLength(1)
     expect(calls[0][0]).toContain('INSERT INTO audit_logs')
     expect(calls[0][1][4]).toBe(JSON.stringify({ requestId: 'request-1' }))
+  })
+})
+
+describe('password recovery database contract', () => {
+  it('selects only an OWNER for a company document and never an arbitrary collaborator', async () => {
+    const calls = []
+    const executor = { execute: async (sql, params) => {
+      calls.push({ sql, params })
+      if (sql.includes('partner_companies')) return [[{ id: 'owner-1', email: 'owner@example.com', name: 'Owner' }], []]
+      return [[], []]
+    } }
+    await expect(findPasswordRecoveryAccounts(executor, { kind: 'DOCUMENT', value: '04252011000110' })).resolves.toEqual([{ id: 'owner-1', email: 'owner@example.com', name: 'Owner' }])
+    expect(calls[0].sql).toContain("cm.company_role = 'OWNER'")
+    expect(calls[0].sql).not.toContain('OR pc.cpf_cnpj')
+  })
+
+  it('keeps email lookup independent from partner membership', async () => {
+    const executor = { execute: async (sql) => sql.includes('LOWER(u.email)') ? [[{ id: 'user-1' }], []] : [[], []] }
+    await expect(findPasswordRecoveryAccounts(executor, { kind: 'EMAIL', value: 'user@example.com' })).resolves.toEqual([{ id: 'user-1' }])
   })
 })
