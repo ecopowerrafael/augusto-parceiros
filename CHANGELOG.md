@@ -6,6 +6,7 @@
 - `WHEELS_TIRES` usa divulgação progressiva nos fluxos de Suspensão e Outras Modificações: Sim não abre checklist, Não encaminha para análise manual e Não sei solicita somente os dados necessários.
 - Medidas aceitam formatos `185/70/14`, `185/70 R14`, `185/70R14` e equivalentes; o backend normaliza e recalcula diâmetro/diferença, preservando campos legados.
 - Validação: 75 arquivos e 470 testes aprovados em worker único, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`. Sem migration, SQL remoto ou chamada à Simples API.
+- Correção final: `UNKNOWN` com medidas compatíveis, para-lamas dentro dos limites e ausência de contato pode seguir para orçamento; `NO`, dados incompletos e incompatibilidades continuam em análise manual. Validação atualizada: 75 arquivos e 471 testes.
 
 ## 0.10.12 — regras operacionais do Grupo A
 

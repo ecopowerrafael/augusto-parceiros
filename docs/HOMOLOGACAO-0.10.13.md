@@ -27,4 +27,4 @@ Nos fluxos de Suspensão e Outras Modificações, testar `WHEELS_TIRES` com:
 
 ## Validação local
 
-Foram aprovados 75 arquivos e 470 testes em worker único, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`. A validação visual e a confirmação na Hostinger permanecem pendentes.
+Foram aprovados 75 arquivos e 471 testes em worker único, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`. A validação visual e a confirmação na Hostinger permanecem pendentes.

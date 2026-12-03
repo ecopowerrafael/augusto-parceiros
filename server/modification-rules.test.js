@@ -51,6 +51,23 @@ describe('motor de regras de Outras Modificações 0.10.11', () => {
     expect(validateModificationSpecificDetails({ code: 'WHEELS_TIRES', details: { compliance: 'UNKNOWN' } }, 0)).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'WHEELS_MEASURE_REQUIRED' })]))
   })
 
+  it('avalia os três caminhos de conformidade sem promover incompatibilidades', () => {
+    const favorableUnknown = {
+      compliance: 'UNKNOWN',
+      original_tire_measure: '185/70 R14',
+      intended_tire_measure: '185/70R14',
+      fender_check: 'YES',
+      contact_check: 'NO_CONTACT',
+    }
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { compliance: 'YES' } }, 'AUTOMOBILE').manualReview).toBe(false)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { compliance: 'NO' } }, 'AUTOMOBILE').manualReview).toBe(true)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details: favorableUnknown }, 'AUTOMOBILE').manualReview).toBe(false)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { ...favorableUnknown, intended_tire_measure: '255/55 R14' } }, 'AUTOMOBILE').manualReview).toBe(true)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { ...favorableUnknown, contact_check: 'CONTACT_PRESENT' } }, 'AUTOMOBILE').manualReview).toBe(true)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { ...favorableUnknown, fender_check: 'NO' } }, 'AUTOMOBILE').manualReview).toBe(true)
+    expect(assessModificationRule({ code: 'WHEELS_TIRES', details: { ...favorableUnknown, intended_tire_measure: 'medida inválida' } }, 'AUTOMOBILE').manualReview).toBe(true)
+  })
+
   it('não aceita transição de carroceria arbitrária ou OTHER no caminho automático', () => {
     expect(BODY_CHANGE_OPTIONS.body).toContain('OTHER')
     const valid = { vehicle_type: 'UTILITY', current_species: 'MIXED', current_body_type: 'PICKUP', intended_species: 'CARGO', new_body_type: 'TRUCK_BODY', body_transition_code: 'UTILITY_TO_CARGO', homologation_document: 'YES', body_invoice: 'YES', service_invoice: 'YES' }

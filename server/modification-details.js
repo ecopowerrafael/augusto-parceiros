@@ -341,9 +341,12 @@ export function effectiveModificationCompliance(entry) {
   const code = upper(entry?.code)
   const details = normalizeTireDetails(entry?.details && typeof entry.details === 'object' ? entry.details : {})
   if (code === WHEELS_CODE) {
+    const declared = upper(entry?.compliance || details.compliance)
     const metrics = calculateWheelDiameterDifference(details)
+    if (declared === 'NO') return 'NO'
     if (metrics.percentage !== null && Math.abs(metrics.percentage) > 3) return 'NO'
     if (upper(details.fender_check) === 'NO' || upper(details.contact_check) === 'CONTACT_PRESENT' || upper(details.exception_scope) === 'REGULATED_EXCEPTION') return 'NO'
+    if (declared === 'YES') return 'YES'
     if (metrics.percentage !== null && upper(details.fender_check) === 'YES' && upper(details.contact_check) === 'NO_CONTACT') return 'YES'
     const hasChecklist = ['fender_check', 'contact_check', 'diameter_check'].some((key) => text(details[key]))
     if (hasChecklist) {
@@ -373,7 +376,7 @@ export function assessModificationRule(entry, category = '') {
     if (coverage === 'YES' && colorsAreKnown && ['PAINTING', 'WRAPPING'].includes(upper(details.change_type))) return automatic()
     return manual(coverage === 'UNKNOWN' ? 'A abrangência da alteração de cor precisa ser confirmada.' : 'Informe a abrangência e as cores diferentes da alteração para avaliação técnica.')
   }
-  if (code === WHEELS_CODE) return effectiveModificationCompliance(entry) === 'YES' && upper(details.compliance) === 'YES' ? automatic() : manual('A conformidade de rodas e pneus exige medidas calculadas, limites e ausência de contato.')
+  if (code === WHEELS_CODE) return effectiveModificationCompliance(entry) === 'YES' ? automatic() : manual('A conformidade de rodas e pneus exige uma declaração favorável ou medidas, limites e ausência de contato compatíveis.')
   if (GNV_CODES.has(code)) return invoiceOk(details.service_invoice) && affirmative(details.inmetro_registration) && (code !== 'GNV_INSTALLATION' || partsInvoiceOk(details.components_invoice)) && !(['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory) && code === 'GNV_INSTALLATION') ? automatic() : manual('A documentação ou a homologação do sistema de GNV exige conferência.')
   if (code === FUEL_CODE) return upper(details.current_fuel) !== upper(details.new_fuel) && !['DIESEL', 'OTHER'].includes(upper(details.new_fuel)) && upper(details.engine_replaced) === 'NO' && (invoiceOk(details.service_invoice) || (upper(details.service_invoice) === 'NO' && affirmative(details.responsible_declaration))) && partsInvoiceOk(details.parts_invoice) ? automatic() : manual('A alteração de combustível exige conferência documental.')
   if (ARMOR_CODES.has(code)) return upper(details.structural_change) === 'NO' && invoiceOk(details.service_invoice) && partsInvoiceOk(details.materials_invoice) ? automatic() : manual('A blindagem exige conferência de estrutura e documentação.')
