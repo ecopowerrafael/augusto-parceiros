@@ -12,11 +12,15 @@ describe('motor de regras de Outras Modificações 0.10.11', () => {
   it('classifica caminhos documentados sem transformar o catálogo em aprovação jurídica', () => {
     const automatic = [
       ['COLOR_CHANGE', { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' }],
+      ['WRAPPING', { change_type: 'WRAPPING', current_color: 'BLACK', new_color: 'WHITE', coverage: 'YES', already_done: 'YES' }],
       ['WHEELS_TIRES', { compliance: 'YES', original_width_mm: 205, original_aspect_ratio: 55, original_rim_inches: 16, intended_width_mm: 205, intended_aspect_ratio: 55, intended_rim_inches: 16, fender_check: 'YES', contact_check: 'NO_CONTACT', exception_scope: 'NONE' }],
       ['GNV_INSTALLATION', { service_invoice: 'YES', components_invoice: 'YES', inmetro_registration: 'YES' }],
+      ['GNV_REMOVAL', { service_invoice: 'NOT_PERFORMED', inmetro_registration: 'YES' }],
       ['FUEL_CHANGE', { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'NO', service_invoice: 'YES', parts_invoice: 'YES' }],
       ['SECURITY_ARMOR_INSTALLATION', { structural_change: 'NO', service_invoice: 'YES', materials_invoice: 'YES' }],
+      ['SECURITY_ARMOR_REMOVAL', { structural_change: 'NO', service_invoice: 'YES' }],
       ['POWER_CHANGE', { original_power_cv: '100', new_power_cv: '110', engine_replaced: 'NO', parts_invoice: 'YES', service_invoice: 'YES' }],
+      ['CYLINDER_CHANGE', { original_cylinder: '1000', new_cylinder: '1100', engine_replaced: 'NO', parts_invoice: 'YES', service_invoice: 'YES' }],
       ['SPECIES_COLLECTION', { manufacture_year: String(new Date().getFullYear() - 31), condition: 'ORIGINAL', has_certificate: 'YES' }],
       ['PCD_ADAPTATION', { structural_change: 'NO', safety_components_change: 'NO', parts_invoice: 'YES', service_invoice: 'YES' }],
       ['PASSENGER_CAPACITY_CHANGE', { current_seats: 7, new_seats: 5, interior_rearrangement: 'NO', safety_belts_change: 'NO', parts_invoice: 'YES', service_invoice: 'YES' }],
