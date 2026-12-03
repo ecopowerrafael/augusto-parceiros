@@ -5,7 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { config } from './config.js'
-import { getDatabasePool, isDatabaseConfigured, withTransaction } from './database.js'
+import { classifyDatabaseError, getDatabasePool, isDatabaseConfigured, withTransaction } from './database.js'
 import { createPartnerServiceRouter, createPublicServiceRouter, createServiceRouter } from './services.js'
 import { createMotorRouter, createPublicMotorRouter } from './motor-flow.js'
 import { createSuspensionRouter } from './suspension-flow.js'
@@ -42,6 +42,7 @@ import {
   loginSchema,
   inferDocumentType,
   normalizeDocument,
+  normalizeRecoveryIdentifier,
   partnerRegistrationSchema,
   passwordPolicyError,
   publicUser,
@@ -229,20 +230,40 @@ app.post('/api/auth/forgot-password', databaseRequired, asyncRoute(async (reques
   if (!assertSameOrigin(request)) return response.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' })
   const parsed = forgotPasswordSchema.safeParse(request.body)
   if (!parsed.success) return response.status(400).json(validationError(parsed.error))
-  if (!await consumeRateLimit(`forgot-password:${request.ip}`, 5, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
   const generic = { status: 'ok', message: 'Se os dados estiverem cadastrados, enviaremos um link de recuperação para o seu e-mail.' }
-  const email = parsed.data.email ? parsed.data.email.toLowerCase() : ''
-  const document = parsed.data.document ? normalizeDocument(parsed.data.document) : ''
+  try {
+    if (!await consumeRateLimit(`forgot-password:${request.ip}`, 5, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
+  } catch (error) {
+    console.error(JSON.stringify({ event: 'password_recovery_database_failed', requestId: request.requestId, stage: 'rate_limit', code: error?.code || null, errno: error?.errno || null, sqlState: error?.sqlState || null, classification: classifyDatabaseError(error) }))
+    return response.status(503).json({ error: 'PASSWORD_RECOVERY_UNAVAILABLE' })
+  }
+  const identifier = normalizeRecoveryIdentifier(parsed.data.identifier || parsed.data.email || parsed.data.document)
+  const accountQuery = identifier?.kind === 'EMAIL'
+    ? { sql: 'SELECT DISTINCT u.id, u.email, u.name FROM users u WHERE u.status NOT IN (\'DISABLED\', \'SUSPENDED\') AND LOWER(u.email) = ? LIMIT 2', params: [identifier.value] }
+    : { sql: `SELECT DISTINCT u.id, u.email, u.name
+      FROM users u
+      LEFT JOIN company_members cm ON cm.user_id = u.id AND cm.company_role = 'OWNER'
+      LEFT JOIN partner_companies pc ON pc.id = cm.company_id AND pc.status NOT IN ('REJECTED', 'SUSPENDED')
+      WHERE u.status NOT IN ('DISABLED', 'SUSPENDED') AND (u.cpf = ? OR pc.cpf_cnpj = ?)
+      LIMIT 2`, params: [identifier?.value || '', identifier?.value || ''] }
+  let rows
+  try { [rows] = await getDatabasePool().execute(accountQuery.sql, accountQuery.params) } catch (error) {
+    console.error(JSON.stringify({ event: 'password_recovery_database_failed', requestId: request.requestId, stage: 'account_lookup', code: error?.code || null, errno: error?.errno || null, sqlState: error?.sqlState || null, classification: classifyDatabaseError(error) }))
+    return response.status(503).json({ error: 'PASSWORD_RECOVERY_UNAVAILABLE' })
+  }
+  if (rows.length !== 1) return response.json(generic)
   let smtp
   try { smtp = await readSmtpConfiguration() } catch (error) {
-    console.error(JSON.stringify({ event: 'password_recovery_smtp_unavailable', requestId: request.requestId, ...smtpErrorLog(error) }))
+    console.error(JSON.stringify({ event: 'password_recovery_smtp_unavailable', requestId: request.requestId, stage: 'smtp_configuration', classification: classifyDatabaseError(error), ...smtpErrorLog(error) }))
     return response.json(generic)
   }
   if (!smtp.host || !smtp.from || !smtp.user || !smtp.password) return response.json(generic)
-  const [rows] = await getDatabasePool().execute('SELECT id, email, name FROM users WHERE status NOT IN (\'DISABLED\') AND ((? <> \'\' AND email = ?) OR (? <> \'\' AND cpf = ?)) LIMIT 1', [email, email, document, document])
-  if (rows.length === 0) return response.json(generic)
-  const token = await issuePasswordReset(rows[0].id)
-  const resetUrl = `${request.protocol}://${request.get('host')}/redefinir-senha?token=${encodeURIComponent(token)}`
+  let token
+  try { token = await issuePasswordReset(rows[0].id) } catch (error) {
+    console.error(JSON.stringify({ event: 'password_recovery_database_failed', requestId: request.requestId, stage: 'token_issue', code: error?.code || null, errno: error?.errno || null, sqlState: error?.sqlState || null, classification: classifyDatabaseError(error) }))
+    return response.status(503).json({ error: 'PASSWORD_RECOVERY_UNAVAILABLE' })
+  }
+  const resetUrl = `${config.publicBaseUrl}/redefinir-senha?token=${encodeURIComponent(token)}`
   try {
     const transporter = createSmtpTransport(smtp)
     await transporter.sendMail({ from: smtpFrom(smtp), to: rows[0].email, subject: 'Redefinição de senha — Doc Motor', text: `Olá, ${rows[0].name}. Use este link para redefinir sua senha: ${resetUrl}\n\nO link expira em 30 minutos.` })
@@ -261,11 +282,19 @@ app.post('/api/auth/reset-password', databaseRequired, asyncRoute(async (request
   if (!rows[0]) return response.status(400).json({ error: 'RESET_TOKEN_INVALID' })
   const policyMessage = passwordPolicyError(parsed.data.password, rows[0].role)
   if (policyMessage) return response.status(400).json({ error: 'VALIDATION_ERROR', fields: [{ field: 'password', message: policyMessage }] })
-  await withTransaction(async (connection) => {
-    await connection.execute('UPDATE users SET password_hash = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [await hashPassword(parsed.data.password), rows[0].user_id])
-    await connection.execute('UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE token_hash = ?', [tokenHash])
-    await connection.execute('UPDATE sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ?', [rows[0].user_id])
-  })
+  try {
+    await withTransaction(async (connection) => {
+      const [lockedRows] = await connection.execute('SELECT prt.user_id, u.role FROM password_reset_tokens prt JOIN users u ON u.id = prt.user_id WHERE prt.token_hash = ? AND prt.used_at IS NULL AND prt.expires_at > UTC_TIMESTAMP() LIMIT 1 FOR UPDATE', [tokenHash])
+      if (!lockedRows[0]) throw Object.assign(new Error('RESET_TOKEN_INVALID'), { code: 'RESET_TOKEN_INVALID' })
+      const [used] = await connection.execute('UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE token_hash = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP()', [tokenHash])
+      if (used.affectedRows !== 1) throw Object.assign(new Error('RESET_TOKEN_INVALID'), { code: 'RESET_TOKEN_INVALID' })
+      await connection.execute('UPDATE users SET password_hash = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [await hashPassword(parsed.data.password), lockedRows[0].user_id])
+      await connection.execute('UPDATE sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ?', [lockedRows[0].user_id])
+    })
+  } catch (error) {
+    if (error.code === 'RESET_TOKEN_INVALID') return response.status(400).json({ error: 'RESET_TOKEN_INVALID' })
+    throw error
+  }
   return response.json({ status: 'ok' })
 }))
 

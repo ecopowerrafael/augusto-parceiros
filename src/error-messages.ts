@@ -9,6 +9,7 @@ const messages: Record<string, string> = {
   FORBIDDEN: 'Você não possui permissão para realizar esta operação.',
   ACCOUNT_NOT_ACTIVE: 'Seu cadastro ainda não está ativo para acessar esta função.',
   PASSWORD_RECOVERY_NOT_CONFIGURED: 'A recuperação de senha está temporariamente indisponível. Entre em contato com nossa equipe.',
+  PASSWORD_RECOVERY_UNAVAILABLE: 'A recuperação de senha está temporariamente indisponível. Tente novamente em instantes.',
   CURRENT_PASSWORD_INVALID: 'A senha atual informada está incorreta.',
   RESET_TOKEN_INVALID: 'O link de redefinição é inválido ou expirou.',
   TOO_MANY_REQUESTS: 'Você realizou muitas tentativas. Aguarde alguns instantes e tente novamente.',

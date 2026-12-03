@@ -16,6 +16,7 @@ export const config = Object.freeze({
   debug: booleanFromEnv(process.env.APP_DEBUG, false),
   port: Number(process.env.PORT || 3000),
   version: packageJson.version,
+  publicBaseUrl: String(process.env.PUBLIC_APP_URL || process.env.APP_URL || 'https://docmotor.online').replace(/\/+$/, ''),
   databaseConfigured: Boolean(process.env.DATABASE_URL),
 })
 

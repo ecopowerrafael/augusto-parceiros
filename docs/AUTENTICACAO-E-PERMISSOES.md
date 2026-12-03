@@ -39,3 +39,12 @@ O reset depende de SMTP configurado para envio efetivo. O token é aleatório, a
 ## Homologação
 
 Os testes que dependem de MySQL, SMTP e contas reais de homologação devem ser executados na Hostinger após configurar as variáveis descritas em `docs/DEPLOY-HOSTINGER.md`. Não usar dados reais de clientes.
+# Recuperação de senha 0.10.14
+
+`/api/auth/forgot-password` aceita o campo `identifier` com e-mail, CPF ou CNPJ, preservando temporariamente os campos legados `email` e `document`. A resposta é uniforme para identificadores inexistentes, contas desabilitadas, suspensas ou ambiguidades.
+
+Documentos de cliente usam `users.cpf`. Para parceiros, o documento da empresa (`partner_companies.cpf_cnpj`) só localiza o usuário vinculado como `OWNER` por `company_members`, e a empresa precisa estar autorizada; colaboradores não são escolhidos arbitrariamente pelo documento empresarial. O backend envia o link apenas ao e-mail da conta encontrada.
+
+Falhas de rate limit, consulta ou emissão do token retornam indisponibilidade genérica ao cliente e registram somente request ID, etapa e classificação técnica. Tokens são hashes SHA-256, têm validade de 30 minutos, uso único e são consumidos sob bloqueio transacional; a redefinição revoga as sessões existentes.
+
+O endereço do link é derivado de `PUBLIC_APP_URL` ou `APP_URL` configurado no ambiente. Não usar `Host` recebido na requisição como origem confiável.

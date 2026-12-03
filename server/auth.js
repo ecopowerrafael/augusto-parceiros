@@ -93,7 +93,18 @@ export const collaboratorRegistrationSchema = matchingPasswords(z.object({
 }))
 
 export const loginSchema = z.object({ email: z.string().trim().email().max(255), password: z.string().min(1).max(128) })
-export const forgotPasswordSchema = z.object({ email: z.string().trim().email().max(255).optional().or(z.literal('')), document: z.string().trim().min(5).max(20).optional().or(z.literal('')) }).refine((data) => Boolean(data.email || data.document), { message: 'Informe o e-mail ou CPF/CNPJ.', path: ['email'] })
+export const forgotPasswordSchema = z.object({
+  identifier: z.string().trim().max(255).optional().or(z.literal('')),
+  email: z.string().trim().max(255).optional().or(z.literal('')),
+  document: z.string().trim().max(32).optional().or(z.literal('')),
+}).superRefine((data, context) => {
+  const identifier = data.identifier || data.email || data.document || ''
+  if (!identifier) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['identifier'], message: 'Informe o e-mail ou CPF/CNPJ.' })
+    return
+  }
+  if (!normalizeRecoveryIdentifier(identifier)) context.addIssue({ code: z.ZodIssueCode.custom, path: ['identifier'], message: 'Informe um e-mail, CPF ou CNPJ válido.' })
+})
 export const changePasswordSchema = z.object({ currentPassword: z.string().min(1), newPassword: basePasswordSchema, newPasswordConfirmation: z.string() }).refine((data) => data.newPassword === data.newPasswordConfirmation, { path: ['newPasswordConfirmation'], message: 'As senhas não conferem.' })
 export const resetPasswordSchema = z.object({ token: z.string().min(32), password: basePasswordSchema, passwordConfirmation: z.string() }).refine((data) => data.password === data.passwordConfirmation, { path: ['passwordConfirmation'], message: 'As senhas não conferem.' })
 
@@ -140,6 +151,18 @@ export function isCnpj(value) {
     return remainder < 2 ? 0 : 11 - remainder
   }
   return calculate(12) === Number(cnpj[12]) && calculate(13) === Number(cnpj[13])
+}
+
+export function normalizeRecoveryIdentifier(value) {
+  const candidate = String(value || '').trim()
+  if (!candidate) return null
+  if (candidate.includes('@')) {
+    const parsed = z.string().email().max(255).safeParse(candidate)
+    return parsed.success ? { kind: 'EMAIL', value: candidate.toLowerCase() } : null
+  }
+  const document = normalizeDocument(candidate)
+  if (isCpf(document) || isCnpj(document)) return { kind: 'DOCUMENT', value: document }
+  return null
 }
 
 export function hashToken(value) {

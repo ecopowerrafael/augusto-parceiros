@@ -931,3 +931,9 @@
 - Centralizado o armazenamento privado em `PRIVATE_DOCUMENTS_DIR`, com criação restrita, diagnóstico administrativo, validação de caminho e proteção contra exposição pública.
 - Mantida pendente a homologação funcional online dos orçamentos do Grupo A e a confirmação de persistência após novo deploy.
 
+# 0.10.14
+
+- Corrigida a recuperação de senha com campo único para e-mail, CPF ou CNPJ, incluindo CNPJ alfanumérico e busca segura do responsável de empresa parceira.
+- Mantida resposta uniforme contra enumeração, rate limit e logs técnicos sem PII; tokens hash-only agora têm consumo atômico e revogação de sessões.
+- Preservadas as correções operacionais de rodas e pneus.
+

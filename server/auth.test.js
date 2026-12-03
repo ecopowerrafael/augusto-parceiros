@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changePasswordSchema, clientRegistrationSchema, collaboratorRegistrationSchema, inferDocumentType, isCnpj, isCpf, loginSchema, normalizeDocument, partnerRegistrationSchema, passwordPolicyError, passwordSchemaForRole, resetPasswordSchema, writeAuditWithExecutor } from './auth.js'
+import { changePasswordSchema, clientRegistrationSchema, collaboratorRegistrationSchema, forgotPasswordSchema, inferDocumentType, isCnpj, isCpf, loginSchema, normalizeDocument, normalizeRecoveryIdentifier, partnerRegistrationSchema, passwordPolicyError, passwordSchemaForRole, resetPasswordSchema, writeAuditWithExecutor } from './auth.js'
 
 describe('document validation', () => {
   it('accepts valid CPF and rejects repeated or invalid digits', () => {
@@ -22,6 +22,16 @@ describe('document validation', () => {
 })
 
 describe('authentication input contracts', () => {
+  it('accepts the unified recovery identifier and keeps the legacy payload compatible', () => {
+    expect(normalizeRecoveryIdentifier('cliente@example.com')).toEqual({ kind: 'EMAIL', value: 'cliente@example.com' })
+    expect(normalizeRecoveryIdentifier('529.982.247-25')).toEqual({ kind: 'DOCUMENT', value: '52998224725' })
+    expect(normalizeRecoveryIdentifier('04.252.011/0001-10')).toEqual({ kind: 'DOCUMENT', value: '04252011000110' })
+    expect(normalizeRecoveryIdentifier('AB12CD34EF5629')).toEqual({ kind: 'DOCUMENT', value: 'AB12CD34EF5629' })
+    expect(forgotPasswordSchema.safeParse({ identifier: 'cliente@example.com' }).success).toBe(true)
+    expect(forgotPasswordSchema.safeParse({ email: 'cliente@example.com', document: '' }).success).toBe(true)
+    expect(forgotPasswordSchema.safeParse({ identifier: 'nao-valido' }).success).toBe(false)
+  })
+
   it('accepts a simple six-character client password and numeric client password', () => {
     const base = { name: 'Cliente Teste', email: 'teste@example.com', cpf: '52998224725', whatsapp: '15997118125', passwordConfirmation: 'abcdef', acceptTerms: true, privacyAcknowledgement: true }
     expect(clientRegistrationSchema.safeParse({ ...base, password: 'abcdef' }).success).toBe(true)
