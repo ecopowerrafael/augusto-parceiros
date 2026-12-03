@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { effectiveModificationCompliance, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
 
 describe('detalhes específicos de modificações', () => {
-  it('exige os campos de mudança de cor e composição da descrição', () => {
-    expect(validateModificationSpecificDetails({ code: 'COLOR_CHANGE', details: {} }, 0).length).toBe(7)
-    expect(validateModificationSpecificDetails({ code: 'COLOR_CHANGE', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } }, 0)).toEqual([])
+  it('exige os campos comerciais de cor, sem exigir autorização ou pré-existência', () => {
+    expect(validateModificationSpecificDetails({ code: 'COLOR_CHANGE', details: {} }, 0).length).toBe(4)
+    expect(validateModificationSpecificDetails({ code: 'COLOR_CHANGE', details: { change_type: 'PAINTING', current_color: 'branco perolizado', new_color: 'amarelo', coverage: 'YES', already_done: 'YES', prior_authorization: 'NO' } }, 0)).toEqual([])
+  })
+
+  it('permite mudança de cor já realizada e sem autorização prévia quando os requisitos técnicos estão completos', () => {
+    const entry = { code: 'COLOR_CHANGE', details: { change_type: 'PAINTING', current_color: 'branco perolizado', new_color: 'amarelo', coverage: 'YES', already_done: 'YES', prior_authorization: 'NO' } }
+    expect(requiresModificationManualReview(entry)).toBe(false)
   })
 
   it('encaminha cobertura desconhecida e não seleciona cobrança para até 50%', () => {

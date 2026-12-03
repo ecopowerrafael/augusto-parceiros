@@ -1,8 +1,12 @@
 # Roadmap
 
+## 0.10.12 — regras operacionais do Grupo A
+
+Em desenvolvimento na branch `fix/0-10-12-group-a-operational-rules`. O objetivo é separar contratação de assistência, requisitos operacionais e aprovação oficial, corrigindo bloqueios indevidos para modificações já realizadas e documentação que será providenciada durante o atendimento. Não criar migration nem iniciar o Grupo B ou a versão 0.11.0.
+
 ## 0.10.11 — motor de regras de Outras Modificações
 
-Em desenvolvimento na branch `feature/0-10-11-modifications-rules-engine`. O Grupo A de São Paulo (`COLOR_CHANGE`, `WRAPPING`, `WHEELS_TIRES`) foi preparado para homologação integrada com campos estruturados, cálculo de rodas/pneus e Migration 026 manual. A matriz completa continua conservadora: `legal_status`, cobrança, documentos e escopos persistidos permanecem autoridades. A validação real depende da importação manual e dos testes de orçamento, recuperação, PDF e WhatsApp pelo proprietário; não houve SQL remoto nem merge na `main`.
+Publicada na `main` e na Hostinger para homologação. O Grupo A de São Paulo (`COLOR_CHANGE`, `WRAPPING`, `WHEELS_TIRES`) foi preparado com campos estruturados, cálculo de rodas/pneus e Migration 026 validada manualmente. A matriz completa continua conservadora: `legal_status`, cobrança, documentos e escopos persistidos permanecem autoridades. Persistem a homologação funcional dos orçamentos e a confirmação online da persistência de documentos privados.
 
 ## 0.10.9 — refinamento da central de consultas
 

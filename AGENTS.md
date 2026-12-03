@@ -64,6 +64,10 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 
 ## Regras locais
 
+### Premissa permanente de regularização
+
+O Doc Motor presta serviços para regularizar veículos, inclusive quando a modificação já foi realizada. Não confundir os requisitos para contratar a assistência com a conclusão do procedimento perante o Detran: falta de autorização prévia, CSV ou ECV não deve, isoladamente, bloquear orçamento ou contratação de assistência. Esses itens permanecem requisitos documentais/operacionais quando aplicáveis e devem ser acompanhados no fluxo existente. A aplicação nunca promete aprovação oficial; incompatibilidade técnica, serviço indisponível, configuração comercial ausente e exigência efetivamente impeditiva continuam podendo bloquear ou encaminhar para análise individual.
+
 - Hotfix 0.8.4: incompatibilidades conhecidas introduzidas pelos próprios seeds/código devem ser corrigidas automaticamente, de forma versionada, idempotente, transacional, auditada e protegida contra concorrência. Preservar preços, comissões, configurações personalizadas e serviços desativados por decisão administrativa. Não usar esse mecanismo como executor genérico de migrations estruturais.
 
 - Trabalhe por fases; as migrations históricas aplicadas não devem ser reexecutadas. A Fase 3.6 usa o design system documentado em `docs/DESIGN-SYSTEM.md`. Novas fases exigem autorização explícita.

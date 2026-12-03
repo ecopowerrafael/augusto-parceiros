@@ -1,11 +1,18 @@
 # Status do projeto
 
+## 0.10.12 — regras operacionais do Grupo A
+
+- Branch dedicada `fix/0-10-12-group-a-operational-rules` em desenvolvimento a partir da main 0.10.11.
+- O fluxo comercial não bloqueia assistência apenas porque a modificação já existe ou porque autorização prévia, CSV ou ECV ainda serão providenciados. Esses itens continuam documentais/operacionais quando aplicáveis.
+- A apresentação de cor/envelopamento foi simplificada para tipo, cores livres, abrangência superior a 50% e observações; a classificação técnica continua no backend.
+- Migration 026 e migrations anteriores permanecem aplicadas conforme confirmação do proprietário; não houve SQL remoto. Homologação integrada, documentos privados persistentes e validação online desta versão permanecem pendentes.
+
 ## 0.10.11 — SMTP, armazenamento persistente e Grupo A
 
 - O proprietário confirmou no MariaDB 11.8.9 da Hostinger a aplicação das Migrations 001–025 e da Migration 026. O verify definitivo confirmou 5 tabelas necessárias, migration 026 registrada, 3 modalidades do Grupo A confirmadas e nenhuma duplicidade. A Migration 013 não pertence ao projeto.
 - Configuração SMTP revisada para cadastro inicial, atualização sem sobrescrever senha vazia, credenciais AES-256-GCM, fallback controlado para ambiente, SSL/TLS na porta 465 e STARTTLS obrigatório na 587. O painel não retorna segredos e exibe somente máscara, origem e diagnóstico sanitizado.
 - Documentos privados usam `PRIVATE_DOCUMENTS_DIR`, com criação restrita, diagnóstico administrativo, validação de caminho real, symlink, assinatura, tamanho, upload e download autorizado fora de `dist`/pastas públicas. A persistência online após deploy ainda depende de teste real na Hostinger.
-- A homologação funcional dos orçamentos do Grupo A ainda depende de publicação da versão 0.10.11 e testes no navegador. Não houve merge na `main`, envio real de e-mail ou SQL remoto pelo agente.
+- A versão 0.10.11 foi publicada na `main` e na Hostinger para homologação; SMTP real foi aprovado pelo proprietário. A homologação funcional dos orçamentos do Grupo A e a confirmação de persistência online dos documentos privados continuam pendentes. Não houve envio real de e-mail ou SQL remoto pelo agente nesta etapa.
 
 ## 0.10.11 — motor de regras em desenvolvimento
 

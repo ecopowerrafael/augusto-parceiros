@@ -171,15 +171,11 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
   const field = (key) => ({ field: 'modifications.additional', detailField: key, entryIndex })
   const required = (key, message) => { if (!text(details[key])) errors.push({ ...field(key), code: 'MODIFICATION_DETAIL_REQUIRED', message }) }
   if (COLOR_CODES.has(code)) {
-    const allowedChange = code === 'COLOR_CHANGE' ? ['PAINTING'] : ['WRAPPING']
-    if (!allowedChange.includes(upper(details.change_type))) errors.push({ ...field('change_type'), code: 'COLOR_CHANGE_TYPE_REQUIRED', message: code === 'COLOR_CHANGE' ? 'Selecione pintura para mudança de cor.' : 'Selecione envelopamento para esta modalidade.' })
-    if (!COLOR_OPTIONS.includes(upper(details.current_color))) errors.push({ ...field('current_color'), code: 'COLOR_CURRENT_REQUIRED', message: 'Selecione a cor atual do veículo.' })
-    if (!COLOR_OPTIONS.includes(upper(details.new_color))) errors.push({ ...field('new_color'), code: 'COLOR_NEW_REQUIRED', message: 'Selecione a cor pretendida do veículo.' })
-    if (COLOR_OPTIONS.includes(upper(details.current_color)) && upper(details.current_color) === upper(details.new_color)) errors.push({ ...field('new_color'), code: 'COLOR_CHANGE_SAME_COLOR', message: 'A cor pretendida deve ser diferente da cor atual.' })
-    if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.predominant_change))) errors.push({ ...field('predominant_change'), code: 'COLOR_PREDOMINANT_REQUIRED', message: 'Informe se haverá alteração da cor predominante.' })
+    if (!['PAINTING', 'WRAPPING'].includes(upper(details.change_type))) errors.push({ ...field('change_type'), code: 'COLOR_CHANGE_TYPE_REQUIRED', message: 'Selecione pintura ou envelopamento.' })
+    if (!text(details.current_color)) errors.push({ ...field('current_color'), code: 'COLOR_CURRENT_REQUIRED', message: 'Informe a cor atual do veículo.' })
+    if (!text(details.new_color)) errors.push({ ...field('new_color'), code: 'COLOR_NEW_REQUIRED', message: 'Informe a cor pretendida do veículo.' })
+    if (text(details.current_color) && text(details.new_color) && upper(details.current_color) === upper(details.new_color)) errors.push({ ...field('new_color'), code: 'COLOR_CHANGE_SAME_COLOR', message: 'A cor pretendida deve ser diferente da cor atual.' })
     if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.coverage))) errors.push({ ...field('coverage'), code: 'COLOR_COVERAGE_REQUIRED', message: 'Informe se a alteração ultrapassa 50% da superfície.' })
-    if (!['YES', 'NO'].includes(upper(details.already_done))) errors.push({ ...field('already_done'), code: 'COLOR_ALREADY_DONE_REQUIRED', message: 'Informe se a alteração já foi realizada.' })
-    if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.prior_authorization))) errors.push({ ...field('prior_authorization'), code: 'COLOR_AUTHORIZATION_REQUIRED', message: 'Informe a situação da autorização prévia.' })
   }
   if (code === WHEELS_CODE) {
     if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.compliance))) errors.push({ ...field('compliance'), code: 'WHEELS_COMPLIANCE_REQUIRED', message: 'Informe se a instalação das rodas e pneus respeita as regras do Detran.' })
@@ -339,7 +335,13 @@ export function assessModificationRule(entry, category = '') {
   const manual = (reason) => ({ code, mode: MODIFICATION_RULE_CATALOG[code]?.mode || 'MANUAL_REVIEW', manualReview: true, reason })
   const automatic = () => ({ code, mode: MODIFICATION_RULE_CATALOG[code]?.mode || 'AUTOMATIC_WITH_REQUIREMENTS', manualReview: false, reason: null })
 
-  if (COLOR_CODES.has(code)) return upper(details.coverage) === 'YES' && upper(details.predominant_change) === 'YES' && upper(details.prior_authorization) === 'YES' && upper(details.already_done) === 'NO' && COLOR_OPTIONS.includes(upper(details.current_color)) && COLOR_OPTIONS.includes(upper(details.new_color)) && upper(details.current_color) !== upper(details.new_color) ? automatic() : upper(details.coverage) === 'NO' ? automatic() : manual('A alteração de cor exige abrangência, autorização prévia e identificação das cores.')
+  if (COLOR_CODES.has(code)) {
+    const coverage = upper(details.coverage)
+    const colorsAreKnown = text(details.current_color) && text(details.new_color) && upper(details.current_color) !== upper(details.new_color)
+    if (coverage === 'NO') return automatic()
+    if (coverage === 'YES' && colorsAreKnown && ['PAINTING', 'WRAPPING'].includes(upper(details.change_type))) return automatic()
+    return manual(coverage === 'UNKNOWN' ? 'A abrangência da alteração de cor precisa ser confirmada.' : 'Informe a abrangência e as cores diferentes da alteração para avaliação técnica.')
+  }
   if (code === WHEELS_CODE) return effectiveModificationCompliance(entry) === 'YES' && upper(details.compliance) === 'YES' ? automatic() : manual('A conformidade de rodas e pneus exige medidas calculadas, limites e ausência de contato.')
   if (GNV_CODES.has(code)) return invoiceOk(details.service_invoice) && affirmative(details.inmetro_registration) && (code !== 'GNV_INSTALLATION' || partsInvoiceOk(details.components_invoice)) && !(['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory) && code === 'GNV_INSTALLATION') ? automatic() : manual('A documentação ou a homologação do sistema de GNV exige conferência.')
   if (code === FUEL_CODE) return upper(details.current_fuel) !== upper(details.new_fuel) && !['DIESEL', 'OTHER'].includes(upper(details.new_fuel)) && upper(details.engine_replaced) === 'NO' && (invoiceOk(details.service_invoice) || (upper(details.service_invoice) === 'NO' && affirmative(details.responsible_declaration))) && partsInvoiceOk(details.parts_invoice) ? automatic() : manual('A alteração de combustível exige conferência documental.')

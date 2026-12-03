@@ -1,11 +1,19 @@
 # Changelog
 
+## 0.10.12 — regras operacionais do Grupo A
+
+- Removidas das formas comerciais as perguntas genéricas sobre autorização prévia e sobre a modificação já ter sido realizada; respostas antigas continuam aceitas para recuperação de orçamentos.
+- Mudança de cor/envelopamento agora usa uma opção visual unificada, tipo pintura ou envelopamento e cores livres, sem bloquear assistência porque o serviço já foi executado ou porque a autorização ainda será providenciada.
+- A regra de cor mantém a exigência técnica de abrangência, cores diferentes e identificação do tipo; desconhecimento e incompatibilidade continuam em análise individual.
+- Rodas, documentos, inspeções e aprovação oficial permanecem separados no fluxo operacional, sem nova migration, SQL remoto ou alteração de preços/comissões.
+
 ## 0.10.11 — motor de regras, SMTP e armazenamento privado
 
 - Corrigido o fallback efetivo de `SMTP_PASSWORD` da Hostinger: o painel identifica `environment` ou `database`, mascara a senha e preserva a credencial quando o campo fica vazio.
 - Adicionados diagnóstico SMTP com `verify()`, timeouts, classificação por comando SMTP e diagnóstico administrativo do armazenamento privado.
 - Upload e download de documentos usam o diretório privado persistente, com autorização pelo pedido, isolamento por cliente/empresa, proteção contra traversal/symlink e permissões restritas.
 - A Migration 026 foi aplicada e verificada pelo proprietário; não deve ser reexecutada.
+- A versão 0.10.11 foi publicada na `main`/Hostinger para homologação; o teste real de SMTP foi aprovado pelo proprietário.
 - Validação local desta consolidação: 461 testes anteriores preservados e 19 testes direcionados adicionais aprovados, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`.
 
 ## 0.10.11 — motor de regras para Outras Modificações

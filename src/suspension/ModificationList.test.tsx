@@ -21,4 +21,10 @@ describe('ModificationList', () => {
     expect(screen.getByText('Adicionar outra modificação')).toBeTruthy()
     expect(screen.getByLabelText('Conformidade da modificação 1')).toBeTruthy()
   })
+
+  it('apresenta cor e envelopamento como uma única opção comercial', () => {
+    render(<ModificationList catalog={[...catalog, { code: 'WRAPPING', name: 'Envelopamento', category: 'Estética', status: 'ACTIVE' }]} selected={[{ id: '1', code: '', description: '', compliance: '' }]} category="AUTOMOBILE" state="SP" onChange={() => undefined} />)
+    expect(screen.getAllByRole('option', { name: 'Mudança de cor / Envelopamento' })).toHaveLength(2)
+    expect(screen.queryByText('Envelopamento', { selector: 'option', exact: true })).toBeNull()
+  })
 })
