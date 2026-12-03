@@ -1,3 +1,5 @@
+export const fuelLabels: Record<string, string> = { GASOLINE: 'Gasolina', ETHANOL: 'Etanol', ALCOHOL: 'Álcool', FLEX: 'Flex', DIESEL: 'Diesel', OTHER: 'Outro' }
+
 export function modificationDescription(code: string, details: Record<string, unknown> = {}) {
   const normalized = code.toUpperCase()
   const parts: string[] = []
@@ -8,7 +10,7 @@ export function modificationDescription(code: string, details: Record<string, un
   }
   if (normalized === 'GNV_INSTALLATION') parts.push('Instalação de GNV')
   if (normalized === 'GNV_REMOVAL') parts.push('Retirada de GNV')
-  if (normalized === 'FUEL_CHANGE' && (details.current_fuel || details.new_fuel)) parts.push(`${String(details.current_fuel || '').trim()} para ${String(details.new_fuel || '').trim()}`.trim())
+  if (normalized === 'FUEL_CHANGE' && (details.current_fuel || details.new_fuel)) { const current = String(details.current_fuel || '').trim().toUpperCase(); const next = String(details.new_fuel || '').trim().toUpperCase(); parts.push(`${fuelLabels[current] || String(details.current_fuel || '').trim()} para ${fuelLabels[next] || String(details.new_fuel || '').trim()}`.trim()) }
   if (normalized === 'SECURITY_ARMOR_INSTALLATION') parts.push('Instalação de blindagem')
   if (normalized === 'SECURITY_ARMOR_REMOVAL') parts.push('Retirada de blindagem')
   if (normalized === 'POWER_CHANGE' && (details.original_power_cv || details.new_power_cv)) parts.push(`${String(details.original_power_cv || '').trim()} CV para ${String(details.new_power_cv || '').trim()} CV`)

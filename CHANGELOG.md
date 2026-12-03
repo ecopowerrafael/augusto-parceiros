@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.18 — simplificação comercial e operacional das modificações
+
+- Removidas do catálogo de novas contratações as modalidades de blindagem, potência e cilindrada, preservando registros históricos e bloqueando chamadas diretas fora do escopo.
+- GNV, PCD, lotação, dispositivo de carga e demais formulários deixam de exigir documentos da execução antes da autorização; esses documentos permanecem etapas operacionais.
+- Alteração de combustível ganhou verificação condicional do cadastro do motor e encaminhamento explícito ao formulário de motor, sem cobrança adicional no pedido de cadastro.
+- Descrições de combustível são apresentadas em português, incluindo “Gasolina para Etanol”. Nenhuma migration ou SQL remoto foi criado/executado.
+
 ## 0.10.17 — catálogo completo de modificações
 
 - Removida a ação obrigatória de “Revisar e homologar” do catálogo administrativo; o painel permanece responsável por disponibilidade, preços, documentos, orientações, escopos e requisitos administrativos.

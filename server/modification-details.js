@@ -100,6 +100,7 @@ export const COLOR_OPTIONS = Object.freeze([
 ])
 
 const COLOR_LABELS = Object.freeze({ WHITE: 'Branco', BLACK: 'Preto', GRAY: 'Cinza', SILVER: 'Prata', RED: 'Vermelho', BLUE: 'Azul', GREEN: 'Verde', YELLOW: 'Amarelo', BROWN: 'Marrom', BEIGE: 'Bege', ORANGE: 'Laranja', PURPLE: 'Roxo', FANTASY: 'Fantasia', OTHER: 'Outra' })
+const FUEL_LABELS = Object.freeze({ GASOLINE: 'Gasolina', ETHANOL: 'Etanol', ALCOHOL: 'Álcool', FLEX: 'Flex', DIESEL: 'Diesel', OTHER: 'Outro' })
 
 const finiteNumber = (value) => {
   const number = Number(value)
@@ -142,7 +143,7 @@ export function buildModificationDescription(code, details = {}, fallback = '') 
   }
   if (GNV_CODES.has(normalizedCode)) parts.push(normalizedCode === 'GNV_INSTALLATION' ? 'Instalação de GNV' : 'Retirada de GNV')
   if (normalizedCode === FUEL_CODE) {
-    if (detailText(details, 'current_fuel') || detailText(details, 'new_fuel')) parts.push(`${detailText(details, 'current_fuel')} para ${detailText(details, 'new_fuel')}`.trim())
+    if (detailText(details, 'current_fuel') || detailText(details, 'new_fuel')) parts.push(`${FUEL_LABELS[upper(details.current_fuel)] || detailText(details, 'current_fuel')} para ${FUEL_LABELS[upper(details.new_fuel)] || detailText(details, 'new_fuel')}`.trim())
   }
   if (ARMOR_CODES.has(normalizedCode)) parts.push(normalizedCode === 'SECURITY_ARMOR_INSTALLATION' ? 'Instalação de blindagem' : 'Retirada de blindagem')
   if (normalizedCode === 'POWER_CHANGE') parts.push('Alteração de potência')
@@ -225,18 +226,11 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     }
     for (const prefix of ['original', 'intended']) if (details[`${prefix}_tire_measure`] && !hasLegacyTireMeasure(normalized, prefix)) errors.push({ ...field(`${prefix}_tire_measure`), code: 'WHEELS_MEASURE_INVALID', message: 'Informe a medida do pneu no formato 185/70 R14.' })
   }
-  if (GNV_CODES.has(code)) {
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço de GNV.', 'GNV_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
-    if (code === 'GNV_INSTALLATION') requireOne(details, 'inmetro_registration', options.yesNoUnknown, 'Informe se a empresa possui registro no Inmetro.', 'GNV_INMETRO_REGISTRATION_REQUIRED', entryIndex, errors)
-    if (code === 'GNV_INSTALLATION') requireOne(details, 'components_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos componentes do kit GNV.', 'GNV_COMPONENTS_INVOICE_REQUIRED', entryIndex, errors)
-  }
   if (code === FUEL_CODE) {
-    requireOne(details, 'current_fuel', ['GASOLINE', 'ETHANOL', 'FLEX', 'DIESEL', 'OTHER'], 'Informe o combustível atual.', 'FUEL_CURRENT_REQUIRED', entryIndex, errors)
-    requireOne(details, 'new_fuel', ['GASOLINE', 'ETHANOL', 'FLEX', 'DIESEL', 'OTHER'], 'Informe o novo combustível.', 'FUEL_NEW_REQUIRED', entryIndex, errors)
+    requireOne(details, 'current_fuel', ['GASOLINE', 'ALCOHOL', 'ETHANOL', 'FLEX', 'DIESEL', 'OTHER'], 'Informe o combustível atual.', 'FUEL_CURRENT_REQUIRED', entryIndex, errors)
+    requireOne(details, 'new_fuel', ['GASOLINE', 'ALCOHOL', 'ETHANOL', 'FLEX', 'DIESEL', 'OTHER'], 'Informe o novo combustível.', 'FUEL_NEW_REQUIRED', entryIndex, errors)
     requireOne(details, 'engine_replaced', options.yesNoUnknown, 'Informe se houve substituição do motor.', 'FUEL_ENGINE_REPLACED_REQUIRED', entryIndex, errors)
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'FUEL_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
-    if (upper(details.service_invoice) === 'NO') requireOne(details, 'responsible_declaration', ['YES', 'NO', 'NOT_PROVIDED'], 'Informe a situação da declaração do responsável pela instalação.', 'FUEL_DECLARATION_REQUIRED', entryIndex, errors)
-    requireOne(details, 'parts_invoice', options.partsInvoice, 'Informe a situação da nota fiscal das peças, quando aplicável.', 'FUEL_PARTS_INVOICE_REQUIRED', entryIndex, errors)
+    if (upper(details.engine_replaced) === 'YES') requireOne(details, 'engine_registered', options.yesNoUnknown, 'Informe se o novo motor já está cadastrado no Detran.', 'FUEL_ENGINE_REGISTERED_REQUIRED', entryIndex, errors)
   }
   if (ARMOR_CODES.has(code)) {
     requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço de blindagem.', 'ARMOR_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
@@ -268,17 +262,13 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     if (details.competition_acknowledgement !== true) errors.push({ ...field('competition_acknowledgement'), code: 'COMPETITION_ACK_REQUIRED', message: 'Confirme ciência das restrições de circulação em vias públicas.' })
   }
   if (code === 'PCD_ADAPTATION') {
-    requireOne(details, 'purpose', ['DRIVING', 'PASSENGER_TRANSPORT'], 'Informe a finalidade da adaptação.', 'PCD_PURPOSE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'change_type', ['INSTALLATION', 'REMOVAL'], 'Informe se a adaptação será instalada ou retirada.', 'PCD_CHANGE_TYPE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'purpose', ['DRIVING', 'PASSENGER_TRANSPORT', 'OTHER'], 'Informe a finalidade da adaptação.', 'PCD_PURPOSE_REQUIRED', entryIndex, errors)
+    requireOne(details, 'change_type', ['INSTALLATION', 'REMOVAL', 'OTHER'], 'Informe se a adaptação será instalada ou retirada.', 'PCD_CHANGE_TYPE_REQUIRED', entryIndex, errors)
     requireOne(details, 'structural_change', options.yesNoUnknown, 'Informe se existe alteração estrutural.', 'PCD_STRUCTURE_REQUIRED', entryIndex, errors)
     requireOne(details, 'safety_components_change', options.yesNoUnknown, 'Informe se há alteração em componentes de segurança.', 'PCD_SAFETY_REQUIRED', entryIndex, errors)
-    requireOne(details, 'parts_invoice', options.partsInvoice, 'Informe a situação da nota fiscal das peças.', 'PCD_PARTS_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'PCD_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
     required('complementary_description', 'Descreva a adaptação.')
   }
   if (code === 'DRIVING_SCHOOL_CONTROLS_INSTALLATION' || code === 'DRIVING_SCHOOL_CONTROLS_REMOVAL') {
-    requireOne(details, 'parts_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos componentes.', 'DRIVING_PARTS_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'DRIVING_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
     required('complementary_description', 'Descreva a instalação ou retirada.')
   }
   if (code === 'PASSENGER_CAPACITY_CHANGE') {
@@ -287,8 +277,6 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     positiveInteger('new_seats', 'SEATS_NEW_INVALID', 'Informe a nova lotação como número inteiro positivo.')
     requireOne(details, 'interior_rearrangement', options.yesNoUnknown, 'Informe se haverá rearranjo interno dos bancos.', 'SEATS_REARRANGEMENT_REQUIRED', entryIndex, errors)
     requireOne(details, 'safety_belts_change', options.yesNoUnknown, 'Informe se haverá alteração dos cintos de segurança.', 'SEATS_BELTS_REQUIRED', entryIndex, errors)
-    requireOne(details, 'parts_invoice', options.partsInvoice, 'Informe a situação da nota fiscal das peças.', 'SEATS_PARTS_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'SEATS_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
     required('complementary_description', 'Descreva a alteração da lotação.')
   }
   if (code === 'BODY_CHANGE') {
@@ -302,16 +290,11 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     requireOne(details, 'body_transition_code', ['UTILITY_TO_CARGO', 'CARGO_TO_UTILITY', 'OTHER'], 'Informe a transição de classificação.', 'BODY_TRANSITION_REQUIRED', entryIndex, errors)
     if (upper(details.body_transition_code) !== 'OTHER' && !isAllowedBodyTransition(details)) errors.push({ ...field('body_transition_code'), code: 'BODY_TRANSITION_UNSUPPORTED', message: 'Essa transição não está na matriz automática; o atendimento deverá analisá-la individualmente.' })
     requireOne(details, 'body_condition', ['NEW', 'USED', 'REFURBISHED', 'NOT_ACQUIRED'], 'Informe a condição da carroceria.', 'BODY_CONDITION_REQUIRED', entryIndex, errors)
-    requireOne(details, 'body_invoice', options.partsInvoice, 'Informe a situação da nota fiscal da carroceria.', 'BODY_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'BODY_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'homologation_document', options.yesNoUnknown, 'Informe se existe documentação de homologação.', 'BODY_HOMOLOGATION_REQUIRED', entryIndex, errors)
     required('complementary_description', 'Descreva a alteração da carroceria.')
   }
   if (code === 'CHASSIS_LENGTHENING' || code === 'CHASSIS_SHORTENING') {
     requireOne(details, 'construction_type', ['INDEPENDENT', 'UNIBODY', 'UNKNOWN'], 'Informe o tipo de construção, quando conhecido.', 'CHASSIS_CONSTRUCTION_REQUIRED', entryIndex, errors)
     for (const key of ['original_measure', 'new_measure']) if (text(details[key]) && (!Number.isFinite(Number(details[key])) || Number(details[key]) <= 0)) errors.push({ ...field(key), code: 'CHASSIS_MEASURE_INVALID', message: 'Informe uma medida positiva ou deixe em branco quando não souber.' })
-    requireOne(details, 'materials_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos materiais.', 'CHASSIS_MATERIALS_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'CHASSIS_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
     required('complementary_description', 'Descreva a alteração do chassi.')
   }
   if (code === 'AXLE_ADDITION') {
@@ -320,22 +303,16 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     positiveInteger('new_axles', 'AXLES_NEW_INVALID', 'Informe a nova quantidade de eixos.')
     requireOne(details, 'axle_condition', ['NEW', 'USED', 'NOT_PURCHASED'], 'Informe a condição do eixo.', 'AXLE_CONDITION_REQUIRED', entryIndex, errors)
     requireOne(details, 'axle_type', ['CONVENTIONAL', 'DIRECTIONAL', 'SELF_DIRECTIONAL', 'UNKNOWN'], 'Informe o tipo de eixo.', 'AXLE_TYPE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'axle_invoice', options.partsInvoice, 'Informe a situação da nota fiscal do eixo.', 'AXLE_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'AXLE_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
     required('complementary_description', 'Descreva a inclusão do eixo.')
   }
   if (code === 'MOTORHOME_CONVERSION') {
     requireOne(details, 'specialized_company', options.yesNoUnknown, 'Informe se a transformação será realizada por empresa especializada.', 'MOTORHOME_COMPANY_REQUIRED', entryIndex, errors)
     requireOne(details, 'cat_document', options.yesNoUnknown, 'Informe se possui CAT referente à transformação.', 'MOTORHOME_CAT_REQUIRED', entryIndex, errors)
-    requireOne(details, 'equipment_invoice', options.partsInvoice, 'Informe a situação da nota fiscal dos equipamentos.', 'MOTORHOME_EQUIPMENT_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'MOTORHOME_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
     required('complementary_description', 'Descreva a transformação.')
   }
   if (code === 'LOAD_DEVICE_CHANGE') {
     requireOne(details, 'device_type', ['BOX', 'RACK', 'SADDLEBAG', 'SIDE_BOX', 'OTHER'], 'Informe o tipo de dispositivo de carga.', 'LOAD_DEVICE_TYPE_REQUIRED', entryIndex, errors)
     requireOne(details, 'within_limits', options.yesNoUnknown, 'Informe se o dispositivo respeita os limites aplicáveis.', 'LOAD_DEVICE_LIMITS_REQUIRED', entryIndex, errors)
-    requireOne(details, 'device_invoice', options.partsInvoice, 'Informe a situação da nota fiscal do dispositivo.', 'LOAD_DEVICE_INVOICE_REQUIRED', entryIndex, errors)
-    requireOne(details, 'service_invoice', options.invoice, 'Informe a situação da nota fiscal do serviço.', 'LOAD_DEVICE_SERVICE_INVOICE_REQUIRED', entryIndex, errors)
     required('complementary_description', 'Descreva o dispositivo de carga.')
   }
   if (code === 'SPECIES_OTHER') {
@@ -399,8 +376,15 @@ export function assessModificationRule(entry, category = '') {
     if (declared === 'UNKNOWN') return manual('Informe as medidas dos pneus, a projeção além dos para-lamas e o contato com componentes para concluir a análise.')
     return manual('A conformidade de rodas e pneus exige uma declaração favorável ou informações técnicas compatíveis.')
   }
-  if (GNV_CODES.has(code)) return invoiceOk(details.service_invoice) && (code === 'GNV_REMOVAL' || affirmative(details.inmetro_registration)) && (code !== 'GNV_INSTALLATION' || partsInvoiceOk(details.components_invoice)) && !(['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory) && code === 'GNV_INSTALLATION') ? automatic() : manual('A documentação ou a homologação do sistema de GNV exige conferência.')
-  if (code === FUEL_CODE) return upper(details.current_fuel) !== upper(details.new_fuel) && !['DIESEL', 'OTHER'].includes(upper(details.new_fuel)) && upper(details.engine_replaced) === 'NO' && (invoiceOk(details.service_invoice) || (upper(details.service_invoice) === 'NO' && affirmative(details.responsible_declaration))) && partsInvoiceOk(details.parts_invoice) ? automatic() : manual('A alteração de combustível exige conferência documental.')
+  if (GNV_CODES.has(code)) return !(['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory) && code === 'GNV_INSTALLATION') ? automatic() : manual('A instalação de GNV não está disponível para motocicletas.')
+  if (code === FUEL_CODE) {
+    const compatibleFuel = upper(details.current_fuel) !== upper(details.new_fuel) && !['DIESEL', 'OTHER'].includes(upper(details.new_fuel))
+    if (!compatibleFuel) return manual('A alteração de combustível exige combustíveis diferentes e compatíveis.')
+    if (upper(details.engine_replaced) === 'NO') return automatic()
+    if (upper(details.engine_replaced) === 'YES' && upper(details.engine_registered) === 'YES') return automatic()
+    if (upper(details.engine_replaced) === 'YES' && upper(details.engine_registered) === 'NO') return { ...manual('Para regularizar a alteração de combustível, é necessário cadastrar o novo motor antes de concluir este serviço.'), redirect_to: '/orcamento/cadastro-de-motor', redirect_code: 'ENGINE_REGISTRATION_REQUIRED' }
+    return manual('Informe se o novo motor já está cadastrado no Detran.')
+  }
   if (ARMOR_CODES.has(code)) return upper(details.structural_change) === 'NO' && invoiceOk(details.service_invoice) && (code === 'SECURITY_ARMOR_REMOVAL' || partsInvoiceOk(details.materials_invoice)) ? automatic() : manual('A blindagem exige conferência de estrutura e documentação.')
   if (PERFORMANCE_CODES.has(code)) {
     const data = performanceDetails(code, details)
@@ -413,10 +397,10 @@ export function assessModificationRule(entry, category = '') {
     const age = new Date().getFullYear() - Number(details.manufacture_year)
     return age > 30 && upper(details.condition) === 'ORIGINAL' && affirmative(details.has_certificate) ? automatic() : manual('O registro de coleção depende de idade, originalidade e certificado.')
   }
-  if (code === 'PCD_ADAPTATION') return upper(details.structural_change) === 'NO' && upper(details.safety_components_change) === 'NO' && partsInvoiceOk(details.parts_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A adaptação PCD exige conferência de segurança e documentação.')
-  if (code === 'PASSENGER_CAPACITY_CHANGE') return Number(details.new_seats) < Number(details.current_seats) && upper(details.interior_rearrangement) === 'NO' && upper(details.safety_belts_change) === 'NO' && partsInvoiceOk(details.parts_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A alteração de lotação depende do enquadramento e da segurança do veículo.')
-  if (code === 'BODY_CHANGE') return isAllowedBodyTransition(details) && affirmative(details.homologation_document) && partsInvoiceOk(details.body_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('A carroceria exige uma transição prevista na matriz e documentação de homologação.')
-  if (code === 'LOAD_DEVICE_CHANGE') return upper(details.device_type) !== 'OTHER' && affirmative(details.within_limits) && partsInvoiceOk(details.device_invoice) && invoiceOk(details.service_invoice) ? automatic() : manual('O dispositivo de carga exige conferência de finalidade, limites e documentos.')
+  if (code === 'PCD_ADAPTATION') return upper(details.structural_change) === 'NO' && upper(details.safety_components_change) === 'NO' ? automatic() : manual('A adaptação PCD exige conferência de segurança e estrutura.')
+  if (code === 'PASSENGER_CAPACITY_CHANGE') return Number(details.new_seats) > 0 && Number(details.current_seats) > 0 && Number(details.new_seats) <= Number(details.current_seats) && upper(details.interior_rearrangement) === 'NO' && upper(details.safety_belts_change) === 'NO' ? automatic() : manual('A alteração de lotação depende do enquadramento e da segurança do veículo.')
+  if (code === 'BODY_CHANGE') return isAllowedBodyTransition(details) ? automatic() : manual('A carroceria exige uma transição prevista na matriz para análise automática.')
+  if (code === 'LOAD_DEVICE_CHANGE') return upper(details.device_type) !== 'OTHER' && affirmative(details.within_limits) ? automatic() : manual('O dispositivo de carga exige conferência de finalidade e limites.')
   if (SPECIES_CODES.has(code) || ADDITIONAL_CODES.has(code)) return manual('Esta modalidade permanece sujeita à análise individual e à homologação declarativa.')
   return ['NO', 'UNKNOWN'].includes(effectiveModificationCompliance(entry)) ? manual('A conformidade informada não permite aprovação automática.') : automatic()
 }
@@ -436,6 +420,7 @@ export function blocksModificationAutomatically(entry, category) {
 export function isChargeableModification(entry) {
   const code = upper(entry?.code)
   const details = entry?.details && typeof entry.details === 'object' ? entry.details : {}
+  if (details.included_in_parent_service === true) return false
   if (COLOR_CODES.has(code) && upper(details.coverage) === 'NO') return false
   if (PERFORMANCE_CODES.has(code)) { const variation = calculatePerformanceVariation(code, details); if (variation === 0) return false }
   return true

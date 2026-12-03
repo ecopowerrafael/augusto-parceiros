@@ -21,20 +21,19 @@ describe('Fase 3.20 C.2 — detalhes de modificações', () => {
     expect(evaluate({ 'modifications.additional': [entry('GNV_REMOVAL', { service_invoice: 'YES' })] }, 'GNV_REMOVAL').viability).toBe('VIABLE')
   })
 
-  it('valida combustível, declaração substitutiva e encaminha diesel ou motor substituído', () => {
-    const base = { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'NO', service_invoice: 'NO', responsible_declaration: 'YES', parts_invoice: 'YES', complementary_description: 'Conversão documentada.' }
+  it('valida combustível e encaminha diesel ou motor não cadastrado', () => {
+    const base = { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'NO', complementary_description: 'Conversão planejada.' }
     expect(evaluate({ 'modifications.additional': [entry('FUEL_CHANGE', base)] }, 'FUEL_CHANGE').viability).toBe('VIABLE')
     expect(() => evaluate({ 'modifications.additional': [entry('FUEL_CHANGE', { ...base, new_fuel: 'GASOLINE' })] }, 'FUEL_CHANGE')).toThrow('INVALID_SIMULATION_INPUT')
     expect(evaluate({ 'modifications.additional': [entry('FUEL_CHANGE', { ...base, new_fuel: 'DIESEL' })] }, 'FUEL_CHANGE').viability).toBe('MANUAL_REVIEW')
-    expect(evaluate({ 'modifications.additional': [entry('FUEL_CHANGE', { ...base, engine_replaced: 'YES' })] }, 'FUEL_CHANGE').viability).toBe('MANUAL_REVIEW')
+    expect(evaluate({ 'modifications.additional': [entry('FUEL_CHANGE', { ...base, engine_replaced: 'YES', engine_registered: 'YES' })] }, 'FUEL_CHANGE').viability).toBe('VIABLE')
+    expect(() => evaluate({ 'modifications.additional': [entry('FUEL_CHANGE', { ...base, engine_replaced: 'YES' })] }, 'FUEL_CHANGE')).toThrow('INVALID_SIMULATION_INPUT')
   })
 
-  it('encaminha blindagem estrutural e aceita retirada sem alteração estrutural como análise inicial', () => {
-    const base = { service_invoice: 'YES', materials_invoice: 'YES', structural_change: 'NO', complementary_description: 'Retirada sem alteração estrutural.' }
-    expect(evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_REMOVAL', base)] }, 'SECURITY_ARMOR_REMOVAL').viability).toBe('VIABLE')
-    expect(evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_REMOVAL', { service_invoice: 'YES', structural_change: 'NO' })] }, 'SECURITY_ARMOR_REMOVAL').viability).toBe('VIABLE')
-    expect(evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_INSTALLATION', { ...base, structural_change: 'YES', complementary_description: 'Instalação com alteração estrutural.' })] }, 'SECURITY_ARMOR_INSTALLATION').viability).toBe('MANUAL_REVIEW')
-    expect(() => evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_INSTALLATION', base), entry('SECURITY_ARMOR_REMOVAL', base)] }, 'SECURITY_ARMOR_INSTALLATION')).toThrow('INVALID_SIMULATION_INPUT')
+  it('rejeita blindagem fora do catálogo de novas contratações', () => {
+    const base = { structural_change: 'NO', complementary_description: 'Retirada sem alteração estrutural.' }
+    expect(() => evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_REMOVAL', base)] }, 'SECURITY_ARMOR_REMOVAL')).toThrow('INVALID_SIMULATION_INPUT')
+    expect(() => evaluate({ 'modifications.additional': [entry('SECURITY_ARMOR_INSTALLATION', base)] }, 'SECURITY_ARMOR_INSTALLATION')).toThrow('INVALID_SIMULATION_INPUT')
   })
 
   it('reconstrói a descrição de cor, preserva status jurídico e não cobra item único até 50%', () => {

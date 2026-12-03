@@ -67,4 +67,11 @@ describe('fluxo híbrido de regularização de motor', () => {
     expect(otherState.viability).toBe('MANUAL_REVIEW')
     expect(unknown.viability).toBe('MANUAL_REVIEW')
   })
+
+  it('inclui alteração de combustível no cadastro de motor sem cobrança adicional', () => {
+    const result = evaluateMotor({ answers: { ...base, 'vehicle_target.fuel': 'GASOLINE', 'vehicle_donor.fuel': 'ETHANOL', 'engine.additional_fuel_change': 'YES' }, billingItems: charges })
+    expect(result.values['modifications.additional'][0].code).toBe('FUEL_CHANGE')
+    expect(result.items.filter((item) => item.code === 'ADDITIONAL_MODIFICATION')).toHaveLength(0)
+    expect(result.values['modifications.additional'][0].details.included_in_parent_service).toBe(true)
+  })
 })

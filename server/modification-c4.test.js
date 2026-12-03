@@ -31,7 +31,7 @@ describe('Fase 3.20 C.4 — formulários de modificações', () => {
   it('preserva detalhes de carroceria e separa data do equipamento do ano do veículo', () => {
     const details = { vehicle_type: 'UTILITY', current_species: 'MIXED', current_body_type: 'PICKUP', intended_species: 'CARGO', new_body_type: 'TRUCK_BODY', body_transition_code: 'UTILITY_TO_CARGO', body_condition: 'USED', body_manufacture_date: '2002-05-07', body_invoice: 'YES', service_invoice: 'YES', homologation_document: 'UNKNOWN', complementary_description: 'Substituição da carroceria.' }
     expect(validateModificationSpecificDetails({ code: 'BODY_CHANGE', details }, 0)).toEqual([])
-    expect(evaluate('BODY_CHANGE', details).viability).toBe('MANUAL_REVIEW')
+    expect(evaluate('BODY_CHANGE', details).viability).toBe('VIABLE')
   })
 
   it('mantém chassi monobloco e medidas desconhecidas como análise especializada', () => {
@@ -56,14 +56,7 @@ describe('Fase 3.20 C.4 — formulários de modificações', () => {
   })
 
   it('usa a categoria validada do veículo, ignora categoria arbitrária da entrada e limpa itens comerciais em análise manual', () => {
-    const power = { original_power_cv: '100', new_power_cv: '105', engine_replaced: 'NO', parts_invoice: 'YES', service_invoice: 'YES', complementary_description: 'Alteração informada.' }
-    const result = evaluate('POWER_CHANGE', power)
-    expect(result.viability).toBe('VIABLE')
-    const manual = evaluate('POWER_CHANGE', { ...power, new_power_cv: '120' })
-    expect(manual.viability).toBe('MANUAL_REVIEW')
-    expect(manual.commercial_available).toBe(false)
-    expect(manual.total_cents).toBeNull()
-    expect(manual.items).toEqual([])
-    expect(manual.display_items).toEqual([])
+    const power = { original_power_cv: '100', new_power_cv: '105', engine_replaced: 'NO', complementary_description: 'Alteração informada.' }
+    expect(() => evaluate('POWER_CHANGE', power)).toThrow('INVALID_SIMULATION_INPUT')
   })
 })

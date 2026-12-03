@@ -98,6 +98,11 @@ describe('configuração no-code de serviços', () => {
     expect(twoAdditional.items.find((item) => item.code === 'SERVICE_FEE').total_cents).toBe(16000)
   })
   it('rejeita duplicidade, item inativo e cadastro de motor no grupo repetível', () => { expect(() => evaluateService({ fields: [{ field_key: 'modifications.additional', field_type: 'REPEATABLE_MODIFICATIONS' }], modificationCatalog: [{ code: 'COLOR_CHANGE', status: 'INACTIVE', requires_description: false }], answers: { 'modifications.additional': [{ code: 'COLOR_CHANGE' }, { code: 'COLOR_CHANGE' }, { code: 'ENGINE_REGISTRATION' }] } })).toThrow('INVALID_SIMULATION_INPUT') })
+  it('rejeita blindagem, potência e cilindrada como novas modificações genéricas', () => {
+    for (const code of ['SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL', 'POWER_CHANGE', 'CYLINDER_CHANGE']) {
+      expect(() => evaluateServiceRaw({ fields: [{ field_key: 'modifications.additional', field_type: 'REPEATABLE_MODIFICATIONS' }], modificationCatalog: [{ code, status: 'ACTIVE' }], answers: { 'modifications.additional': [{ code, details: {} }] } })).toThrow('INVALID_SIMULATION_INPUT')
+    }
+  })
   it('rejeita modificação fora dos escopos de categoria ou UF configurados', () => {
     const catalog = [{ code: 'COLOR_CHANGE', status: 'ACTIVE', requires_description: false, vehicle_category_codes: ['AUTOMOBILE'], ufs: ['SP'] }]
     const base = { fields: [{ field_key: 'vehicle_target.category', field_type: 'SINGLE_SELECT' }, { field_key: 'vehicle_target.state', field_type: 'SINGLE_SELECT' }, { field_key: 'modifications.additional', field_type: 'REPEATABLE_MODIFICATIONS' }], modificationCatalog: catalog, answers: { 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'RJ', 'modifications.additional': [{ code: 'COLOR_CHANGE', details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' } }] } }

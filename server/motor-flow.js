@@ -29,6 +29,8 @@ export const MOTOR_FIELDS = [
   { field_key: 'vehicle_donor.power_cv', label: 'Potência do motor (CV)', field_type: 'DECIMAL', is_required: true, display_order: 100, visibility_condition: { all: [condition('vehicle_target.category', 'NOT_EQUALS', 'MOTORCYCLE'), { any: [condition('engine.identification_mode', 'EQUALS', 'PLATE'), condition('engine.identification_mode', 'EQUALS', 'MANUAL')] }] } },
   { field_key: 'vehicle_donor.engine_cc', label: 'Cilindrada do motor (cm³)', field_type: 'INTEGER', is_required: true, display_order: 110, visibility_condition: { all: [condition('vehicle_target.category', 'NOT_EQUALS', 'MOTORCYCLE'), { any: [condition('engine.identification_mode', 'EQUALS', 'PLATE'), condition('engine.identification_mode', 'EQUALS', 'MANUAL')] }] } },
   { field_key: 'vehicle_donor.fuel', label: 'Combustível do motor', field_type: 'SINGLE_SELECT', is_required: true, display_order: 120, visibility_condition: { all: [condition('vehicle_target.category', 'NOT_EQUALS', 'MOTORCYCLE'), { any: [condition('engine.identification_mode', 'EQUALS', 'PLATE'), condition('engine.identification_mode', 'EQUALS', 'MANUAL')] }] } },
+  { field_key: 'engine.additional_fuel_change', label: 'Incluir a alteração de combustível no mesmo pedido?', field_type: 'SINGLE_SELECT', is_required: false, display_order: 125, visibility_condition: { field: 'vehicle_target.category', operator: 'NOT_EQUALS', value: 'MOTORCYCLE' } },
+  { field_key: 'modifications.additional', label: 'Modificações complementares', field_type: 'REPEATABLE_MODIFICATIONS', is_required: false, display_order: 126, visibility_condition: { field: 'vehicle_target.category', operator: 'NOT_EQUALS', value: 'MOTORCYCLE' } },
   { field_key: 'motorcycle.compatibility_declaration', label: 'Declaro que o motor possui a mesma cilindrada da motocicleta original.', description: 'Esta declaração permite uma análise preliminar e não garante aprovação oficial.', field_type: 'CHECKBOX', is_required: true, display_order: 130, visibility_condition: condition('vehicle_target.category', 'EQUALS', 'MOTORCYCLE') },
 ]
 
@@ -39,6 +41,7 @@ export const MOTOR_OPTIONS = {
   'engine.identification_mode': [{ value: 'PLATE', label: 'Consultar pela placa' }, { value: 'MANUAL', label: 'Informar dados manualmente' }, { value: 'UNKNOWN', label: 'Não sei informar' }],
   'vehicle_target.fuel': [{ value: 'ALCOHOL', label: 'Álcool' }, { value: 'GASOLINE', label: 'Gasolina' }, { value: 'DIESEL', label: 'Diesel' }, { value: 'FLEX', label: 'Flex' }],
   'vehicle_donor.fuel': [{ value: 'ALCOHOL', label: 'Álcool' }, { value: 'GASOLINE', label: 'Gasolina' }, { value: 'DIESEL', label: 'Diesel' }, { value: 'FLEX', label: 'Flex' }],
+  'engine.additional_fuel_change': [{ value: 'YES', label: 'Sim' }, { value: 'NO', label: 'Não' }],
 }
 
 const MOTOR_RULES = [
@@ -102,6 +105,11 @@ export async function loadMotorCommercialConfig(pool = getDatabasePool(), role =
 
 export function evaluateMotor({ answers, billingItems = [] }) {
   const input = normalizeMotorAnswers(answers)
+  const targetFuel = String(input['vehicle_target.fuel'] || '').toUpperCase()
+  const donorFuel = String(input['vehicle_donor.fuel'] || '').toUpperCase()
+  const includeFuelChange = input['engine.additional_fuel_change'] === 'YES' && targetFuel && donorFuel && targetFuel !== donorFuel
+  const modificationCatalog = includeFuelChange ? [{ code: 'FUEL_CHANGE', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: false, vehicle_category_codes: [] }] : []
+  if (includeFuelChange) input['modifications.additional'] = [{ code: 'FUEL_CHANGE', compliance: 'YES', description: 'Alteração de combustível', details: { current_fuel: targetFuel, new_fuel: donorFuel, engine_replaced: 'YES', engine_registered: 'YES', included_in_parent_service: true } }]
   const pendingEstimatedCc = new Set()
   for (const prefix of ['vehicle_target', 'vehicle_donor']) if (input[`${prefix}.engine_cc_estimated`] === true && input[`${prefix}.engine_cc_estimated_confirmation`] !== true) { delete input[`${prefix}.engine_cc`]; pendingEstimatedCc.add(`${prefix}.engine_cc`) }
   const category = String(input['vehicle_target.category'] || '').toUpperCase()
@@ -114,7 +122,7 @@ export function evaluateMotor({ answers, billingItems = [] }) {
   const fields = MOTOR_FIELDS.map((field) => ({ ...field, id: field.field_key, field_type: field.field_type, is_required: pendingEstimatedCc.has(field.field_key) ? false : field.is_required }))
   const options = Object.entries(MOTOR_OPTIONS).flatMap(([fieldKey, values]) => values.map((option, index) => ({ id: `${fieldKey}-${index}`, field_id: fieldKey, field_key: fieldKey, option_value: option.value, option_label: option.label })))
   const rules = MOTOR_RULES.map((rule) => ({ ...rule, expected_result: rule.expected_result, vehicle_category_code: rule.vehicle_category_code }))
-  return evaluateService({ fields, options, billingItems, rules, documents: MOTOR_DOCUMENTS, messages: MOTOR_MESSAGES, answers: input })
+  return evaluateService({ fields, options, billingItems, rules, documents: MOTOR_DOCUMENTS, messages: MOTOR_MESSAGES, answers: input, modificationCatalog })
 }
 
 async function manualContact(pool) { try { const [rows] = await pool.execute('SELECT manual_whatsapp, manual_team_name, manual_message_template FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001']); return rows[0] || null } catch (error) { if (['ER_NO_SUCH_COLUMN', 'ER_NO_SUCH_TABLE'].includes(error.code)) return null; throw error } }

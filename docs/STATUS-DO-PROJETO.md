@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.10.18 — simplificação comercial e operacional em preparação
+
+- Branch `fix/0-10-18-modifications-commercial-flow` em preparação, sem merge na main nesta etapa.
+- A contratação inicial não bloqueia modalidades que começam pela autorização por exigir nota fiscal, CSV, ECV, certificado ou comprovante da execução; os documentos continuam no acompanhamento operacional quando aplicáveis.
+- GNV e alteração de combustível foram ajustados; potência, cilindrada e blindagem não aparecem em novas contratações de Outras Modificações, sem exclusão de históricos.
+- Validação local direcionada aprovada; suíte completa, build e homologação online ainda pendentes. Não houve SQL remoto, migration nova ou chamada paga à Simples API.
+
 ## 0.10.17 — catálogo completo em preparação
 
 - Branch `feature/0-10-17-complete-modifications` baseada na main `cec2720806fd0aff4eccda9e987e3f874cc3beb7`.

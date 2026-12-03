@@ -52,20 +52,16 @@ describe('MODIFICATIONS_V1', () => {
     expect(incompatibleUnknown.reasons.join(' ')).toContain('para-lamas')
   })
 
-  it('avalia as cinco modalidades do Grupo B no fluxo completo', () => {
+  it('avalia GNV e combustível sem exigir documentos da execução', () => {
     const catalog = [
       { code: 'GNV_INSTALLATION', name: 'Instalação de GNV', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
       { code: 'GNV_REMOVAL', name: 'Retirada de GNV', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
       { code: 'FUEL_CHANGE', name: 'Alteração de combustível', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
-      { code: 'SECURITY_ARMOR_INSTALLATION', name: 'Instalação de blindagem', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
-      { code: 'SECURITY_ARMOR_REMOVAL', name: 'Retirada de blindagem', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
     ]
     const cases = [
-      { code: 'GNV_INSTALLATION', details: { service_invoice: 'YES', inmetro_registration: 'YES', components_invoice: 'YES' } },
-      { code: 'GNV_REMOVAL', details: { service_invoice: 'YES' } },
-      { code: 'FUEL_CHANGE', details: { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'NO', service_invoice: 'YES', parts_invoice: 'YES' } },
-      { code: 'SECURITY_ARMOR_INSTALLATION', details: { service_invoice: 'YES', materials_invoice: 'YES', structural_change: 'NO' } },
-      { code: 'SECURITY_ARMOR_REMOVAL', details: { service_invoice: 'YES', structural_change: 'NO' } },
+      { code: 'GNV_INSTALLATION', details: {} },
+      { code: 'GNV_REMOVAL', details: {} },
+      { code: 'FUEL_CHANGE', details: { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'NO' } },
     ]
     for (const entry of cases) {
       const result = evaluateModifications({ answers: { ...base, 'modifications.additional': [entry] }, billingItems: billing, modificationCatalog: catalog })
@@ -74,27 +70,25 @@ describe('MODIFICATIONS_V1', () => {
     }
   })
 
-  it('mantém análise manual para respostas desconhecidas ou incompatíveis do Grupo B', () => {
+  it('mantém análise manual para combustível incompatível e rejeita modalidades fora do catálogo comercial', () => {
     const catalog = [
       { code: 'GNV_INSTALLATION', name: 'Instalação de GNV', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
       { code: 'GNV_REMOVAL', name: 'Retirada de GNV', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
       { code: 'FUEL_CHANGE', name: 'Alteração de combustível', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
-      { code: 'SECURITY_ARMOR_INSTALLATION', name: 'Instalação de blindagem', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
-      { code: 'SECURITY_ARMOR_REMOVAL', name: 'Retirada de blindagem', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 },
     ]
     const cases = [
-      { code: 'GNV_INSTALLATION', details: { service_invoice: 'YES', inmetro_registration: 'UNKNOWN', components_invoice: 'YES' } },
-      { code: 'GNV_REMOVAL', details: { service_invoice: 'NO' } },
-      { code: 'FUEL_CHANGE', details: { current_fuel: 'GASOLINE', new_fuel: 'DIESEL', engine_replaced: 'NO', service_invoice: 'YES', parts_invoice: 'YES' } },
-      { code: 'SECURITY_ARMOR_INSTALLATION', details: { service_invoice: 'YES', materials_invoice: 'YES', structural_change: 'UNKNOWN' } },
-      { code: 'SECURITY_ARMOR_REMOVAL', details: { service_invoice: 'YES', structural_change: 'YES' } },
+      { code: 'FUEL_CHANGE', details: { current_fuel: 'GASOLINE', new_fuel: 'DIESEL', engine_replaced: 'NO' } },
+      { code: 'SECURITY_ARMOR_INSTALLATION', details: {} },
     ]
-    for (const entry of cases) {
+    for (const entry of cases.slice(0, 1)) {
       const result = evaluateModifications({ answers: { ...base, 'modifications.additional': [entry] }, billingItems: billing, modificationCatalog: catalog })
       expect(result.viability, entry.code).toBe('MANUAL_REVIEW')
       expect(result.commercial_available, entry.code).toBe(false)
       expect(result.total_cents, entry.code).toBeNull()
       expect(result.reasons.length, entry.code).toBeGreaterThan(0)
+    }
+    for (const code of ['SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL', 'POWER_CHANGE', 'CYLINDER_CHANGE']) {
+      expect(() => evaluateModifications({ answers: { ...base, 'modifications.additional': [{ code }] }, billingItems: billing, modificationCatalog: [{ code, name: code, status: 'ACTIVE', legal_status: 'CONFIRMED' }] })).toThrow('INVALID_SIMULATION_INPUT')
     }
   })
 })

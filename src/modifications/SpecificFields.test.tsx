@@ -58,8 +58,9 @@ describe('checklists específicos de modificações', () => {
   it('renderiza os campos específicos de GNV, combustível e blindagem', () => {
     const onChange = vi.fn()
     render(<><GnvFields entry={{ id: '1', code: 'GNV_INSTALLATION' }} onChange={onChange} /><FuelChangeFields entry={{ id: '2', code: 'FUEL_CHANGE' }} onChange={onChange} /><ArmorFields entry={{ id: '3', code: 'SECURITY_ARMOR_REMOVAL' }} onChange={onChange} /></>)
-    expect(screen.getAllByText('Possui nota fiscal do serviço? *')).toHaveLength(3)
-    expect(screen.getAllByText('A empresa responsável pelo serviço possui registro no Inmetro? *')).toHaveLength(1)
+    expect(screen.getAllByText('Possui nota fiscal do serviço? *')).toHaveLength(1)
+    expect(screen.queryByText('A empresa responsável pelo serviço possui registro no Inmetro? *')).toBeNull()
+    expect(screen.getByText(/O primeiro passo será solicitar a autorização de modificação/)).toBeTruthy()
     expect(screen.queryByText('Descrição da modificação *')).toBeNull()
     expect(screen.getAllByText('Observações complementares (opcional)')).toHaveLength(3)
     expect(screen.getByText('Combustível atual *')).toBeTruthy()

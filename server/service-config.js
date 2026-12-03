@@ -10,7 +10,7 @@ export const ACTION_TYPES = ['ADD_BILLING_ITEM', 'REMOVE_BILLING_ITEM', 'SET_QUA
 export const DERIVED_FIELD_KEYS = ['vehicle_target.plate_pattern', 'vehicle_donor.plate_pattern']
 const DERIVED_FIELD_SOURCES = { 'vehicle_target.plate_pattern': 'vehicle_target.plate', 'vehicle_donor.plate_pattern': 'vehicle_donor.plate' }
 const ADDITIONAL_CODES = new Set(['PCD_ADAPTATION', 'DRIVING_SCHOOL_CONTROLS_INSTALLATION', 'DRIVING_SCHOOL_CONTROLS_REMOVAL', 'PASSENGER_CAPACITY_CHANGE', 'BODY_CHANGE', 'CHASSIS_LENGTHENING', 'CHASSIS_SHORTENING', 'AXLE_ADDITION', 'MOTORHOME_CONVERSION', 'LOAD_DEVICE_CHANGE', 'SPECIES_OTHER', 'OTHER_MODIFICATION'])
-const CONTEXT_SAFE_CODES = new Set(['COLOR_CHANGE', 'WRAPPING', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE', 'SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL', 'POWER_CHANGE', 'CYLINDER_CHANGE', 'SPECIES_COLLECTION', 'SPECIES_COMPETITION', ...ADDITIONAL_CODES])
+const CONTEXT_SAFE_CODES = new Set(['COLOR_CHANGE', 'WRAPPING', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE', 'SPECIES_COLLECTION', 'SPECIES_COMPETITION', ...ADDITIONAL_CODES])
 
 const refSchema = z.object({ field: z.string().trim().min(1).max(100) }).strict()
 const leafSchema = z.object({ field: z.string().trim().min(1).max(100), operator: z.enum(OPERATORS), value: z.unknown().optional(), value2: z.unknown().optional(), valueField: z.string().trim().min(1).max(100).optional(), values: z.array(z.unknown()).max(100).optional() }).strict()
@@ -205,7 +205,7 @@ export function validateConfiguration(fields, conditions = []) {
 }
 
 export const SERVICE_CONTEXTS = Object.freeze({ SUSPENSION: 'SUSPENSION_V1', MODIFICATIONS: 'MODIFICATIONS_V1' })
-const SUSPENSION_ADDITIONAL_CODES = new Set(['COLOR_CHANGE', 'WRAPPING', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE', 'SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL', 'POWER_CHANGE', 'CYLINDER_CHANGE'])
+const SUSPENSION_ADDITIONAL_CODES = new Set(['COLOR_CHANGE', 'WRAPPING', 'GNV_INSTALLATION', 'GNV_REMOVAL', 'FUEL_CHANGE'])
 const MODIFICATIONS_OWN_CODES = new Set([...CONTEXT_SAFE_CODES, 'WHEELS_TIRES'])
 
 function validateModificationAnswers(values, catalog = [], serviceContext = 'GENERIC') {
@@ -269,15 +269,13 @@ function displayItems(items, values, catalog) {
   const rawAdditional = Array.isArray(values['modifications.additional']) ? values['modifications.additional'].filter((entry) => entry && typeof entry === 'object' && String(entry.code || '').trim() && isChargeableModification(entry)) : []
   const additional = []
   let colorPair = []
-  let performancePair = []
   for (const entry of rawAdditional) {
     const code = String(entry.code || '').toUpperCase()
     if (['COLOR_CHANGE', 'WRAPPING'].includes(code)) { colorPair.push(entry); continue }
-    if (['POWER_CHANGE', 'CYLINDER_CHANGE'].includes(code)) { performancePair.push(entry); continue }
+    if (['POWER_CHANGE', 'CYLINDER_CHANGE'].includes(code)) continue
     additional.push(entry)
   }
   if (colorPair.length) additional.push({ ...colorPair[0], code: 'COLOR_CHANGE_WRAPPING', description: colorPair.map((entry) => String(entry.description || '').trim()).filter(Boolean).join(' / ') })
-  if (performancePair.length) additional.push({ ...performancePair[0], code: 'POWER_CYLINDER_CHANGE', description: performancePair.map((entry) => String(entry.description || '').trim()).filter(Boolean).join(' / ') })
   if (!additional.length) return items.filter((item) => item.code !== 'ADDITIONAL_MODIFICATION')
   const base = items.find((item) => item.code === 'ADDITIONAL_MODIFICATION')
   if (!base) return items
@@ -362,12 +360,12 @@ export function evaluateService({ fields, options = [], billingItems = [], rules
   if (Array.isArray(values['modifications.additional'])) {
     for (const entry of values['modifications.additional']) {
       const assessment = assessModificationRule(entry, values['vehicle_target.category'])
-      if (assessment.manualReview && assessment.reason) trace.push({ rule: `Análise manual: ${assessment.code}`, matched: true, expectedResult: 'MANUAL_REVIEW', description: assessment.reason })
+      if (assessment.manualReview && assessment.reason) trace.push({ rule: `Análise manual: ${assessment.code}`, matched: true, expectedResult: 'MANUAL_REVIEW', description: assessment.reason, redirect_to: assessment.redirect_to || null, redirect_code: assessment.redirect_code || null })
     }
   }
   for (const item of modificationCatalog) for (const document of item.documents || []) if (selectedModificationCodes.has(String(item.code)) && document.requirement_type !== 'DISPENSED') { const condition = document.condition_expression ? (typeof document.condition_expression === 'string' ? JSON.parse(document.condition_expression) : document.condition_expression) : null; if (!condition || evaluateCondition(condition, values)) documentsResult.push(document) }
   const uniqueDocuments = [...new Map(documentsResult.map((document) => [String(document.document_code || document.name), document])).values()]
-  const onlyNonChargeableChange = Array.isArray(values['modifications.additional']) && values['modifications.additional'].length > 0 && chargeableAdditionalEntries(values['modifications.additional']).length === 0 && values['modifications.additional'].every((entry) => ['COLOR_CHANGE', 'WRAPPING', 'POWER_CHANGE', 'CYLINDER_CHANGE'].includes(String(entry?.code || '').toUpperCase())) && !values['suspension.change_type'] && !values['wheels.include']
+  const onlyNonChargeableChange = Array.isArray(values['modifications.additional']) && values['modifications.additional'].length > 0 && chargeableAdditionalEntries(values['modifications.additional']).length === 0 && values['modifications.additional'].every((entry) => ['COLOR_CHANGE', 'WRAPPING'].includes(String(entry?.code || '').toUpperCase())) && !values['suspension.change_type'] && !values['wheels.include']
   if (onlyNonChargeableChange) { appliedItems.delete('TRANSFER_FEE'); appliedItems.delete('SERVICE_FEE') }
   const items = [...appliedItems.values()].map((item) => { const quantity = quantityFor(item, values); return { ...item, quantity, amount_cents: item.amount_override_cents ?? item.default_amount_cents, total_cents: item.amount_override_cents !== null && item.amount_override_cents !== undefined ? Number(item.amount_override_cents) * quantity : (item.default_amount_cents === null ? null : Number(item.default_amount_cents) * quantity) } })
   const viable = viability === 'VIABLE' || viability === 'VIABLE_WITH_REQUIREMENTS'

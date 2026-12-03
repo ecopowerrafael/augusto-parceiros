@@ -11,7 +11,7 @@ export const MODIFICATIONS_IMPLEMENTATION = 'MODIFICATIONS_V1'
 export const MODIFICATIONS_RULES_VERSION = '2026-11-28'
 const categories = [{ value: 'AUTOMOBILE', label: 'Automóvel' }, { value: 'PICKUP', label: 'Picape' }, { value: 'MOTORCYCLE', label: 'Motocicleta' }, { value: 'TRUCK', label: 'Caminhão' }, { value: 'BUS', label: 'Ônibus' }]
 const states = [{ value: 'SP', label: 'São Paulo' }, { value: 'OTHER_STATE', label: 'Outros estados' }]
-const MODIFICATIONS_EXCLUDED_CODES = new Set(['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'SUSPENSION_LOWERING', 'SUSPENSION_LIFT', 'SUSPENSION_OTHER'])
+const MODIFICATIONS_EXCLUDED_CODES = new Set(['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'SUSPENSION_LOWERING', 'SUSPENSION_LIFT', 'SUSPENSION_OTHER', 'SECURITY_ARMOR_INSTALLATION', 'SECURITY_ARMOR_REMOVAL', 'POWER_CHANGE', 'CYLINDER_CHANGE'])
 const fields = [
   { field_key: 'vehicle_target.plate', label: 'Placa do veículo', field_type: 'VEHICLE_PLATE', is_required: true, display_order: 10 },
   { field_key: 'vehicle_target.category', label: 'Categoria veicular', field_type: 'SINGLE_SELECT', is_required: true, display_order: 20 },

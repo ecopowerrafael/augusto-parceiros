@@ -4,8 +4,6 @@ import { ColorChangeFields } from './ColorChangeFields'
 import { WheelsTiresFields } from './WheelsTiresFields'
 import { GnvFields } from './GnvFields'
 import { FuelChangeFields } from './FuelChangeFields'
-import { ArmorFields } from './ArmorFields'
-import { EnginePerformanceFields } from './EnginePerformanceFields'
 import { CollectionFields } from './CollectionFields'
 import { CompetitionFields } from './CompetitionFields'
 import { AccessibilityFields } from './AccessibilityFields'
@@ -23,8 +21,6 @@ export function renderSpecificModificationFields(entry: ModificationEntry, onCha
   if (entry.code === 'WHEELS_TIRES') return <WheelsTiresFields entry={entry} onChange={onChange} />
   if (entry.code === 'GNV_INSTALLATION' || entry.code === 'GNV_REMOVAL') return <GnvFields entry={entry} onChange={onChange} />
   if (entry.code === 'FUEL_CHANGE') return <FuelChangeFields entry={entry} onChange={onChange} />
-  if (entry.code === 'SECURITY_ARMOR_INSTALLATION' || entry.code === 'SECURITY_ARMOR_REMOVAL') return <ArmorFields entry={entry} onChange={onChange} />
-  if (entry.code === 'POWER_CHANGE' || entry.code === 'CYLINDER_CHANGE') return <EnginePerformanceFields entry={entry} onChange={onChange} />
   if (entry.code === 'SPECIES_COLLECTION') return <CollectionFields entry={entry} onChange={onChange} />
   if (entry.code === 'SPECIES_COMPETITION') return <CompetitionFields entry={entry} onChange={onChange} />
   if (entry.code === 'PCD_ADAPTATION') return <AccessibilityFields entry={entry} onChange={onChange} />

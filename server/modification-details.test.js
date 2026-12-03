@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildModificationDescription, effectiveModificationCompliance, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
+import { assessModificationRule, buildModificationDescription, effectiveModificationCompliance, isChargeableModification, requiresModificationManualReview, validateModificationSpecificDetails } from './modification-details.js'
 
 describe('detalhes específicos de modificações', () => {
   it('exige os campos comerciais de cor, sem exigir autorização ou pré-existência', () => {
@@ -32,5 +32,23 @@ describe('detalhes específicos de modificações', () => {
     expect(description).toContain('Regularização de rodas e pneus')
     expect(description).toContain('185/70 R14 para 205/55 R16')
     expect(description).toContain('sem contato com componentes')
+  })
+
+  it('não exige documentos futuros para GNV e mantém a restrição técnica de motocicletas', () => {
+    expect(requiresModificationManualReview({ code: 'GNV_INSTALLATION', details: {} }, 'AUTOMOBILE')).toBe(false)
+    expect(requiresModificationManualReview({ code: 'GNV_REMOVAL', details: {} }, 'AUTOMOBILE')).toBe(false)
+    expect(requiresModificationManualReview({ code: 'GNV_INSTALLATION', details: {} }, 'MOTORCYCLE')).toBe(true)
+  })
+
+  it('diferencia combustível com motor cadastrado do encaminhamento ao cadastro', () => {
+    const registered = assessModificationRule({ code: 'FUEL_CHANGE', details: { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'YES', engine_registered: 'YES' } }, 'AUTOMOBILE')
+    const missing = assessModificationRule({ code: 'FUEL_CHANGE', details: { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL', engine_replaced: 'YES', engine_registered: 'NO' } }, 'AUTOMOBILE')
+    expect(registered.manualReview).toBe(false)
+    expect(missing.redirect_to).toBe('/orcamento/cadastro-de-motor')
+    expect(missing.redirect_code).toBe('ENGINE_REGISTRATION_REQUIRED')
+  })
+
+  it('traduz códigos internos de combustível nas descrições comerciais', () => {
+    expect(buildModificationDescription('FUEL_CHANGE', { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL' })).toContain('Gasolina para Etanol')
   })
 })

@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.18 — simplificação comercial e operacional das modificações
+
+Branch `fix/0-10-18-modifications-commercial-flow` em preparação. A etapa separa contratação da execução operacional, simplifica GNV/PCD/lotação/dispositivo de carga, integra a alteração de combustível ao cadastro de motor e retira blindagem, potência e cilindrada das novas contratações genéricas. Não criar ou executar migration; aguardar validação final e homologação prática.
+
 ## 0.10.17 — catálogo completo de modificações
 
 Branch `feature/0-10-17-complete-modifications` em preparação. A etapa remove a homologação administrativa redundante e consolida os 24 códigos de Outras Modificações, mantendo caminhos automáticos fundamentados e análise individual para exceções. Nenhuma Migration 027 foi criada ou executada; merge e homologação online aguardam revisão do proprietário.
