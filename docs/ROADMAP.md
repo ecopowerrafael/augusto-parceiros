@@ -2,7 +2,7 @@
 
 ## 0.10.16 — Grupo B: GNV, combustível e blindagem
 
-Branch `feature/0-10-16-gnv-fuel-armor` em preparação. O escopo adiciona campos específicos e avaliação preliminar para cinco modalidades do catálogo. A Migration 027 aguarda revisão e importação manual pelo proprietário; não iniciar o Grupo C, não integrar na main e não executar SQL remoto nesta etapa.
+Branch `feature/0-10-16-gnv-fuel-armor` em preparação. O escopo adiciona campos específicos, avaliação preliminar e homologação administrativa individual para cinco modalidades do catálogo. A Migration 027 foi removida; não iniciar o Grupo C, não integrar na main e não executar SQL remoto nesta etapa.
 
 ## 0.10.15 — experiência e e-mails institucionais
 

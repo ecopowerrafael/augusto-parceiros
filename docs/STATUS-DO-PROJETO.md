@@ -4,7 +4,7 @@
 
 - Branch `feature/0-10-16-gnv-fuel-armor`, baseada na main publicada em `35a93f3`; a versão 0.10.16 ainda não foi integrada à main.
 - Grupo B cobre `GNV_INSTALLATION`, `GNV_REMOVAL`, `FUEL_CHANGE`, `SECURITY_ARMOR_INSTALLATION` e `SECURITY_ARMOR_REMOVAL`, preservando triagem manual para incompatibilidade, desconhecido e documentação insuficiente.
-- Migration 027 foi preparada localmente com precheck, update, verify e rollback; não foi importada nem executada remotamente.
+- A Migration 027 foi removida por não ter sido aplicada. A homologação das cinco modalidades ocorre no catálogo administrativo existente, com confirmação individual e auditoria.
 - MariaDB real, homologação autenticada e versão online ainda não foram validados. Preservar staging, noindex e Mercado Pago TEST.
 
 ## 0.10.15 — branch preparada para homologação

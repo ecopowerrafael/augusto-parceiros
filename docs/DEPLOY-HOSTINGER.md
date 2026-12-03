@@ -3,8 +3,7 @@
 ## 0.10.16 — branch não integrada
 
 - Branch `feature/0-10-16-gnv-fuel-armor`; não houve merge, push para `origin/main` ou deploy desta versão.
-- Migration 027 foi somente preparada localmente. Não executar SQL remoto, chamadas pagas à Simples API ou pagamentos reais.
-- Antes da homologação, o proprietário deve revisar/importar manualmente os três SQLs da Migration 027 conforme o procedimento do projeto e executar o verify no MariaDB 11.8.9.
+- Migration 027 não deve ser importada: ela foi removida por não ter sido aplicada. Homologar as cinco modalidades pelo catálogo administrativo, com confirmação individual e auditoria. Não executar SQL remoto, chamadas pagas à Simples API ou pagamentos reais.
 - Preservar staging, `ALLOW_INDEXING=false`, noindex, Mercado Pago TEST e os nove SQLs locais não relacionados.
 
 ## 0.10.15 — branch não integrada

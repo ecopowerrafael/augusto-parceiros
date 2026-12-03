@@ -64,6 +64,8 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 
 ## Regras locais
 
+- Não criar migrations exclusivamente para modificar valores, regras de formulário ou homologações que possam ser administrados pelas estruturas persistidas existentes. Priorizar React para campos condicionais, backend para regras e o painel administrativo para configurações; usar migration somente quando houver mudança estrutural ou atualização de dados indispensável que não possa ser feita com segurança pelo mecanismo administrativo.
+
 ### Premissa permanente de regularização
 
 O Doc Motor presta serviços para regularizar veículos, inclusive quando a modificação já foi realizada. Não confundir os requisitos para contratar a assistência com a conclusão do procedimento perante o Detran: falta de autorização prévia, CSV ou ECV não deve, isoladamente, bloquear orçamento ou contratação de assistência. Esses itens permanecem requisitos documentais/operacionais quando aplicáveis e devem ser acompanhados no fluxo existente. A aplicação nunca promete aprovação oficial; incompatibilidade técnica, serviço indisponível, configuração comercial ausente e exigência efetivamente impeditiva continuam podendo bloquear ou encaminhar para análise individual.

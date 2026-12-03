@@ -5,8 +5,8 @@
 - Branch `feature/0-10-16-gnv-fuel-armor` criada a partir da main `35a93f3`, sem merge nesta etapa.
 - Preparadas as cinco modalidades de GNV, alteração de combustível e blindagem com campos estruturados, caminhos preliminares automáticos e análise manual para respostas desconhecidas ou incompatíveis.
 - Formulários deixam observações complementares opcionais; retirada de GNV e retirada de blindagem não reutilizam exigências específicas de instalação.
-- Preparados `database/updates/027_group_b_gnv_fuel_armor_{precheck,verify,rollback}.sql` e atualização do `database/install.sql`. Nenhum SQL remoto foi executado.
-- Validade jurídica, homologação visual, execução em MariaDB e importação da Migration 027 permanecem pendentes.
+- A homologação passou a usar o catálogo administrativo existente: a ação `Revisar e homologar` exibe diferenças, referências e exige confirmação individual com auditoria.
+- A Migration 027 foi removida por não ter sido aplicada; nenhuma alteração automática de dados, SQL remoto ou preço é executada.
 
 ## 0.10.15 — preparação para homologação
 
