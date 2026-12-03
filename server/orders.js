@@ -135,6 +135,17 @@ export function createOrderRouter({ databaseRequired }) {
     const order = await authorizedOrder(getDatabasePool(), request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     const [items] = await getDatabasePool().execute('SELECT id, document_code, document_name, content_type, file_size, sha256, status, rejection_reason, requested_at, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [order.id]); response.json({ items })
   }))
+  router.get('/:id/documents/:documentId/download', requireAuth, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const [[document]] = await pool.execute('SELECT id, content_type, document_name, storage_key FROM service_order_documents WHERE id = ? AND order_id = ? LIMIT 1', [request.params.documentId, order.id])
+    if (!document) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' })
+    try {
+      const root = privateDocumentsRoot(); await ensurePrivateDocumentsStorage({ root }); const filePath = await assertPrivateStoragePath({ root, storageKey: document.storage_key }); const stat = await fs.stat(filePath); if (!stat.isFile()) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' }); const content = await fs.readFile(filePath); const safeName = String(document.document_name || 'documento').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 120) || 'documento'; response.setHeader('Content-Type', document.content_type); response.setHeader('Content-Length', content.length); response.setHeader('Content-Disposition', `attachment; filename="${safeName}"`); return response.send(content)
+    } catch (error) {
+      if (['ENOENT', 'PRIVATE_STORAGE_INVALID', 'PRIVATE_STORAGE_SYMLINK', 'PRIVATE_STORAGE_NOT_CONFIGURED', 'PRIVATE_STORAGE_PATH_INVALID'].includes(error?.code)) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' })
+      throw error
+    }
+  }))
   router.post('/:id/documents', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     const documentCode = String(request.body?.documentCode || '').trim().slice(0, 80); const documentName = String(request.body?.documentName || '').trim().slice(0, 180); if (!documentCode || !documentName) return response.status(400).json({ error: 'DOCUMENT_IDENTIFICATION_REQUIRED' }); const requestedDocuments = requestedDocumentSnapshot(order.documents_snapshot); if (requestedDocuments.length && !requestedDocuments.some((item) => item.documentCode === documentCode)) return response.status(422).json({ error: 'DOCUMENT_NOT_REQUESTED' })

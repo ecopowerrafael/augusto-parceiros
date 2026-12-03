@@ -685,3 +685,7 @@ Configure na Hostinger, sem versionar valores secretos:
 Depois do deploy, o administrador deve abrir Integrações e APIs → SMTP, confirmar a origem mascarada da senha, executar o teste autorizado de envio e conferir Integrações e APIs → Armazenamento privado. O diagnóstico testa criação, leitura e escrita de um arquivo temporário sem dados pessoais.
 
 Documentos privados não devem estar em `public_html`, `dist`, `hbuilds` ou diretórios temporários. A persistência só é considerada comprovada após upload, novo deploy e recuperação autenticada do documento.
+
+Para homologar documentos: envie um arquivo solicitado pelo pedido, confirme o registro em `/api/orders/:id/documents`, faça um novo deploy sem alterar `PRIVATE_DOCUMENTS_DIR` e recupere o arquivo por `/api/orders/:id/documents/:documentId/download` autenticado. Teste também com outro cliente e outra empresa; ambos devem receber `DOCUMENT_NOT_FOUND`/`ORDER_NOT_FOUND` conforme o escopo, sem acesso ao arquivo.
+
+Não mova arquivos antigos automaticamente. Antes de qualquer migração manual, execute apenas um dry-run externo que liste `storage_key`, tamanho e SHA-256, valide que cada caminho resolve dentro de `PRIVATE_DOCUMENTS_DIR`, rejeite symlinks e compare a soma dos hashes; somente depois de revisão administrativa copie os arquivos preservando o `storage_key`, permissões 0700/0600 e faça nova verificação. Não apague a origem durante o dry-run.

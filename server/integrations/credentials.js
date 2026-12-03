@@ -38,6 +38,7 @@ export function decryptCredential(record) {
 
 function environmentCredential(integrationCode) {
   if (integrationCode === SIMPLES_API_INTEGRATION) return String(process.env.SIMPLES_API_KEY || '').trim() || null
+  if (integrationCode === 'SMTP_PASSWORD') return String(process.env.SMTP_PASSWORD || '').trim() || null
   return null
 }
 

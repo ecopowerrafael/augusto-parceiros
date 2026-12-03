@@ -233,7 +233,11 @@ app.post('/api/auth/forgot-password', databaseRequired, asyncRoute(async (reques
   const generic = { status: 'ok', message: 'Se os dados estiverem cadastrados, enviaremos um link de recuperação para o seu e-mail.' }
   const email = parsed.data.email ? parsed.data.email.toLowerCase() : ''
   const document = parsed.data.document ? normalizeDocument(parsed.data.document) : ''
-  const smtp = await readSmtpConfiguration()
+  let smtp
+  try { smtp = await readSmtpConfiguration() } catch (error) {
+    console.error(JSON.stringify({ event: 'password_recovery_smtp_unavailable', requestId: request.requestId, ...smtpErrorLog(error) }))
+    return response.json(generic)
+  }
   if (!smtp.host || !smtp.from || !smtp.user || !smtp.password) return response.json(generic)
   const [rows] = await getDatabasePool().execute('SELECT id, email, name FROM users WHERE status NOT IN (\'DISABLED\') AND ((? <> \'\' AND email = ?) OR (? <> \'\' AND cpf = ?)) LIMIT 1', [email, email, document, document])
   if (rows.length === 0) return response.json(generic)
@@ -444,14 +448,19 @@ app.put('/api/admin/integrations/smtp', databaseRequired, requireRole('ADMINISTR
   for (const [key, value] of Object.entries(values)) await saveIntegrationCredential(`SMTP_${key}`, value, { pool: getDatabasePool(), actorUserId: request.auth.user.id })
   if (password.trim()) await saveIntegrationCredential('SMTP_PASSWORD', password, { pool: getDatabasePool(), actorUserId: request.auth.user.id })
   await writeAudit(request.auth.user.id, 'SMTP_SETTINGS_UPDATED', 'integration_credentials', 'SMTP', { host, port, tlsMode, user, from, fromName, passwordUpdated: Boolean(password.trim()) })
-  const updated = await readSmtpConfiguration(); const passwordMetadata = await getCredentialMetadata('SMTP_PASSWORD', { pool: getDatabasePool() }); response.json({ status: 'updated', configured: isSmtpConfigured(updated), tlsMode: updated.tlsMode, passwordConfigured: passwordMetadata.configured, passwordMasked: passwordMetadata.masked, passwordSource: passwordMetadata.source })
+  try {
+    const updated = await readSmtpConfiguration(); const passwordMetadata = await getCredentialMetadata('SMTP_PASSWORD', { pool: getDatabasePool() }); response.json({ status: 'updated', configured: isSmtpConfigured(updated), tlsMode: updated.tlsMode, passwordConfigured: passwordMetadata.configured, passwordMasked: passwordMetadata.masked, passwordSource: passwordMetadata.source })
+  } catch (error) {
+    if (error?.code === 'INTEGRATION_CREDENTIAL_INVALID') return response.status(409).json({ error: 'SMTP_CREDENTIAL_INVALID' })
+    throw error
+  }
 }))
 
 app.post('/api/admin/integrations/smtp/test', databaseRequired, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
   const recipient = typeof request.body?.recipient === 'string' ? request.body.recipient.trim() : ''
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) return response.status(400).json({ error: 'INVALID_TEST_RECIPIENT' })
-  const smtp = await readSmtpConfiguration(); if (!isSmtpConfigured(smtp)) return response.status(409).json({ error: 'SMTP_CONFIGURATION_INCOMPLETE' })
   try {
+    const smtp = await readSmtpConfiguration(); if (!isSmtpConfigured(smtp)) return response.status(409).json({ error: 'SMTP_CONFIGURATION_INCOMPLETE' })
     const transporter = createSmtpTransport(smtp); await transporter.verify(); await transporter.sendMail({ from: smtpFrom(smtp), to: recipient, subject: 'Teste de e-mail — Doc Motor', text: 'Este é um teste autorizado da configuração de e-mail do Doc Motor.' })
     await writeAudit(request.auth.user.id, 'SMTP_TEST_SENT', 'integration_credentials', 'SMTP', { recipientDomain: recipient.split('@')[1], tlsMode: smtp.tlsMode })
     response.json({ status: 'sent', verified: true })

@@ -5,7 +5,7 @@ import { decryptCredential, encryptCredential, getCredentialMetadata, maskCreden
 const KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
 
 describe('credenciais de integrações', () => {
-  beforeEach(() => { process.env.API_CREDENTIALS_ENCRYPTION_KEY = KEY; delete process.env.SIMPLES_API_KEY })
+  beforeEach(() => { process.env.API_CREDENTIALS_ENCRYPTION_KEY = KEY; delete process.env.SIMPLES_API_KEY; delete process.env.SMTP_PASSWORD })
 
   it('criptografa e descriptografa com AES-256-GCM', () => {
     const encrypted = encryptCredential('segredo-de-teste')
@@ -32,6 +32,14 @@ describe('credenciais de integrações', () => {
     const pool = { execute: vi.fn().mockResolvedValue([[], []]) }
     await expect(resolveIntegrationCredential('SIMPLES_API', { pool })).resolves.toBe('chave-do-ambiente')
     await expect(getCredentialMetadata('SIMPLES_API', { pool })).resolves.toMatchObject({ configured: true, source: 'environment' })
+  })
+
+  it('reconhece a senha SMTP do ambiente e retorna apenas a máscara', async () => {
+    process.env.SMTP_PASSWORD = 'senha-smtp-do-hostinger'
+    const pool = { execute: vi.fn().mockResolvedValue([[], []]) }
+    const metadata = await getCredentialMetadata('SMTP_PASSWORD', { pool })
+    expect(metadata).toMatchObject({ configured: true, source: 'environment', masked: '********' })
+    expect(JSON.stringify(metadata)).not.toContain('senha-smtp-do-hostinger')
   })
 
   it('persiste somente o material criptografado', async () => {
