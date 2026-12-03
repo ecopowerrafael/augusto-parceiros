@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.14 — homologação operacional de rodas e pneus
+
+- Branch `fix/0-10-14-wheels-operational-homologation`, baseada na main `976fc05a05b540ad5a948c7cb29542ca36871ab2`; não integrada.
+- Corrigido o contrato entre conformidade no nível da entrada e em `details`, permitindo `Sim` sem medidas ou descrição e mantendo `Não`/incompatibilidades em análise manual.
+- O fluxo de Suspensão agora utiliza os mesmos motivos técnicos específicos do fluxo de Outras Modificações, incluindo diferença de diâmetro, projeção além dos para-lamas e contato com componentes.
+- A homologação online da mudança de cor do orçamento `DM-2026-000010` (branco para amarelo, R$ 975,80, orçamento válido) permanece registrada e fora do escopo desta alteração.
+- Validação final: 75 arquivos e 474 testes aprovados em worker único, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`. Não houve migration ou SQL remoto.
+
 ## 0.10.13 — simplificação condicional de rodas e pneus
 
 - Implementação integrada em fast-forward na `main` no commit `d251211c4aa37a2cbae3e26a38c4d0f6720e41af`; `rollback-before-0.10.13` aponta para `be49598b6f85b15dfac18ef1266d9e5dacc8a338`. A versão online ainda não foi confirmada.

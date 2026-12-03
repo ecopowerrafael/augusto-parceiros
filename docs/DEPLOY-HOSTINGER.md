@@ -1,5 +1,12 @@
 # Deploy na Hostinger
 
+## 0.10.14 — branch aguardando homologação
+
+- Branch: `fix/0-10-14-wheels-operational-homologation`, baseada na main `976fc05a05b540ad5a948c7cb29542ca36871ab2`.
+- Versão local: `0.10.14`; não realizar merge ou deploy sem autorização específica.
+- Não executar a Migration 026, SQL remoto ou chamadas à Simples API. Preservar preços, comissões, pagamentos, SMTP, armazenamento privado e os nove SQLs locais não relacionados.
+- Após eventual publicação, validar os fluxos persistentes de Suspensão e Outras Modificações, recuperação, PDF, WhatsApp e os endpoints de diagnóstico.
+
 ## 0.10.13 — código publicado; deploy aguardando confirmação
 
 - Branch de origem: `fix/0-10-13-wheels-conditional-form`; `main` publicada em `d251211c4aa37a2cbae3e26a38c4d0f6720e41af`. Rollback: `rollback-before-0.10.13` em `be49598b6f85b15dfac18ef1266d9e5dacc8a338`.

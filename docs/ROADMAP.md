@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.14 — homologação operacional de rodas e pneus
+
+Em desenvolvimento na branch `fix/0-10-14-wheels-operational-homologation`. Corrige o fluxo de conformidade declarada e os motivos técnicos de análise manual entre Suspensão e Outras Modificações. Não iniciar o Grupo B nem a versão 0.11.0 antes da homologação funcional.
+
 ## 0.10.13 — simplificação de rodas e pneus
 
 Integrada na `main` no commit `d251211c4aa37a2cbae3e26a38c4d0f6720e41af`, com rollback `rollback-before-0.10.13`. A implementação usa divulgação progressiva e componente compartilhado em Suspensão e Outras Modificações, sem migration ou SQL remoto. A confirmação online e a homologação funcional/visual permanecem pendentes; não iniciar o Grupo B nem a versão 0.11.0.

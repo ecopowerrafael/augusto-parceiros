@@ -33,4 +33,22 @@ describe('MODIFICATIONS_V1', () => {
     expect(result.commercial_available).toBe(false)
     expect(result.total_cents).toBeNull()
   })
+
+  it('aceita rodas declaradas sem descrição e calcula a análise desconhecida no fluxo completo', () => {
+    const wheelsBilling = [{ ...billing[0] }]
+    const catalog = [{ code: 'WHEELS_TIRES', name: 'Rodas e pneus', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }]
+    const answers = { ...base, 'modifications.additional': [{ code: 'WHEELS_TIRES', compliance: 'YES', details: {} }] }
+    const declared = evaluateModifications({ answers, billingItems: wheelsBilling, modificationCatalog: catalog })
+    expect(declared.viability).toBe('VIABLE')
+    expect(declared.commercial_available).toBe(true)
+    expect(declared.total_cents).toBe(30000)
+
+    const compatibleUnknown = evaluateModifications({ answers: { ...answers, 'modifications.additional': [{ code: 'WHEELS_TIRES', details: { compliance: 'UNKNOWN', original_tire_measure: '185/70 R14', intended_tire_measure: '205/70 R17', fender_check: 'YES', contact_check: 'NO_CONTACT' } }] }, billingItems: wheelsBilling, modificationCatalog: catalog })
+    expect(compatibleUnknown.viability).toBe('MANUAL_REVIEW')
+    expect(compatibleUnknown.reasons.join(' ')).toContain('16.95%')
+
+    const incompatibleUnknown = evaluateModifications({ answers: { ...answers, 'modifications.additional': [{ code: 'WHEELS_TIRES', details: { compliance: 'UNKNOWN', original_tire_measure: '185/70 R14', intended_tire_measure: '185/70 R14', fender_check: 'NO', contact_check: 'NO_CONTACT' } }] }, billingItems: wheelsBilling, modificationCatalog: catalog })
+    expect(incompatibleUnknown.viability).toBe('MANUAL_REVIEW')
+    expect(incompatibleUnknown.reasons.join(' ')).toContain('para-lamas')
+  })
 })

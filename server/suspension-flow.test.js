@@ -74,6 +74,16 @@ describe('SUSPENSION_V1', () => {
     ]
     for (const [answers, expected] of cases) expect(evaluateSuspension({ answers, billingItems: billing, modificationCatalog: catalog }).viability).toBe(expected)
   })
+
+  it('mantém a resposta declarada de rodas sem descrição e detalha incompatibilidades', () => {
+    const declared = evaluateSuspension({ answers: { ...base, 'wheels.include': 'YES', 'wheels.compliance': 'YES' }, billingItems: billing, modificationCatalog: catalog })
+    expect(declared.viability).toBe('VIABLE')
+    const unknown = evaluateSuspension({ answers: { ...base, 'wheels.include': 'YES', 'wheels.compliance': 'UNKNOWN', 'wheels.original_tire_measure': '185/70 R14', 'wheels.intended_tire_measure': '205/70 R17', 'wheels.fender_check': 'YES', 'wheels.contact_check': 'NO_CONTACT' }, billingItems: billing, modificationCatalog: catalog })
+    expect(unknown.viability).toBe('MANUAL_REVIEW')
+    expect(unknown.reasons.join(' ')).toContain('16.95%')
+    const contact = evaluateSuspension({ answers: { ...base, 'wheels.include': 'YES', 'wheels.compliance': 'UNKNOWN', 'wheels.original_tire_measure': '185/70 R14', 'wheels.intended_tire_measure': '185/70 R14', 'wheels.fender_check': 'YES', 'wheels.contact_check': 'CONTACT_PRESENT' }, billingItems: billing, modificationCatalog: catalog })
+    expect(contact.reasons.join(' ')).toContain('contato')
+  })
   it('rejeita duplicidade e cadastro de motor como modificação adicional', () => {
     expect(() => evaluateSuspension({ answers: { ...base, 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE' }, { code: 'COLOR_CHANGE' }] }, billingItems: billing, modificationCatalog: catalog })).toThrow('INVALID_SIMULATION_INPUT')
     expect(() => evaluateSuspension({ answers: { ...base, 'modifications.include': 'YES', 'modifications.additional': [{ code: 'ENGINE_REGISTRATION' }] }, billingItems: billing, modificationCatalog: catalog })).toThrow('INVALID_SIMULATION_INPUT')

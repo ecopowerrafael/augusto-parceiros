@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ColorChangeFields } from './ColorChangeFields'
 import { WheelsTiresFields } from './WheelsTiresFields'
@@ -35,6 +35,15 @@ describe('checklists específicos de modificações', () => {
     expect(screen.getByText('Medida original do pneu *')).toBeTruthy()
     expect(screen.getByText(/Existe contato com a carroceria/)).toBeTruthy()
     expect(screen.queryByText('Existe alguma exceção normativa aplicável ao caso? *')).toBeNull()
+  })
+
+  it('mantém Sim como declaração simples, sem exigir medidas ou descrição', () => {
+    const onChange = vi.fn()
+    render(<WheelsTiresFields entry={{ id: '1', code: 'WHEELS_TIRES', compliance: 'YES', details: { compliance: 'YES' } }} onChange={onChange} />)
+    expect(screen.queryByText('Medida original do pneu *')).toBeNull()
+    expect(screen.queryByText('Descreva a modificação *')).toBeNull()
+    fireEvent.change(screen.getByLabelText('As rodas e pneus instalados respeitam as regras do Detran? *'), { target: { value: 'NO' } })
+    expect(onChange).toHaveBeenCalledWith({ details: { compliance: 'NO' }, compliance: 'NO' })
   })
 
   it('interpreta formatos usuais de medida e calcula a diferença do diâmetro', () => {

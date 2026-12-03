@@ -192,6 +192,7 @@ function requireOne(details, key, allowed, message, code, entryIndex, errors) {
 export function validateModificationSpecificDetails(entry, entryIndex) {
   const code = upper(entry?.code)
   const details = entry?.details && typeof entry.details === 'object' ? entry.details : {}
+  const declaredCompliance = upper(entry?.compliance || details.compliance)
   const errors = []
   const field = (key) => ({ field: 'modifications.additional', detailField: key, entryIndex })
   const required = (key, message) => { if (!text(details[key])) errors.push({ ...field(key), code: 'MODIFICATION_DETAIL_REQUIRED', message }) }
@@ -203,11 +204,11 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.coverage))) errors.push({ ...field('coverage'), code: 'COLOR_COVERAGE_REQUIRED', message: 'Informe se a alteração ultrapassa 50% da superfície.' })
   }
   if (code === WHEELS_CODE) {
-    if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.compliance))) errors.push({ ...field('compliance'), code: 'WHEELS_COMPLIANCE_REQUIRED', message: 'Informe se a instalação das rodas e pneus respeita as regras do Detran.' })
+    if (!['YES', 'NO', 'UNKNOWN'].includes(declaredCompliance)) errors.push({ ...field('compliance'), code: 'WHEELS_COMPLIANCE_REQUIRED', message: 'Informe se a instalação das rodas e pneus respeita as regras do Detran.' })
     const normalized = normalizeTireDetails(details)
     const hasOriginal = hasLegacyTireMeasure(normalized, 'original')
     const hasIntended = hasLegacyTireMeasure(normalized, 'intended')
-    if (upper(details.compliance) === 'UNKNOWN') {
+    if (declaredCompliance === 'UNKNOWN') {
       if (!hasOriginal || !hasIntended) errors.push({ ...field('tire_measure'), code: 'WHEELS_MEASURE_REQUIRED', message: 'Informe as medidas original e nova no formato 185/70 R14.' })
       if (!['YES', 'NO', 'UNKNOWN'].includes(upper(details.fender_check))) errors.push({ ...field('fender_check'), code: 'WHEELS_FENDER_CHECK_REQUIRED', message: 'Informe se os pneus ultrapassam os para-lamas.' })
       if (!['CONTACT_PRESENT', 'NO_CONTACT', 'UNKNOWN'].includes(upper(details.contact_check))) errors.push({ ...field('contact_check'), code: 'WHEELS_CONTACT_CHECK_REQUIRED', message: 'Informe se existe contato com componentes do veículo.' })
@@ -376,7 +377,18 @@ export function assessModificationRule(entry, category = '') {
     if (coverage === 'YES' && colorsAreKnown && ['PAINTING', 'WRAPPING'].includes(upper(details.change_type))) return automatic()
     return manual(coverage === 'UNKNOWN' ? 'A abrangência da alteração de cor precisa ser confirmada.' : 'Informe a abrangência e as cores diferentes da alteração para avaliação técnica.')
   }
-  if (code === WHEELS_CODE) return effectiveModificationCompliance(entry) === 'YES' ? automatic() : manual('A conformidade de rodas e pneus exige uma declaração favorável ou medidas, limites e ausência de contato compatíveis.')
+  if (code === WHEELS_CODE) {
+    const normalized = normalizeTireDetails(details)
+    const declared = upper(entry?.compliance || normalized.compliance)
+    const metrics = calculateWheelDiameterDifference(normalized)
+    if (declared === 'NO') return manual('A instalação das rodas e pneus foi informada como incompatível; o caso será analisado individualmente.')
+    if (metrics.percentage !== null && Math.abs(metrics.percentage) > 3) return manual(`O diâmetro do novo conjunto de rodas e pneus apresenta uma diferença de ${Math.abs(metrics.percentage).toFixed(2)}% em relação ao original, acima da tolerância geral de 3%.`)
+    if (upper(normalized.fender_check) === 'NO') return manual('Os pneus ultrapassam os limites dos para-lamas.')
+    if (upper(normalized.contact_check) === 'CONTACT_PRESENT') return manual('Foi informado contato das rodas ou pneus com componentes do veículo.')
+    if (effectiveModificationCompliance({ ...entry, details: normalized }) === 'YES') return automatic()
+    if (declared === 'UNKNOWN') return manual('Informe as medidas dos pneus, a projeção além dos para-lamas e o contato com componentes para concluir a análise.')
+    return manual('A conformidade de rodas e pneus exige uma declaração favorável ou informações técnicas compatíveis.')
+  }
   if (GNV_CODES.has(code)) return invoiceOk(details.service_invoice) && affirmative(details.inmetro_registration) && (code !== 'GNV_INSTALLATION' || partsInvoiceOk(details.components_invoice)) && !(['MOTORCYCLE', 'MOPED', 'CICLOMOTOR', 'TRICYCLE'].includes(vehicleCategory) && code === 'GNV_INSTALLATION') ? automatic() : manual('A documentação ou a homologação do sistema de GNV exige conferência.')
   if (code === FUEL_CODE) return upper(details.current_fuel) !== upper(details.new_fuel) && !['DIESEL', 'OTHER'].includes(upper(details.new_fuel)) && upper(details.engine_replaced) === 'NO' && (invoiceOk(details.service_invoice) || (upper(details.service_invoice) === 'NO' && affirmative(details.responsible_declaration))) && partsInvoiceOk(details.parts_invoice) ? automatic() : manual('A alteração de combustível exige conferência documental.')
   if (ARMOR_CODES.has(code)) return upper(details.structural_change) === 'NO' && invoiceOk(details.service_invoice) && partsInvoiceOk(details.materials_invoice) ? automatic() : manual('A blindagem exige conferência de estrutura e documentação.')

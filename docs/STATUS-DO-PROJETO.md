@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.10.14 — homologação operacional de rodas e pneus
+
+- Branch criada a partir da main `976fc05a05b540ad5a948c7cb29542ca36871ab2`; sem merge ou deploy.
+- Corrigido o bloqueio indevido de `WHEELS_TIRES`: `YES` não exige medidas/descrição; `NO` é análise manual; `UNKNOWN` usa medidas, diâmetro, para-lamas e contato.
+- O backend preserva incompatibilidades explícitas e retorna motivos específicos. O resultado calculado pelo backend continua autoridade sobre o cálculo auxiliar do frontend.
+- Mudança de cor `DM-2026-000010` permanece homologada pelo proprietário conforme registro anterior; suas regras não foram alteradas.
+- Validação final: 75 arquivos/474 testes, lint, typecheck, build, sintaxe Node.js e `git diff --check` aprovados. Homologação visual e endpoint persistente ainda pendentes.
+
 ## 0.10.13 — formulário condicional de rodas e pneus
 
 - Implementação integrada na `main` em fast-forward no commit `d251211c4aa37a2cbae3e26a38c4d0f6720e41af`; rollback `rollback-before-0.10.13` aponta para `be49598b6f85b15dfac18ef1266d9e5dacc8a338`.
