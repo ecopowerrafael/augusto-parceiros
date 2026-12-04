@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { getDatabasePool } from './database.js'
 import { requireAuth, requireCsrf, requireRole } from './auth.js'
 import { evaluateCondition } from './service-config.js'
+import { canonicalOperationalDocumentCode } from './order-documents.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const eventLabels = { PAYMENT_CONFIRMED: ['Pagamento confirmado', 'Pagamento confirmado; iniciar atendimento operacional.'], DOCUMENT_REQUESTED: ['Documento solicitado', 'Há um documento aguardando envio.'], DOCUMENT_RECEIVED: ['Documento recebido', 'Há um documento aguardando análise.'], DOCUMENT_APPROVED: ['Documento aprovado', 'Um documento foi aprovado.'], DOCUMENT_REPLACEMENT_REQUIRED: ['Documento precisa ser substituído', 'Um documento precisa de correção e novo envio.'], DOCUMENT_GENERATED: ['Documento gerado', 'Um documento foi gerado e está disponível.'], DOCUMENT_REMINDER: ['Lembrete documental', 'Um prazo documental se aproxima ou exige acompanhamento.'], STATUS_CHANGED: ['Andamento alterado', 'O andamento do pedido foi atualizado.'] }
@@ -29,9 +30,20 @@ export function deriveOperationalTasks({ order, pendingCount = 0, receivedCount 
   return tasks
 }
 
+export function summarizeRequiredDocumentRequests({ serviceCode, rows = [] } = {}) {
+  const statusPriority = { APPROVED: 5, RECEIVED: 4, REPLACEMENT_REQUIRED: 3, PARTIALLY_RECEIVED: 2, PENDING: 1 }
+  const states = new Map()
+  for (const row of rows.filter((item) => item.requirement_type === 'REQUIRED' && String(item.status).toUpperCase() !== 'CANCELLED')) {
+    const code = canonicalOperationalDocumentCode({ serviceCode, documentCode: row.document_code }); const current = states.get(code); const currentPriority = statusPriority[String(current?.status || '').toUpperCase()] || 0; const nextPriority = statusPriority[String(row.status || '').toUpperCase()] || 0
+    if (!current || nextPriority > currentPriority) states.set(code, row)
+  }
+  const values = [...states.values()]
+  return { pending: values.filter((row) => ['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'].includes(String(row.status).toUpperCase())).length, received: values.filter((row) => String(row.status).toUpperCase() === 'RECEIVED').length }
+}
+
 async function syncOrderTasks(pool, order) {
-  const [[pending]] = await pool.execute("SELECT COUNT(*) AS total FROM service_order_document_requests WHERE order_id = ? AND requirement_type = 'REQUIRED' AND status IN ('PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED')", [order.id])
-  const [[received]] = await pool.execute("SELECT COUNT(*) AS total FROM service_order_document_requests WHERE order_id = ? AND requirement_type = 'REQUIRED' AND status = 'RECEIVED'", [order.id])
+  const [documentRequests] = await pool.execute("SELECT document_code, requirement_type, status FROM service_order_document_requests WHERE order_id = ? AND status <> 'CANCELLED'", [order.id])
+  const documentSummary = summarizeRequiredDocumentRequests({ serviceCode: order.service_code, rows: documentRequests }); const pending = { total: documentSummary.pending }; const received = { total: documentSummary.received }
   const [[signatures]] = await pool.execute("SELECT COUNT(*) AS total FROM service_order_document_requests WHERE order_id = ? AND requires_signature = 1 AND status NOT IN ('APPROVED', 'CANCELLED')", [order.id])
   const [workflowSteps] = await pool.execute('SELECT step_code, condition_json, required_document_codes_json FROM operational_workflow_steps WHERE service_code = ? AND is_active = 1 ORDER BY sequence_no, step_code', [order.service_code])
   const values = parseJson(order.technical_snapshot, {})
@@ -40,7 +52,7 @@ async function syncOrderTasks(pool, order) {
   const requiredDocumentCodes = [...new Set(applicableSteps.flatMap((step) => { const codes = parseJson(step.required_document_codes_json, []); return Array.isArray(codes) ? codes.map((code) => String(code)) : [] }))]
   if (requiredDocumentCodes.length) {
     const [documents] = await pool.execute('SELECT document_code, status FROM service_order_document_requests WHERE order_id = ? AND status <> \'CANCELLED\'', [order.id])
-    const missingDocumentCodes = requiredDocumentCodes.filter((code) => !documents.some((document) => document.document_code === code && ['RECEIVED', 'APPROVED'].includes(String(document.status).toUpperCase())))
+    const missingDocumentCodes = requiredDocumentCodes.filter((code) => { const canonicalCode = canonicalOperationalDocumentCode({ serviceCode: order.service_code, documentCode: code }); return !documents.some((document) => canonicalOperationalDocumentCode({ serviceCode: order.service_code, documentCode: document.document_code }) === canonicalCode && ['RECEIVED', 'APPROVED'].includes(String(document.status).toUpperCase())) })
     if (missingDocumentCodes.length) tasks.push({ code: 'WORKFLOW_DOCUMENTS_PENDING', type: 'DOCUMENT_REVIEW', title: 'Solicitar documentos da etapa', description: `Documentos exigidos: ${missingDocumentCodes.join(', ')}.`, priority: 'HIGH' })
   }
   const allowedStepCodes = new Set(applicableSteps.map((step) => String(step.step_code)))

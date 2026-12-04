@@ -32,6 +32,10 @@ Contatos comerciais por perfil, códigos públicos persistentes e orçamentos co
 
 O procurador é configurado por administrador em `/admin/dados-procurador`. A geração utiliza modelos publicados e variáveis permitidas, registra template, versão, valores, hash, autor e data, e mantém o arquivo em armazenamento privado. A configuração posterior não reescreve documentos já gerados.
 
+## 0.11.5 — vistoria do Cadastro de Motor
+
+`ECV_REPORT` é o requisito canônico de laudo de vistoria veicular (ECV) para `ENGINE_REGISTRATION` e `ENGINE_NO_INVOICE`. Pedidos legados que contenham `INSPECTION_REPORT` são reconhecidos como equivalentes apenas nesse contexto: a aplicação não remove solicitações, arquivos, análises ou eventos existentes, evita novas pendências equivalentes e mantém documentos distintos disponíveis no histórico administrativo. A orientação detalhada é exibida no cartão do cliente e pode receber complemento da descrição persistida do documento; prazos de retorno gratuito só aparecem quando configurados, sem prazo fixado no React.
+
 ## Critérios de teste
 
 Os testes verificam regras declarativas por categoria, modo manual sem placa doadora, filtragem de ações vazias, cenários de potência/combustível e geração de um PDF real com assinatura `%PDF-`. A inspeção visual local confirmou os três exemplos sem sobreposição, cortes ou páginas vazias.

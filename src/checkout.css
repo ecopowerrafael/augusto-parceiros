@@ -147,6 +147,19 @@
 .client-order-page > .checkout-shell .checkout-card,
 .client-order-page > .operational-client-documents { width: 100%; box-sizing: border-box; }
 .operational-client-documents { margin: 0; }
+.operational-document-card { display: grid; gap: 14px; margin: 14px 0; padding: 18px; border: 1px solid var(--dm-line); border-radius: 14px; background: var(--dm-card); box-shadow: var(--dm-shadow); }
+.operational-document-card-header { display: flex; align-items: flex-start; gap: 12px; }
+.operational-document-card-header h4 { margin: 0 0 6px; font-size: 1.05rem; color: var(--dm-text); }
+.operational-document-icon { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 10px; background: var(--dm-blue-soft); color: var(--dm-blue); font-size: 1.25rem; }
+.operational-document-status { display: inline-flex; padding: 4px 8px; border-radius: 999px; background: var(--dm-blue-soft); color: var(--dm-blue-dark); font-size: .82rem; font-weight: 700; }
+.operational-document-guidance { padding: 14px 16px; border-left: 3px solid var(--dm-blue); border-radius: 10px; background: var(--dm-bg); color: var(--dm-text); line-height: 1.55; }
+.operational-document-guidance h4 { margin: 0 0 5px; color: var(--dm-text); font-size: .95rem; }
+.operational-document-guidance p { margin: 0 0 10px; }
+.operational-document-guidance p:last-child { margin-bottom: 0; }
+.operational-document-configured-note { color: var(--dm-muted); }
+.operational-document-description, .operational-document-meta { margin: 0; color: var(--dm-muted); line-height: 1.5; }
+.operational-document-upload { width: 100%; box-sizing: border-box; text-align: center; cursor: pointer; }
+.operational-document-reason { margin: 0; color: var(--dm-danger); }
 .operational-client-documents .builder-inline { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; align-items: end; }
 .operational-client-documents .builder-inline input:nth-child(1) { grid-column: span 3; }
 .operational-client-documents .builder-inline input:nth-child(2) { grid-column: span 5; }

@@ -1,7 +1,7 @@
 /* global Buffer */
 
 import { describe, expect, it } from 'vitest'
-import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, detectDocumentContentType, documentStorageKey, operationalDocumentsForOrder, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, canonicalOperationalDocumentCode, collapseEquivalentOperationalRequests, detectDocumentContentType, documentStorageKey, operationalDocumentsForOrder, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
 
 describe('documentos privados de pedidos', () => {
   it('normaliza o checklist persistido sem aceitar formato arbitrário', () => {
@@ -51,5 +51,18 @@ describe('documentos privados de pedidos', () => {
     ]) })
     expect(documents.filter((item) => ['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'].includes(item.documentCode)).every((item) => item.requirementType === 'REQUIRED')).toBe(true)
     expect(documents.find((item) => item.documentCode === 'CUSTOM_DOCUMENT')?.requirementType).toBe('OPTIONAL')
+  })
+
+  it('unifica laudo legado e ECV apenas no Cadastro de Motor', () => {
+    expect(canonicalOperationalDocumentCode({ serviceCode: 'ENGINE_REGISTRATION', documentCode: 'INSPECTION_REPORT' })).toBe('ECV_REPORT')
+    expect(canonicalOperationalDocumentCode({ serviceCode: 'SUSPENSION_V1', documentCode: 'INSPECTION_REPORT' })).toBe('INSPECTION_REPORT')
+    const documents = operationalDocumentsForOrder({ serviceCode: 'ENGINE_REGISTRATION', snapshot: JSON.stringify([{ document_code: 'INSPECTION_REPORT', name: 'Laudo de vistoria', requirement_type: 'REQUIRED' }]) })
+    expect(documents.filter((item) => item.documentCode === 'ECV_REPORT')).toHaveLength(1)
+  })
+
+  it('colapsa a apresentação de exigências equivalentes sem apagar o histórico', () => {
+    const requests = collapseEquivalentOperationalRequests({ serviceCode: 'ENGINE_REGISTRATION', requests: [{ id: 'old', documentCode: 'INSPECTION_REPORT', status: 'PENDING' }, { id: 'new', documentCode: 'ECV_REPORT', status: 'RECEIVED' }] })
+    expect(requests).toHaveLength(1)
+    expect(requests[0]).toMatchObject({ id: 'new', documentCode: 'ECV_REPORT', documentName: 'Laudo de vistoria veicular (ECV)' })
   })
 })

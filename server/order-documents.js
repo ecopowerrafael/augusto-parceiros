@@ -38,6 +38,29 @@ export function documentStorageKey({ orderId, documentId, contentType }) {
 export { privateStoragePath }
 
 export const OPERATIONAL_STATUSES = new Set(['AWAITING_PAYMENT', 'PAID', 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', 'IN_ANALYSIS', 'IN_PROCESSING', 'AWAITING_INSPECTION', 'AWAITING_CSV', 'PROTOCOLLED', 'COMPLETED', 'SUSPENDED', 'DENIED', 'CANCELLED'])
+const ECV_EQUIVALENT_CODES = new Set(['INSPECTION_REPORT', 'ECV_REPORT'])
+
+export function canonicalOperationalDocumentCode({ serviceCode, documentCode } = {}) {
+  const normalizedService = String(serviceCode || '').toUpperCase()
+  const normalizedCode = String(documentCode || '').trim().toUpperCase()
+  return normalizedService.startsWith('ENGINE_') && ECV_EQUIVALENT_CODES.has(normalizedCode) ? 'ECV_REPORT' : normalizedCode
+}
+
+export function operationalDocumentCodesForLookup({ serviceCode, documentCode } = {}) {
+  const canonical = canonicalOperationalDocumentCode({ serviceCode, documentCode })
+  return canonical === 'ECV_REPORT' && String(serviceCode || '').toUpperCase().startsWith('ENGINE_') ? ['ECV_REPORT', 'INSPECTION_REPORT'] : [canonical]
+}
+
+export function collapseEquivalentOperationalRequests({ serviceCode, requests = [] } = {}) {
+  const statusPriority = { APPROVED: 5, RECEIVED: 4, REPLACEMENT_REQUIRED: 3, PARTIALLY_RECEIVED: 2, PENDING: 1, CANCELLED: 0 }
+  const groups = new Map()
+  for (const request of requests) {
+    const code = canonicalOperationalDocumentCode({ serviceCode, documentCode: request.documentCode })
+    const current = groups.get(code)
+    if (!current || (statusPriority[String(request.status || '').toUpperCase()] || 0) > (statusPriority[String(current.status || '').toUpperCase()] || 0)) groups.set(code, request)
+  }
+  return [...groups.values()].map((request) => request.documentCode && canonicalOperationalDocumentCode({ serviceCode, documentCode: request.documentCode }) === 'ECV_REPORT' ? { ...request, documentCode: 'ECV_REPORT', documentName: 'Laudo de vistoria veicular (ECV)' } : request)
+}
 
 export function requestedDocumentSnapshot(value) {
   let parsed = value
@@ -51,12 +74,12 @@ export function basicOperationalDocumentsForService(serviceCode) {
   return [
     { documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV — Documento do veículo', description: 'Envie o documento do veículo.', purpose: 'FOR_REVIEW' },
     { documentCode: 'OWNER_IDENTIFICATION', documentName: 'CNH — documento de identificação', description: 'Caso a ATPV-e ou o recibo de transferência já esteja preenchido, anexe a CNH da pessoa em cujo nome foi preenchido o recibo ou realizada a comunicação de venda.', purpose: 'FOR_REVIEW' },
-    ...(String(serviceCode || '').toUpperCase().startsWith('ENGINE_') ? [{ documentCode: 'ECV_REPORT', documentName: 'Laudo de vistoria ECV', description: 'Envie o laudo ECV quando esta etapa for solicitada pela equipe.', purpose: 'FOR_REVIEW' }] : []),
+    ...(String(serviceCode || '').toUpperCase().startsWith('ENGINE_') ? [{ documentCode: 'ECV_REPORT', documentName: 'Laudo de vistoria veicular (ECV)', description: 'Envie o laudo de vistoria veicular (ECV) após realizá-lo. A equipe analisará o documento mesmo que esteja vencido.', purpose: 'FOR_REVIEW' }] : []),
   ]
 }
 
 export function operationalDocumentsForOrder({ serviceCode, snapshot } = {}) {
-  const snapshotDocuments = requestedDocumentSnapshot(snapshot).map((item) => ({ documentCode: item.documentCode, documentName: item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW', requirementType: item.requirementType === 'REQUIRED' ? 'REQUIRED' : 'OPTIONAL' }))
+  const snapshotDocuments = requestedDocumentSnapshot(snapshot).map((item) => ({ documentCode: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }), documentName: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }) === 'ECV_REPORT' ? 'Laudo de vistoria veicular (ECV)' : item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW', requirementType: item.requirementType === 'REQUIRED' ? 'REQUIRED' : 'OPTIONAL' }))
   const all = [...snapshotDocuments, ...basicOperationalDocumentsForService(serviceCode)]
   const unique = all.filter((document, index, documents) => documents.findIndex((item) => item.documentCode === document.documentCode) === index)
   const mandatoryCodes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'])

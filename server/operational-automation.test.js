@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deriveOperationalTasks } from './operational-automation.js'
+import { deriveOperationalTasks, summarizeRequiredDocumentRequests } from './operational-automation.js'
 
 describe('automação operacional', () => {
   it('deriva tarefas de documentos, assinatura e revisão técnica', () => {
@@ -21,5 +21,9 @@ describe('automação operacional', () => {
   it('não cria tarefas financeiras para pedido não pago ou encerrado', () => {
     expect(deriveOperationalTasks({ order: { financial_status: 'PENDING', operational_status: 'AWAITING_PAYMENT' } })).toEqual([])
     expect(deriveOperationalTasks({ order: { financial_status: 'PAID', operational_status: 'COMPLETED' }, pendingCount: 0, signatureCount: 0 })).toEqual([])
+  })
+
+  it('não cria contagem ou pendência duplicada para laudos equivalentes do motor', () => {
+    expect(summarizeRequiredDocumentRequests({ serviceCode: 'ENGINE_REGISTRATION', rows: [{ document_code: 'INSPECTION_REPORT', requirement_type: 'REQUIRED', status: 'PENDING' }, { document_code: 'ECV_REPORT', requirement_type: 'REQUIRED', status: 'RECEIVED' }] })).toEqual({ pending: 0, received: 1 })
   })
 })

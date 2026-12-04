@@ -6,6 +6,7 @@
 - `/admin/dados-procurador` foi preparado para persistir dados administrativos protegidos, com auditoria e CSRF.
 - Migration 031 é necessária para os campos adicionais do procurador e aguarda revisão/importação manual; Migrations 028–030 permanecem preservadas.
 - Homologação visual autenticada, geração real de procuração e validação Hostinger continuam pendentes.
+- A exigência de vistoria do Cadastro de Motor usa `ECV_REPORT` como código canônico; `INSPECTION_REPORT` legado é tratado como equivalente somente nesse serviço. Histórico e arquivos antigos permanecem preservados, e a UI do cliente exibe um único cartão de laudo.
 
 ## 0.11.4 — automação operacional preparada para homologação
 
