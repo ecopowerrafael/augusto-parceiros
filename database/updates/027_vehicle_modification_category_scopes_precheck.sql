@@ -16,6 +16,18 @@ LEFT JOIN information_schema.tables actual
 GROUP BY expected.table_name
 ORDER BY expected.table_name;
 
+SELECT expected.table_name AS missing_table
+FROM (
+  SELECT 'schema_migrations' AS table_name UNION ALL
+  SELECT 'vehicle_modifications' UNION ALL
+  SELECT 'vehicle_categories' UNION ALL
+  SELECT 'vehicle_modification_categories'
+) expected
+LEFT JOIN information_schema.tables actual
+  ON actual.table_schema = 'u891593158_doc' AND actual.table_name = expected.table_name
+WHERE actual.table_name IS NULL
+ORDER BY expected.table_name;
+
 SELECT COUNT(*) AS migration_027_already_registered
 FROM `u891593158_doc`.`schema_migrations`
 WHERE name = '027_vehicle_modification_category_scopes.sql';
@@ -27,6 +39,14 @@ FROM (
 LEFT JOIN `u891593158_doc`.`vehicle_categories` vc ON vc.code = expected.category_code
 ORDER BY FIELD(expected.category_code, 'AUTOMOBILE', 'PICKUP', 'MOTORCYCLE', 'TRUCK', 'BUS');
 
+SELECT 5 AS expected_category_count,
+       COUNT(vc.id) AS present_category_count,
+       SUM(vc.id IS NULL) AS missing_category_count
+FROM (
+  SELECT 'AUTOMOBILE' AS category_code UNION ALL SELECT 'PICKUP' UNION ALL SELECT 'MOTORCYCLE' UNION ALL SELECT 'TRUCK' UNION ALL SELECT 'BUS'
+) expected
+LEFT JOIN `u891593158_doc`.`vehicle_categories` vc ON vc.code = expected.category_code;
+
 SELECT expected.modification_code, vm.id IS NOT NULL AS modification_present, vm.status
 FROM (
   SELECT 'COLOR_CHANGE' AS modification_code UNION ALL SELECT 'WRAPPING' UNION ALL SELECT 'WHEELS_TIRES' UNION ALL SELECT 'SPECIES_COLLECTION' UNION ALL SELECT 'SPECIES_COMPETITION' UNION ALL SELECT 'SPECIES_OTHER' UNION ALL SELECT 'OTHER_MODIFICATION'
@@ -34,6 +54,15 @@ FROM (
 ) expected
 LEFT JOIN `u891593158_doc`.`vehicle_modifications` vm ON vm.code = expected.modification_code
 ORDER BY expected.modification_code;
+
+SELECT 20 AS expected_modification_count,
+       COUNT(vm.id) AS present_modification_count,
+       SUM(vm.id IS NULL) AS missing_modification_count
+FROM (
+  SELECT 'COLOR_CHANGE' AS modification_code UNION ALL SELECT 'WRAPPING' UNION ALL SELECT 'WHEELS_TIRES' UNION ALL SELECT 'SPECIES_COLLECTION' UNION ALL SELECT 'SPECIES_COMPETITION' UNION ALL SELECT 'SPECIES_OTHER' UNION ALL SELECT 'OTHER_MODIFICATION'
+  UNION ALL SELECT 'GNV_INSTALLATION' UNION ALL SELECT 'GNV_REMOVAL' UNION ALL SELECT 'FUEL_CHANGE' UNION ALL SELECT 'BODY_CHANGE' UNION ALL SELECT 'MOTORHOME_CONVERSION' UNION ALL SELECT 'CHASSIS_LENGTHENING' UNION ALL SELECT 'CHASSIS_SHORTENING' UNION ALL SELECT 'AXLE_ADDITION' UNION ALL SELECT 'LOAD_DEVICE_CHANGE' UNION ALL SELECT 'PCD_ADAPTATION' UNION ALL SELECT 'DRIVING_SCHOOL_CONTROLS_INSTALLATION' UNION ALL SELECT 'DRIVING_SCHOOL_CONTROLS_REMOVAL' UNION ALL SELECT 'PASSENGER_CAPACITY_CHANGE'
+) expected
+LEFT JOIN `u891593158_doc`.`vehicle_modifications` vm ON vm.code = expected.modification_code;
 
 -- Relação nominal dos pares previstos que ainda não podem ser inseridos.
 WITH expected(modification_code, category_code) AS (

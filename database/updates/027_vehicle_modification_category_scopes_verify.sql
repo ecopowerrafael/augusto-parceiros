@@ -64,7 +64,16 @@ WITH expected(modification_code, category_code) AS (
 )
 SELECT 79 AS expected_scope_pairs,
        (SELECT COUNT(*) FROM expected) AS matrix_rows,
-       (SELECT COUNT(*) FROM expected e LEFT JOIN `u891593158_doc`.`vehicle_modifications` vm ON vm.code = e.modification_code LEFT JOIN `u891593158_doc`.`vehicle_categories` vc ON vc.code = e.category_code LEFT JOIN `u891593158_doc`.`vehicle_modification_categories` vmc ON vmc.modification_id = vm.id AND vmc.vehicle_category_id = vc.id WHERE vm.id IS NULL OR vc.id IS NULL OR vmc.modification_id IS NULL) AS missing_scope_pairs;
+       SUM(category_code = 'AUTOMOBILE') AS expected_automobile_pairs,
+       SUM(category_code = 'PICKUP') AS expected_pickup_pairs,
+       SUM(category_code = 'MOTORCYCLE') AS expected_motorcycle_pairs,
+       SUM(category_code = 'TRUCK') AS expected_truck_pairs,
+       SUM(category_code = 'BUS') AS expected_bus_pairs,
+       SUM(CASE WHEN vm.id IS NULL OR vc.id IS NULL OR vmc.modification_id IS NULL THEN 1 ELSE 0 END) AS missing_scope_pairs
+FROM expected
+LEFT JOIN `u891593158_doc`.`vehicle_modifications` vm ON vm.code = expected.modification_code
+LEFT JOIN `u891593158_doc`.`vehicle_categories` vc ON vc.code = expected.category_code
+LEFT JOIN `u891593158_doc`.`vehicle_modification_categories` vmc ON vmc.modification_id = vm.id AND vmc.vehicle_category_id = vc.id;
 
 SELECT COUNT(*) AS duplicate_scope_rows
 FROM (SELECT modification_id, vehicle_category_id FROM `u891593158_doc`.`vehicle_modification_categories` GROUP BY modification_id, vehicle_category_id HAVING COUNT(*) > 1) duplicates;

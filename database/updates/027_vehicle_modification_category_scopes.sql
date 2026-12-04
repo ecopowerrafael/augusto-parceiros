@@ -47,7 +47,12 @@ SELECT vm.id, vc.id
 FROM docmotor_027_expected_scopes expected
 JOIN `u891593158_doc`.`vehicle_modifications` vm ON vm.code = expected.modification_code
 JOIN `u891593158_doc`.`vehicle_categories` vc ON vc.code = expected.category_code
-ON DUPLICATE KEY UPDATE modification_id = VALUES(modification_id);
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM `u891593158_doc`.`vehicle_modification_categories` existing
+  WHERE existing.modification_id = vm.id
+    AND existing.vehicle_category_id = vc.id
+);
 
 SELECT COUNT(*) AS missing_scope_pairs_before_registration
 FROM docmotor_027_expected_scopes expected
