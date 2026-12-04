@@ -91,6 +91,39 @@ async function readOperationalMetrics(pool) {
 export function createOperationalAutomationRouter({ databaseRequired }) {
   const router = express.Router()
   router.use(databaseRequired, requireAuth)
+  router.get('/admin/operational-center/workflow', requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
+    try {
+      const [steps] = await getDatabasePool().execute('SELECT id, service_code, step_code, name, description, sequence_no, condition_json, required_document_codes_json, responsible_role, is_active FROM operational_workflow_steps ORDER BY service_code, sequence_no, step_code')
+      response.json({ steps })
+    } catch (error) {
+      if (error?.code === 'ER_NO_SUCH_TABLE') return response.status(503).json({ error: 'OPERATIONAL_WORKFLOW_NOT_INSTALLED' })
+      throw error
+    }
+  }))
+  router.patch('/admin/operational-center/workflow/:stepId', requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+    const body = request.body || {}
+    const name = String(body.name || '').trim().slice(0, 180)
+    const description = String(body.description || '').trim().slice(0, 1000)
+    const sequenceNo = Math.max(1, Math.min(999, Number.parseInt(String(body.sequenceNo || '1'), 10) || 1))
+    const responsibleRole = String(body.responsibleRole || 'ADMINISTRATOR').trim().toUpperCase()
+    if (!name || !['ADMINISTRATOR', 'PARTNER', 'CLIENT', 'COLLABORATOR'].includes(responsibleRole)) return response.status(400).json({ error: 'OPERATIONAL_WORKFLOW_INVALID' })
+    let conditionJson = '{}'; let documentCodes = []
+    try {
+      const parsedCondition = body.conditionJson == null || body.conditionJson === '' ? {} : (typeof body.conditionJson === 'string' ? JSON.parse(body.conditionJson) : body.conditionJson)
+      if (!parsedCondition || typeof parsedCondition !== 'object' || Array.isArray(parsedCondition)) throw new Error('condition')
+      conditionJson = JSON.stringify(parsedCondition)
+      const rawDocumentCodes = typeof body.requiredDocumentCodes === 'string' ? JSON.parse(body.requiredDocumentCodes) : body.requiredDocumentCodes
+      documentCodes = Array.isArray(rawDocumentCodes) ? rawDocumentCodes.map((code) => String(code).trim().slice(0, 80)).filter(Boolean).slice(0, 50) : []
+    } catch { return response.status(400).json({ error: 'OPERATIONAL_WORKFLOW_JSON_INVALID' }) }
+    try {
+      const [result] = await getDatabasePool().execute('UPDATE operational_workflow_steps SET name = ?, description = ?, sequence_no = ?, condition_json = ?, required_document_codes_json = ?, responsible_role = ?, is_active = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [name, description || null, sequenceNo, conditionJson, JSON.stringify(documentCodes), responsibleRole, body.isActive === false ? 0 : 1, request.params.stepId])
+      if (!result.affectedRows) return response.status(404).json({ error: 'OPERATIONAL_WORKFLOW_STEP_NOT_FOUND' })
+      response.json({ updated: true })
+    } catch (error) {
+      if (error?.code === 'ER_NO_SUCH_TABLE') return response.status(503).json({ error: 'OPERATIONAL_WORKFLOW_NOT_INSTALLED' })
+      throw error
+    }
+  }))
   router.get('/admin/operational-center', requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const [orders] = await pool.execute('SELECT id, service_code, financial_status, operational_status FROM service_orders WHERE financial_status = \'PAID\' AND operational_status NOT IN (\'COMPLETED\', \'CANCELLED\') LIMIT 500'); for (const order of orders) await syncOrderTasks(pool, order)
     const status = String(request.query.status || '').trim().slice(0, 24); const priority = String(request.query.priority || '').trim().slice(0, 16); const serviceCode = String(request.query.serviceCode || '').trim().slice(0, 80); const assignedUserId = String(request.query.assignedUserId || '').trim().slice(0, 36); const filters = ['1 = 1']; const params = []; if (status) { filters.push('t.status = ?'); params.push(status) } if (priority) { filters.push('t.priority = ?'); params.push(priority) } if (serviceCode) { filters.push('o.service_code = ?'); params.push(serviceCode) } if (assignedUserId) { filters.push('t.assigned_user_id = ?'); params.push(assignedUserId) }

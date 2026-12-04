@@ -7,7 +7,7 @@
 - A Central também deriva tarefas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, com filtros por status, prioridade, serviço e responsável e indicadores operacionais reais.
 - Notificações internas reutilizam `order_events`, são criadas com chave idempotente, entregues aos destinatários do pedido e respeitam o perfil autenticado.
 - A Migration 030 (`database/updates/030_operational_automation*.sql`) prepara etapas, tarefas e notificações. Não houve SQL remoto, migration executada, pagamento, e-mail ou WhatsApp real.
-- A manutenção existente de lembretes continua idempotente; permanece pendente sua integração direta à caixa de notificações, além da validação MariaDB e homologação visual autenticada.
+- A manutenção existente de lembretes continua idempotente e seus eventos agora alimentam a caixa de notificações; permanecem pendentes a validação MariaDB e a homologação visual autenticada.
 
 ## 0.11.3 — automação documental e experiência do cliente
 
