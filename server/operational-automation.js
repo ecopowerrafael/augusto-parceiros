@@ -4,7 +4,7 @@ import { getDatabasePool } from './database.js'
 import { requireAuth, requireCsrf, requireRole } from './auth.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
-const eventLabels = { PAYMENT_CONFIRMED: ['Pagamento confirmado', 'Pagamento confirmado; iniciar atendimento operacional.'], DOCUMENT_REQUESTED: ['Documento solicitado', 'Há um documento aguardando envio.'], DOCUMENT_RECEIVED: ['Documento recebido', 'Há um documento aguardando análise.'], DOCUMENT_APPROVED: ['Documento aprovado', 'Um documento foi aprovado.'], DOCUMENT_REPLACEMENT_REQUIRED: ['Documento precisa ser substituído', 'Um documento precisa de correção e novo envio.'], DOCUMENT_GENERATED: ['Documento gerado', 'Um documento foi gerado e está disponível.'], STATUS_CHANGED: ['Andamento alterado', 'O andamento do pedido foi atualizado.'] }
+const eventLabels = { PAYMENT_CONFIRMED: ['Pagamento confirmado', 'Pagamento confirmado; iniciar atendimento operacional.'], DOCUMENT_REQUESTED: ['Documento solicitado', 'Há um documento aguardando envio.'], DOCUMENT_RECEIVED: ['Documento recebido', 'Há um documento aguardando análise.'], DOCUMENT_APPROVED: ['Documento aprovado', 'Um documento foi aprovado.'], DOCUMENT_REPLACEMENT_REQUIRED: ['Documento precisa ser substituído', 'Um documento precisa de correção e novo envio.'], DOCUMENT_GENERATED: ['Documento gerado', 'Um documento foi gerado e está disponível.'], DOCUMENT_REMINDER: ['Lembrete documental', 'Um prazo documental se aproxima ou exige acompanhamento.'], STATUS_CHANGED: ['Andamento alterado', 'O andamento do pedido foi atualizado.'] }
 
 async function visibleOrderWhere(request) {
   if (request.auth.user.role === 'ADMINISTRATOR') return { clause: '1 = 1', params: [] }
@@ -43,6 +43,12 @@ async function syncOrderTasks(pool, order) {
 async function syncNotifications(pool, request) {
   const visible = await visibleOrderWhere(request)
   const [events] = await pool.execute(`SELECT e.id, e.order_id, e.event_type, e.metadata, e.created_at, o.commercial_number FROM order_events e JOIN service_orders o ON o.id = e.order_id WHERE ${visible.clause} ORDER BY e.created_at DESC LIMIT 100`, visible.params)
+  try {
+    const [reminders] = await pool.execute(`SELECT e.id, e.order_id, 'DOCUMENT_REMINDER' AS event_type, e.metadata, e.created_at, o.commercial_number FROM service_order_document_events e JOIN service_orders o ON o.id = e.order_id WHERE e.event_type = 'DOCUMENT_REMINDER' AND ${visible.clause} ORDER BY e.created_at DESC LIMIT 100`, visible.params)
+    events.push(...reminders)
+  } catch (error) {
+    if (error?.code !== 'ER_NO_SUCH_TABLE') throw error
+  }
   for (const event of events) {
     const label = eventLabels[event.event_type]
     if (!label) continue
