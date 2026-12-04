@@ -21,7 +21,7 @@
 - Regularizações e pagamentos do cliente ganharam pesquisa, filtros e paginação real de dez itens, preservando isolamento e bloqueando novas cobranças para estados não reembolsáveis.
 - Implementada a geração efetiva de PDFs textuais A4 e o preenchimento seguro de PDFs-base com campos existentes, usando modelos publicados e dados operacionais confirmados.
 - Documentos gerados são armazenados privadamente, identificados por SHA-256, versionados pelo modelo, registrados em histórico/auditoria e podem abrir uma solicitação documental para assinatura sem assinatura automática.
-- A Migration 029 foi consolidada com configuração de representante e histórico de geração; precheck, update, verify e `database/install.sql` permanecem preparados para importação manual, sem SQL remoto.
+- Registrada a homologação manual da Migration 029 na Hostinger: 16/11/10 colunas, 11 índices, seis FKs e nenhuma duplicidade de versões; o verify foi corrigido com aliases qualificados e hashes duplicados tratados como indicador informativo.
 
 ## 0.11.2
 

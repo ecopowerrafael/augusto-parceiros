@@ -15,13 +15,13 @@
 - A branch `feature/0-11-3-document-automation` ativa as áreas autenticadas de regularizações, pagamentos e suporte para clientes.
 - A extração documental é local no navegador administrativo, com PDF.js para PDFs digitais e OCR Tesseract.js em português somente quando necessário.
 - Dados extraídos ficam como sugestões com origem, método, página e confiança para conferência humana; OCR não é tratado como autenticação documental.
-- Nenhuma migration ou SQL remoto foi executado. A Migration 028 permanece instalada e validada.
+- Nenhuma migration ou SQL remoto foi executado nesta publicação. As Migrations 028 e 029 estão instaladas e validadas manualmente pelo proprietário na Hostinger; a Migration 030 permanece não executada.
 - A extração atende PDFs digitais e mistos localmente: PDF.js lê páginas com texto e Tesseract.js usa os assets locais em português somente nas páginas insuficientes. O resultado continua sujeito à conferência humana e não é prova de autenticidade.
-- O painel `/admin/modelos-documentos` administra rascunhos, versões publicadas, variáveis seguras e prévias sem JavaScript arbitrário. A Migration 029 (`database/updates/029_document_templates*.sql`) está preparada, mas não foi importada nem executada remotamente.
+- O painel `/admin/modelos-documentos` administra rascunhos, versões publicadas, variáveis seguras e prévias sem JavaScript arbitrário. A Migration 029 (`database/updates/029_document_templates*.sql`) foi importada e validada manualmente pelo proprietário; não deve ser reexecutada.
 - As listas de regularizações e pagamentos do cliente usam pesquisa, filtro e paginação server-side de dez registros; a ação de pagamento só aparece para estados elegíveis.
 - A geração documental efetiva está disponível nos detalhes administrativos: modelos publicados são validados por serviço, campos ausentes bloqueiam a geração, PDFs textuais usam A4/paginação e PDFs-base exigem campos nomeados compatíveis. O arquivo é salvo no armazenamento privado e vinculado ao pedido.
 - Cada geração preserva código/versão do modelo, dados utilizados, hash SHA-256, administrador e documento independente; a opção de assinatura cria apenas uma solicitação no fluxo documental existente.
-- A Migration 029 agora inclui `document_representatives` e `document_generation_records`, com precheck/verify nominais. Ela ainda não foi importada nem validada em MariaDB real.
+- O verify da Migration 029 foi corrigido para usar aliases qualificados, banco explícito, conferência de 16/11/10 colunas, 11 índices, seis FKs e contagem informativa de hashes duplicados. A migration não foi reexecutada.
 
 ## 0.11.2 — experiência operacional e documentos
 
