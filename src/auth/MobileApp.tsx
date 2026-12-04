@@ -37,7 +37,9 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
   ],
 }
 
-export const roleNavigation = (role: MobileRole) => navigationByRole[role]
+export const roleNavigation = (role: MobileRole) => role === 'ADMINISTRATOR'
+  ? [...navigationByRole[role], { href: '/admin/dados-procurador', label: 'Dados do procurador', icon: FileText }]
+  : navigationByRole[role]
 export const bottomNavigation = (role: MobileRole): SharedNavItem[] => role === 'ADMINISTRATOR'
   ? [{ href: '/admin', label: 'Início', icon: Home }, { href: '/admin/servicos-solicitados', label: 'Pedidos', icon: ClipboardList }, { href: '/admin/documentos-operacionais', label: 'Documentos', icon: FileCheck2 }, { label: 'Mais', icon: MoreHorizontal, action: 'open-drawer' }]
   : role === 'PARTNER'
