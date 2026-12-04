@@ -35,6 +35,7 @@ import { orderPathForRole } from './order-access'
 import { isSessionRequired, safeReturnPath, SessionRequiredNotice, sessionMessage } from './SessionRequiredNotice'
 import { ClientPaymentsPage, ClientRegularizationsPage, ClientSupportPage } from './ClientExperiencePages'
 import { DocumentTemplatesAdminPage } from '../orders/DocumentTemplatesAdminPage'
+import { RepresentativeAdminPage } from '../orders/RepresentativeAdminPage'
 import { OperationalCenterPage } from '../orders/OperationalCenterPage'
 export type User = { id: string; role: string; status: string; name: string; email: string }
 type AdminSummary = { users?: Record<string, string | number>; partners?: Record<string, string | number> }
@@ -399,6 +400,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/admin/servicos-solicitados') return <PremiumAdminOrdersPage user={user} />
     if (path === '/admin/documentos-operacionais') return <AdminOperationalDocumentsPage user={user} />
     if (path === '/admin/modelos-documentos') return <DocumentTemplatesAdminPage user={user} />
+    if (path === '/admin/dados-procurador') return <RepresentativeAdminPage user={user} />
     if (path === '/admin/central-operacional') return <OperationalCenterPage user={user} />
     if (path === '/admin/saques') return <AdminWithdrawalsPage user={user} />
     if (path === '/admin/chaves-api') return <AdminApiKeysPage user={user} />

@@ -1,5 +1,9 @@
 # Banco de dados
 
+## Migration 031 — campos administrativos do procurador
+
+A Migration 029 existente guarda somente o conjunto básico do procurador. A 031 prepara campos de nacionalidade, documento expedidor, endereço estruturado e contato para permitir validação administrativa e preenchimento completo das variáveis documentais. Os arquivos são `031_document_representative_fields_precheck.sql`, `031_document_representative_fields.sql`, `031_document_representative_fields_verify.sql` e o rollback informativo separado. A importação é manual, na ordem precheck → update → verify; não foi executada remotamente e o código deve permanecer compatível com a instalação anterior até confirmação do proprietário.
+
 ## Migration 015 — credenciais de integrações
 
 `015_integration_credentials.sql` cria a tabela genérica `integration_credentials`, com unicidade por integração, material criptografado AES-256-GCM, IV, tag, versão criptográfica e responsáveis pela alteração. A Migration 014 permanece imutável. Importar manualmente os três arquivos gerados em `database/updates/015_integration_credentials_*.sql`, na ordem precheck → update → verify; não executar SQL remoto pelo agente.

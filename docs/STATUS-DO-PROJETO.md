@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.11.5 — identidade e configuração documental
+
+- Branch dedicada em preparação; sem merge na `main` e sem SQL remoto.
+- `/admin/dados-procurador` foi preparado para persistir dados administrativos protegidos, com auditoria e CSRF.
+- Migration 031 é necessária para os campos adicionais do procurador e aguarda revisão/importação manual; Migrations 028–030 permanecem preservadas.
+- Homologação visual autenticada, geração real de procuração e validação Hostinger continuam pendentes.
+
 ## 0.11.4 — automação operacional preparada para homologação
 
 - Publicação de homologação integrada na `main` pelo commit `320f6b04615e8102c0f1e66adcb0ad8dccf826f3`; `rollback-before-0.11.4` aponta para `3c744c9cbf34eefecfc09d46fb9a6e18f55ef568` e o push de `origin/main` foi confirmado. Os endpoints online não puderam ser verificados neste ambiente porque `docmotor.online` não foi resolvido; o deploy da Hostinger não é declarado como confirmado.

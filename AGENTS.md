@@ -1,5 +1,12 @@
 # Doc Motor — instruções para futuras sessões
 
+## 0.11.5 — identidade e configuração documental
+
+- A identidade visual usa os tokens `--dm-*` e azul institucional `#1942E8`; vermelho fica restrito a erro, recusa, falha, invalidação e ações destrutivas.
+- Dados do procurador pertencem à configuração administrativa protegida, exigem administrador ativo, CSRF, auditoria e validação; nunca devem aparecer em logs ou respostas públicas.
+- Procurações reutilizam modelos publicados e snapshots persistidos no momento da geração. Alterar o procurador depois não altera documentos já gerados.
+- A Migration 031 somente pode ser importada manualmente após revisão do proprietário; não executar SQL remoto.
+
 ## Premissa comercial permanente
 
 Todo orçamento, resultado, PDF, impressão, recuperação, painel de cliente/parceiro e resumo contratual deve informar claramente que nenhuma vistoria está incluída no orçamento e que, quando necessária, deverá ser contratada e paga separadamente. Esse aviso não altera totais, preços, comissões, snapshots ou histórico.

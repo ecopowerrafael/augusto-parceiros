@@ -28,6 +28,10 @@ Contatos comerciais por perfil, códigos públicos persistentes e orçamentos co
 - Os três exemplos visuais em `docs/exemplos/pdf/` usam dados fictícios identificados e foram renderizados em PNG para inspeção. O vínculo com orçamento persistido e numeração definitiva permanece dependente da Fase 6.
 - Validação visual final em Hostinger permanece manual quando o navegador automatizado não estiver disponível.
 
+## 0.11.5 — procurador e snapshots
+
+O procurador é configurado por administrador em `/admin/dados-procurador`. A geração utiliza modelos publicados e variáveis permitidas, registra template, versão, valores, hash, autor e data, e mantém o arquivo em armazenamento privado. A configuração posterior não reescreve documentos já gerados.
+
 ## Critérios de teste
 
 Os testes verificam regras declarativas por categoria, modo manual sem placa doadora, filtragem de ações vazias, cenários de potência/combustível e geração de um PDF real com assinatura `%PDF-`. A inspeção visual local confirmou os três exemplos sem sobreposição, cortes ou páginas vazias.

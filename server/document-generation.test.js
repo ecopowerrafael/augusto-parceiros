@@ -27,6 +27,12 @@ describe('geração documental', () => {
     expect(values['procurador.estado_civil']).toBe('Casado')
   })
 
+  it('resolve os campos estruturados do procurador sem expor dados fora do mapa permitido', () => {
+    const values = buildDocumentValues({ order: { service_code: 'ENGINE_REGISTRATION' }, representative: { full_name: 'Ana Legal', nationality: 'Brasileira', issuing_authority: 'SSP', issuing_uf: 'SP', cep: '01000-000', street: 'Rua A', address_number: '10', municipality: 'São Paulo', address_uf: 'SP', email: 'ana@example.test' } })
+    expect(values).toMatchObject({ 'procurador.nome': 'Ana Legal', 'procurador.nacionalidade': 'Brasileira', 'procurador.orgao_expedidor': 'SSP', 'procurador.uf_expedicao': 'SP', 'procurador.cep': '01000-000', 'procurador.logradouro': 'Rua A', 'procurador.numero': '10', 'procurador.municipio': 'São Paulo', 'procurador.uf': 'SP', 'procurador.email': 'ana@example.test' })
+    expect(values.secret).toBeUndefined()
+  })
+
   it('permite declaração para códigos de motor sem nota fiscal e bloqueia conflitos', () => {
     const legalTemplate = { ...template, documentType: 'LEGAL_DECLARATION', requiredFields: ['requerente.nome'] }
     const order = { service_code: 'ENGINE_REGISTRATION', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }

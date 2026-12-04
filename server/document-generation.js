@@ -39,6 +39,18 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'procurador.endereco': text(representative.address),
     'procurador.profissao': text(representative.profession),
     'procurador.estado_civil': text(representative.marital_status || representative.maritalStatus),
+    'procurador.nacionalidade': text(representative.nationality),
+    'procurador.orgao_expedidor': text(representative.issuing_authority || representative.issuingAuthority),
+    'procurador.uf_expedicao': text(representative.issuing_uf || representative.issuingUf),
+    'procurador.cep': text(representative.cep),
+    'procurador.logradouro': text(representative.street),
+    'procurador.numero': text(representative.address_number || representative.addressNumber),
+    'procurador.complemento': text(representative.complement),
+    'procurador.bairro': text(representative.neighborhood),
+    'procurador.municipio': text(representative.municipality),
+    'procurador.uf': text(representative.address_uf || representative.addressUf),
+    'procurador.email': text(representative.email),
+    'procurador.telefone': text(representative.phone),
     'processo.data': text(process.data || data.processo?.data || new Date().toISOString().slice(0, 10)),
     'processo.cidade': text(process.cidade || data.processo?.cidade || address.municipio)
   }

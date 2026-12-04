@@ -58,6 +58,10 @@ Os primitives compartilhados de `src/components/ui/DesignSystem.tsx` concentram 
 
 Não usar vermelho em botões normais, links, títulos ou seletores. Não exibir textos em inglês na interface.
 
+## 0.11.5 — tokens e semântica
+
+As ações comuns usam `--dm-blue: #1942E8`, `--dm-blue-dark: #1231ad`, `--dm-bg: #F4F7FC` e `--dm-text: #17233C`. Vermelho é reservado para erro, recusa, falha, invalidação e destruição; o guard `npm run check:branding` deve ser executado antes da entrega.
+
 ## Limites da fase
 
 O construtor no-code continua usando o avaliador declarativo existente. A Fase 3.6 não integra a Simples API real, não cria orçamento definitivo e não persiste resultados de simuladores como registros financeiros.

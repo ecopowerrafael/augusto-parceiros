@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.5
+
+- Preparação da identidade visual premium com tokens semânticos e guard automatizado de branding.
+- Configuração administrativa protegida de dados do procurador e variáveis documentais adicionais.
+- Migration 031 preparada localmente para os campos estruturais adicionais; não executada remotamente.
+
 ## 0.11.4
 
 - Publicação integrada na `main` pelo commit `320f6b04615e8102c0f1e66adcb0ad8dccf826f3`, com rollback `rollback-before-0.11.4` apontando para a main anterior. O push remoto foi confirmado; a verificação HTTP da Hostinger permanece pendente porque `docmotor.online` não foi resolvido no ambiente local.
