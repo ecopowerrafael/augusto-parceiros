@@ -2023,4 +2023,6 @@ INSERT INTO `u891593158_doc`.`schema_migrations` (name)
 SELECT '028_operational_document_center.sql'
 WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '028_operational_document_center.sql')
   AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('service_order_document_requests', 'service_order_documents', 'service_order_operational_data')) = 3
-  AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'service_order_documents' AND column_name IN ('direction', 'purpose', 'request_id', 'parent_document_id', 'recipient_user_id', 'requires_signature')) = 6;
+  AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'service_order_documents' AND column_name IN ('direction', 'purpose', 'description', 'request_id', 'parent_document_id', 'recipient_user_id', 'requires_signature')) = 7
+  AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'service_order_document_requests' AND column_name = 'notification_sent_at') = 1
+  AND (SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics WHERE table_schema = 'u891593158_doc' AND table_name = 'service_order_document_requests' AND index_name = 'uq_document_request_idempotency') > 0;
