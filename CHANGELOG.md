@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1
+
+- Corrigidos os destinos de pedidos na listagem de orçamentos para cliente, parceiro e administrador, usando o identificador do pedido vinculado.
+- Removido o menu de três pontos das ações de orçamentos de cliente e parceiro; as ações principais permanecem visíveis e responsivas.
+- Consolidado o acompanhamento do pedido com a área documental, evitando a renderização duplicada do painel operacional.
+- Mantidos staging, noindex, Mercado Pago TEST, isolamento de acesso e Migration 028 já instalada.
+
 ## 0.11.0
 
 - Preparada a central operacional e documental dos pedidos, reutilizando o armazenamento privado, eventos, autorização e revisão existentes.

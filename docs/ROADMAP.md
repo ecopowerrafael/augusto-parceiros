@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.11.1 — acesso do cliente e parceiro aos pedidos
+
+Correção de homologação para rotas por perfil, ações visíveis na listagem de orçamentos e consolidação do acompanhamento documental. Preservar a Migration 028, staging, noindex e Mercado Pago TEST; OCR e geração automática de documentos permanecem fora do escopo.
+
 ## 0.11.0 — central de operações e gestão documental
 
 Branch `feature/0-11-0-operational-center`. Central operacional implementada com solicitações documentais posteriores, envio administrativo, devolução assinada, ficha operacional, autorização por destinatário e notificações com número comercial. A Migration 028 foi importada e validada manualmente na Hostinger; geração automática de documentos e OCR ficam para 0.11.1.

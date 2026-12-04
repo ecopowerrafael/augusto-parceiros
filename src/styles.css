@@ -173,6 +173,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .app-shell .admin-order-data span { min-width: 0; }
 .app-shell .admin-order-actions { display: flex; gap: 8px; align-items: center; }
 .app-shell .admin-order-actions .auth-button { margin-top: 0; }
+.app-shell .admin-order-action-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.app-shell .admin-order-action-buttons .auth-button { width: auto; margin-top: 0; white-space: nowrap; }
+.app-shell .admin-order-action-buttons .order-primary-action { background: #1942E8; color: #fff; border: 1px solid #1942E8; }
+.app-shell .admin-order-action-buttons .order-secondary-action { background: #fff; color: #1942E8; border: 1px solid #1942E8; }
+.app-shell .admin-order-action-buttons .auth-button:hover,.app-shell .admin-order-action-buttons .auth-button:focus-visible { background: #1231ad; color: #fff; }
+.app-shell .budget-list-filter > .auth-button { background: #1942E8; color: #fff; border: 1px solid #1942E8; }
+.app-shell .budget-list-filter > .auth-button:hover,.app-shell .budget-list-filter > .auth-button:focus-visible { background: #1231ad; color: #fff; }
 .app-shell .admin-action-menu { position: relative; }
 .app-shell .admin-action-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 38px; height: 34px; border: 1px solid #bfdbfe; border-radius: 6px; color: #1d4ed8; font-size: 22px; line-height: 1; }
 .app-shell .admin-action-menu summary::-webkit-details-marker { display: none; }

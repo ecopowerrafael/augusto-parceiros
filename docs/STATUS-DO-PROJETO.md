@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.11.1 — acesso a pedidos e acompanhamento documental
+
+- Branch corretiva criada a partir da `main` 0.11.0 para corrigir os destinos de pedidos por perfil: cliente, parceiro e administrador.
+- A listagem de orçamentos de cliente/parceiro exibe `Ver pedido`, `Ver orçamento` e `Compartilhar` diretamente, sem menu de três pontos.
+- `OrderTrackingPage` é a apresentação única do acompanhamento e dos documentos para cliente e parceiro; o painel documental separado não é mais montado nessas rotas.
+- Migration 028 permanece instalada e validada; nenhuma migration ou SQL remoto foi executado nesta etapa.
+
 ## 0.11.0 — central operacional e gestão documental
 
 - Branch `feature/0-11-0-operational-center` criada a partir da main `d5d47929a474861e19158c3257a388e988c14881`.
