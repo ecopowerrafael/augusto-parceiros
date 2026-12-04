@@ -42,4 +42,14 @@ describe('documentos privados de pedidos', () => {
     expect(documents.map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'ECV_REPORT'])
     expect(documents.filter((item) => item.documentCode === 'VEHICLE_REGISTRATION')).toHaveLength(1)
   })
+
+  it('mantém CRLV e CNH obrigatórios mesmo quando o snapshot legado os marcou como opcionais', () => {
+    const documents = operationalDocumentsForOrder({ serviceCode: 'ENGINE_NO_INVOICE', snapshot: JSON.stringify([
+      { document_code: 'VEHICLE_REGISTRATION', name: 'CRLV-e', requirement_type: 'OPTIONAL' },
+      { document_code: 'OWNER_IDENTIFICATION', name: 'CNH', requirement_type: 'OPTIONAL' },
+      { document_code: 'CUSTOM_DOCUMENT', name: 'Documento complementar', requirement_type: 'OPTIONAL' },
+    ]) })
+    expect(documents.filter((item) => ['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'].includes(item.documentCode)).every((item) => item.requirementType === 'REQUIRED')).toBe(true)
+    expect(documents.find((item) => item.documentCode === 'CUSTOM_DOCUMENT')?.requirementType).toBe('OPTIONAL')
+  })
 })

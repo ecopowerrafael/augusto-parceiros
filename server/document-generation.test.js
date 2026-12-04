@@ -27,11 +27,14 @@ describe('geração documental', () => {
     expect(values['procurador.estado_civil']).toBe('Casado')
   })
 
-  it('permite declaração somente para ENGINE_REGISTRATION sem nota fiscal', () => {
+  it('permite declaração para códigos de motor sem nota fiscal e bloqueia conflitos', () => {
     const legalTemplate = { ...template, documentType: 'LEGAL_DECLARATION', requiredFields: ['requerente.nome'] }
     const order = { service_code: 'ENGINE_REGISTRATION', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }
     expect(checkDocumentEligibility({ template: legalTemplate, order, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: true })
+    expect(checkDocumentEligibility({ template: legalTemplate, order: { service_code: 'ENGINE_NO_INVOICE' }, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: true })
+    expect(checkDocumentEligibility({ template: legalTemplate, order: { service_code: 'MOTOR_V1', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: true })
     expect(checkDocumentEligibility({ template: legalTemplate, order: { ...order, input_snapshot: JSON.stringify({ 'engine.has_invoice': 'YES' }) }, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' })
+    expect(checkDocumentEligibility({ template: legalTemplate, order: { service_code: 'ENGINE_NO_INVOICE', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'YES' }) }, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' })
     expect(checkDocumentEligibility({ template: legalTemplate, order: { service_code: 'LOWERED_SUSPENSION', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' })
   })
 

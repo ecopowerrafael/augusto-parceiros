@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`user_notifications` (
 INSERT INTO `u891593158_doc`.`operational_workflow_steps` (id, service_code, step_code, name, description, sequence_no, condition_json, required_document_codes_json, responsible_role) VALUES
 ('03000000-0000-4000-8000-000000000001', 'ENGINE_REGISTRATION', 'DOCUMENT_REVIEW', 'Conferir documentos', 'Conferir os documentos recebidos antes do protocolo.', 1, '{}', '[]', 'ADMINISTRATOR'),
 ('03000000-0000-4000-8000-000000000002', 'ENGINE_REGISTRATION', 'LEGAL_DECLARATION', 'Preparar declaração', 'Conferir declaração de procedência lícita quando aplicável.', 2, '{"all":[{"field":"engine.has_invoice","operator":"EQUALS","value":"NO"}]}', '["LEGAL_DECLARATION"]', 'ADMINISTRATOR'),
+('03000000-0000-4000-8000-000000000011', 'ENGINE_NO_INVOICE', 'DOCUMENT_REVIEW', 'Conferir documentos', 'Conferir os documentos recebidos antes do protocolo sem nota fiscal.', 1, '{}', '[]', 'ADMINISTRATOR'),
+('03000000-0000-4000-8000-000000000012', 'ENGINE_NO_INVOICE', 'LEGAL_DECLARATION', 'Preparar declaração', 'Conferir declaração de procedência lícita do motor sem nota fiscal.', 2, '{}', '["LEGAL_DECLARATION"]', 'ADMINISTRATOR'),
 ('03000000-0000-4000-8000-000000000003', 'LOWERED_SUSPENSION', 'TECHNICAL_REVIEW', 'Revisar requisitos técnicos', 'Conferir dados técnicos e documentação da suspensão.', 1, '{}', '[]', 'ADMINISTRATOR'),
 ('03000000-0000-4000-8000-000000000004', 'SUSPENSION_V1', 'TECHNICAL_REVIEW', 'Revisar requisitos técnicos', 'Conferir dados técnicos e documentação da suspensão.', 1, '{}', '[]', 'ADMINISTRATOR'),
 ('03000000-0000-4000-8000-000000000005', 'OTHER_MODIFICATIONS', 'MODIFICATION_REVIEW', 'Revisar modificação', 'Conferir compatibilidade técnica e documentos da modificação.', 1, '{}', '[]', 'ADMINISTRATOR'),
@@ -69,4 +71,4 @@ SELECT '030_operational_automation.sql'
 WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '030_operational_automation.sql')
   AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('operational_workflow_steps', 'service_order_tasks', 'user_notifications')) = 3
   AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'service_order_tasks' AND column_name IN ('order_id','task_code','task_type','status','priority','metadata_json')) = 6
-  AND (SELECT COUNT(*) FROM `u891593158_doc`.`operational_workflow_steps` WHERE id LIKE '03000000-%') = 10;
+  AND (SELECT COUNT(*) FROM `u891593158_doc`.`operational_workflow_steps` WHERE id LIKE '03000000-%') = 12;

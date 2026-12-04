@@ -4,6 +4,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
+import { isEngineServiceCode, isNoInvoiceServiceCode } from './service-codes.js'
 
 const PAGE_WIDTH = 595.28
 const PAGE_HEIGHT = 841.89
@@ -53,10 +54,12 @@ export function checkDocumentEligibility({ template, order, budget = {}, operati
   const templateUf = template?.ufCode || template?.uf_code
   if (templateUf && state && String(templateUf).toUpperCase() !== String(state).toUpperCase()) return { eligible: false, code: 'DOCUMENT_TEMPLATE_UF_NOT_ELIGIBLE' }
   if (type === 'LEGAL_DECLARATION') {
-    if (serviceCode !== 'ENGINE_REGISTRATION') return { eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' }
+    if (!isEngineServiceCode(serviceCode)) return { eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' }
     const snapshots = [order?.input_snapshot, order?.technical_snapshot, order?.result_snapshot, budget?.input_snapshot, budget?.result_snapshot].map((snapshot) => parseJson(snapshot, snapshot || {}))
-    const invoiceAnswer = snapshots.map((snapshot) => snapshot?.['engine.has_invoice'] ?? snapshot?.engine?.has_invoice).find((value) => value !== undefined && value !== null)
-    if (String(invoiceAnswer).toUpperCase() !== 'NO') return { eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' }
+    const invoiceAnswers = [...new Set(snapshots.map((snapshot) => snapshot?.['engine.has_invoice'] ?? snapshot?.engine?.has_invoice).filter((value) => value !== undefined && value !== null).map((value) => String(value).toUpperCase()))]
+    if (invoiceAnswers.includes('YES') || invoiceAnswers.some((value) => !['YES', 'NO'].includes(value)) || (invoiceAnswers.includes('YES') && invoiceAnswers.includes('NO'))) return { eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' }
+    const invoiceAnswer = invoiceAnswers[0] || (isNoInvoiceServiceCode(serviceCode) ? 'NO' : null)
+    if (invoiceAnswer !== 'NO') return { eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' }
   }
   const required = Array.isArray(template?.requiredFields) ? template.requiredFields : parseJson(template?.required_fields_json, [])
   const missing = required.filter((key) => !text(values?.[key]))

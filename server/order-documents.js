@@ -2,6 +2,7 @@
 
 import { createHash } from 'node:crypto'
 import { privateStoragePath } from './private-storage.js'
+import { isRegularizationServiceCode } from './service-codes.js'
 
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 const signatures = {
@@ -45,10 +46,8 @@ export function requestedDocumentSnapshot(value) {
   return parsed.filter((item) => item && typeof item === 'object' && String(item.document_code || '').trim()).map((item) => ({ documentCode: String(item.document_code).trim(), name: String(item.name || item.document_code).trim(), description: String(item.description || '').trim() || null, purpose: String(item.purpose || 'FOR_REVIEW').trim().toUpperCase(), requirementType: String(item.requirement_type || 'OPTIONAL') }))
 }
 
-const REGULARIZATION_SERVICES = new Set(['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS', 'MOTOR_V1', 'SUSPENSION_V1', 'MODIFICATIONS_V1'])
-
 export function basicOperationalDocumentsForService(serviceCode) {
-  if (!REGULARIZATION_SERVICES.has(String(serviceCode || '').toUpperCase())) return []
+  if (!isRegularizationServiceCode(serviceCode)) return []
   return [
     { documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV — Documento do veículo', description: 'Envie o documento do veículo.', purpose: 'FOR_REVIEW' },
     { documentCode: 'OWNER_IDENTIFICATION', documentName: 'CNH — documento de identificação', description: 'Caso a ATPV-e ou o recibo de transferência já esteja preenchido, anexe a CNH da pessoa em cujo nome foi preenchido o recibo ou realizada a comunicação de venda.', purpose: 'FOR_REVIEW' },
@@ -59,5 +58,7 @@ export function basicOperationalDocumentsForService(serviceCode) {
 export function operationalDocumentsForOrder({ serviceCode, snapshot } = {}) {
   const snapshotDocuments = requestedDocumentSnapshot(snapshot).map((item) => ({ documentCode: item.documentCode, documentName: item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW', requirementType: item.requirementType === 'REQUIRED' ? 'REQUIRED' : 'OPTIONAL' }))
   const all = [...snapshotDocuments, ...basicOperationalDocumentsForService(serviceCode)]
-  return all.filter((document, index, documents) => documents.findIndex((item) => item.documentCode === document.documentCode) === index)
+  const unique = all.filter((document, index, documents) => documents.findIndex((item) => item.documentCode === document.documentCode) === index)
+  const mandatoryCodes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'])
+  return unique.map((document) => mandatoryCodes.has(document.documentCode) ? { ...document, requirementType: 'REQUIRED' } : document)
 }

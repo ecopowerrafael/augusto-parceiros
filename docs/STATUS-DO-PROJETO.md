@@ -2,6 +2,7 @@
 
 ## 0.11.4 — automação operacional preparada para homologação
 
+- Compatibilidade final ajustada para pedidos de motor sem nota fiscal: `ENGINE_NO_INVOICE` recebe as etapas documentais iniciais da Migration 030, a declaração de procedência só é elegível quando a ausência de nota fiscal é autoritativa e não conflitante, e CRLV/CNH são normalizados como `REQUIRED` mesmo em snapshots legados opcionais. A Migration 030 permanece não executada; a quantidade esperada de etapas seed passou a 12.
 - O checkout agora apresenta estados financeiros por uma camada compartilhada, baseada nos retornos autoritativos de status/status_detail; os códigos de teste APRO, OTHE, CONT, CALL, FUND, SECU, EXPI e FORM têm tratamento direcionado sem usar o nome do titular como autoridade.
 - Os CTAs dos resultados de motor, suspensão e outras modificações usam azul institucional. A celebração visual é carregada sob demanda, não bloqueia a interface, não repete após atualização e é desabilitada para análise manual, falha, recusa e pendência.
 - Validação direcionada executada: 16 testes Vitest aprovados nos módulos de pedidos/status/resultados e 10 testes parametrizados dos cenários Mercado Pago. `npm run typecheck`, `npm run lint` e `npm run build` concluídos; a homologação visual autenticada continua pendente.
