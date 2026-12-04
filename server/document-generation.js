@@ -24,7 +24,7 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
   const vehicle = data.veiculo || {}
   const motor = data.motor || {}
   const values = {
-    'requerente.nome': text(parts.nome || parts.name || order?.client_name),
+    'requerente.nome': text(parts.nome || parts.name),
     'requerente.cpf': text(parts.cpf),
     'requerente.rg': text(parts.rg),
     'endereco.completo': formatAddress(address),
@@ -32,23 +32,32 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'veiculo.renavam': text(vehicle.renavam),
     'veiculo.chassi': text(vehicle.chassi || vehicle.vin),
     'motor.numero_instalado': text(motor.numero_instalado || motor.numeroMotor || motor.installed_number),
-    'procurador.nome': text(representative.fullName || representative.name),
+    'procurador.nome': text(representative.full_name || representative.fullName || representative.name),
     'procurador.cpf': text(representative.cpf),
     'procurador.rg': text(representative.rg),
     'procurador.endereco': text(representative.address),
     'procurador.profissao': text(representative.profession),
-    'procurador.estado_civil': text(representative.maritalStatus),
+    'procurador.estado_civil': text(representative.marital_status || representative.maritalStatus),
     'processo.data': text(process.data || data.processo?.data || new Date().toISOString().slice(0, 10)),
     'processo.cidade': text(process.cidade || data.processo?.cidade || address.municipio)
   }
   return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value || null]))
 }
 
-export function checkDocumentEligibility({ template, order, values } = {}) {
+export function checkDocumentEligibility({ template, order, budget = {}, operationalData = {}, humanReviewStatus, values } = {}) {
   const type = String(template?.documentType || template?.document_type || '')
   const serviceCode = String(order?.service_code || order?.serviceCode || '')
   if (!ALLOWED_DOCUMENT_TYPES.has(type)) return { eligible: false, code: 'DOCUMENT_TEMPLATE_TYPE_NOT_ALLOWED' }
-  if (type === 'LEGAL_DECLARATION' && serviceCode !== 'ENGINE_NO_INVOICE') return { eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' }
+  if (humanReviewStatus && !['REVIEWED', 'CONFIRMED'].includes(String(humanReviewStatus).toUpperCase())) return { eligible: false, code: humanReviewStatus === 'CONFLICT' ? 'DOCUMENT_DATA_CONFLICT' : 'DOCUMENT_DATA_NOT_REVIEWED' }
+  const state = operationalData?.veiculo?.uf || operationalData?.veiculo?.state || operationalData?.['vehicle_target.state'] || order?.vehicle_state
+  const templateUf = template?.ufCode || template?.uf_code
+  if (templateUf && state && String(templateUf).toUpperCase() !== String(state).toUpperCase()) return { eligible: false, code: 'DOCUMENT_TEMPLATE_UF_NOT_ELIGIBLE' }
+  if (type === 'LEGAL_DECLARATION') {
+    if (serviceCode !== 'ENGINE_REGISTRATION') return { eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' }
+    const snapshots = [order?.input_snapshot, order?.technical_snapshot, order?.result_snapshot, budget?.input_snapshot, budget?.result_snapshot].map((snapshot) => parseJson(snapshot, snapshot || {}))
+    const invoiceAnswer = snapshots.map((snapshot) => snapshot?.['engine.has_invoice'] ?? snapshot?.engine?.has_invoice).find((value) => value !== undefined && value !== null)
+    if (String(invoiceAnswer).toUpperCase() !== 'NO') return { eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' }
+  }
   const required = Array.isArray(template?.requiredFields) ? template.requiredFields : parseJson(template?.required_fields_json, [])
   const missing = required.filter((key) => !text(values?.[key]))
   return missing.length ? { eligible: false, code: 'DOCUMENT_DATA_INCOMPLETE', missing } : { eligible: true, missing: [] }

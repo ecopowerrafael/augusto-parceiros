@@ -19,4 +19,24 @@ describe('geração documental', () => {
     expect(checkDocumentEligibility({ template: { ...template, requiredFields: ['requerente.nome'] }, order: { service_code: 'SUSPENSION_V1' }, values })).toMatchObject({ eligible: false, code: 'DOCUMENT_DATA_INCOMPLETE' })
     expect(checkDocumentEligibility({ template: { ...template, documentType: 'LEGAL_DECLARATION' }, order: { service_code: 'SUSPENSION_V1' }, values })).toMatchObject({ eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' })
   })
+
+  it('mapeia as colunas SQL do procurador e não usa o titular como requerente', () => {
+    const values = buildDocumentValues({ order: { service_code: 'ENGINE_REGISTRATION', client_name: 'Titular da conta' }, operationalData: { partes: { nome: 'Requerente conferido' } }, representative: { full_name: 'Procurador Legal', cpf: '123', rg: '456', marital_status: 'Casado' } })
+    expect(values['requerente.nome']).toBe('Requerente conferido')
+    expect(values['procurador.nome']).toBe('Procurador Legal')
+    expect(values['procurador.estado_civil']).toBe('Casado')
+  })
+
+  it('permite declaração somente para ENGINE_REGISTRATION sem nota fiscal', () => {
+    const legalTemplate = { ...template, documentType: 'LEGAL_DECLARATION', requiredFields: ['requerente.nome'] }
+    const order = { service_code: 'ENGINE_REGISTRATION', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }
+    expect(checkDocumentEligibility({ template: legalTemplate, order, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: true })
+    expect(checkDocumentEligibility({ template: legalTemplate, order: { ...order, input_snapshot: JSON.stringify({ 'engine.has_invoice': 'YES' }) }, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' })
+    expect(checkDocumentEligibility({ template: legalTemplate, order: { service_code: 'LOWERED_SUSPENSION', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' })
+  })
+
+  it('bloqueia ficha não revisada ou em conflito', () => {
+    expect(checkDocumentEligibility({ template, order: { service_code: 'SUSPENSION_V1' }, humanReviewStatus: 'PENDING', values: { 'requerente.nome': 'Maria', 'veiculo.placa': 'ABC1D23' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_DATA_NOT_REVIEWED' })
+    expect(checkDocumentEligibility({ template, order: { service_code: 'SUSPENSION_V1' }, humanReviewStatus: 'CONFLICT', values: { 'requerente.nome': 'Maria', 'veiculo.placa': 'ABC1D23' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_DATA_CONFLICT' })
+  })
 })
