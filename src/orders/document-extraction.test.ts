@@ -15,4 +15,18 @@ describe('extração documental local', () => {
     expect(fields.cpf).toBe('123.456.789-09')
     expect(fields.numeroMotor).toBe('ABC123456')
   })
+
+  it('aplica padrões específicos ao documento e rejeita CPF inválido', () => {
+    const fields = identifyExtractedFields('PLACA: ABC1D23 RENAVAM: 12345678901 CHASSI: 9BWZZZ377VT004251 CPF: 111.111.111-11', 'VEHICLE_REGISTRATION')
+    expect(fields.placa).toBe('ABC1D23')
+    expect(fields.renavam).toBe('12345678901')
+    expect(fields.chassi).toBe('9BWZZZ377VT004251')
+    expect(fields.cpf).toBeUndefined()
+  })
+
+  it('preserva o contrato legado quando o tipo documental ainda não foi informado', () => {
+    const fields = identifyExtractedFields('NOME: JOÃO DA SILVA CPF: 529.982.247-25')
+    expect(fields.nome).toBe('JOÃO DA SILVA')
+    expect(fields.cpf).toBe('529.982.247-25')
+  })
 })

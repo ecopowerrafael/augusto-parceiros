@@ -652,6 +652,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .admin-document-heading { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .admin-document-heading h3 { margin: 0; color: #172033; }
 .admin-document-heading .auth-muted { margin: 6px 0 0; }
+.document-template-preview { white-space: pre-wrap; max-height: 360px; overflow: auto; padding: 18px; background: #fff; border: 1px solid #dbe1e8; border-radius: 10px; }
+.client-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 18px 0; }
 .document-operation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
 .document-operation-grid form { display: grid; align-content: start; gap: 8px; padding: 16px; border: 1px solid #dbe1e8; border-radius: 10px; background: #f8fafc; }
 .document-operation-grid h4, .document-groups h4 { margin: 0 0 4px; color: #172033; }

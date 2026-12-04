@@ -6,6 +6,9 @@
 - A extração documental é local no navegador administrativo, com PDF.js para PDFs digitais e OCR Tesseract.js em português somente quando necessário.
 - Dados extraídos ficam como sugestões com origem, método, página e confiança para conferência humana; OCR não é tratado como autenticação documental.
 - Nenhuma migration ou SQL remoto foi executado. A Migration 028 permanece instalada e validada.
+- A extração atende PDFs digitais e mistos localmente: PDF.js lê páginas com texto e Tesseract.js usa os assets locais em português somente nas páginas insuficientes. O resultado continua sujeito à conferência humana e não é prova de autenticidade.
+- O painel `/admin/modelos-documentos` administra rascunhos, versões publicadas, variáveis seguras e prévias sem JavaScript arbitrário. A Migration 029 (`database/updates/029_document_templates*.sql`) está preparada, mas não foi importada nem executada remotamente.
+- As listas de regularizações e pagamentos do cliente usam pesquisa, filtro e paginação server-side de dez registros; a ação de pagamento só aparece para estados elegíveis.
 
 ## 0.11.2 — experiência operacional e documentos
 

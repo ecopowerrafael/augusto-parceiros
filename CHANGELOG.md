@@ -6,6 +6,10 @@
 - Adicionada extração documental local no painel administrativo: PDF.js tenta texto direto antes do Tesseract.js em português, sem envio de documentos a APIs externas.
 - Resultados extraídos são registrados apenas como sugestões para conferência humana na ficha operacional; não sobrescrevem dados confirmados nem comprovam autenticidade.
 - Downloads antigos passam a identificar o tipo pelos bytes do arquivo quando o MIME persistido estiver incompleto, preservando o conteúdo original.
+- OCR documental passou a processar PDFs página a página: texto digital é priorizado e páginas insuficientes podem usar Tesseract.js local em português, inclusive em PDFs mistos, com cancelamento e liberação do worker.
+- A conferência humana exibe campos individualmente com página, método e confiança; somente campos confirmados são incorporados à ficha operacional.
+- Adicionado o painel administrativo de modelos documentais com variáveis allowlistadas, versionamento, rascunho, publicação, pré-visualização segura e preparação da Migration 029 para importação manual.
+- Regularizações e pagamentos do cliente ganharam pesquisa, filtros e paginação real de dez itens, preservando isolamento e bloqueando novas cobranças para estados não reembolsáveis.
 
 ## 0.11.2
 

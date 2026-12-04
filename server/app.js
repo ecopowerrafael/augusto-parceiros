@@ -14,6 +14,7 @@ import { createBudgetRouter } from './budgets.js'
 import { createOrderRouter } from './orders.js'
 import { createWalletRouter } from './wallet.js'
 import { createConsultationRouter } from './consultations.js'
+import { createDocumentTemplateRouter } from './document-templates.js'
 import { HYBRID_SERVICES, createCommercialConfigRouter, isCommercialBillingReady } from './commercial-config.js'
 import { fetchSimplesBalance, normalizeBalanceResponse } from './integrations/simples-api.js'
 import { getCredentialMetadata, removeIntegrationCredential, resolveIntegrationCredential, saveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
@@ -770,6 +771,7 @@ app.use('/api/wallet', createWalletRouter({ databaseRequired, activeAccount }))
 app.use(createConsultationRouter({ databaseRequired, activeAccount }))
 app.use('/api/partner', createPartnerServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin', createServiceRouter({ databaseRequired, activeAccount }))
+app.use('/api/admin', createDocumentTemplateRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin/motor', createMotorRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))
 app.use('/api/partner/motor', createMotorRouter({ databaseRequired, activeAccount, role: 'PARTNER' }))
 app.use('/api/admin/suspension', createSuspensionRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))
