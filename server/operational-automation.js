@@ -19,13 +19,55 @@ async function syncOrderTasks(pool, order) {
   if (Number(pending?.total || 0) > 0) tasks.push({ code: 'DOCUMENTS_PENDING', type: 'DOCUMENT_REVIEW', title: 'Conferir documentos pendentes', description: `${pending.total} documento(s) aguardam envio ou substituição.`, priority: 'HIGH' })
   if (order.financial_status === 'PAID' && !['COMPLETED', 'CANCELLED'].includes(order.operational_status)) tasks.push({ code: 'START_SERVICE', type: 'SERVICE_PROCESSING', title: 'Iniciar atendimento do pedido', description: 'Pagamento confirmado e pedido aguardando ação operacional.', priority: 'HIGH' })
   if (['IN_ANALYSIS', 'IN_PROCESSING'].includes(order.operational_status)) tasks.push({ code: 'ADVANCE_SERVICE', type: 'SERVICE_PROCESSING', title: 'Atualizar próxima etapa', description: 'O pedido está em andamento e precisa de acompanhamento.', priority: 'NORMAL' })
-  for (const task of tasks) await pool.execute('INSERT INTO service_order_tasks (id, order_id, task_code, task_type, title, description, status, priority, metadata_json) VALUES (?, ?, ?, ?, ?, ?, \'OPEN\', ?, ?) ON DUPLICATE KEY UPDATE title = VALUES(title), description = VALUES(description), priority = VALUES(priority), updated_at = UTC_TIMESTAMP()', [randomUUID(), order.id, task.code, task.type, task.title, task.description, task.priority, JSON.stringify({ source: 'OPERATIONAL_AUTOMATION' })])
+  const taskCodes = tasks.map((task) => task.code)
+  if (taskCodes.length) await pool.execute(`UPDATE service_order_tasks SET status = 'DONE', updated_at = UTC_TIMESTAMP() WHERE order_id = ? AND status IN ('OPEN', 'IN_PROGRESS') AND task_code NOT IN (${taskCodes.map(() => '?').join(', ')})`, [order.id, ...taskCodes])
+  else await pool.execute("UPDATE service_order_tasks SET status = 'DONE', updated_at = UTC_TIMESTAMP() WHERE order_id = ? AND status IN ('OPEN', 'IN_PROGRESS')", [order.id])
+  for (const task of tasks) {
+    const [[step]] = await pool.execute('SELECT id FROM operational_workflow_steps WHERE service_code = ? AND step_code = ? AND is_active = 1 LIMIT 1', [order.service_code, task.code === 'DOCUMENTS_PENDING' ? 'DOCUMENT_REVIEW' : task.code === 'START_SERVICE' ? 'AUTHORIZATION' : 'TECHNICAL_REVIEW'])
+    await pool.execute('INSERT INTO service_order_tasks (id, order_id, step_id, task_code, task_type, title, description, status, priority, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?, \'OPEN\', ?, ?) ON DUPLICATE KEY UPDATE step_id = VALUES(step_id), title = VALUES(title), description = VALUES(description), priority = VALUES(priority), updated_at = UTC_TIMESTAMP()', [randomUUID(), order.id, step?.id || null, task.code, task.type, task.title, task.description, task.priority, JSON.stringify({ source: 'OPERATIONAL_AUTOMATION' })])
+  }
 }
 
 async function syncNotifications(pool, request) {
   const visible = await visibleOrderWhere(request)
   const [events] = await pool.execute(`SELECT e.id, e.order_id, e.event_type, e.metadata, e.created_at, o.commercial_number FROM order_events e JOIN service_orders o ON o.id = e.order_id WHERE ${visible.clause} ORDER BY e.created_at DESC LIMIT 100`, visible.params)
-  for (const event of events) { const label = eventLabels[event.event_type]; if (!label) continue; const recipients = request.auth.user.role === 'ADMINISTRATOR' ? [request.auth.user.id] : [request.auth.user.id]; await pool.execute('INSERT IGNORE INTO user_notifications (id, user_id, order_id, event_key, title, body) VALUES (?, ?, ?, ?, ?, ?)', [randomUUID(), recipients[0], event.order_id, `${event.id}:${recipients[0]}`, label[0], `${label[1]} Pedido ${event.commercial_number}.`]) }
+  for (const event of events) {
+    const label = eventLabels[event.event_type]
+    if (!label) continue
+    const recipients = new Set()
+    const [[order]] = await pool.execute('SELECT client_user_id, partner_company_id FROM service_orders WHERE id = ? LIMIT 1', [event.order_id])
+    if (order?.client_user_id) recipients.add(order.client_user_id)
+    if (order?.partner_company_id) {
+      const [members] = await pool.execute('SELECT cm.user_id FROM company_members cm JOIN users u ON u.id = cm.user_id WHERE cm.company_id = ? AND u.status = \'ACTIVE\'', [order.partner_company_id])
+      members.forEach((member) => recipients.add(member.user_id))
+    }
+    if (request.auth.user.role === 'ADMINISTRATOR') {
+      const [admins] = await pool.execute("SELECT id FROM users WHERE role = 'ADMINISTRATOR' AND status = 'ACTIVE'")
+      admins.forEach((admin) => recipients.add(admin.id))
+    }
+    for (const recipient of recipients) await pool.execute('INSERT IGNORE INTO user_notifications (id, user_id, order_id, event_key, title, body) VALUES (?, ?, ?, ?, ?, ?)', [randomUUID(), recipient, event.order_id, `${event.id}:${recipient}`, label[0], `${label[1]} Pedido ${event.commercial_number}.`])
+  }
+}
+
+async function readOperationalMetrics(pool) {
+  const [[summary]] = await pool.execute(`SELECT
+    SUM(financial_status = 'PAID' AND operational_status NOT IN ('COMPLETED', 'CANCELLED')) AS paid_waiting,
+    SUM(operational_status NOT IN ('COMPLETED', 'CANCELLED') AND financial_status = 'PAID') AS processes,
+    SUM(operational_status NOT IN ('COMPLETED', 'CANCELLED') AND updated_at < UTC_TIMESTAMP() - INTERVAL 7 DAY) AS stalled,
+    AVG(CASE WHEN operational_status = 'COMPLETED' THEN TIMESTAMPDIFF(HOUR, accepted_at, updated_at) END) AS average_processing_hours
+    FROM service_orders`)
+  const [[documents]] = await pool.execute(`SELECT
+    SUM(status IN ('PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED')) AS documents_pending,
+    SUM(status = 'RECEIVED') AS documents_awaiting_review,
+    SUM(requires_signature = 1 AND status NOT IN ('APPROVED', 'CANCELLED')) AS signatures_pending
+    FROM service_order_document_requests`)
+  const [bottleneckRows] = await pool.execute("SELECT task_code, COUNT(*) AS total FROM service_order_tasks WHERE status IN ('OPEN', 'IN_PROGRESS') GROUP BY task_code ORDER BY total DESC, task_code ASC")
+  return {
+    paidWaiting: Number(summary?.paid_waiting || 0), processes: Number(summary?.processes || 0), stalled: Number(summary?.stalled || 0),
+    averageProcessingHours: summary?.average_processing_hours == null ? null : Number(summary.average_processing_hours),
+    documentsPending: Number(documents?.documents_pending || 0), documentsAwaitingReview: Number(documents?.documents_awaiting_review || 0), signaturesPending: Number(documents?.signatures_pending || 0),
+    bottlenecks: bottleneckRows.map((row) => ({ taskCode: row.task_code, total: Number(row.total) }))
+  }
 }
 
 export function createOperationalAutomationRouter({ databaseRequired }) {
@@ -36,7 +78,7 @@ export function createOperationalAutomationRouter({ databaseRequired }) {
     const status = String(request.query.status || '').trim().slice(0, 24); const priority = String(request.query.priority || '').trim().slice(0, 16); const serviceCode = String(request.query.serviceCode || '').trim().slice(0, 80); const filters = ['1 = 1']; const params = []; if (status) { filters.push('t.status = ?'); params.push(status) } if (priority) { filters.push('t.priority = ?'); params.push(priority) } if (serviceCode) { filters.push('o.service_code = ?'); params.push(serviceCode) }
     const [tasks] = await pool.execute(`SELECT t.id, t.order_id, t.task_code, t.task_type, t.title, t.description, t.status, t.priority, t.assigned_user_id, t.due_at, t.created_at, o.commercial_number, o.service_code, o.service_name, o.operational_status, o.financial_status FROM service_order_tasks t JOIN service_orders o ON o.id = t.order_id WHERE ${filters.join(' AND ')} ORDER BY FIELD(t.priority, 'URGENT', 'HIGH', 'NORMAL', 'LOW'), t.created_at ASC LIMIT 200`, params)
     const [[metrics]] = await pool.execute("SELECT COUNT(*) AS total, SUM(status = 'OPEN') AS open_tasks, SUM(status = 'IN_PROGRESS') AS in_progress, SUM(status = 'DONE') AS done_tasks FROM service_order_tasks")
-    response.json({ tasks, metrics: { total: Number(metrics?.total || 0), open: Number(metrics?.open_tasks || 0), inProgress: Number(metrics?.in_progress || 0), done: Number(metrics?.done_tasks || 0) } })
+    response.json({ tasks, metrics: { total: Number(metrics?.total || 0), open: Number(metrics?.open_tasks || 0), inProgress: Number(metrics?.in_progress || 0), done: Number(metrics?.done_tasks || 0), ...(await readOperationalMetrics(pool)) } })
   }))
   router.patch('/admin/operational-center/tasks/:taskId', requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => { const status = String(request.body?.status || '').toUpperCase(); if (!['OPEN', 'IN_PROGRESS', 'DONE', 'CANCELLED'].includes(status)) return response.status(400).json({ error: 'TASK_STATUS_INVALID' }); const pool = getDatabasePool(); const [result] = await pool.execute('UPDATE service_order_tasks SET status = ?, assigned_user_id = COALESCE(?, assigned_user_id), updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, request.body?.assignedUserId || null, request.params.taskId]); if (!result.affectedRows) return response.status(404).json({ error: 'TASK_NOT_FOUND' }); response.json({ status }) }))
   router.get('/notifications', asyncRoute(async (request, response) => { const pool = getDatabasePool(); await syncNotifications(pool, request); const page = Math.max(1, Number.parseInt(String(request.query.page || '1'), 10) || 1); const [items] = await pool.execute('SELECT id, order_id, title, body, read_at, created_at FROM user_notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50 OFFSET ?', [request.auth.user.id, (page - 1) * 50]); const [[unread]] = await pool.execute('SELECT COUNT(*) AS total FROM user_notifications WHERE user_id = ? AND read_at IS NULL', [request.auth.user.id]); response.json({ items, unread: Number(unread?.total || 0), page }) }))
