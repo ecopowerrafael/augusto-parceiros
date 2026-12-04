@@ -10,6 +10,8 @@ O token CSRF é separado do cookie de sessão. Ele é entregue apenas após aute
 
 Somente administradores ativos acessam a configuração SMTP e o diagnóstico de armazenamento. Senhas e demais credenciais são armazenadas criptografadas com AES-256-GCM ou resolvidas de variáveis de ambiente, nunca retornadas em claro. Documentos de pedidos são gravados fora do diretório público e somente podem ser consultados por endpoints que validam sessão, papel e vínculo com o pedido.
 
+Dados administrativos do procurador ficam em `/admin/dados-procurador`, sob `requireAuth`, `requireRole('ADMINISTRATOR')`, conta ativa e CSRF nas alterações. O endpoint não é público nem acessível a clientes, parceiros ou colaboradores.
+
 ## Matriz inicial
 
 | Área | Administrador | Parceiro | Cliente |

@@ -24,14 +24,22 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
   const address = data.endereco || {}
   const vehicle = data.veiculo || {}
   const motor = data.motor || {}
+  const processData = data.processo || {}
+  const vehicleModel = vehicle.marca_modelo || vehicle.marcaModelo || [vehicle.marca, vehicle.modelo].filter(Boolean).join(' / ')
   const values = {
     'requerente.nome': text(parts.nome || parts.name),
+    'requerente.nacionalidade': text(parts.nacionalidade || parts.nationality),
+    'requerente.estado_civil': text(parts.estado_civil || parts.maritalStatus),
+    'requerente.profissao': text(parts.profissao || parts.profession),
     'requerente.cpf': text(parts.cpf),
     'requerente.rg': text(parts.rg),
     'endereco.completo': formatAddress(address),
     'veiculo.placa': text(vehicle.placa || vehicle.plate || order?.vehicle_plate),
     'veiculo.renavam': text(vehicle.renavam),
     'veiculo.chassi': text(vehicle.chassi || vehicle.vin),
+    'veiculo.marca_modelo': text(vehicleModel),
+    'veiculo.ano_fabricacao': text(vehicle.ano_fabricacao || vehicle.yearManufacture),
+    'veiculo.ano_modelo': text(vehicle.ano_modelo || vehicle.modelYear),
     'motor.numero_instalado': text(motor.numero_instalado || motor.numeroMotor || motor.installed_number),
     'procurador.nome': text(representative.full_name || representative.fullName || representative.name),
     'procurador.cpf': text(representative.cpf),
@@ -51,8 +59,12 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'procurador.uf': text(representative.address_uf || representative.addressUf),
     'procurador.email': text(representative.email),
     'procurador.telefone': text(representative.phone),
-    'processo.data': text(process.data || data.processo?.data || new Date().toISOString().slice(0, 10)),
-    'processo.cidade': text(process.cidade || data.processo?.cidade || address.municipio)
+    'processo.servico': text(process.servico || process.service || order?.service_name || order?.service_code),
+    'processo.finalidade': text(process.finalidade || process.purpose || processData.finalidade),
+    'processo.poderes': text(process.poderes || process.powers || processData.poderes),
+    'processo.data': text(process.data || processData.data || new Date().toISOString().slice(0, 10)),
+    'processo.cidade': text(process.cidade || processData.cidade || address.municipio),
+    'processo.validade': text(process.validade || process.validity || processData.validade)
   }
   return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value || null]))
 }

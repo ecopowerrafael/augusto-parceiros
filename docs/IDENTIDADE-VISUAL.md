@@ -8,6 +8,7 @@
 - Tipografia: Manrope para interface e DM Mono para microtextos técnicos.
 - Direção: premium, automotiva, técnica e legível; usar imagens com textura real, contraste e espaço para conteúdo.
 - Evitar excesso de gradientes, cards arredondados, emojis como elementos e animações pesadas.
+- Ações comuns usam azul royal; vermelho é reservado exclusivamente para erro, recusa, falha, invalidação e ações destrutivas. O guard `npm run check:branding` impede o retorno dos seletores legados.
 
 ## Direção premium 0.10.1
 

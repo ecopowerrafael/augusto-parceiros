@@ -33,6 +33,11 @@ describe('geração documental', () => {
     expect(values.secret).toBeUndefined()
   })
 
+  it('resolve dados de outorgante, veículo e processo somente a partir da ficha confirmada', () => {
+    const values = buildDocumentValues({ order: { service_code: 'ENGINE_REGISTRATION', service_name: 'Regularização de motor' }, operationalData: { partes: { nome: 'João', nacionalidade: 'Brasileiro', estado_civil: 'Casado', profissao: 'Comerciante' }, veiculo: { marca: 'Ford', modelo: 'Ka', ano_fabricacao: 2018, ano_modelo: 2019 }, processo: { finalidade: 'Regularização', poderes: 'Representar perante o órgão competente', validade: '90 dias' } } })
+    expect(values).toMatchObject({ 'requerente.nome': 'João', 'requerente.nacionalidade': 'Brasileiro', 'requerente.estado_civil': 'Casado', 'requerente.profissao': 'Comerciante', 'veiculo.marca_modelo': 'Ford / Ka', 'veiculo.ano_fabricacao': '2018', 'veiculo.ano_modelo': '2019', 'processo.servico': 'Regularização de motor', 'processo.finalidade': 'Regularização', 'processo.poderes': 'Representar perante o órgão competente', 'processo.validade': '90 dias' })
+  })
+
   it('permite declaração para códigos de motor sem nota fiscal e bloqueia conflitos', () => {
     const legalTemplate = { ...template, documentType: 'LEGAL_DECLARATION', requiredFields: ['requerente.nome'] }
     const order = { service_code: 'ENGINE_REGISTRATION', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }
