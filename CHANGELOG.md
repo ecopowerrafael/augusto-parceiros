@@ -3,7 +3,8 @@
 ## 0.11.0
 
 - Preparada a central operacional e documental dos pedidos, reutilizando o armazenamento privado, eventos, autorização e revisão existentes.
-- Criada a Migration 028 consolidada para solicitações documentais posteriores, arquivos enviados pela equipe e ficha operacional do processo; a importação manual ainda não foi executada.
+- Migration 028 instalada e validada manualmente na Hostinger (MariaDB 11.8.9), com tabelas, colunas, índices e chaves estrangeiras confirmados.
+- Corrigidos o número comercial nas notificações administrativas, a autorização de upload por parceiro operacional e a consistência transacional do registro de arquivos, eventos e solicitações.
 - Incluídos os documentos básicos CRLV e CNH como exigências operacionais idempotentes em novos processos de regularização, sem alterar o snapshot comercial.
 - Preservados staging, noindex, Mercado Pago TEST e os nove arquivos SQL locais não relacionados.
 

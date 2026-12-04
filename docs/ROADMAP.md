@@ -2,7 +2,7 @@
 
 ## 0.11.0 — central de operações e gestão documental
 
-Branch `feature/0-11-0-operational-center`. Reutilizar pedidos, armazenamento privado, eventos, SMTP e autorização existentes para solicitações documentais posteriores, envio administrativo, devolução assinada e ficha operacional. A Migration 028 é consolidada e aguarda importação manual; a geração automática de documentos e OCR ficam para 0.11.1.
+Branch `feature/0-11-0-operational-center`. Central operacional implementada com solicitações documentais posteriores, envio administrativo, devolução assinada, ficha operacional, autorização por destinatário e notificações com número comercial. A Migration 028 foi importada e validada manualmente na Hostinger; geração automática de documentos e OCR ficam para 0.11.1.
 
 ## 0.10.21 — escopos por categoria veicular
 

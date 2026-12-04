@@ -5,8 +5,9 @@
 - Branch `feature/0-11-0-operational-center` criada a partir da main `d5d47929a474861e19158c3257a388e988c14881`.
 - Backend preparado para solicitações documentais administrativas, envio de arquivos pela equipe, devolução de documentos assinados, revisão e grupos de acompanhamento.
 - A estrutura `service_order_operational_data` prepara a ficha operacional sem alterar snapshots contratuais.
-- A Migration 028 foi criada com precheck, atualização e verify; não foi executada remotamente.
-- Validações executadas até aqui: sintaxe Node.js e validação estática da Migration 028. Lint, typecheck, build, testes direcionados e homologação online ainda estão pendentes.
+- A Migration 028 foi importada e validada manualmente pelo proprietário na Hostinger (MariaDB 11.8.9), incluindo tabelas, colunas, `notification_sent_at`, índices e chaves estrangeiras.
+- Os últimos ajustes corrigem o `commercial_number` das notificações administrativas, restringem uploads a contas/parceiros operacionais ativos e tornam o registro do arquivo, evento, solicitação e avanço documental transacional.
+- Validações locais: 35 testes direcionados aprovados, lint, typecheck, build, sintaxe Node.js e validação estática da Migration 028. Homologação online do código final permanece pendente.
 
 ## 0.10.21 — escopos por categoria veicular
 
