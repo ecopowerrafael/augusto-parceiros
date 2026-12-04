@@ -32,7 +32,7 @@ import QRCode from 'qrcode'
   import { ConsultationCatalogPage } from '../consultations/ConsultationPages'
   import { ConsultationAdminPanel } from '../consultations/ConsultationAdminPanel'
 import { orderPathForRole } from './order-access'
-import { safeReturnPath } from './SessionRequiredNotice'
+import { isSessionRequired, safeReturnPath, SessionRequiredNotice, sessionMessage } from './SessionRequiredNotice'
 import { ClientPaymentsPage, ClientRegularizationsPage, ClientSupportPage } from './ClientExperiencePages'
 import { DocumentTemplatesAdminPage } from '../orders/DocumentTemplatesAdminPage'
 import { OperationalCenterPage } from '../orders/OperationalCenterPage'
@@ -376,8 +376,9 @@ function ModificationsOperationalPage({ user, apiBase = '/api/admin/modification
 }
 
 export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'CLIENT' }) {
-  const [user, setUser] = useState<User | null>(null); const [error, setError] = useState('')
-  useEffect(() => { api('/api/auth/me').then((result) => { if (!result.user || result.user.role !== role) window.location.assign('/acesso-nao-autorizado'); else setUser(result.user) }).catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível carregar seu acesso.')) }, [role])
+  const [user, setUser] = useState<User | null>(null); const [error, setError] = useState(''); const [sessionRequired, setSessionRequired] = useState(false)
+  useEffect(() => { api('/api/auth/me').then((result) => { if (!result.user || result.user.role !== role) window.location.assign('/acesso-nao-autorizado'); else { setSessionRequired(false); setUser(result.user) } }).catch((err) => { if (isSessionRequired(err)) { setSessionRequired(true); setError(sessionMessage(err)) } else setError(err instanceof Error ? err.message : 'Não foi possível carregar seu acesso.') }) }, [role])
+  if (sessionRequired) return <Shell><SessionRequiredNotice /><p className="auth-muted">{error}</p></Shell>
   if (!user) return <Shell><section className="auth-card"><p className="auth-muted">{error || 'Carregando seu painel…'}</p></section></Shell>
   if (role === 'ADMINISTRATOR') {
     const path = window.location.pathname
