@@ -229,12 +229,13 @@ export function createOrderRouter({ databaseRequired }) {
     response.json({ address })
   }))
   router.post('/:id/document-requests', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
-    const pool = getDatabasePool(); const orderId = request.params.id; const [[order]] = await pool.execute('SELECT id, commercial_number, client_user_id, partner_company_id FROM service_orders WHERE id = ? LIMIT 1', [orderId]); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const pool = getDatabasePool(); const orderId = request.params.id; const [[order]] = await pool.execute('SELECT id, commercial_number, service_code, client_user_id, partner_company_id FROM service_orders WHERE id = ? LIMIT 1', [orderId]); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     let data; try { data = normalizeDocumentRequest(request.body || {}) } catch (error) { return response.status(400).json({ error: error.code || 'DOCUMENT_REQUEST_INVALID' }) }
     const recipientUserId = String(request.body?.recipientUserId || order.client_user_id || '').trim() || null
     if (!recipientUserId) return response.status(400).json({ error: 'DOCUMENT_RECIPIENT_REQUIRED' })
     const [[recipient]] = await pool.execute(`SELECT u.id FROM users u WHERE u.id = ? AND (u.id = ? OR EXISTS (SELECT 1 FROM company_members cm WHERE cm.user_id = u.id AND cm.company_id = ?)) LIMIT 1`, [recipientUserId, order.client_user_id, order.partner_company_id])
     if (!recipient) return response.status(403).json({ error: 'DOCUMENT_RECIPIENT_NOT_AUTHORIZED' })
+    const equivalentCodes = operationalDocumentCodesForLookup({ serviceCode: order.service_code, documentCode: data.documentCode }); const [[equivalentRequest]] = await pool.execute(`SELECT * FROM service_order_document_requests WHERE order_id = ? AND document_code IN (${equivalentCodes.map(() => '?').join(', ')}) AND status IN ('PENDING', 'PARTIALLY_RECEIVED', 'RECEIVED', 'REPLACEMENT_REQUIRED') ORDER BY created_at ASC LIMIT 1`, [orderId, ...equivalentCodes]); if (equivalentRequest) return response.json({ request: documentRequestView(equivalentRequest), reused: true, equivalent: true })
     const idempotencyKey = String(request.body?.idempotencyKey || '').trim().slice(0, 180) || null
     if (idempotencyKey) { const [[existing]] = await pool.execute('SELECT * FROM service_order_document_requests WHERE order_id = ? AND idempotency_key = ? LIMIT 1', [orderId, idempotencyKey]); if (existing) return response.json({ request: documentRequestView(existing), reused: true }) }
     const requestId = randomUUID(); const dueAt = request.body?.dueAt ? new Date(String(request.body.dueAt)) : null; const normalizedDueAt = dueAt && !Number.isNaN(dueAt.getTime()) ? dueAt : null
