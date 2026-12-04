@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.10.19 — correção de orçamentos públicos e orientações operacionais
+
+- Branch `fix/0-10-19-public-budget-permissions` criada a partir da main `38da75e6d586882f70be9ab6d29388c280d6d230`.
+- A causa do bloqueio foi identificada no fluxo de sessões autenticadas: CSRF ausente ou antigo retornava `CSRF_INVALID`, mas os formulários exibiam a mensagem genérica de permissão. A correção renova o token pela rota autenticada existente e repete somente o POST público uma vez.
+- O endpoint continua público para visitantes sem autenticação; sessões válidas preservam CSRF, permissões, atribuição, rate limit e isolamento. Origem inválida e proibição real não são convertidas em sucesso.
+- O componente `OperationalGuidance` foi compartilhado por GNV, adaptação PCD, alteração de lotação e dispositivo de carga, sem alterar regras comerciais ou normativas.
+- Validação direcionada inicial: 23 testes aprovados. Suíte completa e publicação ainda pendentes nesta branch.
+
 ## 0.10.18 — simplificação comercial e operacional em preparação
 
 - Branch `fix/0-10-18-modifications-commercial-flow` em preparação, sem merge na main nesta etapa.

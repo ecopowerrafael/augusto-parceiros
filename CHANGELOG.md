@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.19
+
+- Corrigida a geração de orçamentos públicos para sessões autenticadas com token CSRF ausente ou expirado, com renovação segura e tentativa única.
+- Mensagens de sessão expirada, CSRF inválido, origem não autorizada e operação proibida foram diferenciadas no frontend.
+- Criado o componente compartilhado de orientações operacionais para GNV, adaptação PCD, lotação e dispositivo de carga.
+- Mantidas as proteções de autorização, rate limit, atribuição de afiliados e isolamento de orçamentos.
+
 ## 0.10.18 — simplificação comercial e operacional das modificações
 
 - Removidas do catálogo de novas contratações as modalidades de blindagem, potência e cilindrada, preservando registros históricos e bloqueando chamadas diretas fora do escopo.

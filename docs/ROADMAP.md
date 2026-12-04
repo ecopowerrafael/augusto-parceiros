@@ -1,5 +1,11 @@
 # Roadmap
 
+## 0.10.19 — orçamento público e orientações operacionais
+
+- Corrigir a renovação segura de CSRF quando uma sessão válida chega ao orçamento público com token ausente ou desatualizado.
+- Diferenciar erros de sessão, CSRF, origem, conta inativa e autorização insuficiente.
+- Reutilizar orientações operacionais responsivas nas modalidades que começam pela solicitação de autorização, sem transformar documentos futuros em bloqueios comerciais.
+
 ## 0.10.18 — simplificação comercial e operacional das modificações
 
 Branch `fix/0-10-18-modifications-commercial-flow` em preparação. A etapa separa contratação da execução operacional, simplifica GNV/PCD/lotação/dispositivo de carga, integra a alteração de combustível ao cadastro de motor e retira blindagem, potência e cilindrada das novas contratações genéricas. Não criar ou executar migration; aguardar validação final e homologação prática.
