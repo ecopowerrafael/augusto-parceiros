@@ -21,6 +21,7 @@ import { AdminWithdrawalsPage, PartnerWalletPage } from '../wallet/WalletPages'
 import { AdminOperationalDocumentsPage } from '../orders/AdminOperationalDocumentsPage'
 import { AdminOrderDocumentPanel } from '../orders/AdminOrderDocumentPanel'
 import { OrderTrackingPage } from '../orders/OrderPages'
+import { OperationalDocumentsClientPanel } from '../orders/OperationalDocumentsClientPanel'
 import { AdminActionMenu, AdminDataTable } from '../components/admin/AdminDataTable'
 import { AdminQueryState } from '../components/admin/AdminQueryState'
 import { buildPremiumAdminBudgetsUrl, buildPremiumAdminOrdersUrl } from './admin-query-contracts'
@@ -382,7 +383,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/parceiro/divulgacao') return <PartnerDisclosurePage user={user} />
     if (path === '/parceiro/consultas' || path === '/parceiro/servicos/consultas') return <DashboardFrame user={user} title="CONSULTAS"><ConsultationCatalogPage audience="PARTNER" /></DashboardFrame>
     if (path === '/parceiro/colaboradores') return <PartnerCollaboratorsPage user={user} />
-    if (path.startsWith('/parceiro/servico/')) return <OrderTrackingPage orderId={decodeURIComponent(path.slice('/parceiro/servico/'.length))} />
+    if (path.startsWith('/parceiro/servico/')) { const orderId = decodeURIComponent(path.slice('/parceiro/servico/'.length)); return <><OrderTrackingPage orderId={orderId} /><OperationalDocumentsClientPanel orderId={orderId} /></> }
     const servicePages: Record<string, { title: string; description: string; code?: string }> = { '/parceiro/servicos/regularizacao-motor': { title: 'Regularização de motor', code: 'ENGINE_REGISTRATION', description: 'A regularização de motor ficará disponível assim que a configuração do serviço estiver pronta.' }, '/parceiro/servicos/suspensao': { title: 'Regularizar suspensão', code: 'LOWERED_SUSPENSION', description: 'A regularização de suspensão ficará disponível assim que a configuração do serviço estiver pronta.' }, '/parceiro/servicos/outras-modificacoes': { title: 'Outras modificações', description: 'O catálogo central será utilizado nesta operação.' }, '/parceiro/servicos/emissor-crlv': { title: 'Emissor de CRLV', description: 'A emissão de CRLV está em desenvolvimento e não gera documentos oficiais.' }, '/parceiro/servicos/consultas': { title: 'Consultas', description: 'As modalidades de consulta serão adicionadas futuramente, sem chamadas externas nesta fase.' } }
     const page = servicePages[path]
     if (path === '/parceiro/servicos/regularizacao-motor') return <MotorOperationalPage user={user} apiBase="/api/partner/motor" />
