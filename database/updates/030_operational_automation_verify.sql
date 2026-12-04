@@ -1,0 +1,9 @@
+-- Verify somente leitura da Migration 030.
+USE `u891593158_doc`;
+SELECT DATABASE() AS selected_database;
+SELECT COUNT(*) AS migration_030_count FROM `u891593158_doc`.`schema_migrations` WHERE name = '030_operational_automation.sql';
+SELECT table_name, CASE WHEN COUNT(*) = 1 THEN 'PRESENT' ELSE 'MISSING' END AS status FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('operational_workflow_steps', 'service_order_tasks', 'user_notifications') GROUP BY table_name;
+SELECT table_name, COUNT(*) AS required_columns_present FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND ((table_name = 'operational_workflow_steps' AND column_name IN ('service_code','step_code','condition_json','required_document_codes_json','responsible_role')) OR (table_name = 'service_order_tasks' AND column_name IN ('order_id','step_id','task_code','task_type','status','priority','assigned_user_id','metadata_json')) OR (table_name = 'user_notifications' AND column_name IN ('user_id','order_id','event_key','title','body','read_at'))) GROUP BY table_name;
+SELECT table_name, index_name, non_unique FROM information_schema.statistics WHERE table_schema = 'u891593158_doc' AND table_name IN ('operational_workflow_steps', 'service_order_tasks', 'user_notifications') AND index_name IN ('PRIMARY','uq_workflow_step','uq_service_order_task','uq_user_notification_event','idx_service_order_tasks_queue','idx_user_notifications_unread') GROUP BY table_name, index_name, non_unique;
+SELECT COUNT(*) AS duplicate_workflow_steps FROM (SELECT service_code, step_code FROM `u891593158_doc`.`operational_workflow_steps` GROUP BY service_code, step_code HAVING COUNT(*) > 1) duplicates;
+SELECT COUNT(*) AS duplicate_order_tasks FROM (SELECT order_id, task_code FROM `u891593158_doc`.`service_order_tasks` GROUP BY order_id, task_code HAVING COUNT(*) > 1) duplicates;

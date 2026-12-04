@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.4
+
+- Criada a central operacional com tarefas derivadas de documentos pendentes, pagamentos confirmados e pedidos em andamento, com filtros, prioridades e atualização administrativa.
+- Adicionadas notificações internas idempotentes a partir dos eventos existentes, com leitura por usuário e isolamento por perfil.
+- Preparada a Migration 030 com etapas configuráveis por serviço, tarefas de pedido e notificações; não foi executada remotamente.
+
 ## 0.11.3
 
 - Ativadas as áreas do cliente para Minhas regularizações, Pagamentos e Suporte, usando os pedidos e pagamentos já persistidos e respeitando o usuário autenticado.

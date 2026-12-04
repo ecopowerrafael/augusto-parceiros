@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.11.4 — automação operacional em preparação
+
+Central operacional com tarefas derivadas de pedidos e documentos, notificações internas idempotentes e etapas configuráveis por serviço. A Migration 030 está preparada, mas não foi executada; lembretes, indicadores históricos e homologação real permanecem pendentes.
+
 ## 0.11.3 — automação documental e complementação do painel
 
 Ativar regularizações, pagamentos e suporte no painel do cliente e preparar extração local de dados documentais com revisão humana. A geração automática de procurações e declarações depende de modelos oficiais cadastrados pelo administrador; não gerar documentos oficiais sem esses modelos. OCR local de PDFs mistos, o painel versionado de modelos e a geração PDF efetiva estão implementados na branch; a Migration 029 ainda aguarda importação manual e a geração oficial permanece bloqueada sem modelo publicado e dados confirmados.

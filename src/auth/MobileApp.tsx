@@ -13,7 +13,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
   ADMINISTRATOR: [
     { href: '/admin', label: 'Início', icon: Home }, { href: '/admin/servicos-solicitados', label: 'Pedidos', icon: ClipboardList },
     { href: '/admin/orcamentos', label: 'Orçamentos', icon: FileText }, { href: '/admin/parceiros', label: 'Parceiros', icon: BriefcaseBusiness },
-    { href: '/admin/clientes', label: 'Clientes', icon: UserRound }, { href: '/admin/documentos-operacionais', label: 'Documentos operacionais', icon: FileCheck2 }, { href: '/admin/modelos-documentos', label: 'Modelos de documentos', icon: FileText },
+    { href: '/admin/clientes', label: 'Clientes', icon: UserRound }, { href: '/admin/documentos-operacionais', label: 'Documentos operacionais', icon: FileCheck2 }, { href: '/admin/central-operacional', label: 'Central operacional', icon: ClipboardList }, { href: '/admin/modelos-documentos', label: 'Modelos de documentos', icon: FileText },
     { href: '/admin/saques', label: 'Saques', icon: WalletCards }, { href: '/admin/servicos-e-precos', label: 'Serviços e preços', icon: Settings2 },
     { href: '/admin/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/admin/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
     { href: '/admin/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/admin/catalogo-modificacoes', label: 'Catálogo de modificações', icon: Settings2 },
