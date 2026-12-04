@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.10.21 — escopos por categoria veicular
+
+- Causa confirmada: a Migration 010 cadastrou os vínculos das modalidades apenas para `AUTOMOBILE` e `PICKUP`, e esses vínculos são a fonte efetiva do catálogo em ambos os lados da aplicação.
+- A matriz 0.10.21 cobre Automóvel, Picape, Motocicleta, Caminhão e Ônibus de forma conservadora; cor, rodas e itens genéricos têm escopo amplo, enquanto carga, carroceria, lotação e eixos seguem os escopos compatíveis com os campos e avaliadores existentes.
+- A Migration 027 (`database/updates/027_vehicle_modification_category_scopes.sql`) é necessária para atualizar dados persistidos. Precheck e verify estão prontos; não houve SQL remoto nem alteração das migrations 001–026.
+- Testes direcionados: 61 aprovados. A homologação real dos cinco formulários e a importação manual da Migration 027 permanecem pendentes.
+
 ## 0.10.20 — ajustes consolidados da homologação comercial
 
 - Branch `fix/0-10-20-commercial-homologation` em preparação a partir da main `8470544131643e50743b5e0c3df7433e02b784e1`.

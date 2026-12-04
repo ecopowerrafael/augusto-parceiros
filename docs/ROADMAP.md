@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.21 — escopos por categoria veicular
+
+Branch `fix/0-10-21-vehicle-category-scopes` em preparação. A matriz persistida passa a contemplar as cinco categorias sem liberar indiscriminadamente todas as modalidades. A Migration 027 foi preparada com precheck, atualização incremental e verify, mas aguarda importação manual; não iniciar a versão 0.11.0.
+
 ## 0.10.20 — homologação comercial consolidada
 
 Branch `fix/0-10-20-commercial-homologation` em preparação. Escopo: aviso compartilhado de vistorias fora do orçamento, regras estruturadas de lotação e dispositivos de carga, descrições em português, redirecionamento seguro de combustível para cadastro de motor e revisão das listagens administrativas prioritárias. Não iniciar a próxima etapa antes da homologação prática.

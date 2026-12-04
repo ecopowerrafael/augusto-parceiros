@@ -49,4 +49,15 @@ describe('ModificationList', () => {
     render(<ModificationList catalog={catalog} selected={[{ id: '1', code: 'COLOR_CHANGE', details: { change_type: 'PAINTING' } }]} category="AUTOMOBILE" state="SP" onChange={() => undefined} renderDetails={(entry, _index, onChange, availableCodes) => <select aria-label="Tipo de alteração" value={String(entry.details?.change_type || '')} onChange={(event) => onChange({ code: event.target.value === 'WRAPPING' ? 'WRAPPING' : 'COLOR_CHANGE', details: { ...entry.details, change_type: event.target.value } })}><option value="PAINTING">Pintura</option>{availableCodes.includes('WRAPPING') && <option value="WRAPPING">Envelopamento</option>}</select>} />)
     expect(screen.queryByRole('option', { name: 'Envelopamento' })).toBeNull()
   })
+
+  it('respeita os escopos persistidos para as cinco categorias sem abrir o catálogo indiscriminadamente', () => {
+    const scopedCatalog = [
+      { code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', vehicle_category_codes: ['AUTOMOBILE', 'PICKUP', 'MOTORCYCLE', 'TRUCK', 'BUS'] },
+      { code: 'LOAD_DEVICE_CHANGE', name: 'Dispositivo de carga', status: 'ACTIVE', vehicle_category_codes: ['MOTORCYCLE', 'PICKUP', 'TRUCK'] },
+      { code: 'BODY_CHANGE', name: 'Alteração de carroceria', status: 'ACTIVE', vehicle_category_codes: ['AUTOMOBILE', 'PICKUP', 'TRUCK', 'BUS'] },
+    ]
+    expect(filterModificationCatalog(scopedCatalog, 'MOTORCYCLE', 'SP').map((item) => item.code)).toEqual(['COLOR_CHANGE', 'LOAD_DEVICE_CHANGE'])
+    expect(filterModificationCatalog(scopedCatalog, 'TRUCK', 'SP').map((item) => item.code)).toEqual(['COLOR_CHANGE', 'LOAD_DEVICE_CHANGE', 'BODY_CHANGE'])
+    expect(filterModificationCatalog(scopedCatalog, 'BUS', 'SP').map((item) => item.code)).toEqual(['COLOR_CHANGE', 'BODY_CHANGE'])
+  })
 })

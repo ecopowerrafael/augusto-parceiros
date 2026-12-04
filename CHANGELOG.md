@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.21
+
+- Corrigida a matriz de escopos do catálogo de Outras Modificações por categoria veicular, preservando a autoridade do banco e a filtragem compartilhada entre frontend e backend.
+- Preparada a Migration 027 para inserir apenas vínculos ausentes, sem remover desativações ou configurações personalizadas; não foi executada remotamente.
+- Mantidas fora do catálogo comercial de Outras Modificações as modalidades de blindagem, potência e cilindrada, além dos fluxos próprios de motor e suspensão.
+
 ## 0.10.20
 
 - Centralizado o aviso de que vistorias não estão incluídas nos orçamentos e devem ser contratadas e pagas separadamente quando necessárias, preservando totais e snapshots.
