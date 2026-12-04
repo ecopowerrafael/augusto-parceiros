@@ -9,6 +9,9 @@
 - A extração atende PDFs digitais e mistos localmente: PDF.js lê páginas com texto e Tesseract.js usa os assets locais em português somente nas páginas insuficientes. O resultado continua sujeito à conferência humana e não é prova de autenticidade.
 - O painel `/admin/modelos-documentos` administra rascunhos, versões publicadas, variáveis seguras e prévias sem JavaScript arbitrário. A Migration 029 (`database/updates/029_document_templates*.sql`) está preparada, mas não foi importada nem executada remotamente.
 - As listas de regularizações e pagamentos do cliente usam pesquisa, filtro e paginação server-side de dez registros; a ação de pagamento só aparece para estados elegíveis.
+- A geração documental efetiva está disponível nos detalhes administrativos: modelos publicados são validados por serviço, campos ausentes bloqueiam a geração, PDFs textuais usam A4/paginação e PDFs-base exigem campos nomeados compatíveis. O arquivo é salvo no armazenamento privado e vinculado ao pedido.
+- Cada geração preserva código/versão do modelo, dados utilizados, hash SHA-256, administrador e documento independente; a opção de assinatura cria apenas uma solicitação no fluxo documental existente.
+- A Migration 029 agora inclui `document_representatives` e `document_generation_records`, com precheck/verify nominais. Ela ainda não foi importada nem validada em MariaDB real.
 
 ## 0.11.2 — experiência operacional e documentos
 

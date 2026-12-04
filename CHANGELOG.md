@@ -10,6 +10,9 @@
 - A conferência humana exibe campos individualmente com página, método e confiança; somente campos confirmados são incorporados à ficha operacional.
 - Adicionado o painel administrativo de modelos documentais com variáveis allowlistadas, versionamento, rascunho, publicação, pré-visualização segura e preparação da Migration 029 para importação manual.
 - Regularizações e pagamentos do cliente ganharam pesquisa, filtros e paginação real de dez itens, preservando isolamento e bloqueando novas cobranças para estados não reembolsáveis.
+- Implementada a geração efetiva de PDFs textuais A4 e o preenchimento seguro de PDFs-base com campos existentes, usando modelos publicados e dados operacionais confirmados.
+- Documentos gerados são armazenados privadamente, identificados por SHA-256, versionados pelo modelo, registrados em histórico/auditoria e podem abrir uma solicitação documental para assinatura sem assinatura automática.
+- A Migration 029 foi consolidada com configuração de representante e histórico de geração; precheck, update, verify e `database/install.sql` permanecem preparados para importação manual, sem SQL remoto.
 
 ## 0.11.2
 

@@ -2,7 +2,7 @@
 
 ## 0.11.3 — automação documental e complementação do painel
 
-Ativar regularizações, pagamentos e suporte no painel do cliente e preparar extração local de dados documentais com revisão humana. A geração automática de procurações e declarações depende de modelos oficiais cadastrados pelo administrador; não gerar documentos oficiais sem esses modelos. OCR local de PDFs mistos e o painel versionado de modelos estão implementados na branch, mas a Migration 029 ainda aguarda importação manual e a geração oficial permanece bloqueada sem modelo publicado.
+Ativar regularizações, pagamentos e suporte no painel do cliente e preparar extração local de dados documentais com revisão humana. A geração automática de procurações e declarações depende de modelos oficiais cadastrados pelo administrador; não gerar documentos oficiais sem esses modelos. OCR local de PDFs mistos, o painel versionado de modelos e a geração PDF efetiva estão implementados na branch; a Migration 029 ainda aguarda importação manual e a geração oficial permanece bloqueada sem modelo publicado e dados confirmados.
 
 ## 0.11.2 — conclusão da homologação operacional
 

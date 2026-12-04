@@ -1,0 +1,97 @@
+/* global Buffer */
+import { createHash, randomUUID } from 'node:crypto'
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
+
+const PAGE_WIDTH = 595.28
+const PAGE_HEIGHT = 841.89
+const MARGIN = 56
+const ALLOWED_DOCUMENT_TYPES = new Set(['POWER_OF_ATTORNEY', 'LEGAL_DECLARATION', 'OTHER'])
+
+const parseJson = (value, fallback = {}) => {
+  if (value && typeof value === 'object') return value
+  try { return value ? JSON.parse(String(value)) : fallback } catch { return fallback }
+}
+const text = (value) => String(value ?? '').trim()
+const formatAddress = (address = {}) => [address.logradouro, address.numero && `nº ${address.numero}`, address.complemento, address.bairro, address.municipio, address.uf, address.cep].filter(Boolean).join(', ')
+
+export function buildDocumentValues({ order, operationalData = {}, representative = {}, process = {} } = {}) {
+  const data = parseJson(operationalData)
+  const parts = data.partes || {}
+  const address = data.endereco || {}
+  const vehicle = data.veiculo || {}
+  const motor = data.motor || {}
+  const values = {
+    'requerente.nome': text(parts.nome || parts.name || order?.client_name),
+    'requerente.cpf': text(parts.cpf),
+    'requerente.rg': text(parts.rg),
+    'endereco.completo': formatAddress(address),
+    'veiculo.placa': text(vehicle.placa || vehicle.plate || order?.vehicle_plate),
+    'veiculo.renavam': text(vehicle.renavam),
+    'veiculo.chassi': text(vehicle.chassi || vehicle.vin),
+    'motor.numero_instalado': text(motor.numero_instalado || motor.numeroMotor || motor.installed_number),
+    'procurador.nome': text(representative.fullName || representative.name),
+    'procurador.cpf': text(representative.cpf),
+    'procurador.rg': text(representative.rg),
+    'procurador.endereco': text(representative.address),
+    'procurador.profissao': text(representative.profession),
+    'procurador.estado_civil': text(representative.maritalStatus),
+    'processo.data': text(process.data || data.processo?.data || new Date().toISOString().slice(0, 10)),
+    'processo.cidade': text(process.cidade || data.processo?.cidade || address.municipio)
+  }
+  return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value || null]))
+}
+
+export function checkDocumentEligibility({ template, order, values } = {}) {
+  const type = String(template?.documentType || template?.document_type || '')
+  const serviceCode = String(order?.service_code || order?.serviceCode || '')
+  if (!ALLOWED_DOCUMENT_TYPES.has(type)) return { eligible: false, code: 'DOCUMENT_TEMPLATE_TYPE_NOT_ALLOWED' }
+  if (type === 'LEGAL_DECLARATION' && serviceCode !== 'ENGINE_NO_INVOICE') return { eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' }
+  const required = Array.isArray(template?.requiredFields) ? template.requiredFields : parseJson(template?.required_fields_json, [])
+  const missing = required.filter((key) => !text(values?.[key]))
+  return missing.length ? { eligible: false, code: 'DOCUMENT_DATA_INCOMPLETE', missing } : { eligible: true, missing: [] }
+}
+
+function linesFor(value, font, size, width) {
+  const words = text(value).split(/\s+/).filter(Boolean); const lines = []; let current = ''
+  for (const word of words) { const candidate = current ? `${current} ${word}` : word; if (font.widthOfTextAtSize(candidate, size) > width && current) { lines.push(current); current = word } else current = candidate }
+  if (current) lines.push(current)
+  return lines.length ? lines : ['']
+}
+
+export async function generateTextDocumentPdf({ template, values } = {}) {
+  const pdf = await PDFDocument.create(); const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  let page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); let y = PAGE_HEIGHT - MARGIN
+  const content = text(template.contentText).replace(/\{\{\s*([a-z0-9_.]+)\s*\}\}/gi, (_match, key) => text(values?.[key]) || `{{${key}}}`)
+  const paragraphs = content.split(/\r?\n/)
+  const addPage = () => { page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); y = PAGE_HEIGHT - MARGIN }
+  for (const paragraph of paragraphs) {
+    const paragraphLines = linesFor(paragraph, font, 11, PAGE_WIDTH - MARGIN * 2)
+    for (const line of paragraphLines) { if (y < MARGIN + 56) addPage(); page.drawText(line, { x: MARGIN, y, size: 11, font, color: rgb(0.08, 0.09, 0.11) }); y -= 17 }
+    y -= 7
+  }
+  if (y < MARGIN + 80) addPage()
+  y -= 24; page.drawLine({ start: { x: MARGIN, y }, end: { x: MARGIN + 190, y }, thickness: 1, color: rgb(0.15, 0.15, 0.15) }); page.drawText('Assinatura', { x: MARGIN + 66, y: y - 15, size: 9, font: bold, color: rgb(0.25, 0.25, 0.25) })
+  return Buffer.from(await pdf.save())
+}
+
+export async function generateBaseDocumentPdf({ baseBytes, values } = {}) {
+  const pdf = await PDFDocument.load(baseBytes); const form = pdf.getForm(); const fields = form.getFields();
+  if (!fields.length) throw Object.assign(new Error('DOCUMENT_TEMPLATE_BASE_MAPPING_REQUIRED'), { code: 'DOCUMENT_TEMPLATE_BASE_MAPPING_REQUIRED' })
+  for (const field of fields) { const name = field.getName(); const value = values?.[name] ?? values?.[name.replace(/^docmotor\./, '')]; if (value === undefined || value === null) continue; if ('setText' in field) field.setText(text(value)) }
+  return Buffer.from(await pdf.save())
+}
+
+export async function generateDocumentPdf({ template, values, baseBytes } = {}) {
+  return baseBytes ? generateBaseDocumentPdf({ baseBytes, values }) : generateTextDocumentPdf({ template, values })
+}
+
+export function generationStorageKey({ orderId, generationId }) { return path.posix.join('generated-documents', String(orderId), `${generationId}.pdf`) }
+export function hashGeneratedDocument(buffer) { return createHash('sha256').update(buffer).digest('hex') }
+export async function writeGeneratedDocument({ orderId, generationId, buffer } = {}) {
+  const root = privateDocumentsRoot(); await ensurePrivateDocumentsStorage({ root }); const storageKey = generationStorageKey({ orderId, generationId }); const filePath = await assertPrivateStoragePath({ root, storageKey }); await fs.mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 }); await fs.writeFile(filePath, buffer, { flag: 'wx', mode: 0o600 }); return { storageKey, filePath, size: buffer.length, sha256: hashGeneratedDocument(buffer) }
+}
+
+export const newGenerationId = () => randomUUID()

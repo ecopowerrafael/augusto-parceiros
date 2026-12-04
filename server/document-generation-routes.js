@@ -1,0 +1,62 @@
+import express from 'express'
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import { getDatabasePool, withTransaction } from './database.js'
+import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
+import { buildDocumentValues, checkDocumentEligibility, generateDocumentPdf, newGenerationId, writeGeneratedDocument } from './document-generation.js'
+import { assertPrivateStoragePath, privateDocumentsRoot } from './private-storage.js'
+
+const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
+const parseJson = (value, fallback = {}) => { try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback } catch { return fallback } }
+const templateView = (row) => ({ id: row.id, code: row.code, name: row.name, documentType: row.document_type, serviceCodes: parseJson(row.service_codes_json, []), requiredFields: parseJson(row.required_fields_json, []), variables: parseJson(row.variables_json, []), contentText: row.content_text, baseFileStorageKey: row.base_file_storage_key, version: Number(row.version_no), status: row.status })
+
+async function loadGenerationContext(pool, orderId, templateId) {
+  const [[order]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? LIMIT 1', [orderId])
+  if (!order) throw Object.assign(new Error('ORDER_NOT_FOUND'), { code: 'ORDER_NOT_FOUND' })
+  const [[template]] = await pool.execute("SELECT * FROM document_templates WHERE id = ? AND status = 'PUBLISHED' LIMIT 1", [templateId])
+  if (!template) throw Object.assign(new Error('DOCUMENT_TEMPLATE_NOT_PUBLISHED'), { code: 'DOCUMENT_TEMPLATE_NOT_PUBLISHED' })
+  const serviceCodes = parseJson(template.service_codes_json, [])
+  if (serviceCodes.length && !serviceCodes.includes(order.service_code)) throw Object.assign(new Error('DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE'), { code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' })
+  const [[operational]] = await pool.execute('SELECT data_json, source_metadata_json FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id])
+  const [[representative]] = await pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1')
+  const operationalData = parseJson(operational?.data_json, {})
+  const values = buildDocumentValues({ order, operationalData, representative: representative || {} })
+  const eligibility = checkDocumentEligibility({ template: templateView(template), order, values })
+  if (!eligibility.eligible) throw Object.assign(new Error(eligibility.code), { code: eligibility.code, missing: eligibility.missing })
+  return { order, template, operationalData, representative, values }
+}
+
+async function readBaseFile(template) {
+  if (!template.base_file_storage_key) return null
+  const root = privateDocumentsRoot(); const filePath = await assertPrivateStoragePath({ root, storageKey: template.base_file_storage_key }); return fs.readFile(filePath)
+}
+
+export function createDocumentGenerationRouter({ databaseRequired }) {
+  const router = express.Router()
+  router.get('/:id/document-generation', databaseRequired, requireAuth, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const [[order]] = await pool.execute('SELECT id, service_code, service_name, financial_status, operational_status FROM service_orders WHERE id = ? LIMIT 1', [request.params.id]); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const [templates] = await pool.execute("SELECT * FROM document_templates WHERE status = 'PUBLISHED' ORDER BY code, version_no DESC")
+    const applicable = templates.filter((item) => { const codes = parseJson(item.service_codes_json, []); return !codes.length || codes.includes(order.service_code) }).map(templateView)
+    const [[representative]] = await pool.execute('SELECT id, full_name, cpf, rg, address, profession, marital_status, is_active, updated_at FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1')
+    response.json({ order: { id: order.id, serviceCode: order.service_code, serviceName: order.service_name, financialStatus: order.financial_status, operationalStatus: order.operational_status }, templates: applicable, representative: representative || null })
+  }))
+  const generate = async (request, response, persist) => {
+    const pool = getDatabasePool(); const context = await loadGenerationContext(pool, request.params.id, String(request.body?.templateId || '')); const baseBytes = await readBaseFile(context.template); const buffer = await generateDocumentPdf({ template: templateView(context.template), values: context.values, baseBytes })
+    if (!persist) return response.json({ contentType: 'application/pdf', fileName: `${context.template.code}-preview.pdf`, contentBase64: buffer.toString('base64'), template: templateView(context.template), values: context.values })
+    const generationId = newGenerationId(); const storage = await writeGeneratedDocument({ orderId: context.order.id, generationId, buffer }); const documentId = randomUUID(); const sendForSignature = Boolean(request.body?.sendForSignature); let requestId = null
+    try {
+      await withTransaction(async (connection) => {
+        if (sendForSignature) { requestId = randomUUID(); await connection.execute("INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, ?, ?, 'REQUIRED', 'FOR_SIGNATURE', ?, ?, 1)", [requestId, context.order.id, `GENERATED_${context.template.code}`.slice(0, 80), context.template.name, 'Documento gerado aguardando assinatura e devolução.', request.auth.user.id, context.order.client_user_id]) }
+        await connection.execute("INSERT INTO service_order_documents (id, order_id, request_id, document_code, document_name, description, content_type, storage_key, file_size, sha256, status, direction, purpose, uploaded_by, recipient_user_id, requires_signature, due_at) VALUES (?, ?, ?, ?, ?, ?, 'application/pdf', ?, ?, ?, 'RECEIVED', 'ADMIN_TO_USER', ?, ?, ?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))", [documentId, context.order.id, requestId, `GENERATED_${context.template.code}`.slice(0, 80), context.template.name, `Gerado a partir do modelo ${context.template.code} v${context.template.version_no}.`, storage.storageKey, storage.size, storage.sha256, sendForSignature ? 'FOR_SIGNATURE' : 'INFORMATIONAL', request.auth.user.id, context.order.client_user_id, sendForSignature ? 1 : 0])
+        await connection.execute('INSERT INTO document_generation_records (id, order_id, template_id, template_code, template_version, values_json, document_id, file_sha256, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [generationId, context.order.id, context.template.id, context.template.code, context.template.version_no, JSON.stringify(context.values), documentId, storage.sha256, request.auth.user.id])
+        await connection.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, \'DOCUMENT_GENERATED\', ?, ?)', [randomUUID(), documentId, context.order.id, request.auth.user.id, JSON.stringify({ generationId, templateCode: context.template.code, templateVersion: context.template.version_no, sendForSignature })])
+        await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'DOCUMENT_GENERATED\', ?, ?)', [randomUUID(), context.order.id, request.auth.user.id, JSON.stringify({ generationId, documentId, templateCode: context.template.code, templateVersion: context.template.version_no })])
+        await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_GENERATED', 'service_order_document', documentId, { orderId: context.order.id, generationId, templateCode: context.template.code, templateVersion: context.template.version_no })
+      })
+    } catch (error) { await fs.rm(storage.filePath, { force: true }); throw error }
+    response.status(201).json({ document: { id: documentId, documentCode: `GENERATED_${context.template.code}`, documentName: context.template.name, contentType: 'application/pdf', status: 'RECEIVED', purpose: sendForSignature ? 'FOR_SIGNATURE' : 'INFORMATIONAL', requestId }, generation: { id: generationId, templateCode: context.template.code, templateVersion: Number(context.template.version_no), sha256: storage.sha256 } })
+  }
+  router.post('/:id/document-generation/preview', databaseRequired, requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute((request, response) => generate(request, response, false)))
+  router.post('/:id/document-generation', databaseRequired, requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute((request, response) => generate(request, response, true)))
+  return router
+}

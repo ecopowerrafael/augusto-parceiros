@@ -2048,3 +2048,34 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`document_templates` (
   KEY idx_document_templates_status (code, status),
   CONSTRAINT fk_document_template_creator FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`document_representatives` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  full_name VARCHAR(180) NOT NULL,
+  cpf VARCHAR(14) NULL,
+  rg VARCHAR(30) NULL,
+  address VARCHAR(255) NULL,
+  profession VARCHAR(120) NULL,
+  marital_status VARCHAR(80) NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_by CHAR(36) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_document_representative_creator FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`document_generation_records` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  order_id CHAR(36) NOT NULL,
+  template_id CHAR(36) NOT NULL,
+  template_code VARCHAR(80) NOT NULL,
+  template_version INT NOT NULL,
+  values_json JSON NOT NULL,
+  document_id CHAR(36) NOT NULL,
+  file_sha256 CHAR(64) NOT NULL,
+  created_by CHAR(36) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_document_generation_order (order_id, created_at),
+  CONSTRAINT fk_document_generation_order FOREIGN KEY (order_id) REFERENCES `u891593158_doc`.`service_orders`(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_document_generation_template FOREIGN KEY (template_id) REFERENCES `u891593158_doc`.`document_templates`(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_document_generation_document FOREIGN KEY (document_id) REFERENCES `u891593158_doc`.`service_order_documents`(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_document_generation_creator FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
