@@ -2,6 +2,9 @@
 
 ## 0.11.4
 
+- Corrigida a inicialização documental de pedidos pagos: requisitos do snapshot são materializados de forma idempotente, `ENGINE_NO_INVOICE` passa a receber CRLV/CNH e o laudo ECV é solicitado quando aplicável, sem duplicar solicitações ou reabrir pedidos encerrados.
+- Acompanhamento, documentos e endereço passaram a compartilhar um container responsivo; a sessão expirada oferece entrada, cadastro e recuperação com retorno interno seguro.
+- O estado de pagamento em processamento ganhou apresentação própria com valor, meio, orientação e verificação, e a confirmação destaca a próxima etapa documental sem repetir o resumo financeiro.
 - Padronizada a apresentação dos resultados de pagamento com mensagens acessíveis em português para aprovação, recusa, pendência, falha técnica, cancelamento, estorno e contestação, sem expor códigos técnicos ao cliente.
 - Corrigido o CTA de prosseguimento dos resultados comerciais para o azul institucional e adicionada celebração de sucesso sob demanda, com deduplicação por orçamento/pagamento e respeito a `prefers-reduced-motion`.
 - Adicionados testes parametrizados para os oito cenários de cartões de teste do Mercado Pago; nenhum pagamento real, SQL remoto ou Migration 030 foi executado.

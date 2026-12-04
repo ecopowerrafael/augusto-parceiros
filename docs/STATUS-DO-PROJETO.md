@@ -7,6 +7,7 @@
 - Validação direcionada executada: 16 testes Vitest aprovados nos módulos de pedidos/status/resultados e 10 testes parametrizados dos cenários Mercado Pago. `npm run typecheck`, `npm run lint` e `npm run build` concluídos; a homologação visual autenticada continua pendente.
 - O pacote `canvas-confetti` foi adicionado apenas como dependência local para o carregamento sob demanda. O `npm install` reportou 8 vulnerabilidades no grafo de dependências (3 moderadas, 2 altas e 3 críticas), ainda não tratadas nesta missão.
 - Não houve pagamento real, consulta à Simples API, SQL remoto ou execução da Migration 030.
+- `npm audit` foi executado com acesso ao registry: 8 vulnerabilidades (3 moderadas, 2 altas e 3 críticas), concentradas em ferramentas de desenvolvimento (`vitest`, `vite`, `esbuild`, `tinypool`, `cross-spawn`) e em `zod`. As correções sugeridas exigem upgrades major de Vitest/Vite/Zod; nenhuma atualização automática ou `--force` foi aplicada nesta missão. O risco permanece documentado para tratamento compatível separado.
 - Branch `feature/0-11-4-operational-automation` criada a partir da Fase A da 0.11.3.
 - A Central operacional `/admin/central-operacional` apresenta tarefas reais derivadas de pedidos pagos, documentos pendentes e andamento operacional; a atualização de tarefas exige administrador e CSRF.
 - A Central também deriva tarefas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, com filtros por status, prioridade, serviço e responsável e indicadores operacionais reais.

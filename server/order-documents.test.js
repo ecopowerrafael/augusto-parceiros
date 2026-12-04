@@ -1,11 +1,11 @@
 /* global Buffer */
 
 import { describe, expect, it } from 'vitest'
-import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, detectDocumentContentType, documentStorageKey, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, detectDocumentContentType, documentStorageKey, operationalDocumentsForOrder, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
 
 describe('documentos privados de pedidos', () => {
   it('normaliza o checklist persistido sem aceitar formato arbitrário', () => {
-    expect(requestedDocumentSnapshot('[{"document_code":"CRLV","name":"CRLV-e","requirement_type":"REQUIRED"}]')).toEqual([{ documentCode: 'CRLV', name: 'CRLV-e', requirementType: 'REQUIRED' }])
+    expect(requestedDocumentSnapshot('[{"document_code":"CRLV","name":"CRLV-e","requirement_type":"REQUIRED"}]')).toEqual([{ documentCode: 'CRLV', name: 'CRLV-e', description: null, purpose: 'FOR_REVIEW', requirementType: 'REQUIRED' }])
     expect(requestedDocumentSnapshot('{"document_code":"CRLV"}')).toEqual([])
   })
 
@@ -33,6 +33,13 @@ describe('documentos privados de pedidos', () => {
 
   it('prepara CRLV e CNH somente para processos de regularização', () => {
     expect(basicOperationalDocumentsForService('OTHER_MODIFICATIONS').map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'])
+    expect(basicOperationalDocumentsForService('ENGINE_NO_INVOICE').map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'ECV_REPORT'])
     expect(basicOperationalDocumentsForService('CONSULTATION')).toEqual([])
+  })
+
+  it('combina snapshot e requisitos básicos sem duplicar códigos', () => {
+    const documents = operationalDocumentsForOrder({ serviceCode: 'ENGINE_NO_INVOICE', snapshot: JSON.stringify([{ document_code: 'VEHICLE_REGISTRATION', name: 'CRLV-e', requirement_type: 'REQUIRED' }]) })
+    expect(documents.map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'ECV_REPORT'])
+    expect(documents.filter((item) => item.documentCode === 'VEHICLE_REGISTRATION')).toHaveLength(1)
   })
 })

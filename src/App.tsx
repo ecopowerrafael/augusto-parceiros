@@ -88,7 +88,7 @@ function App() {
   if (path.startsWith('/cliente/orcamento/revisar/')) return <RouteBoundary><ContractReviewPage budgetId={path.split('/').pop() || ''} /></RouteBoundary>
   if (path.startsWith('/cliente/orcamento/')) return <RouteBoundary><BudgetDetailPage budgetId={path.split('/').pop() || ''} /></RouteBoundary>
   if (path.startsWith('/cliente/pedido/') && path.endsWith('/pagamento')) return <RouteBoundary><PaymentPage orderId={path.split('/')[3] || ''} /></RouteBoundary>
-  if (path.startsWith('/cliente/pedido/')) { const orderId = path.split('/')[3] || ''; return <RouteBoundary><OrderTrackingPage orderId={orderId} showDocuments={false} /><OperationalDocumentsClientPanel orderId={orderId} /></RouteBoundary> }
+  if (path.startsWith('/cliente/pedido/')) { const orderId = path.split('/')[3] || ''; return <RouteBoundary><div className="client-order-page"><OrderTrackingPage orderId={orderId} showDocuments={false} /><OperationalDocumentsClientPanel orderId={orderId} /></div></RouteBoundary> }
   if (path === '/cliente' || path.startsWith('/cliente/')) return <RouteBoundary><DashboardPage role="CLIENT" /></RouteBoundary>
   if (path === '/recuperar-senha') return <RouteBoundary><PasswordRecoveryPage /></RouteBoundary>
   if (path === '/redefinir-senha') return <RouteBoundary><ResetPasswordPage /></RouteBoundary>

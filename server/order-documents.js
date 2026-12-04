@@ -42,15 +42,22 @@ export function requestedDocumentSnapshot(value) {
   let parsed = value
   if (typeof parsed === 'string') { try { parsed = JSON.parse(parsed) } catch { return [] } }
   if (!Array.isArray(parsed)) return []
-  return parsed.filter((item) => item && typeof item === 'object' && String(item.document_code || '').trim()).map((item) => ({ documentCode: String(item.document_code).trim(), name: String(item.name || item.document_code).trim(), requirementType: String(item.requirement_type || 'OPTIONAL') }))
+  return parsed.filter((item) => item && typeof item === 'object' && String(item.document_code || '').trim()).map((item) => ({ documentCode: String(item.document_code).trim(), name: String(item.name || item.document_code).trim(), description: String(item.description || '').trim() || null, purpose: String(item.purpose || 'FOR_REVIEW').trim().toUpperCase(), requirementType: String(item.requirement_type || 'OPTIONAL') }))
 }
 
-const REGULARIZATION_SERVICES = new Set(['ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS', 'MOTOR_V1', 'SUSPENSION_V1', 'MODIFICATIONS_V1'])
+const REGULARIZATION_SERVICES = new Set(['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS', 'MOTOR_V1', 'SUSPENSION_V1', 'MODIFICATIONS_V1'])
 
 export function basicOperationalDocumentsForService(serviceCode) {
   if (!REGULARIZATION_SERVICES.has(String(serviceCode || '').toUpperCase())) return []
   return [
     { documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV — Documento do veículo', description: 'Envie o documento do veículo.', purpose: 'FOR_REVIEW' },
     { documentCode: 'OWNER_IDENTIFICATION', documentName: 'CNH — documento de identificação', description: 'Caso a ATPV-e ou o recibo de transferência já esteja preenchido, anexe a CNH da pessoa em cujo nome foi preenchido o recibo ou realizada a comunicação de venda.', purpose: 'FOR_REVIEW' },
+    ...(String(serviceCode || '').toUpperCase().startsWith('ENGINE_') ? [{ documentCode: 'ECV_REPORT', documentName: 'Laudo de vistoria ECV', description: 'Envie o laudo ECV quando esta etapa for solicitada pela equipe.', purpose: 'FOR_REVIEW' }] : []),
   ]
+}
+
+export function operationalDocumentsForOrder({ serviceCode, snapshot } = {}) {
+  const snapshotDocuments = requestedDocumentSnapshot(snapshot).map((item) => ({ documentCode: item.documentCode, documentName: item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW' }))
+  const all = [...snapshotDocuments, ...basicOperationalDocumentsForService(serviceCode)]
+  return all.filter((document, index, documents) => documents.findIndex((item) => item.documentCode === document.documentCode) === index)
 }

@@ -13,7 +13,7 @@ import { LEGAL_DOCUMENTS, legalDocumentText } from './legal-documents.js'
 import { operationalDocumentRequestEmail } from './email-templates.js'
 import { config } from './config.js'
 import { createSmtpTransport, isSmtpConfigured, readSmtpConfiguration, smtpFrom } from './integrations/smtp.js'
-import { basicOperationalDocumentsForService, detectDocumentContentType, documentStorageKey, OPERATIONAL_STATUSES, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { detectDocumentContentType, documentStorageKey, OPERATIONAL_STATUSES, operationalDocumentsForOrder, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
 import { documentRequestView, normalizeDocumentRequest, normalizeOperationalData, operationalDocumentGroups, operationalDocumentView } from './operational-documents.js'
 import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
 import { creditPartnerForCompletedOrder, reversePartnerCommissionForOrder } from './wallet.js'
@@ -135,8 +135,7 @@ async function createFromBudget({ budgetId, user, termsVersion, privacyVersion }
     await connection.execute(`INSERT INTO service_orders (id, commercial_number, budget_id, client_user_id, partner_company_id, partner_user_id, service_code, service_name, vehicle_plate, technical_snapshot, pricing_snapshot, commission_snapshot, documents_snapshot, total_cents, operational_status, financial_status, terms_version, terms_snapshot, privacy_version, privacy_snapshot, accepted_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AWAITING_PAYMENT', 'PENDING', ?, ?, ?, ?, UTC_TIMESTAMP())`, [orderId, commercialNumber, budget.id, user.id, budget.partner_company_id, budget.partner_user_id, budget.service_code, budget.service_name, budget.vehicle_plate, budget.result_snapshot, budget.pricing_snapshot, budget.commission_snapshot, budget.documents_snapshot, budget.total_cents, terms.version, terms.content, privacy.version, privacy.content])
     try {
-      const snapshotCodes = new Set(requestedDocumentSnapshot(budget.documents_snapshot).map((item) => item.documentCode))
-      for (const document of basicOperationalDocumentsForService(budget.service_code).filter((item) => !snapshotCodes.has(item.documentCode))) {
+      for (const document of operationalDocumentsForOrder({ serviceCode: budget.service_code, snapshot: budget.documents_snapshot })) {
         const requestId = randomUUID()
         await connection.execute(`INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, ?, ?, 'REQUIRED', ?, ?, ?, 0)`, [requestId, orderId, document.documentCode, document.documentName, document.description, document.purpose, user.id, user.id])
         await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'DOCUMENT_REQUESTED\', ?, ?)', [randomUUID(), orderId, user.id, JSON.stringify({ requestId, documentCode: document.documentCode, source: 'BASIC_OPERATIONAL_REQUIREMENT' })])
@@ -153,11 +152,10 @@ async function createFromBudget({ budgetId, user, termsVersion, privacyVersion }
 async function ensureBasicOperationalRequests(pool, order) {
   if (!order || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return
   try {
-    const snapshotCodes = new Set(requestedDocumentSnapshot(order.documents_snapshot).map((item) => item.documentCode))
-    const basicDocuments = basicOperationalDocumentsForService(order.service_code).filter((item) => !snapshotCodes.has(item.documentCode))
-    if (!basicDocuments.length) return
+    const requiredDocuments = operationalDocumentsForOrder({ serviceCode: order.service_code, snapshot: order.documents_snapshot })
+    if (!requiredDocuments.length) return
     await withTransaction(async (connection) => {
-      for (const document of basicDocuments) {
+      for (const document of requiredDocuments) {
         const [[existing]] = await connection.execute('SELECT id FROM service_order_document_requests WHERE order_id = ? AND document_code = ? AND status <> \'CANCELLED\' LIMIT 1', [order.id, document.documentCode])
         if (existing) continue
         const requestId = randomUUID()
