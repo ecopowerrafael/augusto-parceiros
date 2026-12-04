@@ -137,7 +137,7 @@ async function createFromBudget({ budgetId, user, termsVersion, privacyVersion }
     try {
       for (const document of operationalDocumentsForOrder({ serviceCode: budget.service_code, snapshot: budget.documents_snapshot })) {
         const requestId = randomUUID()
-        await connection.execute(`INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, ?, ?, 'REQUIRED', ?, ?, ?, 0)`, [requestId, orderId, document.documentCode, document.documentName, document.description, document.purpose, user.id, user.id])
+        await connection.execute(`INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`, [requestId, orderId, document.documentCode, document.documentName, document.description, document.requirementType || 'REQUIRED', document.purpose, user.id, user.id])
         await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'DOCUMENT_REQUESTED\', ?, ?)', [randomUUID(), orderId, user.id, JSON.stringify({ requestId, documentCode: document.documentCode, source: 'BASIC_OPERATIONAL_REQUIREMENT' })])
       }
     } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
@@ -155,11 +155,13 @@ async function ensureBasicOperationalRequests(pool, order) {
     const requiredDocuments = operationalDocumentsForOrder({ serviceCode: order.service_code, snapshot: order.documents_snapshot })
     if (!requiredDocuments.length) return
     await withTransaction(async (connection) => {
+      const [[lockedOrder]] = await connection.execute('SELECT id, operational_status FROM service_orders WHERE id = ? FOR UPDATE', [order.id])
+      if (!lockedOrder || ['COMPLETED', 'CANCELLED'].includes(String(lockedOrder.operational_status || '').toUpperCase())) return
       for (const document of requiredDocuments) {
         const [[existing]] = await connection.execute('SELECT id FROM service_order_document_requests WHERE order_id = ? AND document_code = ? AND status <> \'CANCELLED\' LIMIT 1', [order.id, document.documentCode])
         if (existing) continue
         const requestId = randomUUID()
-        await connection.execute(`INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, ?, ?, 'REQUIRED', ?, NULL, ?, 0)`, [requestId, order.id, document.documentCode, document.documentName, document.description, document.purpose, order.client_user_id])
+        await connection.execute(`INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, 0)`, [requestId, order.id, document.documentCode, document.documentName, document.description, document.requirementType || 'REQUIRED', document.purpose, order.client_user_id])
         await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'DOCUMENT_REQUESTED\', NULL, ?)', [randomUUID(), order.id, JSON.stringify({ requestId, documentCode: document.documentCode, source: 'BASIC_OPERATIONAL_REQUIREMENT_BACKFILL' })])
       }
     })

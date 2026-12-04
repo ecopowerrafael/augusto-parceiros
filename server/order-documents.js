@@ -57,7 +57,7 @@ export function basicOperationalDocumentsForService(serviceCode) {
 }
 
 export function operationalDocumentsForOrder({ serviceCode, snapshot } = {}) {
-  const snapshotDocuments = requestedDocumentSnapshot(snapshot).map((item) => ({ documentCode: item.documentCode, documentName: item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW' }))
+  const snapshotDocuments = requestedDocumentSnapshot(snapshot).map((item) => ({ documentCode: item.documentCode, documentName: item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW', requirementType: item.requirementType === 'REQUIRED' ? 'REQUIRED' : 'OPTIONAL' }))
   const all = [...snapshotDocuments, ...basicOperationalDocumentsForService(serviceCode)]
   return all.filter((document, index, documents) => documents.findIndex((item) => item.documentCode === document.documentCode) === index)
 }
