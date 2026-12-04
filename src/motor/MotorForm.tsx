@@ -4,6 +4,7 @@ import { ServiceResultView, PresentationMode } from '../simulator/ServiceResultV
 import { normalizePlateInput } from '../simulator/normalizers'
 import { commercialCopy } from '../commercial/commercial-copy'
 import { requestPublicBudget } from '../budgets/public-budget-api'
+import { consumeMotorRegistrationRedirect } from '../modifications/motor-registration-redirect'
 
 export type MotorField = { field_key: string; label: string; description?: string; field_type: string; is_required?: boolean; visibility_condition?: Record<string, unknown> }
 type Option = { value: string; label: string }
@@ -53,7 +54,7 @@ export function MotorForm({ apiBase, title = 'Regularização de motor', present
   const [lookupPowerOptions, setLookupPowerOptions] = useState<Record<string, PowerOption[]>>({})
   const [vehicleIdentity, setVehicleIdentity] = useState<Record<string, VehicleIdentity | null>>({ target: null, donor: null })
   const lookupGeneration = useRef<Record<string, number>>({ target: 0, donor: 0 })
-  useEffect(() => { void request<Definition>(`${apiBase}/definition`).then(setDefinition).catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível carregar o formulário.')) }, [apiBase])
+  useEffect(() => { const redirect = consumeMotorRegistrationRedirect(); if (redirect) setAnswers((current) => ({ ...current, 'vehicle_target.plate': redirect.plate || '', 'vehicle_target.category': redirect.category || '', 'vehicle_target.state': redirect.state || '', 'vehicle_target.fuel': redirect.intendedFuel || '', 'vehicle_donor.fuel': redirect.fuel || '', 'engine.additional_fuel_change': 'YES' })); void request<Definition>(`${apiBase}/definition`).then(setDefinition).catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível carregar o formulário.')) }, [apiBase])
   const fields = useMemo(() => new Map((definition?.fields || []).map((field) => [field.field_key, field])), [definition])
   const update = (key: string, value: unknown) => {
     const scope = key === 'vehicle_target.plate' ? 'target' : key === 'vehicle_donor.plate' ? 'donor' : null

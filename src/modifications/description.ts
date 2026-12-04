@@ -26,7 +26,11 @@ export function modificationDescription(code: string, details: Record<string, un
   if (['CHASSIS_LENGTHENING', 'CHASSIS_SHORTENING'].includes(normalized)) parts.push(normalized === 'CHASSIS_LENGTHENING' ? 'Alongamento de chassi' : 'Encurtamento de chassi')
   if (normalized === 'AXLE_ADDITION' && (details.current_axles || details.new_axles)) parts.push(`${String(details.current_axles || '?')} eixos para ${String(details.new_axles || '?')} eixos`)
   if (normalized === 'MOTORHOME_CONVERSION') parts.push('Transformação em motorcasa')
-  if (normalized === 'LOAD_DEVICE_CHANGE') parts.push('Regularização de dispositivo de carga — Motofrete')
+  if (normalized === 'LOAD_DEVICE_CHANGE') {
+    const deviceLabels: Record<string, string> = { BOX: 'Baú', RACK: 'Grelha', SADDLEBAG: 'Alforje', SIDE_BOX: 'Caixa lateral', OTHER: 'Outro dispositivo' }
+    const purposeLabels: Record<string, string> = { MOTORCYCLE_CARGO: 'carga em motocicleta', PICKUP_CARGO: 'carga em picape', TRUCK_CARGO: 'carga em caminhão', UTILITY_CARGO: 'carga em utilitário', OTHER: 'outra finalidade' }
+    parts.push(`Dispositivo de carga${deviceLabels[String(details.device_type || '').toUpperCase()] ? ` — ${deviceLabels[String(details.device_type).toUpperCase()]}` : ''}${purposeLabels[String(details.purpose || '').toUpperCase()] ? ` para ${purposeLabels[String(details.purpose).toUpperCase()]}` : ''}`)
+  }
   if (normalized === 'SPECIES_OTHER') parts.push('Outra alteração de espécie')
   return parts.filter(Boolean).join(' — ')
 }

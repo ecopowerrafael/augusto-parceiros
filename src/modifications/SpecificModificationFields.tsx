@@ -16,11 +16,11 @@ import { MotorhomeFields } from './MotorhomeFields'
 import { LoadDeviceFields } from './LoadDeviceFields'
 import { OtherSpeciesFields } from './OtherSpeciesFields'
 
-export function renderSpecificModificationFields(entry: ModificationEntry, onChange: (value: Partial<ModificationEntry>) => void, availableCodes?: string[]): ReactNode {
+export function renderSpecificModificationFields(entry: ModificationEntry, onChange: (value: Partial<ModificationEntry>) => void, availableCodes?: string[], vehicleContext?: Record<string, unknown>): ReactNode {
   if (entry.code === 'COLOR_CHANGE' || entry.code === 'WRAPPING') return <ColorChangeFields entry={entry} onChange={onChange} availableCodes={availableCodes} />
   if (entry.code === 'WHEELS_TIRES') return <WheelsTiresFields entry={entry} onChange={onChange} />
   if (entry.code === 'GNV_INSTALLATION' || entry.code === 'GNV_REMOVAL') return <GnvFields entry={entry} onChange={onChange} />
-  if (entry.code === 'FUEL_CHANGE') return <FuelChangeFields entry={entry} onChange={onChange} />
+  if (entry.code === 'FUEL_CHANGE') return <FuelChangeFields entry={entry} onChange={onChange} vehicleContext={vehicleContext} />
   if (entry.code === 'SPECIES_COLLECTION') return <CollectionFields entry={entry} onChange={onChange} />
   if (entry.code === 'SPECIES_COMPETITION') return <CompetitionFields entry={entry} onChange={onChange} />
   if (entry.code === 'PCD_ADAPTATION') return <AccessibilityFields entry={entry} onChange={onChange} />

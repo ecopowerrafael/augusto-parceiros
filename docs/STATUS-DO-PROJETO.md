@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.10.20 — ajustes consolidados da homologação comercial
+
+- Branch `fix/0-10-20-commercial-homologation` em preparação a partir da main `8470544131643e50743b5e0c3df7433e02b784e1`.
+- Aviso de vistoria compartilhado no resultado e no PDF; a publicação online ainda não foi verificada pelo agente.
+- Lotação e dispositivos de carga utilizam dados estruturados e análise manual específica para casos especiais; não houve alteração de preços, banco ou migrations.
+- As telas administrativas de orçamentos e serviços solicitados agora usam paginação consistente e o detalhe do pedido apresenta carregamento, erro e foco/rolagem após a consulta. A suíte integral permanece limitada por falhas de workers do ambiente Windows; validações direcionadas e build final foram aprovados.
+
 ## 0.10.19 — correção de orçamentos públicos e orientações operacionais
 
 - Branch `fix/0-10-19-public-budget-permissions` criada a partir da main `38da75e6d586882f70be9ab6d29388c280d6d230`.

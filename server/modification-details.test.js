@@ -51,4 +51,22 @@ describe('detalhes específicos de modificações', () => {
   it('traduz códigos internos de combustível nas descrições comerciais', () => {
     expect(buildModificationDescription('FUEL_CHANGE', { current_fuel: 'GASOLINE', new_fuel: 'ETHANOL' })).toContain('Gasolina para Etanol')
   })
+
+  it('avalia lotação estruturada sem exigir descrição e separa aumentos especiais', () => {
+    const reduction = { code: 'PASSENGER_CAPACITY_CHANGE', details: { current_seats: 12, new_seats: 10, seat_count_includes_driver: 'YES', purpose: 'REGULAR', interior_rearrangement: 'NO', safety_belts_change: 'NO' } }
+    const increase = { code: 'PASSENGER_CAPACITY_CHANGE', details: { current_seats: 5, new_seats: 8, seat_count_includes_driver: 'YES', purpose: 'REGULAR', interior_rearrangement: 'NO', safety_belts_change: 'NO' } }
+    const school = { ...increase, details: { ...increase.details, purpose: 'SCHOOL' } }
+    expect(validateModificationSpecificDetails(reduction, 0)).toEqual([])
+    expect(requiresModificationManualReview(reduction, 'AUTOMOBILE')).toBe(false)
+    expect(requiresModificationManualReview(increase, 'AUTOMOBILE')).toBe(false)
+    expect(requiresModificationManualReview(school, 'AUTOMOBILE')).toBe(true)
+  })
+
+  it('descreve e avalia dispositivo de carga conforme finalidade, sem rotular tudo como Motofrete', () => {
+    const entry = { code: 'LOAD_DEVICE_CHANGE', details: { device_type: 'BOX', purpose: 'PICKUP_CARGO', within_limits: 'YES' } }
+    expect(validateModificationSpecificDetails(entry, 0)).toEqual([])
+    expect(requiresModificationManualReview(entry, 'PICKUP')).toBe(false)
+    expect(buildModificationDescription(entry.code, entry.details)).toContain('Baú')
+    expect(buildModificationDescription(entry.code, entry.details)).not.toContain('Motofrete')
+  })
 })

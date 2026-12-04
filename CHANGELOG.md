@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.20
+
+- Centralizado o aviso de que vistorias não estão incluídas nos orçamentos e devem ser contratadas e pagas separadamente quando necessárias, preservando totais e snapshots.
+- Ajustados os fluxos estruturados de lotação e dispositivos de carga, com análise manual conservadora para transformações, finalidades especiais e informações incompletas.
+- Corrigidas descrições comerciais de dispositivos e preservado o contexto seguro ao encaminhar alteração de combustível para cadastro de motor.
+- Homologações online de PCD, GNV e alteração de combustível foram registradas como evidência do proprietário; sem migration, SQL remoto ou alteração financeira.
+- Padronizadas as listagens administrativas prioritárias com 10 registros por página, seletor até 100, totais, intervalo e navegação completa; corrigido o feedback/foco de “Ver detalhes” em pedidos.
+
 ## 0.10.19
 
 - Corrigida a geração de orçamentos públicos para sessões autenticadas com token CSRF ausente ou expirado, com renovação segura e tentativa única.

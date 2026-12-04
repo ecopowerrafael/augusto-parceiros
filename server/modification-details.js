@@ -163,7 +163,13 @@ export function buildModificationDescription(code, details = {}, fallback = '') 
   if (normalizedCode === 'CHASSIS_SHORTENING') parts.push('Encurtamento de chassi')
   if (normalizedCode === 'AXLE_ADDITION') parts.push('Inclusão de eixo')
   if (normalizedCode === 'MOTORHOME_CONVERSION') parts.push('Transformação em motorcasa')
-  if (normalizedCode === 'LOAD_DEVICE_CHANGE') parts.push('Regularização de dispositivo de carga — Motofrete')
+  if (normalizedCode === 'LOAD_DEVICE_CHANGE') {
+    const deviceLabels = { BOX: 'Baú', RACK: 'Grelha', SADDLEBAG: 'Alforje', SIDE_BOX: 'Caixa lateral', OTHER: 'Outro dispositivo' }
+    const purposeLabels = { MOTORCYCLE_CARGO: 'carga em motocicleta', PICKUP_CARGO: 'carga em picape', TRUCK_CARGO: 'carga em caminhão', UTILITY_CARGO: 'carga em utilitário', OTHER: 'outra finalidade' }
+    const device = deviceLabels[upper(details.device_type)]
+    const purpose = purposeLabels[upper(details.purpose)]
+    parts.push(`Dispositivo de carga${device ? ` — ${device}` : ''}${purpose ? ` para ${purpose}` : ''}`)
+  }
   if (normalizedCode === 'SPECIES_OTHER') parts.push('Outra alteração de espécie')
   if (normalizedCode === WHEELS_CODE) {
     parts.push('Regularização de rodas e pneus')
@@ -275,9 +281,12 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
     const positiveInteger = (key, errorCode, message) => { const value = Number(details[key]); if (!Number.isInteger(value) || value <= 0) errors.push({ ...field(key), code: errorCode, message }) }
     positiveInteger('current_seats', 'SEATS_CURRENT_INVALID', 'Informe a lotação atual como número inteiro positivo.')
     positiveInteger('new_seats', 'SEATS_NEW_INVALID', 'Informe a nova lotação como número inteiro positivo.')
+    if (Object.prototype.hasOwnProperty.call(details, 'seat_count_includes_driver') || Object.prototype.hasOwnProperty.call(details, 'purpose')) {
+      requireOne(details, 'seat_count_includes_driver', options.yesNoUnknown, 'Informe se a quantidade do documento inclui o motorista.', 'SEATS_DRIVER_INCLUDED_REQUIRED', entryIndex, errors)
+      requireOne(details, 'purpose', ['REGULAR', 'SCHOOL', 'MIXED', 'CARGO', 'SPECIAL'], 'Informe a finalidade da alteração de lotação.', 'SEATS_PURPOSE_REQUIRED', entryIndex, errors)
+    }
     requireOne(details, 'interior_rearrangement', options.yesNoUnknown, 'Informe se haverá rearranjo interno dos bancos.', 'SEATS_REARRANGEMENT_REQUIRED', entryIndex, errors)
     requireOne(details, 'safety_belts_change', options.yesNoUnknown, 'Informe se haverá alteração dos cintos de segurança.', 'SEATS_BELTS_REQUIRED', entryIndex, errors)
-    required('complementary_description', 'Descreva a alteração da lotação.')
   }
   if (code === 'BODY_CHANGE') {
     requireOne(details, 'vehicle_type', BODY_CHANGE_OPTIONS.vehicleType, 'Informe o tipo de veículo.', 'BODY_VEHICLE_TYPE_REQUIRED', entryIndex, errors)
@@ -312,8 +321,9 @@ export function validateModificationSpecificDetails(entry, entryIndex) {
   }
   if (code === 'LOAD_DEVICE_CHANGE') {
     requireOne(details, 'device_type', ['BOX', 'RACK', 'SADDLEBAG', 'SIDE_BOX', 'OTHER'], 'Informe o tipo de dispositivo de carga.', 'LOAD_DEVICE_TYPE_REQUIRED', entryIndex, errors)
+    if (Object.prototype.hasOwnProperty.call(details, 'purpose')) requireOne(details, 'purpose', ['MOTORCYCLE_CARGO', 'PICKUP_CARGO', 'TRUCK_CARGO', 'UTILITY_CARGO', 'OTHER'], 'Informe a finalidade e o veículo do dispositivo.', 'LOAD_DEVICE_PURPOSE_REQUIRED', entryIndex, errors)
     requireOne(details, 'within_limits', options.yesNoUnknown, 'Informe se o dispositivo respeita os limites aplicáveis.', 'LOAD_DEVICE_LIMITS_REQUIRED', entryIndex, errors)
-    required('complementary_description', 'Descreva o dispositivo de carga.')
+    if (upper(details.device_type) === 'OTHER') required('complementary_description', 'Descreva o dispositivo de carga.')
   }
   if (code === 'SPECIES_OTHER') {
     required('current_species', 'Informe a espécie atual.')
@@ -398,9 +408,22 @@ export function assessModificationRule(entry, category = '') {
     return age > 30 && upper(details.condition) === 'ORIGINAL' && affirmative(details.has_certificate) ? automatic() : manual('O registro de coleção depende de idade, originalidade e certificado.')
   }
   if (code === 'PCD_ADAPTATION') return upper(details.structural_change) === 'NO' && upper(details.safety_components_change) === 'NO' ? automatic() : manual('A adaptação PCD exige conferência de segurança e estrutura.')
-  if (code === 'PASSENGER_CAPACITY_CHANGE') return Number(details.new_seats) > 0 && Number(details.current_seats) > 0 && Number(details.new_seats) <= Number(details.current_seats) && upper(details.interior_rearrangement) === 'NO' && upper(details.safety_belts_change) === 'NO' ? automatic() : manual('A alteração de lotação depende do enquadramento e da segurança do veículo.')
+  if (code === 'PASSENGER_CAPACITY_CHANGE') {
+    const current = Number(details.current_seats); const next = Number(details.new_seats)
+    if (!Number.isInteger(current) || !Number.isInteger(next) || current <= 0 || next <= 0) return manual('Informe a lotação atual e a nova lotação como números inteiros positivos.')
+    if (['UNKNOWN', 'YES'].includes(upper(details.interior_rearrangement)) || ['UNKNOWN', 'YES'].includes(upper(details.safety_belts_change))) return manual('A alteração de bancos ou cintos exige análise individual de estrutura e segurança.')
+    if (text(details.purpose) && upper(details.purpose) !== 'REGULAR') return manual('A finalidade informada pode exigir transformação, CAT ou requisitos específicos; o caso será analisado individualmente.')
+    if (next === current || next < current) return automatic()
+    const vehicleType = vehicleCategory || upper(details.vehicle_type)
+    if (['AUTOMOBILE', 'PICKUP', 'UTILITY', 'VAN'].includes(vehicleType) && next <= 10) return automatic()
+    return manual('O aumento de lotação pode caracterizar transformação e depende da classificação, estrutura e anexo aplicável da Resolução CONTRAN 916/2022.')
+  }
   if (code === 'BODY_CHANGE') return isAllowedBodyTransition(details) ? automatic() : manual('A carroceria exige uma transição prevista na matriz para análise automática.')
-  if (code === 'LOAD_DEVICE_CHANGE') return upper(details.device_type) !== 'OTHER' && affirmative(details.within_limits) ? automatic() : manual('O dispositivo de carga exige conferência de finalidade e limites.')
+  if (code === 'LOAD_DEVICE_CHANGE') {
+    const purpose = upper(details.purpose)
+    const supportedPurpose = !purpose || ['MOTORCYCLE_CARGO', 'PICKUP_CARGO', 'TRUCK_CARGO', 'UTILITY_CARGO'].includes(purpose)
+    return supportedPurpose && upper(details.device_type) !== 'OTHER' && affirmative(details.within_limits) ? automatic() : manual('O dispositivo de carga exige conferência da finalidade, do veículo e dos limites técnicos aplicáveis.')
+  }
   if (SPECIES_CODES.has(code) || ADDITIONAL_CODES.has(code)) return manual('Esta modalidade permanece sujeita à análise individual e à homologação declarativa.')
   return ['NO', 'UNKNOWN'].includes(effectiveModificationCompliance(entry)) ? manual('A conformidade informada não permite aprovação automática.') : automatic()
 }

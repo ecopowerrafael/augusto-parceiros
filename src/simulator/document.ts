@@ -24,6 +24,7 @@ function wrap(value: string, font: PDFFont, size: number, maxWidth: number) { co
 function bundledLogoBytes() { const binary = atob(__DOC_MOTOR_LOGO_BASE64__); const bytes = new Uint8Array(binary.length); for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index); return bytes }
 
 export async function generateSimulationPdf(document: SimulationDocument) {
+  document = { ...document, observations: ['Importante: Nenhuma vistoria está inclusa neste orçamento. Quando necessárias, as vistorias deverão ser contratadas e pagas separadamente.', ...(document.observations || [])] }
   const pdf = await PDFDocument.create(); const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   const logo = await pdf.embedPng(document.logoBytes !== undefined ? document.logoBytes : bundledLogoBytes())
   const recoveryQr = document.recoveryUrl ? await QRCode.toDataURL(document.recoveryUrl, { width: 180, margin: 1, errorCorrectionLevel: 'M' }).then((dataUrl) => fetch(dataUrl).then((response) => response.arrayBuffer()).then((bytes) => pdf.embedPng(bytes))) : null

@@ -1,5 +1,9 @@
 # Doc Motor — instruções para futuras sessões
 
+## Premissa comercial permanente
+
+Todo orçamento, resultado, PDF, impressão, recuperação, painel de cliente/parceiro e resumo contratual deve informar claramente que nenhuma vistoria está incluída no orçamento e que, quando necessária, deverá ser contratada e paga separadamente. Esse aviso não altera totais, preços, comissões, snapshots ou histórico.
+
 ## Etapa 0.10.1-A — jornada comercial
 
 - A implementação está concluída na branch `feature/jornada-comercial`; a versão do pacote é `0.10.1`.
@@ -96,6 +100,8 @@ O Doc Motor presta serviços para regularizar veículos, inclusive quando a modi
 - Toda funcionalidade já implementada deve estar conectada aos respectivos botões, menus e fluxos de navegação; não manter CTAs provisórios apontando para recursos existentes apenas no backend.
 - Todas as interfaces devem usar português brasileiro, traduzir códigos técnicos antes de exibi-los, usar mensagens contextualizadas, aplicar máscaras reutilizáveis em campos com formato conhecido, evitar dados redundantes e validar sempre no frontend e no backend.
 - Execute `npm run lint`, `npm run typecheck`, `npm run build` e os testes relevantes antes de entregar.
+- Quando limitações de recursos impedirem uma execução única da suíte, ela pode ser validada cumulativamente em lotes independentes, com um worker e sem paralelismo entre arquivos; registrar cada arquivo executado, não repetir lotes já aprovados sem alterações e distinguir falha de infraestrutura de falha funcional.
+- Durante o desenvolvimento, priorizar testes direcionados às alterações. Executar suítes completas de forma eficiente e evitar repetições desnecessárias; falhas comprovadamente ambientais devem ser documentadas e não confundidas com defeitos funcionais.
 - Não afirmar que algo foi testado sem executar a verificação.
 - Painéis autenticados devem usar o shell SaaS compartilhado, navegação por perfil, textos em português e estados futuros explicitamente desabilitados; não criar telas paralelas com layout próprio sem justificativa.
 - O ambiente de homologação oficial é a Hostinger; depois de publicar na `main`, registrar se o teste online foi realmente executado.

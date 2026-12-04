@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.10.20 — homologação comercial consolidada
+
+Branch `fix/0-10-20-commercial-homologation` em preparação. Escopo: aviso compartilhado de vistorias fora do orçamento, regras estruturadas de lotação e dispositivos de carga, descrições em português, redirecionamento seguro de combustível para cadastro de motor e revisão das listagens administrativas prioritárias. Não iniciar a próxima etapa antes da homologação prática.
+
 ## 0.10.19 — orçamento público e orientações operacionais
 
 - Corrigir a renovação segura de CSRF quando uma sessão válida chega ao orçamento público com token ausente ou desatualizado.
