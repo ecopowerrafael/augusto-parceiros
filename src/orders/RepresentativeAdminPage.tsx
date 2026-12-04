@@ -6,7 +6,7 @@ const fields = [['fullName', 'Nome completo'], ['nationality', 'Nacionalidade'],
 
 export function RepresentativeAdminPage({ user }: { user: User }) {
   const [form, setForm] = useState<Record<string, string>>({}); const [message, setMessage] = useState('Carregando dados do procurador…')
-  const missingFields = fields.filter(([name]) => !String(form[name] || '').trim()).map(([, label]) => label)
+  const missingFields = fields.filter(([name]) => name !== 'email' && name !== 'phone' && !String(form[name] || '').trim()).map(([, label]) => label)
   const updateField = (name: string, value: string) => {
     const formatted = name === 'cpf' ? formatCpfCnpj(value) : name === 'cep' ? formatCep(value) : name === 'phone' ? formatPhone(value) : name === 'issuingUf' || name === 'addressUf' ? value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) : value
     setForm((current) => ({ ...current, [name]: formatted }))
