@@ -9,13 +9,13 @@
 - O estado de pagamento em processamento ganhou apresentação própria com valor, meio, orientação e verificação, e a confirmação destaca a próxima etapa documental sem repetir o resumo financeiro.
 - Padronizada a apresentação dos resultados de pagamento com mensagens acessíveis em português para aprovação, recusa, pendência, falha técnica, cancelamento, estorno e contestação, sem expor códigos técnicos ao cliente.
 - Corrigido o CTA de prosseguimento dos resultados comerciais para o azul institucional e adicionada celebração de sucesso sob demanda, com deduplicação por orçamento/pagamento e respeito a `prefers-reduced-motion`.
-- Adicionados testes parametrizados para os oito cenários de cartões de teste do Mercado Pago; nenhum pagamento real, SQL remoto ou Migration 030 foi executado.
+- Adicionados testes parametrizados para os oito cenários de cartões de teste do Mercado Pago; nenhum pagamento real ou SQL remoto foi realizado. A Migration 030 foi importada manualmente e validada pelo proprietário na Hostinger.
 - Criada a central operacional com tarefas derivadas de documentos pendentes, pagamentos confirmados e pedidos em andamento, com filtros, prioridades e atualização administrativa.
 - Adicionadas notificações internas idempotentes a partir dos eventos existentes, com leitura por usuário e isolamento por perfil.
 - Incluídas tarefas derivadas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, além de métricas de documentos, processos parados, tempo médio e gargalos.
 - A sincronização passou a usar condições e documentos exigidos persistidos no workflow, encerrar automaticamente tarefas obsoletas e reabrir somente tarefas anteriormente resolvidas pela automação quando a pendência retornar.
 - A central administrativa passou a paginar pedidos pagos, separar pagamentos aguardando atendimento, processos em andamento, pedidos aguardando o cliente e concluídos; notificações reutilizam destinatários em cache por requisição.
-- Preparada a Migration 030 com etapas configuráveis por serviço, tarefas de pedido e notificações; não foi executada remotamente.
+- A Migration 030 foi importada manualmente e validada estruturalmente na Hostinger: três tabelas, 19 colunas, oito índices, cinco FKs, 12 etapas iniciais, 12 pares nominais presentes e zero duplicidades de workflows/tarefas.
 
 ## 0.11.3
 

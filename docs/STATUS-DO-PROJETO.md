@@ -2,19 +2,19 @@
 
 ## 0.11.4 — automação operacional preparada para homologação
 
-- Compatibilidade final ajustada para pedidos de motor sem nota fiscal: `ENGINE_NO_INVOICE` recebe as etapas documentais iniciais da Migration 030, a declaração de procedência só é elegível quando a ausência de nota fiscal é autoritativa e não conflitante, e CRLV/CNH são normalizados como `REQUIRED` mesmo em snapshots legados opcionais. A Migration 030 permanece não executada; a quantidade esperada de etapas seed passou a 12.
+- Compatibilidade final ajustada para pedidos de motor sem nota fiscal: `ENGINE_NO_INVOICE` recebe as etapas documentais iniciais da Migration 030, a declaração de procedência só é elegível quando a ausência de nota fiscal é autoritativa e não conflitante, e CRLV/CNH são normalizados como `REQUIRED` mesmo em snapshots legados opcionais. A Migration 030 foi importada manualmente e validada pelo proprietário: três tabelas, 19 colunas, oito índices, cinco FKs, 12 etapas presentes nominalmente e zero duplicidades.
 - O checkout agora apresenta estados financeiros por uma camada compartilhada, baseada nos retornos autoritativos de status/status_detail; os códigos de teste APRO, OTHE, CONT, CALL, FUND, SECU, EXPI e FORM têm tratamento direcionado sem usar o nome do titular como autoridade.
 - Os CTAs dos resultados de motor, suspensão e outras modificações usam azul institucional. A celebração visual é carregada sob demanda, não bloqueia a interface, não repete após atualização e é desabilitada para análise manual, falha, recusa e pendência.
 - Validação direcionada executada: 16 testes Vitest aprovados nos módulos de pedidos/status/resultados e 10 testes parametrizados dos cenários Mercado Pago. `npm run typecheck`, `npm run lint` e `npm run build` concluídos; a homologação visual autenticada continua pendente.
 - O pacote `canvas-confetti` foi adicionado apenas como dependência local para o carregamento sob demanda. O `npm install` reportou 8 vulnerabilidades no grafo de dependências (3 moderadas, 2 altas e 3 críticas), ainda não tratadas nesta missão.
-- Não houve pagamento real, consulta à Simples API, SQL remoto ou execução da Migration 030.
+- Não houve pagamento real, consulta à Simples API ou execução de SQL remoto pelo agente. A Migration 030 foi executada manualmente pelo proprietário.
 - `npm audit` foi executado com acesso ao registry: 8 vulnerabilidades (3 moderadas, 2 altas e 3 críticas), concentradas em ferramentas de desenvolvimento (`vitest`, `vite`, `esbuild`, `tinypool`, `cross-spawn`) e em `zod`. As correções sugeridas exigem upgrades major de Vitest/Vite/Zod; nenhuma atualização automática ou `--force` foi aplicada nesta missão. O risco permanece documentado para tratamento compatível separado.
 - Branch `feature/0-11-4-operational-automation` criada a partir da Fase A da 0.11.3.
 - A Central operacional `/admin/central-operacional` apresenta tarefas reais derivadas de pedidos pagos, documentos pendentes e andamento operacional; a atualização de tarefas exige administrador e CSRF.
 - A Central também deriva tarefas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, com filtros por status, prioridade, serviço e responsável e indicadores operacionais reais.
 - A sincronização aplica as condições e documentos exigidos persistidos no workflow; tarefas obsoletas de pedidos concluídos/cancelados são encerradas com marcação de automação, sem reabrir encerramentos manuais. A listagem de pedidos pagos é paginada e os indicadores distinguem pagamentos aguardando atendimento, processos em andamento, espera do cliente e concluídos.
 - Notificações internas reutilizam `order_events`, são criadas com chave idempotente, entregues aos destinatários do pedido e respeitam o perfil autenticado.
-- A Migration 030 (`database/updates/030_operational_automation*.sql`) prepara etapas, tarefas e notificações. Não houve SQL remoto, migration executada, pagamento, e-mail ou WhatsApp real.
+- A Migration 030 (`database/updates/030_operational_automation*.sql`) está instalada e estruturalmente validada na Hostinger. O precheck, SQL principal e verify confirmaram 12 etapas iniciais, incluindo `ENGINE_REGISTRATION` e `ENGINE_NO_INVOICE`, sem duplicidades. Não houve pagamento, e-mail ou WhatsApp real.
 - A manutenção existente de lembretes continua idempotente e seus eventos agora alimentam a caixa de notificações; permanecem pendentes a validação MariaDB e a homologação visual autenticada.
 
 ## 0.11.3 — automação documental e experiência do cliente
@@ -22,7 +22,7 @@
 - A branch `feature/0-11-3-document-automation` ativa as áreas autenticadas de regularizações, pagamentos e suporte para clientes.
 - A extração documental é local no navegador administrativo, com PDF.js para PDFs digitais e OCR Tesseract.js em português somente quando necessário.
 - Dados extraídos ficam como sugestões com origem, método, página e confiança para conferência humana; OCR não é tratado como autenticação documental.
-- Nenhuma migration ou SQL remoto foi executado nesta publicação. As Migrations 028 e 029 estão instaladas e validadas manualmente pelo proprietário na Hostinger; a Migration 030 permanece não executada.
+- Nenhum SQL remoto foi executado pelo agente. As Migrations 028, 029 e 030 estão instaladas e validadas manualmente pelo proprietário na Hostinger.
 - A extração atende PDFs digitais e mistos localmente: PDF.js lê páginas com texto e Tesseract.js usa os assets locais em português somente nas páginas insuficientes. O resultado continua sujeito à conferência humana e não é prova de autenticidade.
 - O painel `/admin/modelos-documentos` administra rascunhos, versões publicadas, variáveis seguras e prévias sem JavaScript arbitrário. A Migration 029 (`database/updates/029_document_templates*.sql`) foi importada e validada manualmente pelo proprietário; não deve ser reexecutada.
 - As listas de regularizações e pagamentos do cliente usam pesquisa, filtro e paginação server-side de dez registros; a ação de pagamento só aparece para estados elegíveis.
