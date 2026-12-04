@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { deriveOperationalTasks } from './operational-automation.js'
 
 describe('automação operacional', () => {
-  it('deriva tarefas de documentos, assinatura e pagamento confirmado', () => {
-    const tasks = deriveOperationalTasks({ order: { financial_status: 'PAID', operational_status: 'IN_ANALYSIS' }, pendingCount: 2, signatureCount: 1 })
-    expect(tasks.map((task) => task.code)).toEqual(['DOCUMENTS_PENDING', 'SIGNATURES_PENDING', 'START_SERVICE', 'TECHNICAL_REVIEW'])
+  it('deriva tarefas de documentos, assinatura e revisão técnica', () => {
+    const tasks = deriveOperationalTasks({ order: { financial_status: 'PAID', operational_status: 'IN_ANALYSIS' }, pendingCount: 2, receivedCount: 1, signatureCount: 1 })
+    expect(tasks.map((task) => task.code)).toEqual(['DOCUMENTS_PENDING', 'DOCUMENTS_REVIEW', 'SIGNATURES_PENDING', 'TECHNICAL_REVIEW'])
+  })
+
+  it('cria a tarefa de início somente para pagamento aguardando atendimento', () => {
+    expect(deriveOperationalTasks({ order: { financial_status: 'PAID', operational_status: 'PAID' } }).map((task) => task.code)).toContain('START_SERVICE')
+    expect(deriveOperationalTasks({ order: { financial_status: 'PAID', operational_status: 'IN_PROCESSING' } }).map((task) => task.code)).not.toContain('START_SERVICE')
   })
 
   it('cria tarefas específicas para vistoria, autorização e conclusão', () => {

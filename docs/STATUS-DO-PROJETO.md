@@ -5,6 +5,7 @@
 - Branch `feature/0-11-4-operational-automation` criada a partir da Fase A da 0.11.3.
 - A Central operacional `/admin/central-operacional` apresenta tarefas reais derivadas de pedidos pagos, documentos pendentes e andamento operacional; a atualização de tarefas exige administrador e CSRF.
 - A Central também deriva tarefas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, com filtros por status, prioridade, serviço e responsável e indicadores operacionais reais.
+- A sincronização aplica as condições e documentos exigidos persistidos no workflow; tarefas obsoletas de pedidos concluídos/cancelados são encerradas com marcação de automação, sem reabrir encerramentos manuais. A listagem de pedidos pagos é paginada e os indicadores distinguem pagamentos aguardando atendimento, processos em andamento, espera do cliente e concluídos.
 - Notificações internas reutilizam `order_events`, são criadas com chave idempotente, entregues aos destinatários do pedido e respeitam o perfil autenticado.
 - A Migration 030 (`database/updates/030_operational_automation*.sql`) prepara etapas, tarefas e notificações. Não houve SQL remoto, migration executada, pagamento, e-mail ou WhatsApp real.
 - A manutenção existente de lembretes continua idempotente e seus eventos agora alimentam a caixa de notificações; permanecem pendentes a validação MariaDB e a homologação visual autenticada.

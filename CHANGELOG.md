@@ -5,6 +5,8 @@
 - Criada a central operacional com tarefas derivadas de documentos pendentes, pagamentos confirmados e pedidos em andamento, com filtros, prioridades e atualização administrativa.
 - Adicionadas notificações internas idempotentes a partir dos eventos existentes, com leitura por usuário e isolamento por perfil.
 - Incluídas tarefas derivadas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, além de métricas de documentos, processos parados, tempo médio e gargalos.
+- A sincronização passou a usar condições e documentos exigidos persistidos no workflow, encerrar automaticamente tarefas obsoletas e reabrir somente tarefas anteriormente resolvidas pela automação quando a pendência retornar.
+- A central administrativa passou a paginar pedidos pagos, separar pagamentos aguardando atendimento, processos em andamento, pedidos aguardando o cliente e concluídos; notificações reutilizam destinatários em cache por requisição.
 - Preparada a Migration 030 com etapas configuráveis por serviço, tarefas de pedido e notificações; não foi executada remotamente.
 
 ## 0.11.3

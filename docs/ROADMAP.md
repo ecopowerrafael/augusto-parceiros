@@ -2,7 +2,7 @@
 
 ## 0.11.4 — automação operacional preparada para homologação
 
-Central operacional com tarefas derivadas de pedidos, documentos, assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão; notificações internas idempotentes, filtros por prioridade/serviço/responsável e indicadores operacionais. A Migration 030 está preparada, mas não foi executada; indicadores históricos e homologação real permanecem pendentes.
+Central operacional com tarefas derivadas de pedidos, documentos, assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão; notificações internas idempotentes, filtros por prioridade/serviço/responsável, paginação e indicadores separados por etapa operacional. As condições e documentos exigidos persistidos no workflow são aplicados na sincronização, com encerramento/reabertura idempotentes. A Migration 030 está preparada, mas não foi executada; indicadores históricos, validação MariaDB e homologação real permanecem pendentes.
 
 ## 0.11.3 — automação documental e complementação do painel
 
