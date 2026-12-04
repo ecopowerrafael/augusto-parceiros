@@ -4,6 +4,7 @@ import { ManualReviewModal } from './ManualReviewModal'
 import { buildManualWhatsAppMessage, friendlyValue, visiblePresentationFields, PresentationContext } from './presentation'
 import '../budgets/budgets.css'
 import { commercialCopy } from '../commercial/commercial-copy'
+import { useSuccessCelebration } from '../components/SuccessCelebration'
 
 export type PresentationMode = 'simulation' | 'budget'
 export function resolvePresentationMode(explicit?: PresentationMode, resultContext?: unknown, pathname = ''): PresentationMode { const marker = resultContext as { __presentationMode?: PresentationMode } | undefined; return explicit || marker?.__presentationMode || (pathname.includes('simulador-declarativo') || pathname.includes('configuracao-servicos') ? 'simulation' : 'budget') }
@@ -32,6 +33,7 @@ export function ServiceResultView({ serviceName, simulation, fields, manualConta
     node.focus({ preventScroll: true })
   }, [simulation])
   const budget = context.__budget; const publicToken = String(budget?.publicToken || ''); const budgetNumber = String(budget?.commercialNumber || ''); const recoveryUrl = publicToken ? `${window.location.origin}/orcamento/recuperar/${encodeURIComponent(publicToken)}` : ''
+  useSuccessCelebration(budget?.id ? `budget:${String(budget.id)}` : undefined, commercialAvailable)
   const pdfDocument = { serviceName, viability, values, fields: visibleFields, items: result.display_items || result.items || [], documents: result.documents || [], total_cents: result.total_cents, simulated: mode !== 'budget', presentation: result.presentation, platformPhone: String(contact?.manual_whatsapp || contact?.support_whatsapp || ''), commercialNumber: budgetNumber || undefined, budgetId: String(budget?.id || ''), issuedAt: budget?.issuedAt ? new Date(String(budget.issuedAt)).toLocaleDateString('pt-BR') : undefined, validUntil: budget?.validUntil ? new Date(String(budget.validUntil)).toLocaleDateString('pt-BR') : undefined, recoveryUrl: recoveryUrl || undefined }
   const download = async () => { setBusy(true); try { const blob = await generateSimulationPdf(pdfDocument); const url = URL.createObjectURL(blob); const link = window.document.createElement('a'); link.href = url; link.download = `doc-motor-${mode === 'budget' ? 'orcamento' : 'simulacao'}.pdf`; link.click(); URL.revokeObjectURL(url) } finally { setBusy(false) } }
   const preview = async () => { const blob = await generateSimulationPdf(pdfDocument); const url = URL.createObjectURL(blob); window.open(url, '_blank', 'noopener,noreferrer') }

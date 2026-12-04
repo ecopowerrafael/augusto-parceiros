@@ -2,6 +2,9 @@
 
 ## 0.11.4
 
+- Padronizada a apresentação dos resultados de pagamento com mensagens acessíveis em português para aprovação, recusa, pendência, falha técnica, cancelamento, estorno e contestação, sem expor códigos técnicos ao cliente.
+- Corrigido o CTA de prosseguimento dos resultados comerciais para o azul institucional e adicionada celebração de sucesso sob demanda, com deduplicação por orçamento/pagamento e respeito a `prefers-reduced-motion`.
+- Adicionados testes parametrizados para os oito cenários de cartões de teste do Mercado Pago; nenhum pagamento real, SQL remoto ou Migration 030 foi executado.
 - Criada a central operacional com tarefas derivadas de documentos pendentes, pagamentos confirmados e pedidos em andamento, com filtros, prioridades e atualização administrativa.
 - Adicionadas notificações internas idempotentes a partir dos eventos existentes, com leitura por usuário e isolamento por perfil.
 - Incluídas tarefas derivadas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, além de métricas de documentos, processos parados, tempo médio e gargalos.

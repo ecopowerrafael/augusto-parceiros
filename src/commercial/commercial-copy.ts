@@ -6,7 +6,7 @@ export const commercialCopy = {
     modifications: 'Regularize as modificações do seu veículo junto ao Detran.',
   },
   result: {
-    available: 'Regularização disponível',
+    available: 'Regularização disponível!',
     specialist: 'Análise especializada necessária',
     items: 'Taxas e serviços',
     total: 'Valor total da regularização',

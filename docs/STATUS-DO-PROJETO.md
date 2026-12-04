@@ -2,6 +2,11 @@
 
 ## 0.11.4 — automação operacional preparada para homologação
 
+- O checkout agora apresenta estados financeiros por uma camada compartilhada, baseada nos retornos autoritativos de status/status_detail; os códigos de teste APRO, OTHE, CONT, CALL, FUND, SECU, EXPI e FORM têm tratamento direcionado sem usar o nome do titular como autoridade.
+- Os CTAs dos resultados de motor, suspensão e outras modificações usam azul institucional. A celebração visual é carregada sob demanda, não bloqueia a interface, não repete após atualização e é desabilitada para análise manual, falha, recusa e pendência.
+- Validação direcionada executada: 16 testes Vitest aprovados nos módulos de pedidos/status/resultados e 10 testes parametrizados dos cenários Mercado Pago. `npm run typecheck`, `npm run lint` e `npm run build` concluídos; a homologação visual autenticada continua pendente.
+- O pacote `canvas-confetti` foi adicionado apenas como dependência local para o carregamento sob demanda. O `npm install` reportou 8 vulnerabilidades no grafo de dependências (3 moderadas, 2 altas e 3 críticas), ainda não tratadas nesta missão.
+- Não houve pagamento real, consulta à Simples API, SQL remoto ou execução da Migration 030.
 - Branch `feature/0-11-4-operational-automation` criada a partir da Fase A da 0.11.3.
 - A Central operacional `/admin/central-operacional` apresenta tarefas reais derivadas de pedidos pagos, documentos pendentes e andamento operacional; a atualização de tarefas exige administrador e CSRF.
 - A Central também deriva tarefas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, com filtros por status, prioridade, serviço e responsável e indicadores operacionais reais.
