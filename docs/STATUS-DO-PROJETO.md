@@ -1,12 +1,13 @@
 # Status do projeto
 
-## 0.11.4 — automação operacional em preparação
+## 0.11.4 — automação operacional preparada para homologação
 
 - Branch `feature/0-11-4-operational-automation` criada a partir da Fase A da 0.11.3.
 - A Central operacional `/admin/central-operacional` apresenta tarefas reais derivadas de pedidos pagos, documentos pendentes e andamento operacional; a atualização de tarefas exige administrador e CSRF.
-- Notificações internas reutilizam `order_events`, são criadas com chave idempotente e respeitam o perfil autenticado.
+- A Central também deriva tarefas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, com filtros por status, prioridade, serviço e responsável e indicadores operacionais reais.
+- Notificações internas reutilizam `order_events`, são criadas com chave idempotente, entregues aos destinatários do pedido e respeitam o perfil autenticado.
 - A Migration 030 (`database/updates/030_operational_automation*.sql`) prepara etapas, tarefas e notificações. Não houve SQL remoto, migration executada, pagamento, e-mail ou WhatsApp real.
-- Permanecem pendentes validação MariaDB, integração completa dos lembretes/agendamentos e homologação visual autenticada.
+- A manutenção existente de lembretes continua idempotente; permanece pendente sua integração direta à caixa de notificações, além da validação MariaDB e homologação visual autenticada.
 
 ## 0.11.3 — automação documental e experiência do cliente
 

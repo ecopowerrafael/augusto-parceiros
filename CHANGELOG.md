@@ -4,6 +4,7 @@
 
 - Criada a central operacional com tarefas derivadas de documentos pendentes, pagamentos confirmados e pedidos em andamento, com filtros, prioridades e atualização administrativa.
 - Adicionadas notificações internas idempotentes a partir dos eventos existentes, com leitura por usuário e isolamento por perfil.
+- Incluídas tarefas derivadas para assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão, além de métricas de documentos, processos parados, tempo médio e gargalos.
 - Preparada a Migration 030 com etapas configuráveis por serviço, tarefas de pedido e notificações; não foi executada remotamente.
 
 ## 0.11.3
