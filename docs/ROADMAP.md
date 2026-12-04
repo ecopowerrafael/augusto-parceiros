@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.11.2 — conclusão da homologação operacional
+
+Refinamento da experiência de cliente, parceiro e administrador: ações diretas nos orçamentos, gestão documental nos detalhes do pedido, acompanhamento consolidado, download privado com extensão correta e visualização controlada. OCR e geração automática de documentos permanecem fora do escopo.
+
 ## 0.11.1 — acesso do cliente e parceiro aos pedidos
 
 Correção de homologação para rotas por perfil, ações visíveis na listagem de orçamentos e consolidação do acompanhamento documental. Preservar a Migration 028, staging, noindex e Mercado Pago TEST; OCR e geração automática de documentos permanecem fora do escopo.

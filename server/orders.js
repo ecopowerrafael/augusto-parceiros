@@ -27,6 +27,12 @@ export const productionPaymentsAllowed = () => process.env.APP_ENV === 'producti
 
 const operationalDocumentSelect = `SELECT id, order_id, request_id, document_code, document_name, description, content_type, file_size, status, direction, purpose, recipient_user_id, requires_signature, rejection_reason, requested_at, due_at, uploaded_at, reviewed_at, created_at, updated_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC`
 const documentRequestSelect = `SELECT id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, due_at, status, requires_signature, return_document_id, created_at, updated_at FROM service_order_document_requests WHERE order_id = ? ORDER BY created_at ASC`
+const supportedDocumentExtensions = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' }
+function safeDocumentDownloadName(name, contentType) {
+  const extension = supportedDocumentExtensions[contentType] || ''
+  const normalized = String(name || 'documento').normalize('NFKC').replace(/\.(pdf|jpe?g|png)$/iu, '').replace(/[^\p{L}\p{N}._-]+/gu, '_').slice(0, 120) || 'documento'
+  return `${normalized}${extension}`
+}
 
 function orderView(row) {
   let pricingSnapshot = row.pricing_snapshot
@@ -276,7 +282,7 @@ export function createOrderRouter({ databaseRequired }) {
     if (!document) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' })
     if (!(await filterVisibleOperationalRows(pool, request, order, [document])).length) return response.status(403).json({ error: 'DOCUMENT_ACCESS_FORBIDDEN' })
     try {
-      const root = privateDocumentsRoot(); await ensurePrivateDocumentsStorage({ root }); const filePath = await assertPrivateStoragePath({ root, storageKey: document.storage_key }); const stat = await fs.stat(filePath); if (!stat.isFile()) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' }); const content = await fs.readFile(filePath); const safeName = String(document.document_name || 'documento').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 120) || 'documento'; response.setHeader('Content-Type', document.content_type); response.setHeader('Content-Length', content.length); response.setHeader('Content-Disposition', `attachment; filename="${safeName}"`); return response.send(content)
+      const root = privateDocumentsRoot(); await ensurePrivateDocumentsStorage({ root }); const filePath = await assertPrivateStoragePath({ root, storageKey: document.storage_key }); const stat = await fs.stat(filePath); if (!stat.isFile()) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' }); const content = await fs.readFile(filePath); const contentType = String(document.content_type || 'application/octet-stream').toLowerCase(); const safeName = safeDocumentDownloadName(document.document_name, contentType); const inline = String(request.query?.view || '') === '1'; response.setHeader('Content-Type', contentType); response.setHeader('Content-Length', content.length); response.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${safeName.replace(/[^\x20-\x7E]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(safeName)}`); return response.send(content)
     } catch (error) {
       if (['ENOENT', 'PRIVATE_STORAGE_INVALID', 'PRIVATE_STORAGE_SYMLINK', 'PRIVATE_STORAGE_NOT_CONFIGURED', 'PRIVATE_STORAGE_PATH_INVALID'].includes(error?.code)) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' })
       throw error

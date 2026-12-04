@@ -173,6 +173,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .app-shell .admin-order-data span { min-width: 0; }
 .app-shell .admin-order-actions { display: flex; gap: 8px; align-items: center; }
 .app-shell .admin-order-actions .auth-button { margin-top: 0; }
+.app-shell .admin-order-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.app-shell .admin-order-actions { min-width: max-content; }
+.app-shell .admin-order-action-buttons .auth-button,
+.app-shell .budget-list-filter .auth-button,
+.app-shell .admin-operational-document-panel .auth-button,
+.checkout-shell .auth-button { background: #1942E8; color: #fff; border-color: #1942E8; }
+.app-shell .admin-order-action-buttons .order-secondary-action { background: #fff; color: #1942E8; }
+.app-shell .admin-order-action-buttons .auth-button:hover,.app-shell .admin-order-action-buttons .auth-button:focus-visible,
+.app-shell .budget-list-filter .auth-button:hover,.app-shell .budget-list-filter .auth-button:focus-visible,
+.app-shell .admin-operational-document-panel .auth-button:hover,.app-shell .admin-operational-document-panel .auth-button:focus-visible,
+.checkout-shell .auth-button:hover,.checkout-shell .auth-button:focus-visible { background: #1231ad; color: #fff; border-color: #1231ad; }
+.app-shell .admin-order-action-buttons .auth-button:disabled,
+.app-shell .budget-list-filter .auth-button:disabled,
+.app-shell .admin-operational-document-panel .auth-button:disabled,
+.checkout-shell .auth-button:disabled { background: #94a3b8; color: #fff; border-color: #94a3b8; }
 .app-shell .admin-order-action-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .app-shell .admin-order-action-buttons .auth-button { width: auto; margin-top: 0; white-space: nowrap; }
 .app-shell .admin-order-action-buttons .order-primary-action { background: #1942E8; color: #fff; border: 1px solid #1942E8; }
@@ -639,6 +654,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .document-groups section { min-width: 0; }
 .document-groups .admin-row { align-items: flex-start; }
 @media(max-width:720px){ .document-operation-grid { grid-template-columns: 1fr; } .admin-document-heading { display: block; } }
+@media(max-width:720px){ .app-shell .admin-order-row { grid-template-columns: 1fr; align-items: stretch; } .app-shell .admin-order-actions { min-width: 0; width: 100%; } .app-shell .admin-order-action-buttons { width: 100%; } .app-shell .admin-order-action-buttons .auth-button { flex: 1 1 140px; } }
 .auth-shell .auth-kicker,
 .auth-shell .auth-inline-link,
 .auth-shell .auth-links a,

@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.11.2 — experiência operacional e documentos
+
+- Ações de orçamento permanecem visíveis e alinhadas no desktop, com quebra responsiva no mobile; menus de três pontos não foram reintroduzidos.
+- O acompanhamento usa uma única área documental compartilhada para endereço pós-pagamento, pendências, documentos recebidos e histórico enviado/analisado.
+- A gestão documental foi incorporada aos detalhes administrativos de cada pedido.
+- Downloads privados preservam bytes e SHA-256, acrescentam extensão conforme o MIME validado e oferecem visualização inline sem criar URL pública.
+- Migration 028 continua instalada e validada; nenhuma migration ou SQL remoto foi executado.
+
 ## 0.11.1 — acesso a pedidos e acompanhamento documental
 
 - Branch corretiva criada a partir da `main` 0.11.0 para corrigir os destinos de pedidos por perfil: cliente, parceiro e administrador.

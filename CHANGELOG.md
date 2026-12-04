@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.2
+
+- Corrigida a experiência operacional com ações de orçamento lado a lado no desktop e responsivas no mobile.
+- Padronizado o contraste das ações de pesquisa, documentos e acompanhamento no azul institucional.
+- Downloads privados agora preservam o conteúdo original e recebem extensão coerente com PDF, JPEG ou PNG; arquivos suportados também podem ser visualizados em nova aba sob o mesmo controle de acesso.
+- Integrada a gestão documental aos detalhes administrativos e restaurado o painel único de endereço e documentos no acompanhamento de cliente/parceiro.
+
 ## 0.11.1
 
 - Corrigidos os destinos de pedidos na listagem de orçamentos para cliente, parceiro e administrador, usando o identificador do pedido vinculado.
