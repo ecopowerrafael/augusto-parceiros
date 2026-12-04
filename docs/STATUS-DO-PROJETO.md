@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.11.3 — automação documental e experiência do cliente
+
+- A branch `feature/0-11-3-document-automation` ativa as áreas autenticadas de regularizações, pagamentos e suporte para clientes.
+- A extração documental é local no navegador administrativo, com PDF.js para PDFs digitais e OCR Tesseract.js em português somente quando necessário.
+- Dados extraídos ficam como sugestões com origem, método, página e confiança para conferência humana; OCR não é tratado como autenticação documental.
+- Nenhuma migration ou SQL remoto foi executado. A Migration 028 permanece instalada e validada.
+
 ## 0.11.2 — experiência operacional e documentos
 
 - Ações de orçamento permanecem visíveis e alinhadas no desktop, com quebra responsiva no mobile; menus de três pontos não foram reintroduzidos.

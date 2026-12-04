@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.11.3 — automação documental e complementação do painel
+
+Ativar regularizações, pagamentos e suporte no painel do cliente e preparar extração local de dados documentais com revisão humana. A geração automática de procurações e declarações depende de modelos oficiais cadastrados pelo administrador; não gerar documentos oficiais sem esses modelos.
+
 ## 0.11.2 — conclusão da homologação operacional
 
 Refinamento da experiência de cliente, parceiro e administrador: ações diretas nos orçamentos, gestão documental nos detalhes do pedido, acompanhamento consolidado, download privado com extensão correta e visualização controlada. OCR e geração automática de documentos permanecem fora do escopo.

@@ -10,6 +10,14 @@ const signatures = {
   'image/png': (buffer) => buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
 }
 
+export function detectDocumentContentType(buffer) {
+  if (!buffer || typeof buffer.subarray !== 'function') return null
+  if (signatures['application/pdf'](buffer)) return 'application/pdf'
+  if (signatures['image/jpeg'](buffer)) return 'image/jpeg'
+  if (signatures['image/png'](buffer)) return 'image/png'
+  return null
+}
+
 export function validateDocumentPayload({ contentBase64, contentType }) {
   const type = String(contentType || '').toLowerCase()
   if (!Object.hasOwn(signatures, type)) throw Object.assign(new Error('DOCUMENT_TYPE_NOT_ALLOWED'), { code: 'DOCUMENT_TYPE_NOT_ALLOWED' })
@@ -17,7 +25,7 @@ export function validateDocumentPayload({ contentBase64, contentType }) {
   if (!raw || !/^[A-Za-z0-9+/=\r\n]+$/.test(raw)) throw Object.assign(new Error('DOCUMENT_CONTENT_INVALID'), { code: 'DOCUMENT_CONTENT_INVALID' })
   const buffer = Buffer.from(raw, 'base64')
   if (!buffer.length || buffer.length > MAX_DOCUMENT_BYTES) throw Object.assign(new Error('DOCUMENT_SIZE_INVALID'), { code: 'DOCUMENT_SIZE_INVALID' })
-  if (!signatures[type](buffer)) throw Object.assign(new Error('DOCUMENT_SIGNATURE_INVALID'), { code: 'DOCUMENT_SIGNATURE_INVALID' })
+  if (!signatures[type](buffer) || detectDocumentContentType(buffer) !== type) throw Object.assign(new Error('DOCUMENT_SIGNATURE_INVALID'), { code: 'DOCUMENT_SIGNATURE_INVALID' })
   return { buffer, size: buffer.length, sha256: createHash('sha256').update(buffer).digest('hex') }
 }
 

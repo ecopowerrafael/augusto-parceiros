@@ -5,11 +5,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { bottomNavigation, DashboardEmptyState, DashboardMetricCard, DashboardShortcutCard, MobileBottomNavigation, MobileNavigationDrawer, ResponsiveFilterToggle, roleNavigation } from './MobileApp'
 
 describe('fundação mobile dos painéis', () => {
-  it('renderiza atalhos reais e mantém itens indisponíveis sem link', () => {
+  it('renderiza atalhos reais e ativa o histórico de pagamentos', () => {
     render(<><DashboardShortcutCard href="/cliente/orcamentos" label="Meus orçamentos" icon={Home} /><DashboardShortcutCard disabled label="Pagamentos" icon={Home} /></>)
     expect(screen.getByRole('link', { name: 'Meus orçamentos' }).getAttribute('href')).toBe('/cliente/orcamentos')
-    expect(screen.getByText('Pagamentos').closest('.mobile-shortcut-card')?.className).toContain('is-disabled')
-    expect(screen.getByText('Pagamentos').textContent).toContain('Pagamentos')
+    expect(screen.getByRole('link', { name: 'Pagamentos' }).getAttribute('href')).toBe('/cliente/pagamentos')
+    expect(screen.getByText('Pagamentos').textContent).not.toContain('Em breve')
   })
 
   it('exibe navegação por perfil e estado vazio com ação opcional', () => {

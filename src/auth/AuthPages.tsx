@@ -32,6 +32,7 @@ import QRCode from 'qrcode'
   import { ConsultationCatalogPage } from '../consultations/ConsultationPages'
   import { ConsultationAdminPanel } from '../consultations/ConsultationAdminPanel'
 import { orderPathForRole } from './order-access'
+import { ClientPaymentsPage, ClientRegularizationsPage, ClientSupportPage } from './ClientExperiencePages'
 export type User = { id: string; role: string; status: string; name: string; email: string }
 type AdminSummary = { users?: Record<string, string | number>; partners?: Record<string, string | number> }
 
@@ -416,6 +417,9 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     return page ? <OperationalServicePage user={user} title={page.title} serviceCode={page.code} apiBase="/api/partner" description={page.description} available={Boolean(page.code)} /> : <PartnerDashboard user={user} />
   }
   if (window.location.pathname === '/cliente/orcamentos') return <BudgetListPage user={user} />
+  if (window.location.pathname === '/cliente/regularizacoes') return <ClientRegularizationsPage user={user} />
+  if (window.location.pathname === '/cliente/pagamentos') return <ClientPaymentsPage user={user} />
+  if (window.location.pathname === '/cliente/suporte') return <ClientSupportPage user={user} />
   if (window.location.pathname === '/cliente/consultas') return <DashboardFrame user={user} title="CONSULTAS"><ConsultationCatalogPage audience="CLIENT" /></DashboardFrame>
   if (window.location.pathname === '/cliente/minha-conta') return <AccountPage user={user} />
   return <ClientDashboard user={user} />

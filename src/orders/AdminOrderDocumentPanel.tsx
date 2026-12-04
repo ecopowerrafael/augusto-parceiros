@@ -9,7 +9,7 @@ const api = async <T,>(path: string, options: RequestInit = {}) => {
   return body as T
 }
 
-type DocumentItem = { id: string; documentName: string; status: string; direction?: string; rejectionReason?: string | null; dueAt?: string | null }
+type DocumentItem = { id: string; documentName: string; contentType?: string; status: string; direction?: string; rejectionReason?: string | null; dueAt?: string | null }
 type RequestItem = { id: string; documentName: string; documentCode: string; description?: string | null; purpose: string; requirementType: string; status: string; requiresSignature: boolean }
 type Recipient = { id: string; name: string; email?: string }
 type Payload = { documents?: DocumentItem[]; requests?: RequestItem[]; recipients?: Recipient[] }

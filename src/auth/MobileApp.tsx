@@ -30,10 +30,10 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/parceiro/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },
   ],
   CLIENT: [
-    { href: '/cliente', label: 'Início', icon: Home }, { href: '/cliente/orcamentos', label: 'Pedidos', icon: ClipboardList },
+    { href: '/cliente', label: 'Início', icon: Home }, { href: '/cliente/orcamentos', label: 'Orçamentos', icon: ClipboardList },
     { href: '/servicos', label: 'Serviços', icon: BriefcaseBusiness }, { href: '/cliente/consultas', label: 'Consultas', icon: Search }, { href: '/cliente/minha-conta', label: 'Minha conta', icon: UserRound },
-    { href: '/cliente/regularizacoes', label: 'Minhas regularizações', icon: Activity, disabled: true }, { href: '/cliente/pagamentos', label: 'Pagamentos', icon: WalletCards, disabled: true },
-    { href: '/cliente/suporte', label: 'Suporte', icon: Search, disabled: true },
+    { href: '/cliente/regularizacoes', label: 'Minhas regularizações', icon: Activity }, { href: '/cliente/pagamentos', label: 'Pagamentos', icon: WalletCards },
+    { href: '/cliente/suporte', label: 'Suporte', icon: Search },
   ],
 }
 
@@ -42,7 +42,7 @@ export const bottomNavigation = (role: MobileRole): SharedNavItem[] => role === 
   ? [{ href: '/admin', label: 'Início', icon: Home }, { href: '/admin/servicos-solicitados', label: 'Pedidos', icon: ClipboardList }, { href: '/admin/documentos-operacionais', label: 'Documentos', icon: FileCheck2 }, { label: 'Mais', icon: MoreHorizontal, action: 'open-drawer' }]
   : role === 'PARTNER'
     ? [{ href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira', icon: WalletCards }, { label: 'Serviços', icon: BriefcaseBusiness, action: 'open-drawer' }]
-    : [{ href: '/cliente', label: 'Início', icon: Home }, { href: '/cliente/orcamentos', label: 'Pedidos', icon: ClipboardList }, { href: '/servicos', label: 'Serviços', icon: BriefcaseBusiness }, { href: '/cliente/minha-conta', label: 'Conta', icon: UserRound }]
+    : [{ href: '/cliente', label: 'Início', icon: Home }, { href: '/cliente/orcamentos', label: 'Orçamentos', icon: ClipboardList }, { href: '/servicos', label: 'Serviços', icon: BriefcaseBusiness }, { href: '/cliente/minha-conta', label: 'Conta', icon: UserRound }]
 
 export function MobileAppHeader({ user, open, onToggle }: { user: MobileUser; open: boolean; onToggle: () => void }) {
   const filterPage = ['/cliente/orcamentos', '/parceiro/orcamentos', '/admin/orcamentos', '/admin/servicos-solicitados'].includes(window.location.pathname)
@@ -81,7 +81,8 @@ export function DashboardShortcutGrid({ children }: { children: ReactNode }) {
 }
 
 export function DashboardShortcutCard({ href, label, icon: Icon, disabled = false }: { href?: string; label: string; icon: LucideIcon; disabled?: boolean }) {
-  const effectiveHref = href || (label === 'Meus serviços' ? '/parceiro/servicos-contratados' : undefined)
+  const fallbackHrefs: Record<string, string> = { 'Meus serviços': '/parceiro/servicos-contratados', 'Minhas regularizações': '/cliente/regularizacoes', Pagamentos: '/cliente/pagamentos', Suporte: '/cliente/suporte' }
+  const effectiveHref = href || fallbackHrefs[label]
   const effectiveDisabled = disabled && !effectiveHref
   const content = <><Icon size={21} /><span>{label}</span>{effectiveDisabled && <small>Em breve</small>}</>
   return effectiveDisabled || !effectiveHref ? <span className="mobile-shortcut-card is-disabled">{content}</span> : <a className="mobile-shortcut-card" href={effectiveHref}>{content}</a>

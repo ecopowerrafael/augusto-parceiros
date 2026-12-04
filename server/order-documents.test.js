@@ -1,7 +1,7 @@
 /* global Buffer */
 
 import { describe, expect, it } from 'vitest'
-import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, documentStorageKey, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, detectDocumentContentType, documentStorageKey, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
 
 describe('documentos privados de pedidos', () => {
   it('normaliza o checklist persistido sem aceitar formato arbitrário', () => {
@@ -23,6 +23,12 @@ describe('documentos privados de pedidos', () => {
 
   it('mantém a chave privada sem URL público', () => {
     expect(documentStorageKey({ orderId: 'order-1', documentId: 'doc-1', contentType: 'image/jpeg' })).toBe('order-1/doc-1.jpg')
+  })
+
+  it('identifica o MIME pelos bytes para arquivos antigos', () => {
+    expect(detectDocumentContentType(Buffer.from('%PDF-1.7\n'))).toBe('application/pdf')
+    expect(detectDocumentContentType(Buffer.from([0xff, 0xd8, 0xff, 0xd9]))).toBe('image/jpeg')
+    expect(detectDocumentContentType(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe('image/png')
   })
 
   it('prepara CRLV e CNH somente para processos de regularização', () => {

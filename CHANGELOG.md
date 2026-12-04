@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.3
+
+- Ativadas as áreas do cliente para Minhas regularizações, Pagamentos e Suporte, usando os pedidos e pagamentos já persistidos e respeitando o usuário autenticado.
+- Adicionada extração documental local no painel administrativo: PDF.js tenta texto direto antes do Tesseract.js em português, sem envio de documentos a APIs externas.
+- Resultados extraídos são registrados apenas como sugestões para conferência humana na ficha operacional; não sobrescrevem dados confirmados nem comprovam autenticidade.
+- Downloads antigos passam a identificar o tipo pelos bytes do arquivo quando o MIME persistido estiver incompleto, preservando o conteúdo original.
+
 ## 0.11.2
 
 - Corrigida a experiência operacional com ações de orçamento lado a lado no desktop e responsivas no mobile.

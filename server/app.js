@@ -224,8 +224,8 @@ app.post('/api/auth/change-password', databaseRequired, requireAuth, requireCsrf
 }))
 
 app.get('/api/support/contact', databaseRequired, asyncRoute(async (_request, response) => {
-  const [[settings]] = await getDatabasePool().execute('SELECT support_whatsapp FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
-  response.json({ whatsapp: String(settings?.support_whatsapp || '').replace(/\D/g, '') })
+  const [[settings]] = await getDatabasePool().execute('SELECT support_whatsapp, support_email FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
+  response.json({ whatsapp: String(settings?.support_whatsapp || '').replace(/\D/g, ''), email: String(settings?.support_email || '') })
 }))
 
 app.post('/api/auth/forgot-password', databaseRequired, asyncRoute(async (request, response) => {
