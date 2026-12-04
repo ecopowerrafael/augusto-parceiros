@@ -36,3 +36,13 @@ export function requestedDocumentSnapshot(value) {
   if (!Array.isArray(parsed)) return []
   return parsed.filter((item) => item && typeof item === 'object' && String(item.document_code || '').trim()).map((item) => ({ documentCode: String(item.document_code).trim(), name: String(item.name || item.document_code).trim(), requirementType: String(item.requirement_type || 'OPTIONAL') }))
 }
+
+const REGULARIZATION_SERVICES = new Set(['ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS', 'MOTOR_V1', 'SUSPENSION_V1', 'MODIFICATIONS_V1'])
+
+export function basicOperationalDocumentsForService(serviceCode) {
+  if (!REGULARIZATION_SERVICES.has(String(serviceCode || '').toUpperCase())) return []
+  return [
+    { documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV — Documento do veículo', description: 'Envie o documento do veículo.', purpose: 'FOR_REVIEW' },
+    { documentCode: 'OWNER_IDENTIFICATION', documentName: 'CNH — documento de identificação', description: 'Caso a ATPV-e ou o recibo de transferência já esteja preenchido, anexe a CNH da pessoa em cujo nome foi preenchido o recibo ou realizada a comunicação de venda.', purpose: 'FOR_REVIEW' },
+  ]
+}

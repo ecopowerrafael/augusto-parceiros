@@ -1,7 +1,7 @@
 /* global Buffer */
 
 import { describe, expect, it } from 'vitest'
-import { MAX_DOCUMENT_BYTES, documentStorageKey, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, documentStorageKey, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
 
 describe('documentos privados de pedidos', () => {
   it('normaliza o checklist persistido sem aceitar formato arbitrário', () => {
@@ -23,5 +23,10 @@ describe('documentos privados de pedidos', () => {
 
   it('mantém a chave privada sem URL público', () => {
     expect(documentStorageKey({ orderId: 'order-1', documentId: 'doc-1', contentType: 'image/jpeg' })).toBe('order-1/doc-1.jpg')
+  })
+
+  it('prepara CRLV e CNH somente para processos de regularização', () => {
+    expect(basicOperationalDocumentsForService('OTHER_MODIFICATIONS').map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'])
+    expect(basicOperationalDocumentsForService('CONSULTATION')).toEqual([])
   })
 })

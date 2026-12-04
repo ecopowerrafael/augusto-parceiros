@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.11.0 — central operacional e gestão documental
+
+- Branch `feature/0-11-0-operational-center` criada a partir da main `d5d47929a474861e19158c3257a388e988c14881`.
+- Backend preparado para solicitações documentais administrativas, envio de arquivos pela equipe, devolução de documentos assinados, revisão e grupos de acompanhamento.
+- A estrutura `service_order_operational_data` prepara a ficha operacional sem alterar snapshots contratuais.
+- A Migration 028 foi criada com precheck, atualização e verify; não foi executada remotamente.
+- Validações executadas até aqui: sintaxe Node.js e validação estática da Migration 028. Lint, typecheck, build, testes direcionados e homologação online ainda estão pendentes.
+
 ## 0.10.21 — escopos por categoria veicular
 
 - Causa confirmada: a Migration 010 cadastrou os vínculos das modalidades apenas para `AUTOMOBILE` e `PICKUP`, e esses vínculos são a fonte efetiva do catálogo em ambos os lados da aplicação.

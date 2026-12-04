@@ -616,6 +616,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .auth-shell .auth-button:hover { background: #1d4ed8; }
 .auth-shell .auth-secondary { background: #17233c; }
 .auth-shell .auth-secondary:hover { background: #0f172a; }
+.checkout-secondary { background: #1942E8 !important; color: #fff; border-radius: 10px; box-shadow: 0 5px 0 #1231ad; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+.checkout-secondary:hover, .checkout-secondary:focus-visible { background: #1231ad !important; color: #fff; }
+.checkout-secondary:active { transform: translateY(3px); box-shadow: 0 2px 0 #102c73; }
+.admin-operational-document-panel { margin-top: 22px; padding-top: 18px; border-top: 1px solid #dbe1e8; }
+.admin-document-heading { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.admin-document-heading h3 { margin: 0; color: #172033; }
+.admin-document-heading .auth-muted { margin: 6px 0 0; }
+.document-operation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+.document-operation-grid form { display: grid; align-content: start; gap: 8px; padding: 16px; border: 1px solid #dbe1e8; border-radius: 10px; background: #f8fafc; }
+.document-operation-grid h4, .document-groups h4 { margin: 0 0 4px; color: #172033; }
+.document-operation-grid input, .document-operation-grid select { min-width: 0; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; background: #fff; font: inherit; }
+.document-operation-grid label { font-size: 12px; color: #475569; }
+.document-groups { display: grid; gap: 20px; }
+.document-groups section { min-width: 0; }
+.document-groups .admin-row { align-items: flex-start; }
+@media(max-width:720px){ .document-operation-grid { grid-template-columns: 1fr; } .admin-document-heading { display: block; } }
 .auth-shell .auth-kicker,
 .auth-shell .auth-inline-link,
 .auth-shell .auth-links a,

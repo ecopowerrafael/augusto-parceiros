@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.11.0 — central de operações e gestão documental
+
+Branch `feature/0-11-0-operational-center`. Reutilizar pedidos, armazenamento privado, eventos, SMTP e autorização existentes para solicitações documentais posteriores, envio administrativo, devolução assinada e ficha operacional. A Migration 028 é consolidada e aguarda importação manual; a geração automática de documentos e OCR ficam para 0.11.1.
+
 ## 0.10.21 — escopos por categoria veicular
 
 Branch `fix/0-10-21-vehicle-category-scopes` em preparação. A matriz persistida passa a contemplar as cinco categorias sem liberar indiscriminadamente todas as modalidades. A Migration 027 foi preparada com precheck, atualização incremental e verify, mas aguarda importação manual; não iniciar a versão 0.11.0.

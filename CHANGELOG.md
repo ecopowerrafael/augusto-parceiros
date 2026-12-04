@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+
+- Preparada a central operacional e documental dos pedidos, reutilizando o armazenamento privado, eventos, autorização e revisão existentes.
+- Criada a Migration 028 consolidada para solicitações documentais posteriores, arquivos enviados pela equipe e ficha operacional do processo; a importação manual ainda não foi executada.
+- Incluídos os documentos básicos CRLV e CNH como exigências operacionais idempotentes em novos processos de regularização, sem alterar o snapshot comercial.
+- Preservados staging, noindex, Mercado Pago TEST e os nove arquivos SQL locais não relacionados.
+
 ## 0.10.21
 
 - Corrigida a matriz de escopos do catálogo de Outras Modificações por categoria veicular, preservando a autoridade do banco e a filtragem compartilhada entre frontend e backend.

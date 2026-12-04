@@ -68,6 +68,13 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 
 ## Regras locais
 
+### 0.11.0 — central operacional e documental
+
+- Solicitações documentais posteriores devem usar uma entidade persistida própria; não mutar `documents_snapshot` contratual para representar novas exigências.
+- Arquivos enviados pela equipe e arquivos devolvidos pelo cliente/parceiro devem permanecer no armazenamento privado existente, vinculados ao pedido e protegidos por autorização, CSRF, auditoria e eventos.
+- A ficha operacional do processo é separada do snapshot comercial e deve registrar origem/conferência sem tornar todos os campos obrigatórios antecipadamente.
+- A Migration 028 consolida alterações estruturais da central documental; não criar migrations fragmentadas para cada campo e não executar SQL remoto sem autorização.
+
 - Não criar migrations exclusivamente para modificar valores, regras de formulário ou homologações que possam ser administrados pelas estruturas persistidas existentes. Priorizar React para campos condicionais, backend para regras e o painel administrativo para configurações; usar migration somente quando houver mudança estrutural ou atualização de dados indispensável que não possa ser feita com segurança pelo mecanismo administrativo.
 - Nas próximas etapas, modalidades com regras devidamente fundamentadas e implementadas devem ser disponibilizadas ativas e configuradas por padrão, preservando a possibilidade de desativação administrativa e todas as configurações personalizadas existentes.
 

@@ -10,7 +10,11 @@ import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from '.
 import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, isUncertainMercadoPagoError, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
 import { resolveIntegrationCredential } from './integrations/credentials.js'
 import { LEGAL_DOCUMENTS, legalDocumentText } from './legal-documents.js'
-import { documentStorageKey, OPERATIONAL_STATUSES, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { operationalDocumentRequestEmail } from './email-templates.js'
+import { config } from './config.js'
+import { createSmtpTransport, isSmtpConfigured, readSmtpConfiguration, smtpFrom } from './integrations/smtp.js'
+import { basicOperationalDocumentsForService, documentStorageKey, OPERATIONAL_STATUSES, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { documentRequestView, normalizeDocumentRequest, normalizeOperationalData, operationalDocumentGroups, operationalDocumentView } from './operational-documents.js'
 import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
 import { creditPartnerForCompletedOrder, reversePartnerCommissionForOrder } from './wallet.js'
 
@@ -18,6 +22,9 @@ const asyncRoute = (handler) => (request, response, next) => Promise.resolve(han
 const contractSchema = z.object({ acceptTerms: z.literal(true), idempotencyKey: z.string().min(16).max(180).optional(), termsVersion: z.string().min(1).max(80).optional(), privacyVersion: z.string().min(1).max(80).optional() }).strict()
 const paymentSchema = z.object({ method: z.enum(['PIX', 'CARD']), idempotencyKey: z.string().min(16).max(180), payerEmail: z.string().email().max(255).optional(), cardToken: z.string().min(8).max(512).optional(), paymentMethodId: z.string().min(2).max(40).optional(), paymentMethodType: z.string().min(2).max(40).optional(), installments: z.number().int().min(1).max(24).optional(), payerIdentification: z.object({ type: z.string().min(1).max(20), number: z.string().min(3).max(40) }).strict().optional() }).strict()
 export const productionPaymentsAllowed = () => process.env.APP_ENV === 'production' && process.env.ALLOW_PRODUCTION_PAYMENTS === 'true'
+
+const operationalDocumentSelect = `SELECT id, order_id, request_id, document_code, document_name, description, content_type, file_size, status, direction, purpose, recipient_user_id, requires_signature, rejection_reason, requested_at, due_at, uploaded_at, reviewed_at, created_at, updated_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC`
+const documentRequestSelect = `SELECT id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, due_at, status, requires_signature, return_document_id, created_at, updated_at FROM service_order_document_requests WHERE order_id = ? ORDER BY created_at ASC`
 
 function orderView(row) {
   let pricingSnapshot = row.pricing_snapshot
@@ -107,12 +114,40 @@ async function createFromBudget({ budgetId, user, termsVersion, privacyVersion }
     if (termsVersion !== terms.version || privacyVersion !== privacy.version) throw Object.assign(new Error('LEGAL_DOCUMENT_VERSION_CHANGED'), { code: 'LEGAL_DOCUMENT_VERSION_CHANGED' })
     await connection.execute(`INSERT INTO service_orders (id, commercial_number, budget_id, client_user_id, partner_company_id, partner_user_id, service_code, service_name, vehicle_plate, technical_snapshot, pricing_snapshot, commission_snapshot, documents_snapshot, total_cents, operational_status, financial_status, terms_version, terms_snapshot, privacy_version, privacy_snapshot, accepted_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AWAITING_PAYMENT', 'PENDING', ?, ?, ?, ?, UTC_TIMESTAMP())`, [orderId, commercialNumber, budget.id, user.id, budget.partner_company_id, budget.partner_user_id, budget.service_code, budget.service_name, budget.vehicle_plate, budget.result_snapshot, budget.pricing_snapshot, budget.commission_snapshot, budget.documents_snapshot, budget.total_cents, terms.version, terms.content, privacy.version, privacy.content])
+    try {
+      const snapshotCodes = new Set(requestedDocumentSnapshot(budget.documents_snapshot).map((item) => item.documentCode))
+      for (const document of basicOperationalDocumentsForService(budget.service_code).filter((item) => !snapshotCodes.has(item.documentCode))) {
+        const requestId = randomUUID()
+        await connection.execute(`INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, ?, ?, 'REQUIRED', ?, ?, ?, 0)`, [requestId, orderId, document.documentCode, document.documentName, document.description, document.purpose, user.id, user.id])
+        await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'DOCUMENT_REQUESTED\', ?, ?)', [randomUUID(), orderId, user.id, JSON.stringify({ requestId, documentCode: document.documentCode, source: 'BASIC_OPERATIONAL_REQUIREMENT' })])
+      }
+    } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     await connection.execute("UPDATE budgets SET status = 'CONVERTED', converted_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'AVAILABLE'", [budget.id])
     await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, ?, ?)', [randomUUID(), orderId, 'ORDER_CREATED', user.id, JSON.stringify({ budgetId: budget.id })])
     await writeAuditWithExecutor(connection, user.id, 'ORDER_CREATED', 'service_order', orderId, { budgetId: budget.id, commercialNumber })
     const [[created]] = await connection.execute('SELECT * FROM service_orders WHERE id = ?', [orderId])
     return { order: orderView(created), reused: false }
   })
+}
+
+async function ensureBasicOperationalRequests(pool, order) {
+  if (!order || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return
+  try {
+    const snapshotCodes = new Set(requestedDocumentSnapshot(order.documents_snapshot).map((item) => item.documentCode))
+    const basicDocuments = basicOperationalDocumentsForService(order.service_code).filter((item) => !snapshotCodes.has(item.documentCode))
+    if (!basicDocuments.length) return
+    await withTransaction(async (connection) => {
+      for (const document of basicDocuments) {
+        const [[existing]] = await connection.execute('SELECT id FROM service_order_document_requests WHERE order_id = ? AND document_code = ? AND status <> \'CANCELLED\' LIMIT 1', [order.id, document.documentCode])
+        if (existing) continue
+        const requestId = randomUUID()
+        await connection.execute(`INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, ?, ?, 'REQUIRED', ?, NULL, ?, 0)`, [requestId, order.id, document.documentCode, document.documentName, document.description, document.purpose, order.client_user_id])
+        await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'DOCUMENT_REQUESTED\', NULL, ?)', [randomUUID(), order.id, JSON.stringify({ requestId, documentCode: document.documentCode, source: 'BASIC_OPERATIONAL_REQUIREMENT_BACKFILL' })])
+      }
+    })
+  } catch (error) {
+    if (error.code !== 'ER_NO_SUCH_TABLE') throw error
+  }
 }
 
 export function createOrderRouter({ databaseRequired }) {
@@ -131,9 +166,70 @@ export function createOrderRouter({ databaseRequired }) {
       throw error
     }
   }))
+  router.get('/:id/documents/operational', requireAuth, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' }); await ensureBasicOperationalRequests(pool, order)
+    const [documentRows] = await pool.execute(operationalDocumentSelect, [order.id]); const [requestRows] = await pool.execute(documentRequestSelect, [order.id]); const documents = documentRows.map(operationalDocumentView); const requests = requestRows.map(documentRequestView)
+    response.json({ documents, requests, groups: operationalDocumentGroups({ documents, requests }) })
+  }))
+  router.get('/:id/operational-data', requireAuth, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const [[order]] = await pool.execute('SELECT id FROM service_orders WHERE id = ? LIMIT 1', [request.params.id]); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const [[data]] = await pool.execute('SELECT data_json, source_metadata_json, human_review_status, updated_by, updated_at FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id]); if (!data) return response.json({ data: {}, sourceMetadata: {}, humanReviewStatus: 'PENDING' })
+    const parse = (value) => { try { return value && typeof value === 'string' ? JSON.parse(value) : value || {} } catch { return {} } }
+    response.json({ data: parse(data.data_json), sourceMetadata: parse(data.source_metadata_json), humanReviewStatus: data.human_review_status, updatedBy: data.updated_by, updatedAt: data.updated_at })
+  }))
+  router.patch('/:id/operational-data', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const [[order]] = await pool.execute('SELECT id FROM service_orders WHERE id = ? LIMIT 1', [request.params.id]); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    let normalized; try { normalized = normalizeOperationalData(request.body || {}) } catch (error) { return response.status(400).json({ error: error.code || 'OPERATIONAL_DATA_INVALID' }) }
+    const reviewStatus = ['PENDING', 'REVIEWED', 'CONFLICT'].includes(String(request.body?.humanReviewStatus || '').toUpperCase()) ? String(request.body.humanReviewStatus).toUpperCase() : 'PENDING'
+    await withTransaction(async (connection) => { await connection.execute(`INSERT INTO service_order_operational_data (id, order_id, data_json, source_metadata_json, human_review_status, updated_by) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE data_json = VALUES(data_json), source_metadata_json = VALUES(source_metadata_json), human_review_status = VALUES(human_review_status), updated_by = VALUES(updated_by), updated_at = UTC_TIMESTAMP()`, [randomUUID(), order.id, JSON.stringify(normalized.data), JSON.stringify(normalized.sourceMetadata), reviewStatus, request.auth.user.id]); await writeAuditWithExecutor(connection, request.auth.user.id, 'OPERATIONAL_DATA_UPDATED', 'service_order', order.id, { reviewStatus }) })
+    response.json({ status: 'updated', humanReviewStatus: reviewStatus })
+  }))
+  router.post('/:id/document-requests', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const orderId = request.params.id; const [[order]] = await pool.execute('SELECT id, commercial_number, client_user_id, partner_company_id FROM service_orders WHERE id = ? LIMIT 1', [orderId]); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    let data; try { data = normalizeDocumentRequest(request.body || {}) } catch (error) { return response.status(400).json({ error: error.code || 'DOCUMENT_REQUEST_INVALID' }) }
+    const recipientUserId = String(request.body?.recipientUserId || order.client_user_id || '').trim() || null
+    if (!recipientUserId) return response.status(400).json({ error: 'DOCUMENT_RECIPIENT_REQUIRED' })
+    const [[recipient]] = await pool.execute(`SELECT u.id FROM users u WHERE u.id = ? AND (u.id = ? OR EXISTS (SELECT 1 FROM company_members cm WHERE cm.user_id = u.id AND cm.company_id = ?)) LIMIT 1`, [recipientUserId, order.client_user_id, order.partner_company_id])
+    if (!recipient) return response.status(403).json({ error: 'DOCUMENT_RECIPIENT_NOT_AUTHORIZED' })
+    const idempotencyKey = String(request.body?.idempotencyKey || '').trim().slice(0, 180) || null
+    if (idempotencyKey) { const [[existing]] = await pool.execute('SELECT * FROM service_order_document_requests WHERE order_id = ? AND idempotency_key = ? LIMIT 1', [orderId, idempotencyKey]); if (existing) return response.json({ request: documentRequestView(existing), reused: true }) }
+    const requestId = randomUUID(); const dueAt = request.body?.dueAt ? new Date(String(request.body.dueAt)) : null; const normalizedDueAt = dueAt && !Number.isNaN(dueAt.getTime()) ? dueAt : null
+    await withTransaction(async (connection) => {
+      await connection.execute(`INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, due_at, requires_signature, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [requestId, orderId, data.documentCode, data.documentName, data.description, data.requirementType, data.purpose, request.auth.user.id, recipientUserId, normalizedDueAt, data.requiresSignature ? 1 : 0, idempotencyKey])
+      await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, ?, ?)', [randomUUID(), orderId, 'DOCUMENT_REQUESTED', request.auth.user.id, JSON.stringify({ requestId, documentCode: data.documentCode, purpose: data.purpose, recipientUserId })])
+      await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_REQUESTED', 'service_order_document_request', requestId, { orderId, documentCode: data.documentCode, purpose: data.purpose })
+    })
+    const [[created]] = await pool.execute('SELECT * FROM service_order_document_requests WHERE id = ?', [requestId])
+    try {
+      const [[recipient]] = await pool.execute('SELECT name, email FROM users WHERE id = ? LIMIT 1', [recipientUserId]); const smtp = await readSmtpConfiguration(pool)
+      if (recipient?.email && isSmtpConfigured(smtp) && !created.notification_sent_at) { const email = operationalDocumentRequestEmail({ name: recipient.name, orderNumber: order.commercial_number, documentName: data.documentName, description: data.description, orderUrl: `${config.publicBaseUrl}/cliente/pedido/${encodeURIComponent(orderId)}` }); await createSmtpTransport(smtp).sendMail({ from: smtpFrom(smtp), to: recipient.email, subject: `Documento solicitado — pedido ${order.commercial_number}`, text: email.text, html: email.html }); await pool.execute('UPDATE service_order_document_requests SET notification_sent_at = UTC_TIMESTAMP() WHERE id = ?', [requestId]) }
+    } catch (error) { console.error(JSON.stringify({ event: 'operational_document_notification_failed', requestId, code: String(error?.code || 'SMTP_FAILED').slice(0, 60) })) }
+    response.status(201).json({ request: documentRequestView(created), reused: false })
+  }))
+  router.post('/:id/documents/send', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const orderId = request.params.id; const [[order]] = await pool.execute('SELECT id, client_user_id, partner_company_id FROM service_orders WHERE id = ? LIMIT 1', [orderId]); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    const documentCode = String(request.body?.documentCode || '').trim().slice(0, 80); const documentName = String(request.body?.documentName || '').trim().slice(0, 180); const description = String(request.body?.description || '').trim().slice(0, 1000) || null; const purpose = String(request.body?.purpose || 'INFORMATIONAL').trim().toUpperCase(); const recipientUserId = String(request.body?.recipientUserId || order.client_user_id || '').trim() || null
+    if (!documentCode || !documentName || !recipientUserId || !['INFORMATIONAL', 'FOR_SIGNATURE', 'FOR_REVIEW', 'AUTHORIZATION', 'FINAL_DOCUMENT', 'OTHER'].includes(purpose)) return response.status(400).json({ error: 'ADMIN_DOCUMENT_INVALID' })
+    const [[recipient]] = await pool.execute(`SELECT u.id FROM users u WHERE u.id = ? AND (u.id = ? OR EXISTS (SELECT 1 FROM company_members cm WHERE cm.user_id = u.id AND cm.company_id = ?)) LIMIT 1`, [recipientUserId, order.client_user_id, order.partner_company_id]); if (!recipient) return response.status(403).json({ error: 'DOCUMENT_RECIPIENT_NOT_AUTHORIZED' })
+    const payload = validateDocumentPayload({ contentBase64: request.body?.contentBase64, contentType: request.body?.contentType }); const id = randomUUID(); const storageKey = documentStorageKey({ orderId, documentId: id, contentType: String(request.body.contentType).toLowerCase() }); const root = privateDocumentsRoot(); await ensurePrivateDocumentsStorage({ root }); const filePath = await assertPrivateStoragePath({ root, storageKey }); await fs.mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 }); await fs.writeFile(filePath, payload.buffer, { flag: 'wx', mode: 0o600 })
+    let requestId = String(request.body?.requestId || '').trim() || null; let createdReturnRequest = null
+    try {
+      await withTransaction(async (connection) => {
+        if (requestId) { const [[linkedRequest]] = await connection.execute('SELECT id FROM service_order_document_requests WHERE id = ? AND order_id = ? LIMIT 1', [requestId, orderId]); if (!linkedRequest) throw Object.assign(new Error('DOCUMENT_REQUEST_NOT_FOUND'), { code: 'DOCUMENT_REQUEST_NOT_FOUND' }) }
+        if (purpose === 'FOR_SIGNATURE' && !requestId) {
+          requestId = randomUUID(); const signedCode = `${documentCode}_SIGNED`.slice(0, 80); await connection.execute('INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, ?, ?, \'REQUIRED\', \'FOR_SIGNATURE\', ?, ?, 1)', [requestId, orderId, signedCode, `${documentName} assinado`, 'Devolva este documento assinado pelo painel.', request.auth.user.id, recipientUserId]); createdReturnRequest = requestId
+        }
+        await connection.execute(`INSERT INTO service_order_documents (id, order_id, request_id, document_code, document_name, description, content_type, storage_key, file_size, sha256, status, direction, purpose, uploaded_by, recipient_user_id, requires_signature, due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'RECEIVED', 'ADMIN_TO_USER', ?, ?, ?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))`, [id, orderId, requestId, documentCode, documentName, description, String(request.body.contentType).toLowerCase(), storageKey, payload.size, payload.sha256, purpose, request.auth.user.id, recipientUserId, purpose === 'FOR_SIGNATURE' ? 1 : 0])
+        await connection.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, \'DOCUMENT_SENT\', ?, ?)', [randomUUID(), id, orderId, request.auth.user.id, JSON.stringify({ documentCode, purpose, recipientUserId })])
+        await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'DOCUMENT_SENT\', ?, ?)', [randomUUID(), orderId, request.auth.user.id, JSON.stringify({ documentId: id, requestId, purpose })])
+        await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_SENT', 'service_order_document', id, { orderId, purpose, recipientUserId })
+      })
+    } catch (error) { await fs.rm(filePath, { force: true }); if (error.code === 'DOCUMENT_REQUEST_NOT_FOUND') return response.status(404).json({ error: error.code }); throw error }
+    response.status(201).json({ document: { id, documentCode, documentName, status: 'RECEIVED', direction: 'ADMIN_TO_USER', purpose }, returnRequestId: createdReturnRequest })
+  }))
   router.get('/:id/documents', requireAuth, asyncRoute(async (request, response) => {
     const order = await authorizedOrder(getDatabasePool(), request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
-    const [items] = await getDatabasePool().execute('SELECT id, document_code, document_name, content_type, file_size, sha256, status, rejection_reason, requested_at, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [order.id]); response.json({ items })
+    const pool = getDatabasePool(); const [items] = await pool.execute(operationalDocumentSelect, [order.id]); const [requests] = await pool.execute(documentRequestSelect, [order.id]); const documents = items.map(operationalDocumentView); const normalizedRequests = requests.map(documentRequestView); response.json({ items: documents, documents, requests: normalizedRequests, groups: operationalDocumentGroups({ documents, requests: normalizedRequests }) })
   }))
   router.get('/:id/documents/:documentId/download', requireAuth, asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
@@ -148,15 +244,15 @@ export function createOrderRouter({ databaseRequired }) {
   }))
   router.post('/:id/documents', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
-    const documentCode = String(request.body?.documentCode || '').trim().slice(0, 80); const documentName = String(request.body?.documentName || '').trim().slice(0, 180); if (!documentCode || !documentName) return response.status(400).json({ error: 'DOCUMENT_IDENTIFICATION_REQUIRED' }); const requestedDocuments = requestedDocumentSnapshot(order.documents_snapshot); if (requestedDocuments.length && !requestedDocuments.some((item) => item.documentCode === documentCode)) return response.status(422).json({ error: 'DOCUMENT_NOT_REQUESTED' })
+    const documentCode = String(request.body?.documentCode || '').trim().slice(0, 80); const documentName = String(request.body?.documentName || '').trim().slice(0, 180); const requestId = String(request.body?.requestId || '').trim() || null; if (!documentCode || !documentName) return response.status(400).json({ error: 'DOCUMENT_IDENTIFICATION_REQUIRED' }); const requestedDocuments = requestedDocumentSnapshot(order.documents_snapshot); let operationalRequest = null; if (requestId) { const partnerUpload = request.auth.user.role === 'PARTNER'; const [[row]] = await pool.execute(`SELECT r.id, r.document_code, r.document_name, r.purpose, r.status, r.recipient_user_id, r.requires_signature FROM service_order_document_requests r WHERE r.id = ? AND r.order_id = ? AND (r.recipient_user_id = ? OR (? = 1 AND EXISTS (SELECT 1 FROM company_members cm JOIN partner_companies pc ON pc.id = cm.company_id WHERE cm.user_id = ? AND cm.company_id = ? AND pc.status = 'ACTIVE'))) LIMIT 1`, [requestId, order.id, request.auth.user.id, partnerUpload ? 1 : 0, request.auth.user.id, order.partner_company_id]); operationalRequest = row || null; if (!operationalRequest || !['PENDING', 'REPLACEMENT_REQUIRED', 'PARTIALLY_RECEIVED'].includes(String(operationalRequest.status))) return response.status(422).json({ error: 'DOCUMENT_REQUEST_NOT_AVAILABLE' }); if (operationalRequest.document_code !== documentCode) return response.status(422).json({ error: 'DOCUMENT_CODE_MISMATCH' }) } else if (requestedDocuments.length && !requestedDocuments.some((item) => item.documentCode === documentCode)) return response.status(422).json({ error: 'DOCUMENT_NOT_REQUESTED' })
     const payload = validateDocumentPayload({ contentBase64: request.body?.contentBase64, contentType: request.body?.contentType }); const id = randomUUID(); const storageKey = documentStorageKey({ orderId: order.id, documentId: id, contentType: String(request.body.contentType).toLowerCase() }); const root = privateDocumentsRoot(); await ensurePrivateDocumentsStorage({ root }); const filePath = await assertPrivateStoragePath({ root, storageKey }); await fs.mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 }); await fs.writeFile(filePath, payload.buffer, { flag: 'wx', mode: 0o600 })
     try {
-      await pool.execute('INSERT INTO service_order_documents (id, order_id, document_code, document_name, content_type, storage_key, file_size, sha256, status, uploaded_by, due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'RECEIVED\', ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))', [id, order.id, documentCode, documentName, String(request.body.contentType).toLowerCase(), storageKey, payload.size, payload.sha256, request.auth.user.id]); await pool.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, \'DOCUMENT_RECEIVED\', ?, ?)', [randomUUID(), id, order.id, request.auth.user.id, JSON.stringify({ documentCode, size: payload.size })]); await pool.execute("UPDATE service_orders SET operational_status = IF(operational_status = 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', operational_status), updated_at = UTC_TIMESTAMP() WHERE id = ?", [order.id]); return response.status(201).json({ document: { id, documentCode, documentName, status: 'RECEIVED', fileSize: payload.size } })
+      await pool.execute(`INSERT INTO service_order_documents (id, order_id, request_id, document_code, document_name, content_type, storage_key, file_size, sha256, status, direction, purpose, uploaded_by, recipient_user_id, requires_signature, due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'RECEIVED', 'CLIENT_TO_TEAM', ?, ?, NULL, 0, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY))`, [id, order.id, requestId, documentCode, documentName, String(request.body.contentType).toLowerCase(), storageKey, payload.size, payload.sha256, operationalRequest?.purpose || 'FOR_REVIEW', request.auth.user.id]); await pool.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, \'DOCUMENT_RECEIVED\', ?, ?)', [randomUUID(), id, order.id, request.auth.user.id, JSON.stringify({ documentCode, requestId, size: payload.size })]); if (requestId) await pool.execute("UPDATE service_order_document_requests SET status = 'RECEIVED', return_document_id = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [id, requestId]); await pool.execute("UPDATE service_orders SET operational_status = IF(operational_status = 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', operational_status), updated_at = UTC_TIMESTAMP() WHERE id = ?", [order.id]); return response.status(201).json({ document: { id, documentCode, documentName, status: 'RECEIVED', fileSize: payload.size, requestId } })
     } catch (error) { await fs.rm(filePath, { force: true }); throw error }
   }))
   router.patch('/:id/documents/:documentId', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
     const status = String(request.body?.status || '').toUpperCase(); const reason = String(request.body?.reason || '').trim().slice(0, 500) || null; if (!['APPROVED', 'REJECTED', 'REPLACEMENT_REQUIRED'].includes(status)) return response.status(400).json({ error: 'DOCUMENT_REVIEW_STATUS_INVALID' }); if (['REJECTED', 'REPLACEMENT_REQUIRED'].includes(status) && !reason) return response.status(400).json({ error: 'DOCUMENT_REVIEW_REASON_REQUIRED' })
-    const pool = getDatabasePool(); const [[document]] = await pool.execute('SELECT id, order_id FROM service_order_documents WHERE id = ? LIMIT 1', [request.params.documentId]); if (!document || document.order_id !== request.params.id) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' }); await pool.execute('UPDATE service_order_documents SET status = ?, rejection_reason = ?, reviewed_by = ?, reviewed_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, reason, request.auth.user.id, document.id]); await pool.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, ?, ?, ?)', [randomUUID(), document.id, document.order_id, `DOCUMENT_${status}`, request.auth.user.id, JSON.stringify({ reason })]); response.json({ status })
+    const pool = getDatabasePool(); const [[document]] = await pool.execute('SELECT id, order_id, request_id FROM service_order_documents WHERE id = ? LIMIT 1', [request.params.documentId]); if (!document || document.order_id !== request.params.id) return response.status(404).json({ error: 'DOCUMENT_NOT_FOUND' }); await withTransaction(async (connection) => { await connection.execute('UPDATE service_order_documents SET status = ?, rejection_reason = ?, reviewed_by = ?, reviewed_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, reason, request.auth.user.id, document.id]); if (document.request_id) { const requestStatus = status === 'APPROVED' ? 'APPROVED' : status === 'REPLACEMENT_REQUIRED' || status === 'REJECTED' ? 'REPLACEMENT_REQUIRED' : 'RECEIVED'; await connection.execute('UPDATE service_order_document_requests SET status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND order_id = ?', [requestStatus, document.request_id, document.order_id]) } await connection.execute('INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, ?, ?, ?)', [randomUUID(), document.id, document.order_id, `DOCUMENT_${status}`, request.auth.user.id, JSON.stringify({ reason, requestId: document.request_id })]); await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, ?, ?)', [randomUUID(), document.order_id, `DOCUMENT_${status}`, request.auth.user.id, JSON.stringify({ documentId: document.id, requestId: document.request_id, reason })]); await writeAuditWithExecutor(connection, request.auth.user.id, `DOCUMENT_${status}`, 'service_order_document', document.id, { orderId: document.order_id, requestId: document.request_id }) }); response.json({ status })
   }))
   router.patch('/:id/status', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
     const status = String(request.body?.status || '').toUpperCase(); const notes = String(request.body?.notes || '').trim().slice(0, 1000) || null; if (!OPERATIONAL_STATUSES.has(status)) return response.status(400).json({ error: 'OPERATIONAL_STATUS_INVALID' })
@@ -201,14 +297,16 @@ export function createOrderRouter({ databaseRequired }) {
   router.get('/:id', requireAuth, asyncRoute(async (request, response) => {
     const row = await authorizedOrder(getDatabasePool(), request, request.params.id)
     if (!row) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
-    const [events] = await getDatabasePool().execute('SELECT id, event_type, metadata, created_at FROM order_events WHERE order_id = ? ORDER BY created_at ASC', [row.id]); let documents = []
-    try { const [items] = await getDatabasePool().execute('SELECT id, document_code, document_name, content_type, file_size, status, rejection_reason, due_at, uploaded_at, reviewed_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC', [row.id]); documents = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+    await ensureBasicOperationalRequests(getDatabasePool(), row)
+    const [events] = await getDatabasePool().execute('SELECT id, event_type, metadata, created_at FROM order_events WHERE order_id = ? ORDER BY created_at ASC', [row.id]); let documents = []; let operationalRequests = []
+    try { const [items] = await getDatabasePool().execute(operationalDocumentSelect, [row.id]); documents = items.map(operationalDocumentView); const [requests] = await getDatabasePool().execute(documentRequestSelect, [row.id]); operationalRequests = requests.map(documentRequestView) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     let payments = []
     try { const [items] = await getDatabasePool().execute('SELECT id, method, status, status_detail, external_order_id, external_payment_id, pix_qr_code, pix_qr_code_base64, expires_at, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [row.id]); payments = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     let paymentMethods = ['PIX', 'CARD']
     let mercadoPagoPublicKey = null; let paymentEnvironment = 'TEST'
     try { const [[settings]] = await getDatabasePool().execute('SELECT mercado_pago_methods_json, mercado_pago_environment, mercado_pago_public_key_test, mercado_pago_public_key_production FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001']); paymentMethods = paymentConfiguration(settings).methods; paymentEnvironment = paymentConfiguration(settings).environment; mercadoPagoPublicKey = paymentEnvironment === 'PRODUCTION' ? settings?.mercado_pago_public_key_production || null : settings?.mercado_pago_public_key_test || null } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN', 'ER_BAD_FIELD_ERROR'].includes(error.code)) throw error }
-    response.json({ order: orderView(row), requestedDocuments: requestedDocumentSnapshot(row.documents_snapshot), events, documents, payments, paymentMethods, paymentEnvironment, mercadoPagoPublicKey })
+    const requestedDocuments = [...requestedDocumentSnapshot(row.documents_snapshot), ...operationalRequests.filter((item) => ['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'].includes(String(item.status))).map((item) => ({ id: item.id, documentCode: item.documentCode, name: item.documentName, description: item.description, requirementType: item.requirementType }))]
+    response.json({ order: orderView(row), requestedDocuments, operationalRequests, documentGroups: operationalDocumentGroups({ documents, requests: operationalRequests }), events, documents, payments, paymentMethods, paymentEnvironment, mercadoPagoPublicKey })
   }))
   router.post('/:id/payment', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const parsed = paymentSchema.safeParse(request.body || {})
