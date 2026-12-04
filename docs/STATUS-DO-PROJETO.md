@@ -2,6 +2,7 @@
 
 ## 0.11.4 — automação operacional preparada para homologação
 
+- Publicação de homologação integrada na `main` pelo commit `320f6b04615e8102c0f1e66adcb0ad8dccf826f3`; `rollback-before-0.11.4` aponta para `3c744c9cbf34eefecfc09d46fb9a6e18f55ef568` e o push de `origin/main` foi confirmado. Os endpoints online não puderam ser verificados neste ambiente porque `docmotor.online` não foi resolvido; o deploy da Hostinger não é declarado como confirmado.
 - Compatibilidade final ajustada para pedidos de motor sem nota fiscal: `ENGINE_NO_INVOICE` recebe as etapas documentais iniciais da Migration 030, a declaração de procedência só é elegível quando a ausência de nota fiscal é autoritativa e não conflitante, e CRLV/CNH são normalizados como `REQUIRED` mesmo em snapshots legados opcionais. A Migration 030 foi importada manualmente e validada pelo proprietário: três tabelas, 19 colunas, oito índices, cinco FKs, 12 etapas presentes nominalmente e zero duplicidades.
 - O checkout agora apresenta estados financeiros por uma camada compartilhada, baseada nos retornos autoritativos de status/status_detail; os códigos de teste APRO, OTHE, CONT, CALL, FUND, SECU, EXPI e FORM têm tratamento direcionado sem usar o nome do titular como autoridade.
 - Os CTAs dos resultados de motor, suspensão e outras modificações usam azul institucional. A celebração visual é carregada sob demanda, não bloqueia a interface, não repete após atualização e é desabilitada para análise manual, falha, recusa e pendência.

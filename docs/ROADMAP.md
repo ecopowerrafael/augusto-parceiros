@@ -2,7 +2,7 @@
 
 ## 0.11.4 — automação operacional preparada para homologação
 
-Central operacional com tarefas derivadas de pedidos, documentos, assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão; notificações internas idempotentes, filtros por prioridade/serviço/responsável, paginação e indicadores separados por etapa operacional. As condições e documentos exigidos persistidos no workflow são aplicados na sincronização, com encerramento/reabertura idempotentes. A Migration 030 foi importada e validada manualmente na Hostinger, com 12 etapas iniciais e zero duplicidades; a homologação funcional e visual real permanece pendente.
+Central operacional com tarefas derivadas de pedidos, documentos, assinaturas, vistorias, autorizações/CSV, revisão técnica e conclusão; notificações internas idempotentes, filtros por prioridade/serviço/responsável, paginação e indicadores separados por etapa operacional. As condições e documentos exigidos persistidos no workflow são aplicados na sincronização, com encerramento/reabertura idempotentes. A Migration 030 foi importada e validada manualmente na Hostinger, com 12 etapas iniciais e zero duplicidades. A versão 0.11.4 foi integrada na `main`; a homologação funcional/visual e a confirmação HTTP online permanecem pendentes por limitação de resolução de DNS neste ambiente.
 
 ## 0.11.3 — automação documental e complementação do painel
 

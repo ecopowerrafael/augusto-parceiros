@@ -2,6 +2,7 @@
 
 ## 0.11.4
 
+- Publicação integrada na `main` pelo commit `320f6b04615e8102c0f1e66adcb0ad8dccf826f3`, com rollback `rollback-before-0.11.4` apontando para a main anterior. O push remoto foi confirmado; a verificação HTTP da Hostinger permanece pendente porque `docmotor.online` não foi resolvido no ambiente local.
 - Corrigida a compatibilidade documental de `ENGINE_NO_INVOICE`: declarações de procedência agora reconhecem `ENGINE_REGISTRATION`, `ENGINE_NO_INVOICE` e `MOTOR_V1` com confirmação autoritativa de ausência de nota fiscal, bloqueando respostas conflitantes. CRLV e CNH continuam obrigatórios mesmo em snapshots legados opcionais.
 - A Migration 030 foi alinhada para incluir as duas etapas iniciais de `ENGINE_NO_INVOICE`; instalações novas e a importação manual passam a esperar 12 etapas operacionais sem alterar migrations anteriores.
 - Corrigida a inicialização documental de pedidos pagos: requisitos do snapshot são materializados de forma idempotente, `ENGINE_NO_INVOICE` passa a receber CRLV/CNH e o laudo ECV é solicitado quando aplicável, sem duplicar solicitações ou reabrir pedidos encerrados.
