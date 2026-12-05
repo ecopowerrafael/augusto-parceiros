@@ -279,6 +279,43 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     const editor = await loadEditor(versionId, request.requestId); if (!editor || editor.version.service_id !== request.params.serviceId) return response.status(404).json({ error: 'SERVICE_VERSION_NOT_FOUND' }); const payload = { ...editor, versions }; runEditorStage('editor.response_serialized', request.requestId, () => JSON.stringify(payload)); logEditorStage('editor.response_serialized', request.requestId, { versionId }); response.json(payload)
   }))
 
+  router.get('/services/:serviceId/scopes', asyncRoute(async (request, response) => {
+    const pool = getDatabasePool()
+    const [[service]] = await pool.execute('SELECT id FROM services WHERE id = ? LIMIT 1', [request.params.serviceId])
+    if (!service) return response.status(404).json({ error: 'SERVICE_NOT_FOUND' })
+    const [[categories], [states], [selectedCategories], [selectedUfs]] = await Promise.all([
+      pool.execute('SELECT id, code, name FROM vehicle_categories WHERE is_active = 1 ORDER BY name'),
+      pool.execute('SELECT uf, name FROM brazilian_states WHERE is_active = 1 ORDER BY uf'),
+      pool.execute('SELECT vehicle_category_id FROM service_vehicle_categories WHERE service_id = ?', [request.params.serviceId]),
+      pool.execute('SELECT uf, is_available FROM service_ufs WHERE service_id = ?', [request.params.serviceId]),
+    ])
+    response.json({ categories, states, vehicleCategoryIds: selectedCategories.map((row) => row.vehicle_category_id), ufs: selectedUfs.filter((row) => Number(row.is_available) === 1).map((row) => row.uf) })
+  }))
+
+  router.put('/services/:serviceId/scopes', requireCsrf, asyncRoute(async (request, response) => {
+    const categoryIds = Array.isArray(request.body?.vehicleCategoryIds) ? [...new Set(request.body.vehicleCategoryIds.filter((value) => typeof value === 'string').map((value) => value.trim()).filter(Boolean))] : []
+    const ufs = Array.isArray(request.body?.ufs) ? [...new Set(request.body.ufs.filter((value) => typeof value === 'string').map((value) => value.trim().toUpperCase()).filter((value) => /^[A-Z]{2}$/.test(value)))] : []
+    const result = await withTransaction(async (connection) => {
+      const [[service]] = await connection.execute('SELECT id FROM services WHERE id = ? FOR UPDATE', [request.params.serviceId])
+      if (!service) { const error = new Error('SERVICE_NOT_FOUND'); error.code = 'SERVICE_NOT_FOUND'; throw error }
+      if (categoryIds.length) {
+        const [rows] = await connection.execute(`SELECT id FROM vehicle_categories WHERE is_active = 1 AND id IN (${categoryIds.map(() => '?').join(',')})`, categoryIds)
+        if (rows.length !== categoryIds.length) { const error = new Error('INVALID_VEHICLE_CATEGORY_SCOPE'); error.code = 'INVALID_VEHICLE_CATEGORY_SCOPE'; throw error }
+      }
+      if (ufs.length) {
+        const [rows] = await connection.execute(`SELECT uf FROM brazilian_states WHERE is_active = 1 AND uf IN (${ufs.map(() => '?').join(',')})`, ufs)
+        if (rows.length !== ufs.length) { const error = new Error('INVALID_UF_SCOPE'); error.code = 'INVALID_UF_SCOPE'; throw error }
+      }
+      await connection.execute('DELETE FROM service_vehicle_categories WHERE service_id = ?', [request.params.serviceId])
+      await connection.execute('DELETE FROM service_ufs WHERE service_id = ?', [request.params.serviceId])
+      for (const categoryId of categoryIds) await connection.execute('INSERT INTO service_vehicle_categories (service_id, vehicle_category_id) VALUES (?, ?)', [request.params.serviceId, categoryId])
+      for (const uf of ufs) await connection.execute('INSERT INTO service_ufs (service_id, uf, is_available) VALUES (?, ?, 1)', [request.params.serviceId, uf])
+      await writeAuditWithExecutor(connection, actor(request), 'SERVICE_SCOPES_UPDATED', 'service', request.params.serviceId, { vehicleCategoryCount: categoryIds.length, ufCount: ufs.length })
+      return { vehicleCategoryIds: categoryIds, ufs }
+    })
+    response.json(result)
+  }))
+
   router.post('/commercial-prices/publish', requireCsrf, asyncRoute(async (request, response) => {
     let changes
     try { changes = parseCommercialPriceChanges(request.body) } catch (error) {

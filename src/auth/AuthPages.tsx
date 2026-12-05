@@ -8,7 +8,7 @@ import { normalizeValidationIssues, ValidationIssue } from '../simulator/validat
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { ServiceResultView } from '../simulator/ServiceResultView'
 import { ModificationCatalogAdminPage } from './ModificationCatalogAdminPage'
-import { ServiceManagementPanel } from './ServiceManagementPanel'
+import { ServiceManagementPanel, ServiceScopeEditor } from './ServiceManagementPanel'
 import { DeclarativeSimulationPage } from './DeclarativeSimulationPage'
 import { MotorForm } from '../motor/MotorForm'
 import { SuspensionForm } from '../suspension/SuspensionForm'
@@ -400,7 +400,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/admin/clientes') return <AdminUsersPage user={user} />
     if (path === '/admin/orcamentos') return <PremiumAdminBudgetListPage user={user} />
     if (path === '/admin/servicos-e-precos') return <DashboardFrame user={user} title="SERVIÇOS E PREÇOS"><ServiceManagementPanel /></DashboardFrame>
-    if (path.startsWith('/admin/servicos-e-precos/')) { const serviceId = decodeURIComponent(path.slice('/admin/servicos-e-precos/'.length)); return <DashboardFrame user={user} title="EDIÇÃO DE SERVIÇO"><ServiceBuilder initialServiceId={serviceId} /></DashboardFrame> }
+    if (path.startsWith('/admin/servicos-e-precos/')) { const serviceId = decodeURIComponent(path.slice('/admin/servicos-e-precos/'.length)); return <DashboardFrame user={user} title="EDIÇÃO DE SERVIÇO"><ServiceScopeEditor serviceId={serviceId} /><ServiceBuilder initialServiceId={serviceId} /></DashboardFrame> }
     if (path === '/admin/configuracao-servicos') return <DashboardFrame user={user} title="CONFIGURAÇÃO LEGADA"><ServiceBuilder /></DashboardFrame>
     if (path === '/admin/simulador-declarativo') return <DashboardFrame user={user} title="CONFIGURAÇÃO DE SERVIÇOS"><ServiceBuilder /></DashboardFrame>
     if (path === '/admin/servicos/regularizacao-motor') return <MotorOperationalPage user={user} />
