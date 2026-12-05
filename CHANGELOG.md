@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.13
+
+- Publicado o diagnóstico administrativo `Diagnóstico de leitura documental`, com seleção de documentos já anexados ao pedido e separação local das evidências de PDF.js, Tesseract, imagem renderizada, confiança, tempo, campos aproveitados, descartes e erros.
+- Corrigidos os botões da seção de geração documental para manter texto branco legível, além do alinhamento dos campos administrativos.
+- A versão 0.11.12 permanece registrada abaixo como a base do hotfix; nenhum algoritmo novo de reconhecimento foi introduzido.
+
 ## 0.11.12
 
 - Corrigida a mensagem da conferência documental para distinguir dados novos extraídos de valores já recuperados do pedido, evitando declarar sucesso quando somente a placa preexistente foi reaproveitada.

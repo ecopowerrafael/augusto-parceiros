@@ -22,7 +22,7 @@ describe('diagnóstico local do extrator documental', () => {
       return { text: 'PLACA: ABC1D23 RENAVAM: 12345678901', method: 'OCR', confidence: 88, fields: { placa: 'ABC1D23', renavam: '12345678901' }, sources: { placa: { page: 1, method: 'PDF_TEXT' }, renavam: { page: 1, method: 'OCR', confidence: 88 } } }
     })
     render(<OcrDiagnosticPanel />)
-    fireEvent.change(screen.getByLabelText('Documento para análise'), { target: { files: [new File(['pdf'], 'crlv.pdf', { type: 'application/pdf' })] } })
+    fireEvent.change(screen.getByLabelText('Arquivo local opcional'), { target: { files: [new File(['pdf'], 'crlv.pdf', { type: 'application/pdf' })] } })
     fireEvent.click(screen.getByRole('button', { name: 'Executar diagnóstico local' }))
     await waitFor(() => expect(screen.getByText('Diagnóstico concluído. Os dados abaixo permanecem apenas nesta tela.')).toBeTruthy())
     expect(screen.getByText('Resultado do PDF.js')).toBeTruthy()

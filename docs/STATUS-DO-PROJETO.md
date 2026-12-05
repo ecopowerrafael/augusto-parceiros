@@ -1285,3 +1285,9 @@ Ainda pendentes: homologação autenticada visual e execução real contra Maria
 `main` e Hostinger foram confirmadas em `0.11.12` (`55001b118e4e5d0a8053eced76e2a9af478b2297`), em staging, com indexação desabilitada e `noindex`. A mensagem de sucesso da conferência foi corrigida para contar somente campos novos retornados pela extração, sem contabilizar valores previamente recuperados do pedido.
 
 Na branch local `fix/0-11-12-ocr-diagnostics`, foi adicionado um diagnóstico administrativo local em `/admin/documentos-operacionais`. Ele reutiliza o extrator existente e separa PDF.js, Tesseract, interpretação e validação, incluindo prévia da imagem enviada ao OCR. Ainda é necessária a execução pelo proprietário com seus documentos reais para classificar tecnicamente o caso observado; nenhum documento real foi usado nos testes ou no repositório. Não houve SQL remoto, migration ou chamada paga.
+
+## 0.11.13 — publicação do diagnóstico OCR
+
+O diagnóstico foi ampliado para selecionar documentos já anexados ao pedido, sem exigir novo upload, mantendo o download autenticado apenas para processamento local no navegador. O painel agora exibe também erros sanitizados de inicialização/reconhecimento, tempo por página e a imagem efetivamente enviada ao Tesseract. Os botões e campos da geração documental receberam apenas a correção pontual de legibilidade e alinhamento.
+
+A versão foi atualizada para `0.11.13` no pacote, lockfile e manifest. A homologação com documentos reais, navegador autenticado e confirmação visual continua pendente.
