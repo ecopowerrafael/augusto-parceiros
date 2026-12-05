@@ -2,10 +2,10 @@
 
 ## 0.11.5 — identidade e configuração documental
 
-- Branch dedicada pronta para publicação; a integração na `main` e o deploy online dependem das validações desta missão.
+- Versão 0.11.5 integrada na `main` pelo commit `bbcfe697c22b3d9d0153687fd965d0d9903ae7bb`; `rollback-before-0.11.5` aponta para `3d600602d94b344909c9befe38691cf2ac4228fe`. O push foi confirmado. A validação HTTP da Hostinger permanece pendente por falha de resolução DNS local de `docmotor.online`.
 - `/admin/dados-procurador` foi preparado para persistir dados administrativos protegidos, com auditoria e CSRF.
 - Migration 031 foi importada manualmente e validada pelo proprietário na Hostinger: `migration_031_count = 1`, 12/12 colunas presentes; Migrations 028–030 permanecem preservadas e a 031 não deve ser reexecutada.
-- Homologação visual autenticada, geração real de procuração e validação Hostinger continuam pendentes.
+- Homologação visual autenticada, cadastro real do procurador e geração real de procuração continuam pendentes; não foram simulados neste ambiente.
 - A exigência de vistoria do Cadastro de Motor usa `ECV_REPORT` como código canônico; `INSPECTION_REPORT` legado é tratado como equivalente somente nesse serviço. Histórico e arquivos antigos permanecem preservados, e a UI do cliente exibe um único cartão de laudo.
 
 ## 0.11.4 — automação operacional preparada para homologação

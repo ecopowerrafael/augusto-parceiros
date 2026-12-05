@@ -2,6 +2,7 @@
 
 ## 0.11.5
 
+- Publicação integrada na `main` pelo commit `bbcfe697c22b3d9d0153687fd965d0d9903ae7bb`; rollback `rollback-before-0.11.5` aponta para `3d600602d94b344909c9befe38691cf2ac4228fe`. O push remoto foi confirmado. A verificação HTTP permanece pendente porque o DNS local não resolve `docmotor.online`.
 - Preparação da identidade visual premium com tokens semânticos e guard automatizado de branding.
 - Configuração administrativa protegida de dados do procurador e variáveis documentais adicionais.
 - Migration 031 importada manualmente e validada pelo proprietário na Hostinger: 12/12 colunas presentes e registro único em `schema_migrations`; não reexecutar.

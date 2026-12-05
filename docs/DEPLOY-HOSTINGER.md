@@ -1,8 +1,9 @@
 # 0.11.5 — publicação definitiva
 
-- Branch `fix/0-11-5-branding-document-configuration`, commit de origem `8f5427e3d665e3e9f812bb4b583f1c3702738b65`.
+- Branch `fix/0-11-5-branding-document-configuration`, commit publicado `bbcfe697c22b3d9d0153687fd965d0d9903ae7bb` na `main`; rollback `rollback-before-0.11.5` aponta para `3d600602d94b344909c9befe38691cf2ac4228fe`.
 - Migration 031 foi importada manualmente e validada pelo proprietário: `migration_031_count = 1`, 12/12 colunas presentes. Não reexecutar.
 - A homologação funcional autenticada de `/admin/dados-procurador`, modelos documentais, OCR e geração de procurações depende da aplicação online; não declarar essa homologação sem evidência HTTP.
+- Os endpoints `https://docmotor.online/`, `/api/health`, `/api/runtime-config` e `/manifest.json` não puderam ser consultados neste ambiente porque o DNS local não resolveu o host. Isso é uma limitação de verificação, não evidência de falha do deploy da Hostinger.
 - Preservar staging, `ALLOW_INDEXING=false`, noindex, Mercado Pago TEST e os nove SQLs locais não relacionados.
 
 # Deploy na Hostinger
