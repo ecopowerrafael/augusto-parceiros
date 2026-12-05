@@ -46,7 +46,11 @@ ________________________________________
 
 {{requerente.nome}}
 
-OUTORGANTE`
+OUTORGANTE
+
+---
+
+Fim do conteúdo jurídico.`
 
 export const INITIAL_POWER_OF_ATTORNEY_SERVICE_LABELS = {
   ENGINE_REGISTRATION: 'Cadastro de motor',
