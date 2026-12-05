@@ -141,6 +141,33 @@ async function cloneVersion(connection, sourceVersionId, targetVersionId) {
   const [messages] = await connection.execute('SELECT * FROM service_messages WHERE service_version_id = ?', [sourceVersionId]); for (const row of messages) await connection.execute('INSERT INTO service_messages (id, service_version_id, message_key, severity, content, condition_expression, display_order) VALUES (?, ?, ?, ?, ?, ?, ?)', [id(), targetVersionId, row.message_key, row.severity, row.content, row.condition_expression, row.display_order])
 }
 
+const COMMERCIAL_VERSION_COMPONENTS = Object.freeze(['sections', 'fields', 'options', 'billing', 'externalQueries', 'queryMappings', 'rules', 'ruleActions', 'documents', 'messages'])
+
+export function isCommercialVersionIntegrityComplete(sourceCounts, targetCounts) {
+  return COMMERCIAL_VERSION_COMPONENTS.every((component) => Number(sourceCounts?.[component] || 0) === Number(targetCounts?.[component] || 0))
+}
+
+async function readVersionComponentCounts(connection, versionId) {
+  const [[sections]] = await connection.execute('SELECT COUNT(*) AS count FROM service_form_sections WHERE service_version_id = ?', [versionId])
+  const [[fields]] = await connection.execute('SELECT COUNT(*) AS count FROM service_form_fields WHERE service_version_id = ?', [versionId])
+  const [[options]] = await connection.execute('SELECT COUNT(*) AS count FROM service_field_options o JOIN service_form_fields f ON f.id = o.field_id WHERE f.service_version_id = ?', [versionId])
+  const [[billing]] = await connection.execute('SELECT COUNT(*) AS count FROM service_billing_items WHERE service_version_id = ?', [versionId])
+  const [[externalQueries]] = await connection.execute('SELECT COUNT(*) AS count FROM service_external_queries WHERE service_version_id = ?', [versionId])
+  const [[queryMappings]] = await connection.execute('SELECT COUNT(*) AS count FROM service_query_mappings m JOIN service_external_queries q ON q.id = m.query_id WHERE q.service_version_id = ?', [versionId])
+  const [[rules]] = await connection.execute('SELECT COUNT(*) AS count FROM technical_rules WHERE service_version_id = ?', [versionId])
+  const [[ruleActions]] = await connection.execute('SELECT COUNT(*) AS count FROM technical_rule_actions a JOIN technical_rules r ON r.id = a.technical_rule_id WHERE r.service_version_id = ?', [versionId])
+  const [[documents]] = await connection.execute('SELECT COUNT(*) AS count FROM service_documents WHERE service_version_id = ?', [versionId])
+  const [[messages]] = await connection.execute('SELECT COUNT(*) AS count FROM service_messages WHERE service_version_id = ?', [versionId])
+  return { sections: Number(sections.count), fields: Number(fields.count), options: Number(options.count), billing: Number(billing.count), externalQueries: Number(externalQueries.count), queryMappings: Number(queryMappings.count), rules: Number(rules.count), ruleActions: Number(ruleActions.count), documents: Number(documents.count), messages: Number(messages.count) }
+}
+
+async function assertClonedVersionIntegrity(connection, sourceVersionId, targetVersionId) {
+  const [sourceCounts, targetCounts] = await Promise.all([readVersionComponentCounts(connection, sourceVersionId), readVersionComponentCounts(connection, targetVersionId)])
+  if (!isCommercialVersionIntegrityComplete(sourceCounts, targetCounts)) {
+    const error = new Error('COMMERCIAL_VERSION_INTEGRITY_FAILED'); error.code = 'COMMERCIAL_VERSION_INTEGRITY_FAILED'; error.details = [{ sourceCounts, targetCounts }]; throw error
+  }
+}
+
 const COMMERCIAL_PRICE_SERVICES = new Set(HYBRID_SERVICES.map((item) => item.code))
 
 export function parseCommercialPriceChanges(body) {
@@ -169,13 +196,11 @@ async function ensureCommercialPriceDraft(connection, serviceCode, actorId) {
   if (!service) { const error = new Error('SERVICE_NOT_FOUND'); error.code = 'SERVICE_NOT_FOUND'; throw error }
   const [[published]] = await connection.execute("SELECT id, version_number FROM service_versions WHERE service_id = ? AND status = 'PUBLISHED' ORDER BY version_number DESC LIMIT 1 FOR UPDATE", [service.id])
   if (!published) { const error = new Error('PUBLISHED_VERSION_NOT_FOUND'); error.code = 'PUBLISHED_VERSION_NOT_FOUND'; throw error }
-  const [[draft]] = await connection.execute("SELECT id, source_version_id FROM service_versions WHERE service_id = ? AND status = 'DRAFT' ORDER BY version_number DESC LIMIT 1 FOR UPDATE", [service.id])
-  if (draft && draft.source_version_id !== published.id) {
-    const error = new Error('COMMERCIAL_DRAFT_CONFLICT'); error.code = 'COMMERCIAL_DRAFT_CONFLICT'; throw error
-  }
-  if (draft) return { service, published, versionId: draft.id, created: false }
+  // A matching source_version_id does not prove that a draft contains a complete clone.
+  // Price-only publication must never mutate an administrative draft of unknown integrity.
   const versionId = await insertVersion(connection, service.id, actorId, published.id)
   await cloneVersion(connection, published.id, versionId)
+  await assertClonedVersionIntegrity(connection, published.id, versionId)
   return { service, published, versionId, created: true }
 }
 
@@ -226,10 +251,12 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
       const result = await withTransaction(async (connection) => {
         const grouped = new Map()
         for (const change of changes) grouped.set(change.serviceCode, [...(grouped.get(change.serviceCode) || []), change])
+        const expectedVersionIds = request.body?.expectedVersionIds && typeof request.body.expectedVersionIds === 'object' ? request.body.expectedVersionIds : {}
         const publishedVersions = []
         for (const [serviceCode, serviceChanges] of grouped) {
           const [[publishedService]] = await connection.execute("SELECT s.id, s.code, v.id AS version_id, v.version_number FROM services s JOIN service_versions v ON v.service_id = s.id WHERE s.code = ? AND s.is_active = 1 AND v.status = 'PUBLISHED' ORDER BY v.version_number DESC LIMIT 1 FOR UPDATE", [serviceCode])
           if (!publishedService) { const error = new Error('PUBLISHED_VERSION_NOT_FOUND'); error.code = 'PUBLISHED_VERSION_NOT_FOUND'; throw error }
+          if (expectedVersionIds[serviceCode] && String(expectedVersionIds[serviceCode]) !== String(publishedService.version_id)) { const error = new Error('COMMERCIAL_PRICE_REVIEW_STALE'); error.code = 'COMMERCIAL_PRICE_REVIEW_STALE'; throw error }
           const [publishedBilling] = await connection.execute('SELECT bi.code, COALESCE(sbi.amount_override_cents, bi.default_amount_cents) AS effective_amount_cents FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ?', [publishedService.version_id])
           const unchanged = serviceChanges.every((change) => Number(publishedBilling.find((item) => item.code === change.billingItemCode)?.effective_amount_cents) === change.amountOverrideCents)
           if (unchanged) {
@@ -256,7 +283,7 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
       })
       return response.json({ status: 'published', ...result })
     } catch (error) {
-      if (['SERVICE_NOT_FOUND', 'PUBLISHED_VERSION_NOT_FOUND', 'COMMERCIAL_DRAFT_CONFLICT', 'COMMERCIAL_BILLING_LINK_NOT_FOUND'].includes(error.code)) return response.status(409).json({ error: error.code, details: error.details || [] })
+      if (['SERVICE_NOT_FOUND', 'PUBLISHED_VERSION_NOT_FOUND', 'COMMERCIAL_DRAFT_CONFLICT', 'COMMERCIAL_BILLING_LINK_NOT_FOUND', 'COMMERCIAL_VERSION_INTEGRITY_FAILED', 'COMMERCIAL_PRICE_REVIEW_STALE'].includes(error.code)) return response.status(409).json({ error: error.code, details: error.details || [] })
       throw error
     }
   }))
@@ -269,16 +296,18 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     const [commissionRows] = await getDatabasePool().execute('SELECT default_model AS model, default_percentage AS percentage, default_fixed_amount_cents AS fixedAmountCents, honorarium_only AS honorariumOnly FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
     const services = []
     for (const [serviceCode, serviceChanges] of grouped) {
-      const [[published]] = await getDatabasePool().execute("SELECT s.id AS service_id, s.code, s.name, v.id AS version_id, v.version_number FROM services s JOIN service_versions v ON v.service_id = s.id WHERE s.code = ? AND v.status = 'PUBLISHED' ORDER BY v.version_number DESC LIMIT 1", [serviceCode])
+      const [[published]] = await getDatabasePool().execute("SELECT s.id AS service_id, s.code, s.name, v.id AS version_id, v.version_number FROM services s JOIN service_versions v ON v.service_id = s.id WHERE s.code = ? AND s.is_active = 1 AND v.status = 'PUBLISHED' ORDER BY v.version_number DESC LIMIT 1", [serviceCode])
       if (!published) return response.status(409).json({ error: 'PUBLISHED_VERSION_NOT_FOUND' })
       const [items] = await getDatabasePool().execute('SELECT bi.code, bi.name, bi.charge_nature, bi.is_public_fee, sbi.include_in_total, sbi.billing_mode, COALESCE(sbi.amount_override_cents, bi.default_amount_cents) AS effective_amount_cents FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ? ORDER BY sbi.display_order, bi.name', [published.version_id])
       const updated = items.map((item) => { const change = serviceChanges.find((candidate) => candidate.billingItemCode === item.code); return change ? { ...item, effective_amount_cents: change.amountOverrideCents } : item })
+      const missing = serviceChanges.filter((change) => !items.some((item) => item.code === change.billingItemCode))
+      if (missing.length) return response.status(409).json({ error: 'COMMERCIAL_BILLING_LINK_NOT_FOUND', details: missing.map((change) => ({ serviceCode, billingItemCode: change.billingItemCode })) })
       const charges = updated.filter((item) => Number(item.include_in_total) === 1 && item.effective_amount_cents !== null).map((item) => ({ amountCents: Number(item.effective_amount_cents), chargeNature: item.charge_nature, isPublicFee: Boolean(item.is_public_fee) }))
       let commission = null
       if (commissionRows[0]) { try { commission = evaluateCommission(commissionRows[0], charges) } catch (error) { commission = { error: error.message } } }
       const affectedPlaceholders = serviceChanges.map(() => '?').join(', ')
       const [affectedServices] = await getDatabasePool().execute(`SELECT DISTINCT s.code, s.name FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id WHERE v.status = 'PUBLISHED' AND bi.code IN (${affectedPlaceholders})`, serviceChanges.map((change) => change.billingItemCode))
-      services.push({ serviceCode, serviceName: published.name, versionNumber: published.version_number, billing: updated, totalCents: commission?.totalCents ?? null, commission, affectedServices })
+      services.push({ serviceCode, serviceName: published.name, publishedVersionId: published.version_id, versionNumber: published.version_number, billing: updated, totalCents: commission?.totalCents ?? null, commission, affectedServices })
     }
     response.json({ simulated: true, persists: false, createsOrder: false, createsCommission: false, services })
   }))

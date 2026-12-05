@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCommercialPriceChanges } from './services.js'
+import { isCommercialVersionIntegrityComplete, parseCommercialPriceChanges } from './services.js'
 
 describe('contrato de publicação de valores comerciais', () => {
   it('aceita centavos inteiros não negativos por cobrança e serviço', () => {
@@ -18,5 +18,12 @@ describe('contrato de publicação de valores comerciais', () => {
 
   it('não aceita códigos fora dos serviços híbridos', () => {
     expect(() => parseCommercialPriceChanges({ changes: [{ serviceCode: 'UNKNOWN_SERVICE', billingItemCode: 'SERVICE_FEE', amountOverrideCents: 30000 }] })).toThrow('INVALID_COMMERCIAL_PRICE_CHANGE')
+  })
+
+  it('não considera source_version_id suficiente para um rascunho vazio', () => {
+    const published = { sections: 2, fields: 7, options: 12, billing: 7, externalQueries: 2, queryMappings: 8, rules: 11, ruleActions: 3, documents: 4, messages: 4 }
+    const emptyDraft = Object.fromEntries(Object.keys(published).map((key) => [key, 0]))
+    expect(isCommercialVersionIntegrityComplete(published, emptyDraft)).toBe(false)
+    expect(isCommercialVersionIntegrityComplete(published, published)).toBe(true)
   })
 })

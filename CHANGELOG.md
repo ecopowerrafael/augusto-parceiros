@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.8
+
+- Corrigida a publicação de preços quando existe rascunho vazio ou incompleto: rascunhos administrativos são preservados e uma nova versão comercial é clonada da versão publicada, com validação de seções, campos, opções, cobranças, consultas, regras, documentos e mensagens.
+- Prévia e publicação agora verificam vínculos de cobrança e detectam revisão obsoleta; falhas específicas não são reduzidas a `VALIDATION_ERROR`.
+- Ajustado o modal comercial para dimensões responsivas, confirmação legível, controles alinhados e prévia sem persistência. Nenhuma migration, SQL remoto ou alteração de preço real foi executada.
+
 ## 0.11.7
 
 - Reorganiza a navegação administrativa por grupos sem remover rotas existentes.

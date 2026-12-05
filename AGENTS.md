@@ -1,5 +1,10 @@
 # Doc Motor — instruções para futuras sessões
 
+## 0.11.8 — integridade de rascunhos comerciais
+
+- `source_version_id` identifica a origem pretendida, mas não comprova a integridade do conteúdo de um rascunho. Publicações exclusivamente de preços devem preservar rascunhos administrativos e criar uma versão independente clonada da versão publicada, validando seus componentes antes de publicar.
+- Falhas de integridade devem abortar a transação sem alterar preços; prévia e confirmação devem validar a mesma versão publicada e os mesmos vínculos de cobrança.
+
 ## 0.11.6 — procuração e organização operacional
 
 - A procuração para regularização é uma exigência operacional idempotente dos pedidos pagos elegíveis de motor, suspensão e outras modificações; não altera snapshots contratuais nem libera conclusão antes da conferência da procuração assinada.
