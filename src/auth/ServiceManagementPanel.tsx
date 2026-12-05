@@ -30,6 +30,58 @@ function ServiceBillingManager({ serviceId }: { serviceId: string }) {
   return <section className="service-billing-manager" aria-labelledby="service-billing-title"><div className="service-billing-heading"><div><h3 id="service-billing-title">Cobranças vinculadas</h3><p className="auth-muted">Versão {editor?.version.version_number || '—'} · {editor?.version.status || 'carregando'}. A edição comercial ocorre em rascunho.</p></div>{editor?.version.status === 'DRAFT' && <button className="auth-button" type="button" disabled={saving} onClick={() => void publish()}>Publicar versão</button>}</div>{error && <p className="builder-error-summary" role="alert">{error}</p>}{notice && <p className="builder-success" role="status">{notice}</p>}<form className="service-billing-add" onSubmit={add}><label className="auth-field"><span>Cobrança do catálogo</span><select value={selectedItem} onChange={(event) => setSelectedItem(event.target.value)} required><option value="">Selecionar item</option>{catalog.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.code}</option>)}</select></label><label className="auth-field"><span>Modo</span><select value={mode} onChange={(event) => setMode(event.target.value)}><option value="REQUIRED">Obrigatória</option><option value="OPTIONAL">Opcional</option><option value="CONDITIONAL">Condicional</option></select></label><label className="auth-field"><span>Valor substituto (R$)</span><input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="vazio = valor do catálogo" /></label><button className="auth-button auth-secondary" type="submit" disabled={saving}>Adicionar vínculo</button></form>{items.length ? <div className="service-billing-list">{items.map((item) => <div className="service-billing-row" key={item.link_id}><div><strong>{item.name}</strong><small>{item.code} · {item.billing_mode} · {money(item.amount_override_cents ?? item.default_amount_cents)}</small></div><label className="service-billing-amount"><span>R$</span><input aria-label={`Valor de ${item.name}`} disabled={editor?.version.status !== 'DRAFT' || saving} inputMode="decimal" defaultValue={item.amount_override_cents === null || item.amount_override_cents === undefined ? '' : (Number(item.amount_override_cents) / 100).toFixed(2).replace('.', ',')} onBlur={(event) => { const raw = event.target.value.trim(); const cents = raw === '' ? null : Math.round(Number(raw.replace(',', '.')) * 100); if (cents === null || Number.isSafeInteger(cents)) void update(item, 'amountOverrideCents', cents) }} /></label><label className="service-billing-total"><input type="checkbox" checked={Boolean(item.include_in_total)} disabled={editor?.version.status !== 'DRAFT' || saving} onChange={(event) => void update(item, 'includeInTotal', event.target.checked)} /> Incluir no total</label><button className="icon-button" type="button" aria-label={`Remover ${item.name}`} disabled={editor?.version.status !== 'DRAFT' || saving} onClick={() => void remove(item)}><Trash2 size={16} /></button></div>)}</div> : <p className="auth-muted">Nenhuma cobrança vinculada a esta versão.</p>}</section>
 }
 
+type CommercialEditor = { version: { id: string; status: string; version_number: number; code?: string; service_name?: string }; billingItems: Array<ServiceBilling & { code: string; description?: string | null; charge_nature?: string | null; is_public_fee?: number; default_amount_cents?: number | null }> }
+
+const parseMoneyCents = (value: string) => {
+  const raw = value.trim().replace(/\s/g, '')
+  const normalized = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : (/^\d+\.\d{1,2}$/.test(raw) ? raw : raw.replace(/\./g, ''))
+  if (!normalized) return null
+  const parsed = Number(normalized)
+  if (!Number.isFinite(parsed) || parsed < 0) return null
+  const cents = Math.round(parsed * 100)
+  return Number.isSafeInteger(cents) ? cents : null
+}
+
+export function ServiceCommercialEditor({ serviceId }: { serviceId: string }) {
+  const [editor, setEditor] = useState<CommercialEditor | null>(null)
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [preview, setPreview] = useState<Record<string, unknown> | null>(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+
+  const load = async () => {
+    setError('')
+    try {
+      const first = await request<{ version: CommercialEditor['version']; billingItems: CommercialEditor['billingItems']; versions?: Array<{ id: string; status: string }> }>(`/api/admin/services/${encodeURIComponent(serviceId)}/editor`)
+      const published = first.versions?.find((item) => item.status === 'PUBLISHED')
+      const result = published && published.id !== first.version.id
+        ? await request<CommercialEditor>(`/api/admin/services/${encodeURIComponent(serviceId)}/editor?versionId=${encodeURIComponent(published.id)}`)
+        : first
+      setEditor(result)
+      setValues(Object.fromEntries((result.billingItems || []).map((item) => [item.code, item.amount_override_cents === null || item.amount_override_cents === undefined ? (item.default_amount_cents === null || item.default_amount_cents === undefined ? '' : (Number(item.default_amount_cents) / 100).toFixed(2).replace('.', ',')) : (Number(item.amount_override_cents) / 100).toFixed(2).replace('.', ',')])) )
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os preços.') }
+  }
+  useEffect(() => { void load() }, [serviceId])
+  const changes = (editor?.billingItems || []).map((item) => ({ serviceCode: String(editor?.version.code || ''), billingItemCode: item.code, amountOverrideCents: parseMoneyCents(values[item.code] || '') }))
+  const previewChanges = async () => {
+    if (!editor) return
+    setSaving(true); setError(''); setNotice('')
+    try { const result = await request<Record<string, unknown>>('/api/admin/commercial-prices/preview', { method: 'POST', body: JSON.stringify({ changes }) }); setPreview(result); setNotice('Prévia calculada. Nenhuma alteração foi salva.') }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível calcular a prévia.') }
+    finally { setSaving(false) }
+  }
+  const publish = async () => {
+    if (!editor) return
+    setSaving(true); setError(''); setNotice('')
+    try { await request('/api/admin/commercial-prices/publish', { method: 'POST', body: JSON.stringify({ changes, expectedVersionIds: { [String(editor.version.code)]: editor.version.id } }) }); setConfirming(false); setPreview(null); setNotice('Preços publicados em uma nova versão comercial íntegra.'); await load() }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível publicar os preços.') }
+    finally { setSaving(false) }
+  }
+  return <section className="service-commercial-editor" aria-labelledby="service-commercial-title"><header><div><p className="auth-kicker">EDIÇÃO COMERCIAL</p><h3 id="service-commercial-title">Preços e cobranças</h3><p className="auth-muted">Valores vigentes da versão publicada. As alterações ficam locais até a prévia e a confirmação.</p></div><span className="builder-version">{editor ? `Versão ${editor.version.version_number} · ${editor.version.status}` : 'Carregando…'}</span></header>{error && <p className="builder-error-summary" role="alert">{error}</p>}{notice && <p className="builder-success" role="status">{notice}</p>}{editor?.billingItems?.length ? <div className="service-commercial-table" role="table" aria-label="Preços comerciais">{editor.billingItems.map((item) => <div className="service-commercial-row" key={item.code}><div><strong>{item.name}</strong><small>{item.code} · {item.charge_nature || 'Cobrança do serviço'}{Number(item.is_public_fee) === 1 ? ' · taxa pública' : ''}</small></div><label className="service-commercial-money"><span>R$</span><input aria-label={`Valor de ${item.name}`} inputMode="decimal" value={values[item.code] || ''} onChange={(event) => setValues((current) => ({ ...current, [item.code]: event.target.value }))} placeholder={item.default_amount_cents === null ? 'Sob consulta' : '0,00'} /></label></div>)}</div> : <p className="auth-muted">Nenhuma cobrança está vinculada à versão comercial.</p>}<div className="result-actions"><button className="auth-button auth-secondary" type="button" onClick={() => void load()} disabled={saving}>Descartar alterações</button><button className="auth-button auth-secondary" type="button" onClick={() => void previewChanges()} disabled={saving || !editor}>{saving ? 'Calculando…' : 'Simular comercialmente'}</button><button className="auth-button" type="button" onClick={() => setConfirming(true)} disabled={saving || !editor}>Salvar e publicar valores</button></div><details className="service-structural-billing"><summary>Adicionar ou remover cobrança</summary><p className="auth-muted">Alterações de vínculos são estruturais e usam um rascunho explícito separado da publicação simples de preços.</p><ServiceBillingManager serviceId={serviceId} /></details>{preview && <section className="dashboard-notice service-commercial-preview" aria-label="Prévia comercial"><strong>Prévia sem persistência</strong><p>Total: {money((preview.services as Array<{ totalCents?: number | null }> | undefined)?.[0]?.totalCents)}</p><button className="auth-button" type="button" onClick={() => setConfirming(true)}>Confirmar publicação</button></section>}{confirming && <div className="service-management-dialog" role="dialog" aria-modal="true" aria-labelledby="commercial-confirm-title"><div><h3 id="commercial-confirm-title">Confirmar publicação de preços</h3><p>O sistema criará uma nova versão comercial clonada da versão publicada, preservando rascunhos administrativos e o histórico.</p><div className="result-actions"><button className="auth-button auth-secondary" type="button" onClick={() => setConfirming(false)} disabled={saving}>Cancelar</button><button className="auth-button" type="button" onClick={() => void publish()} disabled={saving}>{saving ? 'Publicando…' : 'Confirmar publicação'}</button></div></div></div>}</section>
+}
+
 type ServiceScopeData = { categories: Array<{ id: string; name: string }>; states: Array<{ uf: string; name: string }>; vehicleCategoryIds: string[]; ufs: string[] }
 
 export function ServiceScopeEditor({ serviceId }: { serviceId: string }) {

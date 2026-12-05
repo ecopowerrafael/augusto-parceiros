@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.11.10 — correção do gerenciador de serviços
+
+- Branch `fix/0-11-10-service-management-regression` criada a partir da `main` `c5b67491ce3742f2f1672ec310db1506e5b8a393`.
+- Causa confirmada da regressão: a rota exclusiva montava `ServiceScopeEditor` e `ServiceBuilder` integralmente, enquanto o editor comercial novo bloqueava preços publicados e persistia valores individualmente via `onBlur`.
+- A correção introduz uma composição única por guias e reutiliza `/api/admin/commercial-prices/preview` e `/api/admin/commercial-prices/publish`; a publicação continua criando uma versão comercial clonada e transacional no backend.
+- Validação visual autenticada e MariaDB real ainda dependem da homologação na Hostinger; nenhum SQL remoto, migration, pagamento ou chamada paga à Simples API foi executado.
+
 ## 0.11.6 — procuração e organização operacional
 
 - O administrador pode carregar, uma única vez, o modelo inicial `PROCURACAO_REGULARIZACAO_VEICULAR` em `/admin/modelos-documentos`. O conteúdo é criado como DRAFT, preserva modelos existentes e exige revisão/publicação explícita; a ação é protegida por administrador, conta ativa, CSRF, transação e auditoria.

@@ -227,6 +227,11 @@ npm run build
 
 ### 0.11.7 — usabilidade administrativa e preços
 
+### 0.11.10 — correção do gerenciador de serviços
+
+- Uma reformulação administrativa não pode substituir ou remover funcionalidades anteriormente homologadas. A nova interface deve reutilizar os mecanismos comerciais funcionais.
+- A edição de preços deve manter estado local, prévia explícita e publicação transacional; não persistir valores individuais via `onBlur` nem exigir que o administrador crie rascunho manualmente para uma alteração comercial simples.
+
 - A gestão cotidiana de preços deve ser simples para o administrador; o versionamento é responsabilidade interna do sistema.
 - Alterações comerciais devem criar ou reutilizar um rascunho compatível, publicar transacionalmente e preservar snapshots históricos.
 - Menus agrupados são reorganização visual; rotas administrativas, permissões e links diretos devem continuar funcionando.

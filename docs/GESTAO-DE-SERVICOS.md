@@ -1,5 +1,11 @@
 # Gestão de serviços — Fase 3
 
+## 0.11.10 — editor comercial por guias
+
+Na rota `/admin/servicos-e-precos/:serviceId`, a edição é organizada nas guias Identificação, Preços, Formulário, Documentos, Regras e Avançado. Apenas a guia ativa é exibida; o construtor legado não aparece integralmente abaixo da página e a criação de serviço permanece somente na listagem.
+
+A guia **Preços** carrega os valores efetivos da versão publicada, mantém as alterações em estado local e usa a prévia e a publicação comercial existentes. O administrador confirma uma única operação; o backend clona a versão publicada, valida a integridade, publica transacionalmente e preserva rascunhos administrativos e snapshots. Não editar preços via `onBlur`.
+
 ## Escopo e implementação
 
 O menu agrupa serviços e preços, catálogo de modificações e consultas sem remover rotas legadas. A publicação de preços em lote cria uma nova versão comercial a partir da versão publicada.

@@ -184,9 +184,7 @@ async function assertClonedVersionIntegrity(connection, sourceVersionId, targetV
   }
 }
 
-const COMMERCIAL_PRICE_SERVICES = new Set(HYBRID_SERVICES.map((item) => item.code))
-
-export function parseCommercialPriceChanges(body) {
+export function parseCommercialPriceChanges(body, allowedServiceCodes = new Set(HYBRID_SERVICES.map((item) => item.code))) {
   if (!Array.isArray(body?.changes) || body.changes.length === 0 || body.changes.length > 100) {
     const error = new Error('COMMERCIAL_PRICE_CHANGES_REQUIRED'); error.code = 'COMMERCIAL_PRICE_CHANGES_REQUIRED'; throw error
   }
@@ -196,7 +194,7 @@ export function parseCommercialPriceChanges(body) {
     const billingItemCode = String(change?.billingItemCode || '')
     const key = `${serviceCode}:${billingItemCode}`
     const amount = change?.amountOverrideCents
-    if (!COMMERCIAL_PRICE_SERVICES.has(serviceCode) || !/^[A-Z0-9_]{2,80}$/.test(billingItemCode) || seen.has(key)) {
+    if (!allowedServiceCodes.has(serviceCode) || !/^[A-Z0-9_]{2,80}$/.test(serviceCode) || !/^[A-Z0-9_]{2,80}$/.test(billingItemCode) || seen.has(key)) {
       const error = new Error('INVALID_COMMERCIAL_PRICE_CHANGE'); error.code = 'INVALID_COMMERCIAL_PRICE_CHANGE'; throw error
     }
     if (amount !== null && (!Number.isSafeInteger(amount) || amount < 0 || amount > 999999999999)) {
@@ -318,7 +316,7 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
 
   router.post('/commercial-prices/publish', requireCsrf, asyncRoute(async (request, response) => {
     let changes
-    try { changes = parseCommercialPriceChanges(request.body) } catch (error) {
+    try { const [services] = await getDatabasePool().execute('SELECT code FROM services WHERE is_active = 1'); changes = parseCommercialPriceChanges(request.body, new Set(services.map((service) => service.code))) } catch (error) {
       return response.status(400).json({ error: error.code || 'INVALID_COMMERCIAL_PRICE_CHANGE' })
     }
     try {
@@ -364,7 +362,7 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
 
   router.post('/commercial-prices/preview', requireCsrf, asyncRoute(async (request, response) => {
     let changes
-    try { changes = parseCommercialPriceChanges(request.body) } catch (error) { return response.status(400).json({ error: error.code || 'INVALID_COMMERCIAL_PRICE_CHANGE' }) }
+    try { const [services] = await getDatabasePool().execute('SELECT code FROM services WHERE is_active = 1'); changes = parseCommercialPriceChanges(request.body, new Set(services.map((service) => service.code))) } catch (error) { return response.status(400).json({ error: error.code || 'INVALID_COMMERCIAL_PRICE_CHANGE' }) }
     const grouped = new Map()
     for (const change of changes) grouped.set(change.serviceCode, [...(grouped.get(change.serviceCode) || []), change])
     const [commissionRows] = await getDatabasePool().execute('SELECT default_model AS model, default_percentage AS percentage, default_fixed_amount_cents AS fixedAmountCents, honorarium_only AS honorariumOnly FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])

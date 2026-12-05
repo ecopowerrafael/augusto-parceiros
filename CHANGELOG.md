@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.10
+
+- Corrigida a regressão do gerenciador de serviços: a edição exclusiva agora apresenta guias de Identificação, Preços, Formulário, Documentos, Regras e Avançado, sem renderizar o construtor legado inteiro ou um formulário de criação duplicado.
+- A guia Preços reutiliza prévia e publicação comercial transacionais, permitindo editar múltiplas cobranças localmente e confirmar uma única publicação, preservando rascunhos, versões e auditoria.
+- O fluxo comercial passou a aceitar serviços persistidos além dos três códigos híbridos fixos, mantendo a validação do serviço e dos vínculos no backend. Nenhuma migration ou SQL remoto foi executado.
+
 ## 0.11.8
 
 - Corrigida a publicação de preços quando existe rascunho vazio ou incompleto: rascunhos administrativos são preservados e uma nova versão comercial é clonada da versão publicada, com validação de seções, campos, opções, cobranças, consultas, regras, documentos e mensagens.

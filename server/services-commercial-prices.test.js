@@ -20,6 +20,10 @@ describe('contrato de publicação de valores comerciais', () => {
     expect(() => parseCommercialPriceChanges({ changes: [{ serviceCode: 'UNKNOWN_SERVICE', billingItemCode: 'SERVICE_FEE', amountOverrideCents: 30000 }] })).toThrow('INVALID_COMMERCIAL_PRICE_CHANGE')
   })
 
+  it('aceita um serviço persistido quando o endpoint fornece o catálogo ativo', () => {
+    expect(parseCommercialPriceChanges({ changes: [{ serviceCode: 'CUSTOM_SERVICE', billingItemCode: 'SERVICE_FEE', amountOverrideCents: 30000 }] }, new Set(['CUSTOM_SERVICE']))).toEqual([{ serviceCode: 'CUSTOM_SERVICE', billingItemCode: 'SERVICE_FEE', amountOverrideCents: 30000 }])
+  })
+
   it('não considera source_version_id suficiente para um rascunho vazio', () => {
     const published = { sections: 2, fields: 7, options: 12, billing: 7, externalQueries: 2, queryMappings: 8, rules: 11, ruleActions: 3, documents: 4, messages: 4 }
     const emptyDraft = Object.fromEntries(Object.keys(published).map((key) => [key, 0]))
