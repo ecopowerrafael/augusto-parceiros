@@ -1,5 +1,13 @@
 # Geração de resultados e documentos
 
+## 0.11.11 — extração e revisão antes da procuração
+
+O fluxo do cliente combina os documentos privados recebidos, sem enviá-los a serviços externos: PDF.js lê o texto digital e, quando faltam campos esperados, o Tesseract local em português processa as páginas renderizadas. O CRLV procura placa, RENAVAM, chassi, marca/modelo, ano de fabricação e ano do modelo; a identificação procura nome, CPF, RG, órgão emissor e UF. O ano de exercício não é usado como ano do veículo.
+
+A tela de revisão é construída a partir do modelo esperado, e não somente dos campos encontrados. Assim, uma extração vazia ainda apresenta os campos editáveis para preenchimento manual, informa que os dados não foram identificados e mantém a geração desabilitada até nome, CPF, RG, dados do veículo e endereço estarem completos. A API recebe os nomes do contrato `confirmedFields` e continua rejeitando dados incompletos ou conflitantes.
+
+Profissão, nacionalidade, estado civil, e-mail, telefone e complemento do outorgante não são solicitados para modelos simplificados. O procurador continua vindo da configuração administrativa protegida. Divergências de titularidade, falhas de download, MIME inválido e falhas de OCR devem ser encaminhados à equipe; não há aprovação automática nem OCR externo.
+
 ## 0.11.6 — procuração operacional
 
 ### Configuração administrativa

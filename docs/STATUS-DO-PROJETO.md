@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.11.11 — extração documental e procuração
+
+- Branch dedicada `fix/0-11-11-document-extraction-workflow`, baseada na `main` em `2b1e0bd8a3aab67cdd7c3fa1cbc838bc14d48097`; a `main` não foi alterada nesta etapa.
+- Causa confirmada do `confirmedFields: {}`: o extrator não tinha campos de marca/modelo e anos, pulava OCR em PDFs com texto parcial e a UI renderizava apenas campos encontrados. O fluxo agora apresenta o formulário completo esperado, preserva a validação backend e bloqueia a confirmação enquanto houver campos obrigatórios ausentes.
+- O mapeamento cobre CRLV/CNH, identificação do órgão emissor/UF, marca/modelo e anos do veículo; o backend persiste os campos na ficha operacional antes de resolver as variáveis do modelo publicado.
+- Testes direcionados executados: 18 aprovados em 2 arquivos; a regressão completa foi executada em um worker, com 89 arquivos e 559 testes aprovados. Lint, typecheck, build, sintaxe Node.js e `git diff --check` concluídos. Navegador autenticado, OCR com documentos reais e validação online ainda dependem da homologação desta branch.
+- Não foram executados SQL remoto, migrations, pagamentos, chamadas à Simples API ou alterações nos nove SQLs/PDFs locais protegidos. Homologação online da Hostinger não foi declarada.
+
 ## 0.11.10 — correção do gerenciador de serviços
 
 - Branch `fix/0-11-10-service-management-regression` criada a partir da `main` `c5b67491ce3742f2f1672ec310db1506e5b8a393`.

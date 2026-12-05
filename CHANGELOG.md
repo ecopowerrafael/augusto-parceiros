@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.11
+
+- Corrigida a extração local de CRLV/CNH para reconhecer marca/modelo, anos de fabricação/modelo, órgão emissor e UF, acionando OCR quando o texto digital não contém campos esperados.
+- A conferência da procuração agora sempre apresenta os campos necessários, permite preenchimento manual e só habilita a geração quando todos os dados obrigatórios estão completos; erros de campos ausentes são destacados em português.
+- O contrato backend/frontend foi ampliado para persistir os campos documentais novos sem remover a validação de titularidade, revisão humana, modelo publicado e completude.
+- Validação online, OCR real em documentos do proprietário e homologação visual autenticada permanecem pendentes; nenhum documento real, SQL remoto ou chamada externa foi utilizado.
+
 ## 0.11.10
 
 - Corrigida a regressão do gerenciador de serviços: a edição exclusiva agora apresenta guias de Identificação, Preços, Formulário, Documentos, Regras e Avançado, sem renderizar o construtor legado inteiro ou um formulário de criação duplicado.

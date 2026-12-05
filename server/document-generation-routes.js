@@ -79,9 +79,14 @@ function mergeConfirmedFields(data, fields) {
   if (fields?.placa) vehicle.placa = fields.placa
   if (fields?.renavam) vehicle.renavam = fields.renavam
   if (fields?.chassi) vehicle.chassi = fields.chassi
+  if (fields?.marca_modelo) vehicle.marca_modelo = fields.marca_modelo
+  if (fields?.ano_fabricacao) vehicle.ano_fabricacao = fields.ano_fabricacao
+  if (fields?.ano_modelo) vehicle.ano_modelo = fields.ano_modelo
   if (fields?.nome) parts.nome = fields.nome
   if (fields?.cpf) parts.cpf = fields.cpf
   if (fields?.rg) parts.rg = fields.rg
+  if (fields?.orgaoExpedidor) parts.orgao_expedidor = fields.orgaoExpedidor
+  if (fields?.ufExpedicao) parts.uf_expedicao = fields.ufExpedicao
   if (fields?.numeroMotor) motor.numero_instalado = fields.numeroMotor
   if (fields?.endereco) address.completo = fields.endereco
   return { ...next, veiculo: vehicle, partes: parts, motor, endereco: address }
@@ -99,7 +104,7 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     const template = publishedTemplates.find((candidate) => { const serviceCodes = parseJson(candidate.service_codes_json, []); return !serviceCodes.length || serviceCodes.includes(order.service_code) })
     if (!template) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar um modelo publicado compatível com este serviço.' })
     const bodyFields = request.body?.confirmedFields && typeof request.body.confirmedFields === 'object' ? request.body.confirmedFields : {}
-    const allowedFields = ['placa', 'renavam', 'chassi', 'nome', 'cpf', 'rg', 'numeroMotor', 'endereco']
+    const allowedFields = ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'numeroMotor', 'endereco']
     const confirmedFields = Object.fromEntries(allowedFields.map((key) => [key, String(bodyFields[key] || '').trim().slice(0, 180)]).filter(([, value]) => value))
     const [[operational]] = await pool.execute('SELECT data_json, human_review_status FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id])
     const operationalData = mergeConfirmedFields(parseJson(operational?.data_json, {}), confirmedFields)
