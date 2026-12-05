@@ -1,5 +1,15 @@
 # Status do projeto
 
+## 0.11.16 — precisão documental e prevenção de falsos positivos
+
+- Branch dedicada `fix/0-11-16-document-field-accuracy`, baseada na main `e45626e568a83ba402d15abb00b548914ab99c16`; a main não foi alterada nesta etapa.
+- Nomes exigem estrutura alfabética compatível e deixam vazios identificadores, datas e números. Marca/modelo rejeita assinaturas e textos institucionais, incluindo DETRAN, SENATRAN, SERPRO e `ASSINADO DIGITALMENTE`.
+- A MRZ exige bloco de três linhas compatível com TD1; a primeira linha não é usada como nome, a terceira fornece o nome quando validada e a origem `MRZ` é preservada.
+- PDF.js tem precedência para um candidato digital único e válido, preservando ano-modelo e chassi diante de OCR divergente. A CNH usa regiões separadas de nome, CPF, RG e MRZ sobre a imagem detectada.
+- O painel de diagnóstico mostra páginas reais, quantidade de recortes, origem dos campos e oferece cópia anonimizada de coordenadas/categorias/motivos.
+- Validações executadas: 17 testes direcionados, lint e typecheck aprovados. Build final ainda será executado.
+- Limitações: não houve navegador Chromium nem documentos reais do proprietário; reconhecimento real da CNH, qualidade dos recortes e homologação visual permanecem pendentes. Não foram executados SQL remoto, migrations ou APIs pagas.
+
 ## 0.11.15 — precisão espacial documental
 
 - Branch dedicada `fix/0-11-15-document-parser-accuracy`, baseada na main `3509ccc8a92c3225c635f740b8006eb45da2e3c1`; a main não foi alterada.

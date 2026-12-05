@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.16
+
+- Impedidos falsos positivos de nome numérico, identificadores e textos institucionais em campos de proprietário e marca/modelo.
+- A MRZ da CNH é interpretada como bloco TD1 de três linhas; somente a terceira linha pode fornecer o nome, com origem registrada como MRZ.
+- O parser preserva candidatos PDF.js válidos, incluindo ano-modelo e chassi, quando OCR complementar diverge ou não fornece valor válido.
+- Os recortes da CNH foram separados em regiões de nome, CPF, RG e MRZ sobre os limites detectados da imagem, mantendo o QR Code fora da leitura.
+- O diagnóstico diferencia páginas reais de recortes e permite copiar um relatório técnico anonimizado, sem texto documental ou valores pessoais.
+- Testes direcionados: 17 aprovados. A validação em navegador e com documentos reais continua pendente.
+
 ## 0.11.15
 
 - Corrigida a associação espacial do CRLV: rótulos e valores são relacionados pela posição, ordem, distância e coluna, sem misturar colunas vizinhas.

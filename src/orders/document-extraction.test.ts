@@ -98,16 +98,49 @@ describe('extração documental local', () => {
     expect(result.candidates.some((candidate) => candidate.value.includes('SECRETARIA'))).toBe(false)
   })
 
-  it('reconhece uma linha MRZ brasileira sem transformar o conteúdo em CPF ou RG', () => {
-    const result = interpretStructuredPages([{ page: 1, text: 'P<BRASILVA<<MARIA<DA<SILVA<<<<<<<<<<<<<<', width: 1000, height: 700, source: 'OCR', elements: [] }], 'OWNER_IDENTIFICATION')
+  it('reconhece a terceira linha da MRZ brasileira sem transformar identificadores em nome, CPF ou RG', () => {
+    const result = interpretStructuredPages([{ page: 1, text: 'I<BRAX123456789<<<<<<<<<<<<<<<<<\n1234567890<<<<<<<<<<<<<<<<<<<<<<\nSILVA<<MARIA<DA<SILVA<<<<<<<<<<<<<<', width: 1000, height: 700, source: 'OCR', elements: [] }], 'OWNER_IDENTIFICATION')
     expect(result.fields.nome).toBe('SILVA MARIA DA SILVA')
+    expect(result.sources.nome?.method).toBe('MRZ')
     expect(result.fields.cpf).toBeUndefined()
     expect(result.fields.rg).toBeUndefined()
   })
 
-  it('define regiões normalizadas da CNH sem tratar o QR Code como fonte de dados', () => {
+  it('não aceita um identificador numérico da primeira linha da MRZ como nome', () => {
+    const result = interpretStructuredPages([{ page: 1, text: 'I<BRAX123456789<<<<<<<<<<<<<<<<<\n1234567890<<<<<<<<<<<<<<<<<<<<<<\n1234567890<<<<<<<<<<<<<<<<<<<<<<<', width: 1000, height: 700, source: 'OCR', elements: [] }], 'OWNER_IDENTIFICATION')
+    expect(result.fields.nome).toBeUndefined()
+  })
+
+  it('preserva o ano-modelo digital e o chassi quando OCR complementar diverge', () => {
+    const result = interpretStructuredPages([
+      { page: 1, text: 'ANO MODELO 2008 CHASSI 9BWZZZ377VT004251', width: 1000, height: 700, source: 'PDF_TEXT', elements: [
+        { page: 1, text: 'ANO MODELO', x: 300, y: 100, width: 100, height: 12, source: 'PDF_TEXT' },
+        { page: 1, text: '2008', x: 430, y: 100, width: 50, height: 12, source: 'PDF_TEXT' },
+        { page: 1, text: 'CHASSI', x: 40, y: 100, width: 75, height: 12, source: 'PDF_TEXT' },
+        { page: 1, text: '9BWZZZ377VT004251', x: 120, y: 100, width: 190, height: 12, source: 'PDF_TEXT' },
+      ] },
+      { page: 1, text: 'ANO MODELO 2010', width: 1000, height: 700, source: 'OCR', elements: [
+        { page: 1, text: 'ANO MODELO', x: 300, y: 100, width: 100, height: 12, source: 'OCR', regionId: 'full' },
+        { page: 1, text: '2010', x: 430, y: 100, width: 50, height: 12, source: 'OCR', regionId: 'full' },
+      ], regionId: 'full' },
+    ], 'VEHICLE_REGISTRATION')
+    expect(result.fields.ano_modelo).toBe('2008')
+    expect(result.fields.chassi).toBe('9BWZZZ377VT004251')
+    expect(result.sources.ano_modelo?.method).toBe('PDF_TEXT')
+  })
+
+  it('rejeita assinatura institucional como marca/modelo', () => {
+    const result = interpretStructuredPages([{ page: 1, text: 'MARCA / MODELO ASSINADO DIGITALMENTE PELO DETRAN', width: 1000, height: 700, source: 'PDF_TEXT', elements: [
+      { page: 1, text: 'MARCA / MODELO', x: 100, y: 100, width: 160, height: 12, source: 'PDF_TEXT' },
+      { page: 1, text: 'ASSINADO DIGITALMENTE PELO DETRAN', x: 100, y: 120, width: 260, height: 12, source: 'PDF_TEXT' },
+    ] }], 'VEHICLE_REGISTRATION')
+    expect(result.fields.marca_modelo).toBeUndefined()
+    expect(result.candidates.find((candidate) => candidate.field === 'marca_modelo')?.valid).toBe(false)
+  })
+
+  it('define regiões individuais da CNH sem tratar o QR Code como fonte de dados', () => {
     const regions = documentRegions('OWNER_IDENTIFICATION')
-    expect(regions.map((region) => region.id)).toEqual(['owner-front', 'owner-personal', 'owner-mrz', 'owner-qr'])
+    expect(regions.map((region) => region.id)).toEqual(['owner-name', 'owner-cpf', 'owner-rg', 'owner-mrz', 'owner-qr'])
     expect(regions.filter((region) => region.fields.length).every((region) => region.x >= 0 && region.y >= 0 && region.x + region.width <= 1 && region.y + region.height <= 1)).toBe(true)
     expect(regions.find((region) => region.id === 'owner-qr')?.fields).toEqual([])
   })

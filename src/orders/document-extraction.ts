@@ -1,9 +1,9 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/types/src/display/api'
-import { documentRegions, expectedDocumentFields, interpretStructuredPages, type PositionedTextElement, type StructuredCandidate, type StructuredPage, type StructuredRegion } from './document-structured-parser'
+import { documentRegions, expectedDocumentFields, interpretStructuredPages, validateField, type PositionedTextElement, type StructuredCandidate, type StructuredPage, type StructuredRegion } from './document-structured-parser'
 
 export type ExtractionMethod = 'PDF_TEXT' | 'OCR'
 export type DocumentCode = 'VEHICLE_REGISTRATION' | 'OWNER_IDENTIFICATION' | 'INSPECTION_REPORT' | 'PROOF_OF_ADDRESS' | 'ATPV_RECEIPT' | 'OTHER'
-export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[] }
+export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[] }
 type Progress = (value: number, message: string) => void
 type PageText = StructuredPage
 export type ExtractionDiagnostics = {
@@ -43,8 +43,6 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, signal: Ab
   finally { if (timer) clearTimeout(timer); removeAbort?.() }
 }
 function normalize(value: string) { return value.replace(/\s+/g, ' ').trim() }
-function digits(value: string) { return value.replace(/\D/g, '') }
-function validCpf(value: string) { const raw = digits(value); if (raw.length !== 11 || /^([0-9])\1+$/.test(raw)) return false; const check = (length: number) => { let sum = 0; for (let index = 0; index < length; index += 1) sum += Number(raw[index]) * (length + 1 - index); const result = (sum * 10) % 11; return result === 10 ? 0 : result }; return check(9) === Number(raw[9]) && check(10) === Number(raw[10]) }
 function firstMatch(text: string, pattern: RegExp) { const match = text.match(pattern); return match?.[1] ? normalize(match[1]) : undefined }
 function fieldPatterns(documentCode: DocumentCode): Record<string, RegExp> {
   if (documentCode === 'VEHICLE_REGISTRATION') return {
@@ -76,7 +74,7 @@ function fieldPatterns(documentCode: DocumentCode): Record<string, RegExp> {
     numeroMotor: /(?:N[ÚU]MERO\s+DO\s+MOTOR|MOTOR\s+INSTALADO|MOTOR)\s*[:-]?\s*([A-Z0-9.-]{5,30})/i
   }
 }
-export function identifyExtractedFields(text: string, documentCode: DocumentCode = 'OTHER') { const fields: Record<string, string | undefined> = {}; for (const [key, pattern] of Object.entries(fieldPatterns(documentCode))) { const value = firstMatch(text, pattern); if (!value) continue; if (key === 'cpf' && !validCpf(value)) continue; if (key === 'renavam' && !/^\d{9,11}$/.test(digits(value))) continue; if (key === 'chassi' && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(value.replace(/\s/g, ''))) continue; if (key === 'placa' && !/^[A-Z]{3}\d[A-Z0-9]\d{2}$/i.test(value.replace(/\s/g, ''))) continue; fields[key] = value } return fields }
+export function identifyExtractedFields(text: string, documentCode: DocumentCode = 'OTHER') { const fields: Record<string, string | undefined> = {}; for (const [key, pattern] of Object.entries(fieldPatterns(documentCode))) { const value = firstMatch(text, pattern); if (!value || !validateField(key, value).valid) continue; fields[key] = value } return fields }
 
 const textFromElements = (elements: PositionedTextElement[]) => { const rows: PositionedTextElement[][] = []; for (const element of [...elements].sort((a, b) => a.y - b.y || a.x - b.x)) { const row = rows.find((items) => Math.abs(items[0].y - element.y) <= Math.max(5, element.height * 0.65)); if (row) row.push(element); else rows.push([element]) }; return rows.map((row) => row.sort((a, b) => a.x - b.x).map((item) => item.text).join(' ')).join('\n') }
 

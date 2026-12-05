@@ -260,3 +260,9 @@ npm run build
 
 - Para CRLV e CNH Digital, preservar coordenadas, limites de imagem e regiões de origem ao combinar PDF.js e OCR; não misturar colunas ou tratar a página A4 inteira como a imagem da CNH.
 - Rejeitar rótulos, resíduos institucionais e candidatos sem associação espacial suficiente. A MRZ é apenas referência complementar e não autoriza inferir CPF ou RG.
+
+### 0.11.16 — precisão documental e prevenção de falsos positivos
+
+- Nomes, identificadores e textos institucionais devem ser validados por estrutura e contexto; campo vazio é preferível a valor documental incorreto.
+- A MRZ da CNH deve ser tratada como bloco estruturado de três linhas, usando a linha nominal como origem `MRZ`; nunca inferir CPF ou RG de números MRZ.
+- Preservar candidatos PDF.js válidos quando OCR complementar divergir e manter recortes de nome, CPF, RG e MRZ limitados à imagem real da CNH, excluindo QR Code.
