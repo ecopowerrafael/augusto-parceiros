@@ -4,6 +4,7 @@
 
 - Reorganiza a navegação administrativa por grupos sem remover rotas existentes.
 - Permite editar e publicar múltiplos valores comerciais em uma operação transacional, preservando versões e snapshots históricos.
+- A revisão final adiciona prévia sem persistência com cálculo real de comissão, identificação de serviços afetados e histórico auditável das publicações. A validação contra MariaDB e a homologação online permanecem pendentes nesta sessão.
 
 ## 0.11.6
 

@@ -1239,6 +1239,7 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 - **0.10.14 — recuperação de senha:** a branch `fix/0-10-14-wheels-operational-homologation` recebeu a correção do identificador único de recuperação, busca de responsável `OWNER` por documento empresarial, diagnóstico por etapa sem PII e consumo transacional de token. Os testes locais direcionados passaram; logs/banco Hostinger, SMTP real e homologação visual continuam pendentes. Não houve migration, SQL remoto ou chamada paga.
 ## 0.11.7 — usabilidade administrativa e preços comerciais
 
-- Em implementação na branch `feature/0-11-7-admin-commercial-usability`; não integrada à `main`.
+- Em revisão final na branch `feature/0-11-7-admin-commercial-usability`; ainda não integrada à `main`.
 - A edição de preços utiliza a versão publicada como origem e cria automaticamente um rascunho compatível antes da publicação.
-- A validação funcional e a homologação visual permanecem pendentes até a execução dos testes desta branch.
+- A tela apresenta prévia sem persistência, serviços afetados e histórico das publicações auditadas; a operação de publicação continua transacional, idempotente e protegida por administrador/CSRF.
+- A suíte local final passou com 88 arquivos e 550 testes, além de lint, typecheck, branding, build, sintaxe Node.js e `git diff --check` quando executados nesta revisão. Não houve MariaDB descartável, SQL remoto, alteração de preços reais ou homologação visual autenticada.

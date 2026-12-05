@@ -7,6 +7,7 @@ import { actionSchema, billingItemSchema, documentSchema, evaluateService, exter
 import { HYBRID_SERVICES, isCommercialBillingReady, validateHybridPublication } from './commercial-config.js'
 import { changeServiceVersionStatus, changeServiceVersionStatusOnConnection } from './service-version-publication.js'
 import { MODIFICATION_RULE_CATALOG } from './modification-details.js'
+import { evaluateCommission } from './commissions.js'
 
 const router = express.Router()
 const JSON_COLUMNS = new Set(['conditions', 'technical_limits', 'calculation', 'condition_expression', 'visibility_condition', 'required_condition', 'editability_condition', 'default_value', 'payload', 'supported_fields'])
@@ -236,15 +237,20 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
             publishedVersions.push({ serviceCode, versionId: publishedService.version_id, versionNumber: publishedService.version_number, status: 'PUBLISHED', billing: rows }); continue
           }
           const draft = await ensureCommercialPriceDraft(connection, serviceCode, actor(request))
+          const affectedPlaceholders = serviceChanges.map(() => '?').join(', ')
+          const [affectedRows] = await connection.execute(`SELECT DISTINCT s.code, s.name FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id WHERE v.status = 'PUBLISHED' AND bi.code IN (${affectedPlaceholders})`, serviceChanges.map((change) => change.billingItemCode))
+          const auditChanges = []
           for (const change of serviceChanges) {
             const [[link]] = await connection.execute('SELECT sbi.id, sbi.amount_override_cents, bi.code, bi.name FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ? AND bi.code = ? FOR UPDATE', [draft.versionId, change.billingItemCode])
             if (!link) { const error = new Error('COMMERCIAL_BILLING_LINK_NOT_FOUND'); error.code = 'COMMERCIAL_BILLING_LINK_NOT_FOUND'; error.details = [{ serviceCode, billingItemCode: change.billingItemCode }]; throw error }
+            const previousAmountCents = link.amount_override_cents === null || link.amount_override_cents === undefined ? null : Number(link.amount_override_cents)
             await connection.execute('UPDATE service_billing_items SET amount_override_cents = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [change.amountOverrideCents, link.id])
+            auditChanges.push({ billingItemCode: change.billingItemCode, previousAmountCents, amountOverrideCents: change.amountOverrideCents })
           }
           await changeServiceVersionStatusOnConnection(connection, { versionId: draft.versionId, serviceId: draft.service.id, status: 'PUBLISHED', actorId: actor(request), requestId: request.requestId })
-          await writeAuditWithExecutor(connection, actor(request), 'COMMERCIAL_PRICES_PUBLISHED', 'service_version', draft.versionId, { serviceCode, changes: serviceChanges.map(({ billingItemCode, amountOverrideCents }) => ({ billingItemCode, amountOverrideCents })), createdDraft: draft.created })
+          await writeAuditWithExecutor(connection, actor(request), 'COMMERCIAL_PRICES_PUBLISHED', 'service_version', draft.versionId, { serviceCode, changes: auditChanges, createdDraft: draft.created })
           const [rows] = await connection.execute('SELECT v.id AS version_id, v.version_number, v.status, bi.code, bi.name, sbi.amount_override_cents, bi.default_amount_cents FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id WHERE v.id = ? ORDER BY sbi.display_order, bi.name', [draft.versionId])
-          publishedVersions.push({ serviceCode, versionId: draft.versionId, versionNumber: rows[0]?.version_number, status: rows[0]?.status, billing: rows })
+          publishedVersions.push({ serviceCode, versionId: draft.versionId, versionNumber: rows[0]?.version_number, status: rows[0]?.status, billing: rows, affectedServices: affectedRows })
         }
         return { services: publishedVersions }
       })
@@ -253,6 +259,33 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
       if (['SERVICE_NOT_FOUND', 'PUBLISHED_VERSION_NOT_FOUND', 'COMMERCIAL_DRAFT_CONFLICT', 'COMMERCIAL_BILLING_LINK_NOT_FOUND'].includes(error.code)) return response.status(409).json({ error: error.code, details: error.details || [] })
       throw error
     }
+  }))
+
+  router.post('/commercial-prices/preview', requireCsrf, asyncRoute(async (request, response) => {
+    let changes
+    try { changes = parseCommercialPriceChanges(request.body) } catch (error) { return response.status(400).json({ error: error.code || 'INVALID_COMMERCIAL_PRICE_CHANGE' }) }
+    const grouped = new Map()
+    for (const change of changes) grouped.set(change.serviceCode, [...(grouped.get(change.serviceCode) || []), change])
+    const [commissionRows] = await getDatabasePool().execute('SELECT default_model AS model, default_percentage AS percentage, default_fixed_amount_cents AS fixedAmountCents, honorarium_only AS honorariumOnly FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
+    const services = []
+    for (const [serviceCode, serviceChanges] of grouped) {
+      const [[published]] = await getDatabasePool().execute("SELECT s.id AS service_id, s.code, s.name, v.id AS version_id, v.version_number FROM services s JOIN service_versions v ON v.service_id = s.id WHERE s.code = ? AND v.status = 'PUBLISHED' ORDER BY v.version_number DESC LIMIT 1", [serviceCode])
+      if (!published) return response.status(409).json({ error: 'PUBLISHED_VERSION_NOT_FOUND' })
+      const [items] = await getDatabasePool().execute('SELECT bi.code, bi.name, bi.charge_nature, bi.is_public_fee, sbi.include_in_total, sbi.billing_mode, COALESCE(sbi.amount_override_cents, bi.default_amount_cents) AS effective_amount_cents FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ? ORDER BY sbi.display_order, bi.name', [published.version_id])
+      const updated = items.map((item) => { const change = serviceChanges.find((candidate) => candidate.billingItemCode === item.code); return change ? { ...item, effective_amount_cents: change.amountOverrideCents } : item })
+      const charges = updated.filter((item) => Number(item.include_in_total) === 1 && item.effective_amount_cents !== null).map((item) => ({ amountCents: Number(item.effective_amount_cents), chargeNature: item.charge_nature, isPublicFee: Boolean(item.is_public_fee) }))
+      let commission = null
+      if (commissionRows[0]) { try { commission = evaluateCommission(commissionRows[0], charges) } catch (error) { commission = { error: error.message } } }
+      const affectedPlaceholders = serviceChanges.map(() => '?').join(', ')
+      const [affectedServices] = await getDatabasePool().execute(`SELECT DISTINCT s.code, s.name FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id WHERE v.status = 'PUBLISHED' AND bi.code IN (${affectedPlaceholders})`, serviceChanges.map((change) => change.billingItemCode))
+      services.push({ serviceCode, serviceName: published.name, versionNumber: published.version_number, billing: updated, totalCents: commission?.totalCents ?? null, commission, affectedServices })
+    }
+    response.json({ simulated: true, persists: false, createsOrder: false, createsCommission: false, services })
+  }))
+
+  router.get('/commercial-prices/history', asyncRoute(async (_request, response) => {
+    const [rows] = await getDatabasePool().execute("SELECT id, actor_user_id, entity_id, metadata, created_at FROM audit_logs WHERE action = 'COMMERCIAL_PRICES_PUBLISHED' ORDER BY created_at DESC LIMIT 100")
+    response.json({ items: rows.map((row) => { let metadata = {}; try { metadata = typeof row.metadata === 'string' ? JSON.parse(row.metadata) : row.metadata || {} } catch { metadata = {} } return { id: row.id, actorUserId: row.actor_user_id, entityId: row.entity_id, ...metadata, createdAt: row.created_at } }) })
   }))
 
   router.post('/services/:serviceId/versions', requireCsrf, async (request, response) => {
