@@ -1,5 +1,11 @@
 # Doc Motor — instruções para futuras sessões
 
+## 0.11.12 — estabilidade do OCR local
+
+- O Tesseract.js 7 deve usar exclusivamente os assets locais compatíveis publicados em `public/tesseract`, com `workerBlobURL: false` e URLs absolutas derivadas da origem atual. Não apontar para CDN nem hardcodar domínio.
+- A leitura documental precisa ter timeout de inicialização, página e operação total, encerramento seguro do worker e propagação tratada de falhas. Cancelamento, desmontagem e falha não podem deixar a interface ocupada nem descartar dados parciais.
+- A existência dos assets não comprova o OCR: validar HTTP/content-type/conteúdo e, quando possível, inicialização e reconhecimento real em navegador. Documentar limitações se Chromium ou documentos reais não estiverem disponíveis.
+
 ## 0.11.11 — extração documental e procuração
 
 - A extração de CRLV/CNH é local e progressiva: usar PDF.js para texto digital e Tesseract local somente quando faltarem campos esperados; nunca enviar documentos privados a OCR externo.

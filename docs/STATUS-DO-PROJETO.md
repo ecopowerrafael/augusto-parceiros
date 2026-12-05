@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.11.12 — estabilidade do OCR local
+
+- Branch `fix/0-11-12-ocr-runtime-stability`, baseada na `main` `0207eb0a03ed276eec51f166d5a57ef36aede365`; a `main` não foi alterada nesta etapa.
+- Causa confirmada no código: Tesseract.js `7.0.0` podia resolver recursos por worker/URLs relativas e o projeto publicava apenas uma variante antiga do core, enquanto a leitura não possuía timeout nem `AbortSignal`. A correção publica as variantes LSTM locais da mesma versão, usa URLs absolutas, desativa Blob Worker e encerra workers em falhas/timeout/cancelamento.
+- O painel agora permite cancelar ou continuar manualmente, mantém campos parciais e não aceita resultados tardios de uma execução cancelada. O timeout total é 120 segundos, além dos limites de inicialização e página.
+- Ainda é necessário validar em Chromium e na Hostinger o HTTP 200/content-type dos assets, inicialização do worker, WASM, idioma e reconhecimento de uma imagem fictícia/real. A resolução DNS de `docmotor.online` estava indisponível na validação anterior; não declarar deploy ou OCR online homologado sem evidência.
+- Não foram executados SQL remoto, migrations, pagamentos, chamadas pagas à Simples API ou alterações nos nove SQLs/PDFs locais protegidos.
+
 ## 0.11.11 — extração documental e procuração
 
 - Branch dedicada `fix/0-11-11-document-extraction-workflow`, baseada na `main` em `2b1e0bd8a3aab67cdd7c3fa1cbc838bc14d48097`; a `main` não foi alterada nesta etapa.

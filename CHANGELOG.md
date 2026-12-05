@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.12
+
+- Corrigida a inicialização do Tesseract.js 7 para usar URLs absolutas locais, `workerBlobURL: false` e variantes SIMD/LSTM compatíveis com a versão instalada.
+- Adicionados limites de inicialização, página e processamento total, encerramento seguro do worker e tratamento de falhas/cancelamento sem promises indefinidas.
+- A jornada permite cancelar a leitura ou continuar manualmente, preservando resultados parciais e oferecendo nova tentativa.
+- A validação real em navegador/Hostinger continua pendente quando o ambiente não disponibiliza Chromium ou DNS funcional.
+
 ## 0.11.11
 
 - O formulário de procuração agora permanece disponível para preenchimento manual mesmo quando PDF.js, OCR ou a leitura do segundo documento falham; dados parciais já obtidos são preservados.

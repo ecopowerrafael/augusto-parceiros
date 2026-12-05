@@ -41,4 +41,15 @@ describe('revisão da procuração no cliente', () => {
     await waitFor(() => expect(screen.getByText(/Solicitação de ajuda registrada/)).toBeTruthy())
     expect(fetchMock).toHaveBeenCalledWith('/api/orders/order-1/power-of-attorney/help', expect.objectContaining({ method: 'POST' }))
   })
+
+  it('libera o preenchimento manual ao cancelar uma leitura pendente', async () => {
+    vi.mocked(extractDocumentData).mockImplementation(() => new Promise(() => undefined))
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response)
+    render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancelar leitura' })).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar preenchendo manualmente' }))
+    expect(screen.getByText(/Leitura cancelada/)).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Nome completo do requerente' })).toBeTruthy()
+  })
 })

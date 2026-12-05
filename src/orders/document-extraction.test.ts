@@ -1,5 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { identifyExtractedFields } from './document-extraction'
+import { getOcrAssetUrls, identifyExtractedFields } from './document-extraction'
 
 describe('extração documental local', () => {
   it('identifica campos prioritários de um CRLV sem enviar o documento a serviço externo', () => {
@@ -46,5 +47,18 @@ describe('extração documental local', () => {
 
   it('mantém campos esperados ausentes para conferência manual', () => {
     expect(identifyExtractedFields('DOCUMENTO DIGITAL SEM CAMPOS LEGÍVEIS', 'VEHICLE_REGISTRATION')).toEqual({})
+  })
+
+  it('constrói URLs absolutas locais e publica os assets compatíveis do Tesseract 7', () => {
+    const urls = getOcrAssetUrls('https://docmotor.online')
+    expect(urls.workerPath).toBe('https://docmotor.online/tesseract/worker.min.js')
+    expect(urls.corePath).toBe('https://docmotor.online/tesseract/')
+    expect(urls.langPath).toBe('https://docmotor.online/tesseract/')
+    for (const name of ['worker.min.js', 'por.traineddata', 'tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract-core-relaxedsimd-lstm.wasm.js']) {
+      const path = `public/tesseract/${name}`
+      expect(existsSync(path), `${path} ausente`).toBe(true)
+      expect(readFileSync(path).byteLength).toBeGreaterThan(100)
+    }
+    expect(readFileSync('public/tesseract/tesseract-core-lstm.wasm').subarray(0, 4)).toEqual(Buffer.from([0, 97, 115, 109]))
   })
 })

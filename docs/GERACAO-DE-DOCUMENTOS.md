@@ -1,5 +1,13 @@
 # Geração de resultados e documentos
 
+## 0.11.12 — estabilidade do OCR no navegador
+
+O OCR local usa Tesseract.js `7.0.0` e os assets da mesma versão publicados em `public/tesseract`. As URLs são construídas a partir de `window.location.origin`, sem domínio fixo ou CDN; o worker é iniciado com `workerBlobURL: false` e o `corePath` aponta para o diretório local, permitindo a seleção das variantes LSTM SIMD/relaxed-SIMD compatíveis com o dispositivo. O idioma usa `por.traineddata` descompactado (`gzip: false`).
+
+A inicialização possui limite de 30 segundos, cada página 45 segundos e a operação completa 120 segundos. Timeout, falha do worker, falha de WASM/idioma, cancelamento ou desmontagem encerram o worker quando possível, liberam a interface e mantêm dados já extraídos. O cliente pode cancelar a leitura, preencher manualmente, tentar novamente ou solicitar ajuda pela tarefa operacional existente. Nenhuma mensagem técnica ou documento é enviado a serviço externo.
+
+Os testes verificam as URLs absolutas e a presença/estrutura dos assets, mas reconhecimento efetivo em Chromium e homologação com documentos reais dependem de execução no navegador/Hostinger e não devem ser declarados sem evidência.
+
 ## 0.11.11 — extração e revisão antes da procuração
 
 O fluxo do cliente combina os documentos privados recebidos, sem enviá-los a serviços externos: PDF.js lê o texto digital e, quando faltam campos esperados, o Tesseract local em português processa as páginas renderizadas. O CRLV procura placa, RENAVAM, chassi, marca/modelo, ano de fabricação e ano do modelo; a identificação procura nome, CPF, RG, órgão emissor e UF. O ano de exercício não é usado como ano do veículo.
