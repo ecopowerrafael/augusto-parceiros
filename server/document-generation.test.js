@@ -45,6 +45,12 @@ describe('geração documental', () => {
     expect(values['procurador.endereco']).toBe('Avenida A, nº 10, Centro, São Paulo, SP, 01000-000')
   })
 
+  it('formata a data ISO em português sem inventar município', () => {
+    const values = buildDocumentValues({ operationalData: { processo: { data: '2026-12-04', cidade: 'Campinas' } } })
+    expect(values['processo.data']).toBe('4 de dezembro de 2026')
+    expect(values['processo.cidade']).toBe('Campinas')
+  })
+
   it('permite declaração para códigos de motor sem nota fiscal e bloqueia conflitos', () => {
     const legalTemplate = { ...template, documentType: 'LEGAL_DECLARATION', requiredFields: ['requerente.nome'] }
     const order = { service_code: 'ENGINE_REGISTRATION', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }

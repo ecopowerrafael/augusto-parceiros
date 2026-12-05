@@ -2,6 +2,8 @@
 
 ## 0.11.6 — procuração e organização operacional
 
+- O administrador pode carregar, uma única vez, o modelo inicial `PROCURACAO_REGULARIZACAO_VEICULAR` em `/admin/modelos-documentos`. O conteúdo é criado como DRAFT, preserva modelos existentes e exige revisão/publicação explícita; a ação é protegida por administrador, conta ativa, CSRF, transação e auditoria.
+- A tela exibe o estado do procurador, do modelo e dos três serviços, permite criar modelos com código automático, escolher serviços/UF, inserir variáveis permitidas e gerar prévia PDF com dados fictícios pelo gerador oficial. A prévia salva está em `docs/exemplos/procuracoes/procuracao-regularizacao-veicular.pdf`.
 - Desenvolvimento em `feature/0-11-6-power-of-attorney-workflow`, baseado na main `6b2e6f99b86b6cb1e4ec30f42baf058069a7612d`; a main não foi alterada nesta etapa.
 - A procuração é materializada como exigência operacional idempotente para pedidos pagos elegíveis, sem exigir novo orçamento e sem alterar snapshots, pagamentos, comissões ou pedidos concluídos/cancelados.
 - O cliente possui pré-requisitos visíveis, extração local PDF.js/Tesseract para conferência, geração privada idempotente e orientação Gov.br/cartório. Falhas podem criar a tarefa operacional `POWER_OF_ATTORNEY_ASSISTANCE`.

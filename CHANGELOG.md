@@ -2,6 +2,7 @@
 
 ## 0.11.6
 
+- Adicionado ao painel `/admin/modelos-documentos` o carregamento idempotente do modelo inicial `PROCURACAO_REGULARIZACAO_VEICULAR` como DRAFT, com confirmação administrativa, auditoria, seleção real de serviços/UF, editor de variáveis e prévia PDF preenchida pelo gerador oficial. A publicação continua explícita e manual.
 - Preparada na branch `feature/0-11-6-power-of-attorney-workflow` a reconciliação idempotente da procuração obrigatória para pedidos pagos de motor, suspensão e outras modificações, sem alterar snapshots contratuais ou reabrir pedidos encerrados.
 - Integrada a jornada do cliente com pré-requisitos de CRLV, identificação e endereço, extração local para conferência, geração privada idempotente e assinatura/devolução pelo fluxo documental existente.
 - Adicionada solicitação operacional real de ajuda para falhas de OCR/configuração e detalhe administrativo dedicado em `/admin/servicos-solicitados/:orderId`, com guias reutilizando os painéis existentes.

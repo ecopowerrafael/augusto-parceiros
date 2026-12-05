@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { buildDocumentValues, generateDocumentPdf } from '../server/document-generation.js'
+import { INITIAL_POWER_OF_ATTORNEY_CODE, INITIAL_POWER_OF_ATTORNEY_CONTENT, INITIAL_POWER_OF_ATTORNEY_NAME } from '../server/power-of-attorney-template.js'
 
 const outputDir = path.resolve('docs/exemplos/procuracoes')
 const examples = [
@@ -33,4 +34,12 @@ for (const [fileName, serviceCode, serviceName] of examples) {
   const bytes = await generateDocumentPdf({ template: template(serviceName), values: valuesFor(serviceCode, serviceName) })
   await fs.writeFile(path.join(outputDir, `${fileName}.pdf`), bytes)
 }
-console.log(`Generated ${examples.length} power-of-attorney examples in ${outputDir}`)
+const initialTemplate = {
+  code: INITIAL_POWER_OF_ATTORNEY_CODE,
+  name: INITIAL_POWER_OF_ATTORNEY_NAME,
+  documentType: 'POWER_OF_ATTORNEY',
+  contentText: `EXEMPLO — SEM VALIDADE JURÍDICA\n\n${INITIAL_POWER_OF_ATTORNEY_CONTENT}`
+}
+const initialBytes = await generateDocumentPdf({ template: initialTemplate, values: valuesFor('ENGINE_REGISTRATION', 'Cadastro de motor') })
+await fs.writeFile(path.join(outputDir, 'procuracao-regularizacao-veicular.pdf'), initialBytes)
+console.log(`Generated ${examples.length + 1} power-of-attorney examples in ${outputDir}`)

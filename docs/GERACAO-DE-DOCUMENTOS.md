@@ -2,6 +2,14 @@
 
 ## 0.11.6 — procuração operacional
 
+### Configuração administrativa
+
+Em `/admin/modelos-documentos`, o administrador deve configurar primeiro os dados do procurador em `/admin/dados-procurador`. Em seguida, use `Carregar modelo inicial de procuração`: a ação mostra a prévia, cria `PROCURACAO_REGULARIZACAO_VEICULAR` somente como `DRAFT`, é idempotente e não reativa modelos inativos nem substitui versões personalizadas. Revise serviço, UF, variáveis e campos obrigatórios, visualize o PDF de exemplo e publique somente após confirmação administrativa explícita. O botão `Desativar` preserva documentos já gerados.
+
+O modelo inicial associa cadastro de motor, motor sem nota fiscal, suspensão e outras modificações. Os dados gerais do outorgante são nome, CPF, identificação quando disponível, endereço e veículo; profissão, nacionalidade, estado civil, e-mail, telefone e complemento não são obrigatórios. Dados completos do procurador vêm da configuração administrativa, mas e-mail e telefone nunca entram na procuração.
+
+O arquivo `docs/exemplos/procuracoes/procuracao-regularizacao-veicular.pdf` é uma prévia preenchida com dados fictícios e a marca `EXEMPLO — SEM VALIDADE JURÍDICA`; ele não é um documento contratual nem substitui a publicação do modelo.
+
 Pedidos pagos elegíveis de motor, suspensão e outras modificações recebem `POWER_OF_ATTORNEY` como requisito operacional idempotente. O cliente pode conferir dados extraídos localmente de CRLV/CNH e solicitar a geração somente após confirmação; o backend valida pedido, titularidade, modelo publicado, representante e campos permitidos. O PDF é privado, auditado e gerado de forma idempotente. A devolução assinada usa a solicitação documental `POWER_OF_ATTORNEY_SIGNED`; falhas podem abrir a tarefa operacional `POWER_OF_ATTORNEY_ASSISTANCE`. Não há OCR externo nem aprovação automática. Modelos simplificados podem incluir nacionalidade, estado civil, profissão e órgão expedidor quando esses dados estiverem disponíveis, mas complemento, e-mail e telefone não bloqueiam a geração; e-mail e telefone nunca são escritos no documento.
 
 ## Escopo da Fase 3.9

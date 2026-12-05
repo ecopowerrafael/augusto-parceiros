@@ -18,6 +18,7 @@ const parseJson = (value, fallback = {}) => {
 const text = (value) => String(value ?? '').trim()
 const formatAddress = (address = {}) => [address.logradouro, address.numero && `nº ${address.numero}`, address.complemento, address.bairro, address.municipio, address.uf, address.cep].filter(Boolean).join(', ')
 const representativeAddress = (representative = {}) => representative.address || formatAddress({ logradouro: representative.street, numero: representative.address_number || representative.addressNumber, complemento: representative.complement, bairro: representative.neighborhood, municipio: representative.municipality, uf: representative.address_uf || representative.addressUf, cep: representative.cep })
+const formatDocumentDate = (value) => { const raw = text(value); const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw); if (!match) return raw; const months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']; return `${Number(match[3])} de ${months[Number(match[2]) - 1]} de ${match[1]}` }
 
 export function buildDocumentValues({ order, operationalData = {}, representative = {}, process = {} } = {}) {
   const data = parseJson(operationalData)
@@ -63,7 +64,7 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'processo.servico': text(process.servico || process.service || order?.service_name || order?.service_code),
     'processo.finalidade': text(process.finalidade || process.purpose || processData.finalidade),
     'processo.poderes': text(process.poderes || process.powers || processData.poderes),
-    'processo.data': text(process.data || processData.data || new Date().toISOString().slice(0, 10)),
+    'processo.data': formatDocumentDate(process.data || processData.data || new Date().toISOString().slice(0, 10)),
     'processo.cidade': text(process.cidade || processData.cidade || address.municipio),
     'processo.validade': text(process.validade || process.validity || processData.validade)
   }
@@ -102,7 +103,7 @@ function linesFor(value, font, size, width) {
 export async function generateTextDocumentPdf({ template, values } = {}) {
   const pdf = await PDFDocument.create(); const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   let page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); let y = PAGE_HEIGHT - MARGIN
-  const content = text(template.contentText).replace(/\{\{\s*([a-z0-9_.]+)\s*\}\}/gi, (_match, key) => ['procurador.email', 'procurador.telefone'].includes(String(key).toLowerCase()) ? '' : text(values?.[key]) || `{{${key}}}`)
+  const content = text(template.contentText).replace(/\*\*(.*?)\*\*/g, '$1').replace(/^\s*\*\s/gm, '').replace(/\{\{\s*([a-z0-9_.]+)\s*\}\}/gi, (_match, key) => ['procurador.email', 'procurador.telefone'].includes(String(key).toLowerCase()) ? '' : text(values?.[key]) || `{{${key}}}`)
   const paragraphs = content.split(/\r?\n/)
   const addPage = () => { page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); y = PAGE_HEIGHT - MARGIN }
   for (const paragraph of paragraphs) {

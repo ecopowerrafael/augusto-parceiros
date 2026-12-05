@@ -210,3 +210,10 @@ npm run build
 - Formulários técnicos devem usar divulgação progressiva: apresentar primeiro a decisão principal e revelar medidas, exceções ou checklists somente quando a resposta/configuração exigir esses dados. Campos ocultos não podem ser obrigatórios nem influenciar avaliação, cobrança ou mensagens.
 - Modalidades com regras implementadas e fundamentação suficiente devem ser entregues ativas e prontas para uso por padrão. A administração deve conservar a possibilidade de desativação e edição, sem transferir ao proprietário homologações redundantes nem sobrescrever configurações personalizadas. Agrupar alterações relacionadas e consolidar migrations somente quando houver necessidade estrutural ou de dados persistentes.
 - Documentos da execução futura — notas fiscais, CSV, ECV, certificados e comprovantes de instalação — não podem bloquear a contratação inicial quando o primeiro passo do serviço for solicitar autorização. Eles continuam requisitos operacionais condicionais, a serem acompanhados nas etapas correspondentes.
+
+### 0.11.6 — modelos iniciais de procuração
+
+- Conteúdo jurídico fornecido pelo proprietário deve ser preservado literalmente no modelo inicial; o agente não deve reescrever poderes nem publicar automaticamente.
+- O modelo inicial de procuração é carregado pelo painel administrativo como `DRAFT`, com confirmação, auditoria, transação e idempotência. A publicação é uma decisão explícita do administrador.
+- Pré-visualizações devem usar o mesmo gerador PDF da emissão real, dados fictícios e a marca `EXEMPLO — SEM VALIDADE JURÍDICA`; não criar um renderer paralelo.
+- Não ampliar o cadastro do cliente para dados opcionais do outorgante quando o modelo simplificado não os exigir.
