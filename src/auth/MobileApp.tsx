@@ -43,13 +43,15 @@ export const roleNavigation = (role: MobileRole) => role === 'ADMINISTRATOR'
 export type NavigationGroup = { label: string; items: SharedNavItem[] }
 const ADMIN_GROUPS: Array<[string, string[]]> = [
   ['Início', ['Início']],
-  ['Operação', ['Pedidos', 'Orçamentos', 'Parceiros', 'Clientes']],
+  ['Pedidos', ['Pedidos']],
+  ['Orçamentos', ['Orçamentos']],
+  ['Parceiros', ['Parceiros']],
+  ['Clientes', ['Clientes']],
   ['Documentos', ['Documentos operacionais', 'Modelos de documentos', 'Dados do procurador']],
   ['Configuração de serviços', ['Serviços e preços', 'Catálogo de modificações', 'Consultas']],
   ['Financeiro', ['Saques', 'Comissões']],
-  ['Configurações gerais', ['Configurações gerais', 'Integrações e APIs', 'Documentos legais', 'Central operacional']],
+  ['Configurações gerais', ['Configurações gerais', 'Integrações e APIs', 'Documentos legais', 'Central operacional', 'Minha conta']],
   ['Ferramentas', ['Cadastro de motor', 'Regularizar suspensão', 'Outras modificações', 'Emissor de CRLV']],
-  ['Conta', ['Minha conta']],
 ]
 export const adminNavigationGroups = (): NavigationGroup[] => { const items = roleNavigation('ADMINISTRATOR'); return ADMIN_GROUPS.map(([label, labels]) => ({ label, items: items.filter((item) => labels.includes(item.label)) })).filter((group) => group.items.length > 0) }
 export const bottomNavigation = (role: MobileRole): SharedNavItem[] => role === 'ADMINISTRATOR'
