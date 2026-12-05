@@ -6,6 +6,8 @@ O fluxo do cliente combina os documentos privados recebidos, sem enviá-los a se
 
 A tela de revisão é construída a partir do modelo esperado, e não somente dos campos encontrados. Assim, uma extração vazia ainda apresenta os campos editáveis para preenchimento manual, informa que os dados não foram identificados e mantém a geração desabilitada até nome, CPF, RG, dados do veículo e endereço estarem completos. A API recebe os nomes do contrato `confirmedFields` e continua rejeitando dados incompletos ou conflitantes.
 
+O formulário é independente do sucesso do extrator: documentos anexados liberam a revisão, dados existentes da ficha e a placa do pedido são reaproveitados, e uma falha no segundo documento não descarta o primeiro resultado. O cliente pode tentar a leitura novamente ou usar `Solicitar ajuda da equipe`, que chama a tarefa operacional idempotente `POWER_OF_ATTORNEY_ASSISTANCE` do próprio pedido.
+
 Profissão, nacionalidade, estado civil, e-mail, telefone e complemento do outorgante não são solicitados para modelos simplificados. O procurador continua vindo da configuração administrativa protegida. Divergências de titularidade, falhas de download, MIME inválido e falhas de OCR devem ser encaminhados à equipe; não há aprovação automática nem OCR externo.
 
 ## 0.11.6 — procuração operacional

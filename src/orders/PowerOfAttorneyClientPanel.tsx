@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PowerOfAttorneyClientCard } from './OperationalDocumentsClientPanel'
 
-type Payload = { order: { financialStatus: string; operationalStatus: string }; operationalRequests?: Array<{ id: string; documentCode: string; documentName: string; status: string }>; documents: Array<{ id: string; documentCode: string; documentName: string; status: string; direction?: string; contentType?: string }>; operationalData?: { data?: { endereco?: Record<string, string> } } }
+type Payload = { order: { financialStatus: string; operationalStatus: string; vehiclePlate?: string }; operationalRequests?: Array<{ id: string; documentCode: string; documentName: string; status: string }>; documents: Array<{ id: string; documentCode: string; documentName: string; status: string; direction?: string; contentType?: string }>; operationalData?: { data?: Record<string, unknown> } }
 
 const loadOrder = async (orderId: string) => {
   const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { credentials: 'include' })
@@ -16,7 +16,7 @@ export function PowerOfAttorneyClientPanel({ orderId }: { orderId: string }) {
   useEffect(() => { void loadOrder(orderId).then((result) => { setData(result); setMessage('') }).catch((error) => setMessage(error instanceof Error ? error.message : 'Não foi possível carregar a procuração.')) }, [orderId])
   if (!data) return <section className="checkout-card"><p className="auth-muted" role="status">{message}</p></section>
   if (data.order.financialStatus !== 'PAID' || ['COMPLETED', 'CANCELLED'].includes(data.order.operationalStatus)) return null
-  const address = data.operationalData?.data?.endereco || {}
+  const address = (data.operationalData?.data?.endereco as Record<string, string> | undefined) || {}
   const addressReady = Boolean(address.cep && address.logradouro && address.numero && address.bairro && address.municipio && address.uf)
-  return <PowerOfAttorneyClientCard orderId={orderId} documents={data.documents} requests={data.operationalRequests || []} addressReady={addressReady} onGenerated={() => { void loadOrder(orderId).then(setData) }} />
+  return <PowerOfAttorneyClientCard orderId={orderId} documents={data.documents} requests={data.operationalRequests || []} addressReady={addressReady} vehiclePlate={data.order.vehiclePlate} existingData={data.operationalData?.data || {}} onGenerated={() => { void loadOrder(orderId).then(setData) }} />
 }

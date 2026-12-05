@@ -5,6 +5,7 @@
 - A extração de CRLV/CNH é local e progressiva: usar PDF.js para texto digital e Tesseract local somente quando faltarem campos esperados; nunca enviar documentos privados a OCR externo.
 - A revisão do cliente deve renderizar o conjunto esperado de campos mesmo quando a extração estiver vazia, permitir complementação manual e bloquear a confirmação enquanto os dados necessários estiverem ausentes ou inválidos. O backend continua sendo a autoridade para completude, titularidade, modelo publicado, auditoria e armazenamento privado.
 - O contrato `confirmedFields` deve preservar os nomes documentais `marca_modelo`, `ano_fabricacao`, `ano_modelo`, `orgaoExpedidor` e `ufExpedicao` além dos campos históricos. Não solicitar profissão, nacionalidade, estado civil, e-mail, telefone ou complemento do outorgante para modelos simplificados.
+- O formulário de revisão deve ser liberado pela existência dos documentos anexados, não pelo sucesso do OCR. Reutilizar a tarefa `POWER_OF_ATTORNEY_ASSISTANCE` para ajuda, preservar dados parciais e dados previamente confirmados, e validar formatos no frontend e no backend antes da geração.
 
 ## 0.11.8 — integridade de rascunhos comerciais
 

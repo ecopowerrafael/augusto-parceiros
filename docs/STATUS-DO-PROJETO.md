@@ -5,7 +5,8 @@
 - Branch dedicada `fix/0-11-11-document-extraction-workflow`, baseada na `main` em `2b1e0bd8a3aab67cdd7c3fa1cbc838bc14d48097`; a `main` não foi alterada nesta etapa.
 - Causa confirmada do `confirmedFields: {}`: o extrator não tinha campos de marca/modelo e anos, pulava OCR em PDFs com texto parcial e a UI renderizava apenas campos encontrados. O fluxo agora apresenta o formulário completo esperado, preserva a validação backend e bloqueia a confirmação enquanto houver campos obrigatórios ausentes.
 - O mapeamento cobre CRLV/CNH, identificação do órgão emissor/UF, marca/modelo e anos do veículo; o backend persiste os campos na ficha operacional antes de resolver as variáveis do modelo publicado.
-- Testes direcionados executados: 18 aprovados em 2 arquivos; a regressão completa foi executada em um worker, com 89 arquivos e 559 testes aprovados. Lint, typecheck, build, sintaxe Node.js e `git diff --check` concluídos. Navegador autenticado, OCR com documentos reais e validação online ainda dependem da homologação desta branch.
+- Revisão final: o formulário manual não depende de `extracted`, preserva dados parciais, reaproveita ficha/placa, oferece nova tentativa e usa a tarefa operacional idempotente `POWER_OF_ATTORNEY_ASSISTANCE`; validações de formato existem no cliente e no backend.
+- Testes direcionados executados: 20 aprovados em 3 arquivos; a regressão anterior permanece em 89 arquivos e 559 testes aprovados. Lint, typecheck, build, sintaxe Node.js e `git diff --check` concluídos após esta revisão. Navegador autenticado, OCR com documentos reais e validação online ainda dependem da homologação desta branch.
 - Não foram executados SQL remoto, migrations, pagamentos, chamadas à Simples API ou alterações nos nove SQLs/PDFs locais protegidos. Homologação online da Hostinger não foi declarada.
 
 ## 0.11.10 — correção do gerenciador de serviços

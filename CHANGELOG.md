@@ -2,6 +2,9 @@
 
 ## 0.11.11
 
+- O formulário de procuração agora permanece disponível para preenchimento manual mesmo quando PDF.js, OCR ou a leitura do segundo documento falham; dados parciais já obtidos são preservados.
+- Adicionada a ação funcional `Solicitar ajuda da equipe`, reutilizando a tarefa operacional idempotente existente do pedido.
+- Dados já confirmados na ficha e placa do pedido são reaproveitados, com validação de CPF, placa, RENAVAM, chassi, nome, RG e anos no cliente e no backend.
 - Corrigida a extração local de CRLV/CNH para reconhecer marca/modelo, anos de fabricação/modelo, órgão emissor e UF, acionando OCR quando o texto digital não contém campos esperados.
 - A conferência da procuração agora sempre apresenta os campos necessários, permite preenchimento manual e só habilita a geração quando todos os dados obrigatórios estão completos; erros de campos ausentes são destacados em português.
 - O contrato backend/frontend foi ampliado para persistir os campos documentais novos sem remover a validação de titularidade, revisão humana, modelo publicado e completude.

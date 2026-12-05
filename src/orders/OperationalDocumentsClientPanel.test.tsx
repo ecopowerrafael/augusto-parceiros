@@ -1,0 +1,44 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('./document-extraction', () => ({ extractDocumentData: vi.fn() }))
+
+import { extractDocumentData } from './document-extraction'
+import { PowerOfAttorneyClientCard } from './OperationalDocumentsClientPanel'
+
+const documents = [
+  { id: 'vehicle', documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV-e.pdf', status: 'RECEIVED', contentType: 'application/pdf' },
+  { id: 'identity', documentCode: 'OWNER_IDENTIFICATION', documentName: 'CNH Digital.pdf', status: 'RECEIVED', contentType: 'application/pdf' }
+]
+
+describe('revisão da procuração no cliente', () => {
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); sessionStorage.clear() })
+
+  it('mantém o formulário manual disponível quando a leitura falha', async () => {
+    vi.mocked(extractDocumentData).mockRejectedValue(new Error('Falha de leitura local'))
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response)
+    render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Nome completo do requerente' })).toBeTruthy())
+    expect(screen.getByText(/A leitura automática falhou/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Confirmar dados e gerar procuração' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('preserva campos do primeiro documento e registra ajuda de forma idempotente', async () => {
+    vi.mocked(extractDocumentData)
+      .mockResolvedValueOnce({ fields: { marca_modelo: 'VW GOL', chassi: '9BWZZZ377VT004251' }, sources: {}, text: '', method: 'PDF_TEXT' })
+      .mockRejectedValueOnce(new Error('Falha na CNH'))
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).endsWith('/power-of-attorney/help')) return new Response(JSON.stringify({ task: { id: 'task-1' }, reused: false }), { status: 201 })
+      return { ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response
+    })
+    render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
+    await waitFor(() => expect(screen.getByDisplayValue('VW GOL')).toBeTruthy())
+    expect((screen.getByRole('textbox', { name: 'Chassi' }) as HTMLInputElement).value).toBe('9BWZZZ377VT004251')
+    fireEvent.click(screen.getByRole('button', { name: 'Solicitar ajuda da equipe' }))
+    await waitFor(() => expect(screen.getByText(/Solicitação de ajuda registrada/)).toBeTruthy())
+    expect(fetchMock).toHaveBeenCalledWith('/api/orders/order-1/power-of-attorney/help', expect.objectContaining({ method: 'POST' }))
+  })
+})

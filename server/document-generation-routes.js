@@ -2,13 +2,27 @@ import express from 'express'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import { getDatabasePool, withTransaction } from './database.js'
-import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
+import { isCpf, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 import { buildDocumentValues, checkDocumentEligibility, generateDocumentPdf, newGenerationId, writeGeneratedDocument } from './document-generation.js'
 import { assertPrivateStoragePath, privateDocumentsRoot } from './private-storage.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const parseJson = (value, fallback = {}) => { try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback } catch { return fallback } }
 const sameValues = (left, right) => JSON.stringify(left || {}) === JSON.stringify(right || {})
+const digits = (value) => String(value || '').replace(/\D/g, '')
+const documentFieldValid = (key, value) => {
+  const normalized = String(value || '').trim()
+  if (!normalized) return false
+  if (key === 'requerente.cpf') return isCpf(normalized)
+  if (key === 'veiculo.placa') return /^[A-Z]{3}\s*\d[A-Z0-9]\s*\d{2}$/i.test(normalized)
+  if (key === 'veiculo.renavam') return /^\d{9,11}$/.test(digits(normalized))
+  if (key === 'veiculo.chassi') return /^[A-HJ-NPR-Z0-9]{17}$/i.test(normalized.replace(/\s/g, ''))
+  if (['veiculo.ano_fabricacao', 'veiculo.ano_modelo'].includes(key)) return /^(19|20)\d{2}$/.test(normalized)
+  if (key === 'requerente.nome') return normalized.split(/\s+/).length >= 2 && normalized.length >= 5
+  if (key === 'requerente.rg') return /^[A-Z0-9][A-Z0-9.\-/ ]{4,17}$/i.test(normalized)
+  if (key === 'veiculo.marca_modelo') return normalized.length >= 3
+  return true
+}
 const templateView = (row) => ({ id: row.id, code: row.code, name: row.name, documentType: row.document_type, serviceCodes: parseJson(row.service_codes_json, []), ufCode: row.uf_code, requiredFields: parseJson(row.required_fields_json, []), variables: parseJson(row.variables_json, []), contentText: row.content_text, baseFileStorageKey: row.base_file_storage_key, version: Number(row.version_no), status: row.status })
 
 async function loadAuthorizedRecipients(pool, order) {
@@ -111,6 +125,9 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     const [[representative]] = await pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1')
     if (!representative) return response.status(409).json({ error: 'DOCUMENT_REPRESENTATIVE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa configurar os dados do representante.' })
     const values = buildDocumentValues({ order, operationalData, representative })
+    const requiredValueKeys = ['requerente.nome', 'requerente.cpf', 'requerente.rg', 'veiculo.placa', 'veiculo.renavam', 'veiculo.chassi', 'veiculo.marca_modelo', 'veiculo.ano_fabricacao', 'veiculo.ano_modelo']
+    const invalidFields = requiredValueKeys.filter((key) => values[key] && !documentFieldValid(key, values[key]))
+    if (invalidFields.length) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_DATA_INVALID', fields: invalidFields, message: 'Confira os dados do proprietário e do veículo antes de gerar a procuração.' })
     const eligibility = checkDocumentEligibility({ template: templateView(template), order, operationalData, humanReviewStatus: 'CONFIRMED', values })
     if (!eligibility.eligible) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_DATA_INCOMPLETE', missing: eligibility.missing || [], message: 'Confira os dados extraídos antes de gerar sua procuração.' })
     const [[previous]] = await pool.execute("SELECT dgr.id AS generation_id, dgr.file_sha256, dgr.document_id, dgr.values_json, sod.request_id FROM document_generation_records dgr JOIN service_order_documents sod ON sod.id = dgr.document_id WHERE dgr.order_id = ? AND dgr.template_id = ? ORDER BY dgr.created_at DESC LIMIT 1", [order.id, template.id])
