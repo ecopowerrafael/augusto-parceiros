@@ -19,3 +19,9 @@ As tabelas são `services`, `vehicle_categories`, `brazilian_states`, `service_v
 ## Dependência de implantação
 
 O backend implementa criação, edição, duplicação, versões, seções, campos, opções, cobranças, regras, ações, documentos e simulador. Todas as configurações novas iniciam como rascunho e são protegidas por perfil administrativo, CSRF e auditoria. A funcionalidade depende da importação manual pelo phpMyAdmin para execução online.
+
+## 0.11.9 — gestão unificada
+
+`/admin/servicos-e-precos` passa a consultar todos os serviços persistidos, com pesquisa, filtro de status, criação com código/slug gerados pelo backend, duplicação, ativação/desativação e exclusão segura. A exclusão bloqueia serviços com orçamento ou pedido e preserva o editor declarativo legado em `/admin/configuracao-servicos`.
+
+Esta etapa reutiliza o schema instalado e não cria migration. A homologação autenticada em MariaDB e navegador permanece pendente nesta branch.

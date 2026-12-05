@@ -56,6 +56,22 @@ const publicBillingName = (item) => item?.code === 'TRANSFER_FEE' ? 'Taxa de mod
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 async function timedQuery(pool, operation, sql, params, requestId = null) { const startedAt = Date.now(); try { const result = await pool.query(sql, params); console.log(JSON.stringify({ event: 'service_editor_query', requestId, operation, durationMs: Date.now() - startedAt })); return result } catch (error) { console.error(JSON.stringify({ event: 'service_editor_query_failed', requestId, operation, durationMs: Date.now() - startedAt, code: error.code || 'UNKNOWN', errno: error.errno || null, sqlState: error.sqlState || null })); throw error } }
 async function updateRow(table, rowId, values, mapping) { const entries = Object.entries(mapping).filter(([key]) => values[key] !== undefined); if (!entries.length) return 0; const set = entries.map(([, column]) => `${column} = ?`).join(', '); const params = entries.map(([key]) => values[key]); params.push(rowId); const [result] = await getDatabasePool().execute(`UPDATE ${table} SET ${set}, updated_at = UTC_TIMESTAMP() WHERE id = ?`, params); return result.affectedRows }
+const serviceSlug = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 170) || 'servico'
+const serviceCode = (value) => serviceSlug(value).replace(/-/g, '_').toUpperCase().slice(0, 56) || 'SERVICE'
+async function normalizeServicePayload(connection, payload) {
+  const raw = { ...payload }
+  const baseCode = raw.code ? String(raw.code).trim().toUpperCase() : serviceCode(raw.name)
+  const baseSlug = raw.slug ? String(raw.slug).trim().toLowerCase() : serviceSlug(raw.name)
+  let code = baseCode; let slug = baseSlug; let suffix = 1
+  while (true) {
+    const [rows] = await connection.execute('SELECT code, slug FROM services WHERE code = ? OR slug = ? LIMIT 1 FOR UPDATE', [code, slug])
+    if (!rows[0]) break
+    suffix += 1; code = `${baseCode.slice(0, 60 - String(suffix).length - 1)}_${suffix}`; slug = `${baseSlug.slice(0, 180 - String(suffix).length - 1)}-${suffix}`
+  }
+  const parsed = serviceSchema.safeParse({ ...raw, code, slug })
+  if (!parsed.success) { const error = new Error('INVALID_SERVICE_CONFIGURATION'); error.details = parsed.error; throw error }
+  return parsed.data
+}
 
 export async function loadEditor(versionId, requestId = null, pool = getDatabasePool()) {
   const [[version]] = await timedQuery(pool, 'editor.version', `SELECT v.*, s.code, s.name AS service_name, s.slug, s.category, s.short_description, s.detailed_description, s.service_type, s.availability_mode, s.is_active, s.available_to_client, s.available_to_partner FROM service_versions v JOIN services s ON s.id = v.service_id WHERE v.id = ? LIMIT 1`, [versionId], requestId)
@@ -207,22 +223,43 @@ async function ensureCommercialPriceDraft(connection, serviceCode, actorId) {
 export function createServiceRouter({ databaseRequired, activeAccount }) {
   router.use(databaseRequired, requireRole('ADMINISTRATOR'), activeAccount)
   router.get('/services', async (request, response) => {
-    const q = String(request.query.q || '').trim().slice(0, 80); const params = []; const filter = q ? 'WHERE s.name LIKE ? OR s.code LIKE ? OR s.slug LIKE ?' : ''; if (q) params.push(`%${q}%`, `%${q}%`, `%${q}%`)
-    const [items] = await getDatabasePool().execute(`SELECT s.id, s.code, s.name, s.slug, s.category, s.service_type, s.is_active, s.available_to_client, s.available_to_partner, s.updated_at, (SELECT COUNT(*) FROM service_versions v WHERE v.service_id = s.id) AS version_count, (SELECT MAX(v.version_number) FROM service_versions v WHERE v.service_id = s.id) AS latest_version FROM services s ${filter} ORDER BY s.display_order, s.name`, params)
+    const q = String(request.query.q || '').trim().slice(0, 80); const status = String(request.query.status || '').trim().toUpperCase(); const category = String(request.query.category || '').trim().slice(0, 80); const params = []; const clauses = []
+    if (q) { clauses.push('(s.name LIKE ? OR s.code LIKE ? OR s.slug LIKE ?)'); params.push(`%${q}%`, `%${q}%`, `%${q}%`) }
+    if (status === 'ACTIVE' || status === 'INACTIVE') { clauses.push('s.is_active = ?'); params.push(status === 'ACTIVE' ? 1 : 0) }
+    if (category) { clauses.push('s.category = ?'); params.push(category) }
+    const filter = clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''
+    const [items] = await getDatabasePool().execute(`SELECT s.id, s.code, s.name, s.slug, s.category, s.service_type, s.is_active, s.available_to_client, s.available_to_partner, s.availability_mode, s.display_order, s.updated_at, (SELECT COUNT(*) FROM service_versions v WHERE v.service_id = s.id) AS version_count, (SELECT MAX(v.version_number) FROM service_versions v WHERE v.service_id = s.id) AS latest_version, (SELECT v.status FROM service_versions v WHERE v.service_id = s.id ORDER BY v.version_number DESC LIMIT 1) AS latest_version_status FROM services s ${filter} ORDER BY s.display_order, s.name`, params)
     response.json({ items })
   })
 
   router.post('/services', requireCsrf, async (request, response) => {
-    const parsed = serviceSchema.safeParse(request.body); if (!parsed.success) return bodyError(response, parsed); const data = parsed.data
     try {
-      const result = await withTransaction(async (connection) => { const serviceId = id(); await connection.execute(`INSERT INTO services (id, code, name, slug, short_description, detailed_description, category, service_type, availability_mode, available_to_client, available_to_partner, display_order, general_guidance, internal_notes, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [serviceId, data.code, data.name, data.slug, data.shortDescription || null, data.detailedDescription || null, data.category, data.serviceType, data.availabilityMode, data.availableToClient, data.availableToPartner, data.displayOrder, data.generalGuidance || null, data.internalNotes || null, actor(request), actor(request)]); const versionId = await insertVersion(connection, serviceId, actor(request)); return { serviceId, versionId } })
+      const result = await withTransaction(async (connection) => { const data = await normalizeServicePayload(connection, request.body); const serviceId = id(); await connection.execute(`INSERT INTO services (id, code, name, slug, short_description, detailed_description, category, service_type, availability_mode, is_active, available_to_client, available_to_partner, display_order, general_guidance, internal_notes, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?)`, [serviceId, data.code, data.name, data.slug, data.shortDescription || null, data.detailedDescription || null, data.category, data.serviceType, data.availabilityMode, data.displayOrder, data.generalGuidance || null, data.internalNotes || null, actor(request), actor(request)]); const versionId = await insertVersion(connection, serviceId, actor(request)); return { serviceId, versionId, code: data.code, slug: data.slug } })
       await writeAudit(actor(request), 'SERVICE_CREATED', 'service', result.serviceId, { versionId: result.versionId }); response.status(201).json(result)
     } catch (error) { if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'SERVICE_CODE_OR_SLUG_ALREADY_EXISTS' }); throw error }
   })
 
   router.patch('/services/:serviceId', requireCsrf, async (request, response) => {
-    const parsed = serviceSchema.partial().safeParse(request.body); if (!parsed.success) return bodyError(response, parsed); const d = parsed.data; const affected = await updateRow('services', request.params.serviceId, d, { code: 'code', name: 'name', slug: 'slug', shortDescription: 'short_description', detailedDescription: 'detailed_description', category: 'category', serviceType: 'service_type', availabilityMode: 'availability_mode', displayOrder: 'display_order', availableToClient: 'available_to_client', availableToPartner: 'available_to_partner', generalGuidance: 'general_guidance', internalNotes: 'internal_notes' }); if (!affected) return response.status(404).json({ error: 'SERVICE_NOT_FOUND' }); await writeAudit(actor(request), 'SERVICE_UPDATED', 'service', request.params.serviceId, { fields: Object.keys(d) }); response.json({ status: 'updated' })
+    const parsed = serviceSchema.partial().safeParse(request.body); if (!parsed.success) return bodyError(response, parsed); const d = parsed.data; const affected = await updateRow('services', request.params.serviceId, d, { code: 'code', name: 'name', slug: 'slug', shortDescription: 'short_description', detailedDescription: 'detailed_description', category: 'category', serviceType: 'service_type', availabilityMode: 'availability_mode', displayOrder: 'display_order', availableToClient: 'available_to_client', availableToPartner: 'available_to_partner', isActive: 'is_active', generalGuidance: 'general_guidance', internalNotes: 'internal_notes' }); if (!affected) return response.status(404).json({ error: 'SERVICE_NOT_FOUND' }); await writeAudit(actor(request), 'SERVICE_UPDATED', 'service', request.params.serviceId, { fields: Object.keys(d), lifecycle: d.isActive === undefined ? undefined : (d.isActive ? 'ACTIVATED' : 'DEACTIVATED') }); response.json({ status: 'updated' })
   })
+
+  router.delete('/services/:serviceId', requireCsrf, asyncRoute(async (request, response) => {
+    try {
+      await withTransaction(async (connection) => {
+        const [[service]] = await connection.execute('SELECT id, code FROM services WHERE id = ? FOR UPDATE', [request.params.serviceId])
+        if (!service) { const error = new Error('SERVICE_NOT_FOUND'); error.code = 'SERVICE_NOT_FOUND'; throw error }
+        const [[history]] = await connection.execute('SELECT (SELECT COUNT(*) FROM budgets WHERE service_code = ?) AS budgets, (SELECT COUNT(*) FROM service_orders WHERE service_code = ?) AS orders', [service.code, service.code])
+        if (Number(history.budgets) || Number(history.orders)) { const error = new Error('SERVICE_HAS_OPERATIONAL_HISTORY'); error.code = 'SERVICE_HAS_OPERATIONAL_HISTORY'; throw error }
+        const [result] = await connection.execute('DELETE FROM services WHERE id = ?', [service.id])
+        if (!result.affectedRows) { const error = new Error('SERVICE_NOT_FOUND'); error.code = 'SERVICE_NOT_FOUND'; throw error }
+        await writeAuditWithExecutor(connection, actor(request), 'SERVICE_DELETED', 'service', service.id, { code: service.code })
+      })
+      response.status(204).send()
+    } catch (error) {
+      if (['SERVICE_NOT_FOUND', 'SERVICE_HAS_OPERATIONAL_HISTORY'].includes(error.code)) return response.status(409).json({ error: error.code })
+      throw error
+    }
+  }))
 
   router.get('/services/:serviceId/editor', asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const [serviceRows] = await timedQuery(pool, 'editor.service', 'SELECT id, code, name, slug, category, short_description, detailed_description, service_type, availability_mode, is_active, available_to_client, available_to_partner FROM services WHERE id = ? LIMIT 1', [request.params.serviceId], request.requestId)
@@ -341,8 +378,7 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
   }))
 
   router.post('/services/:serviceId/duplicate', requireCsrf, async (request, response) => {
-    const parsed = serviceSchema.safeParse(request.body); if (!parsed.success) return bodyError(response, parsed); const data = parsed.data
-    const result = await withTransaction(async (connection) => { const [sourceRows] = await connection.execute('SELECT * FROM services WHERE id = ?', [request.params.serviceId]); if (!sourceRows[0]) return null; const [sourceVersions] = await connection.execute('SELECT id FROM service_versions WHERE service_id = ? ORDER BY version_number DESC LIMIT 1', [request.params.serviceId]); const serviceId = id(); await connection.execute(`INSERT INTO services (id, code, name, slug, short_description, detailed_description, category, service_type, availability_mode, available_to_client, available_to_partner, display_order, general_guidance, internal_notes, created_by, updated_by) SELECT ?, ?, ?, ?, short_description, detailed_description, category, service_type, availability_mode, available_to_client, available_to_partner, display_order, general_guidance, internal_notes, ?, ? FROM services WHERE id = ?`, [serviceId, data.code, data.name, data.slug, actor(request), actor(request), request.params.serviceId]); const versionId = await insertVersion(connection, serviceId, actor(request), sourceVersions[0]?.id || null); if (sourceVersions[0]) await cloneVersion(connection, sourceVersions[0].id, versionId); return { serviceId, versionId } })
+    const result = await withTransaction(async (connection) => { const [sourceRows] = await connection.execute('SELECT * FROM services WHERE id = ?', [request.params.serviceId]); if (!sourceRows[0]) return null; const data = await normalizeServicePayload(connection, { ...sourceRows[0], ...request.body, shortDescription: request.body?.shortDescription ?? sourceRows[0].short_description, detailedDescription: request.body?.detailedDescription ?? sourceRows[0].detailed_description, serviceType: request.body?.serviceType ?? sourceRows[0].service_type, availabilityMode: request.body?.availabilityMode ?? sourceRows[0].availability_mode, availableToClient: request.body?.availableToClient ?? Boolean(sourceRows[0].available_to_client), availableToPartner: request.body?.availableToPartner ?? Boolean(sourceRows[0].available_to_partner), displayOrder: request.body?.displayOrder ?? sourceRows[0].display_order, generalGuidance: request.body?.generalGuidance ?? sourceRows[0].general_guidance, internalNotes: request.body?.internalNotes ?? sourceRows[0].internal_notes }); const [sourceVersions] = await connection.execute('SELECT id FROM service_versions WHERE service_id = ? ORDER BY version_number DESC LIMIT 1', [request.params.serviceId]); const serviceId = id(); await connection.execute(`INSERT INTO services (id, code, name, slug, short_description, detailed_description, category, service_type, availability_mode, available_to_client, available_to_partner, display_order, general_guidance, internal_notes, created_by, updated_by) SELECT ?, ?, ?, ?, ?, ?, category, service_type, availability_mode, ?, ?, display_order, ?, ?, ?, ? FROM services WHERE id = ?`, [serviceId, data.code, data.name, data.slug, data.shortDescription || null, data.detailedDescription || null, data.availableToClient, data.availableToPartner, data.generalGuidance || null, data.internalNotes || null, actor(request), actor(request), request.params.serviceId]); const versionId = await insertVersion(connection, serviceId, actor(request), sourceVersions[0]?.id || null); if (sourceVersions[0]) await cloneVersion(connection, sourceVersions[0].id, versionId); return { serviceId, versionId, code: data.code, slug: data.slug } })
     if (!result) return response.status(404).json({ error: 'SERVICE_NOT_FOUND' }); await writeAudit(actor(request), 'SERVICE_DUPLICATED', 'service', result.serviceId, { sourceServiceId: request.params.serviceId }); response.status(201).json(result)
   })
 

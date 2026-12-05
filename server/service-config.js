@@ -34,6 +34,7 @@ export const serviceSchema = z.object({
   displayOrder: z.coerce.number().int().min(0).max(100000).default(0),
   availableToClient: z.boolean().default(true),
   availableToPartner: z.boolean().default(true),
+  isActive: z.boolean().optional(),
   generalGuidance: z.string().trim().max(10000).optional().or(z.literal('')),
   internalNotes: z.string().trim().max(10000).optional().or(z.literal('')),
 })

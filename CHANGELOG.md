@@ -1073,3 +1073,8 @@
 - Mantida resposta uniforme contra enumeração, rate limit e logs técnicos sem PII; tokens hash-only agora têm consumo atômico e revogação de sessões.
 - Preservadas as correções operacionais de rodas e pneus.
 
+# 0.11.9
+
+- adiciona o gerenciador unificado de serviços persistidos, com pesquisa, filtros, criação com código/slug automáticos, duplicação e ciclo de vida seguro;
+- preserva o editor declarativo legado para configurações detalhadas e não cria migration.
+

@@ -9,6 +9,7 @@ import { normalizeValidationIssues, ValidationIssue } from '../simulator/validat
 import { ServiceResultView } from '../simulator/ServiceResultView'
 import { ModificationCatalogAdminPage } from './ModificationCatalogAdminPage'
 import { CommercialServicesPage } from './CommercialServicesPage'
+import { ServiceManagementPanel } from './ServiceManagementPanel'
 import { DeclarativeSimulationPage } from './DeclarativeSimulationPage'
 import { MotorForm } from '../motor/MotorForm'
 import { SuspensionForm } from '../suspension/SuspensionForm'
@@ -398,7 +399,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/admin/parceiros') return <AdminPartnersPage user={user} />
     if (path === '/admin/clientes') return <AdminUsersPage user={user} />
     if (path === '/admin/orcamentos') return <PremiumAdminBudgetListPage user={user} />
-    if (path === '/admin/servicos-e-precos') return <DashboardFrame user={user} title="SERVIÇOS E PREÇOS"><CommercialServicesPage /></DashboardFrame>
+    if (path === '/admin/servicos-e-precos') return <DashboardFrame user={user} title="SERVIÇOS E PREÇOS"><ServiceManagementPanel /><CommercialServicesPage /></DashboardFrame>
     if (path === '/admin/configuracao-servicos') return <DashboardFrame user={user} title="CONFIGURAÇÃO LEGADA"><ServiceBuilder /></DashboardFrame>
     if (path === '/admin/simulador-declarativo') return <DashboardFrame user={user} title="CONFIGURAÇÃO DE SERVIÇOS"><ServiceBuilder /></DashboardFrame>
     if (path === '/admin/servicos/regularizacao-motor') return <MotorOperationalPage user={user} />

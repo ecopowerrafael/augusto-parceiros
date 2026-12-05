@@ -87,6 +87,8 @@ Antes de implementar qualquer funcionalidade, leia `docs/STATUS-DO-PROJETO.md`, 
 
 ## Regras locais
 
+- Na versão 0.11.9, `/admin/servicos-e-precos` é a entrada unificada do gerenciador persistido: reutilizar o editor declarativo existente, gerar códigos/slugs somente no backend e iniciar novos serviços como rascunho inativo e indisponível até configuração e publicação explícitas.
+
 ### 0.11.0 — central operacional e documental
 
 - Solicitações documentais posteriores devem usar uma entidade persistida própria; não mutar `documents_snapshot` contratual para representar novas exigências.

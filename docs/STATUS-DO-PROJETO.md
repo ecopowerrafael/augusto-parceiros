@@ -1249,3 +1249,8 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 - A edição de preços utiliza a versão publicada como origem e cria automaticamente um rascunho compatível antes da publicação.
 - A tela apresenta prévia sem persistência, serviços afetados e histórico das publicações auditadas; a operação de publicação continua transacional, idempotente e protegida por administrador/CSRF.
 - A suíte local final passou com 88 arquivos e 550 testes, além de lint, typecheck, branding, build, sintaxe Node.js e `git diff --check` quando executados nesta revisão. Não houve MariaDB descartável, SQL remoto, alteração de preços reais ou homologação visual autenticada.
+# 0.11.9 — gestão unificada de serviços
+
+A branch `feature/0-11-9-service-management` contém a primeira entrega do gerenciador unificado em `/admin/servicos-e-precos`. A lista usa o catálogo persistido, com pesquisa, filtro de status, criação com identificadores gerados pelo backend, duplicação, ativação/desativação e exclusão protegida por histórico operacional. O editor legado permanece compatível em `/admin/configuracao-servicos`.
+
+Ainda pendentes: homologação autenticada visual e execução real contra MariaDB da Hostinger; esta branch não foi integrada à `main` nem publicada.

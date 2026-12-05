@@ -329,3 +329,6 @@ Em preparação na branch `feature/0-10-1-premium-foundation`: alinhamento de nu
 - Revisar no painel `/admin/catalogo-modificacoes` os requisitos jurídicos, documentos, categorias e UFs antes de publicar qualquer combinação.
 - Validar os fluxos público, cliente, parceiro e administrador; manter itens não confirmados em análise manual.
 - Não executar migrations, SQL remoto, chamadas pagas ou iniciar a versão 0.11.0 nesta etapa.
+# 0.11.9 — em homologação na branch
+
+Gerenciador unificado de serviços em implementação na branch `feature/0-11-9-service-management`, sem alteração estrutural de banco. A integração na `main` depende das validações direcionadas e homologação administrativa.
