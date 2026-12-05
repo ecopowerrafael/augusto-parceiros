@@ -1,3 +1,10 @@
+# 0.11.5 — publicação definitiva
+
+- Branch `fix/0-11-5-branding-document-configuration`, commit de origem `8f5427e3d665e3e9f812bb4b583f1c3702738b65`.
+- Migration 031 foi importada manualmente e validada pelo proprietário: `migration_031_count = 1`, 12/12 colunas presentes. Não reexecutar.
+- A homologação funcional autenticada de `/admin/dados-procurador`, modelos documentais, OCR e geração de procurações depende da aplicação online; não declarar essa homologação sem evidência HTTP.
+- Preservar staging, `ALLOW_INDEXING=false`, noindex, Mercado Pago TEST e os nove SQLs locais não relacionados.
+
 # Deploy na Hostinger
 
 ## 0.10.16 — branch não integrada

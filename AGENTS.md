@@ -5,7 +5,7 @@
 - A identidade visual usa os tokens `--dm-*` e azul institucional `#1942E8`; vermelho fica restrito a erro, recusa, falha, invalidação e ações destrutivas.
 - Dados do procurador pertencem à configuração administrativa protegida, exigem administrador ativo, CSRF, auditoria e validação; nunca devem aparecer em logs ou respostas públicas.
 - Procurações reutilizam modelos publicados e snapshots persistidos no momento da geração. Alterar o procurador depois não altera documentos já gerados.
-- A Migration 031 somente pode ser importada manualmente após revisão do proprietário; não executar SQL remoto.
+- A Migration 031 foi importada manualmente e validada pelo proprietário; não reexecutar, modificar ou executar SQL remoto.
 
 ## Premissa comercial permanente
 

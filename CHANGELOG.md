@@ -4,7 +4,7 @@
 
 - Preparação da identidade visual premium com tokens semânticos e guard automatizado de branding.
 - Configuração administrativa protegida de dados do procurador e variáveis documentais adicionais.
-- Migration 031 preparada localmente para os campos estruturais adicionais; não executada remotamente.
+- Migration 031 importada manualmente e validada pelo proprietário na Hostinger: 12/12 colunas presentes e registro único em `schema_migrations`; não reexecutar.
 - Laudo de vistoria do Cadastro de Motor normalizado para `ECV_REPORT`, com compatibilidade para pedidos legados que usam `INSPECTION_REPORT`, sem apagar arquivos ou histórico.
 - Área documental do cliente reorganizada em cartões responsivos, com orientação configurável, estados legíveis e envio específico de “Enviar laudo de vistoria”.
 

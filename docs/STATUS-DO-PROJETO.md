@@ -2,9 +2,9 @@
 
 ## 0.11.5 — identidade e configuração documental
 
-- Branch dedicada em preparação; sem merge na `main` e sem SQL remoto.
+- Branch dedicada pronta para publicação; a integração na `main` e o deploy online dependem das validações desta missão.
 - `/admin/dados-procurador` foi preparado para persistir dados administrativos protegidos, com auditoria e CSRF.
-- Migration 031 é necessária para os campos adicionais do procurador e aguarda revisão/importação manual; Migrations 028–030 permanecem preservadas.
+- Migration 031 foi importada manualmente e validada pelo proprietário na Hostinger: `migration_031_count = 1`, 12/12 colunas presentes; Migrations 028–030 permanecem preservadas e a 031 não deve ser reexecutada.
 - Homologação visual autenticada, geração real de procuração e validação Hostinger continuam pendentes.
 - A exigência de vistoria do Cadastro de Motor usa `ECV_REPORT` como código canônico; `INSPECTION_REPORT` legado é tratado como equivalente somente nesse serviço. Histórico e arquivos antigos permanecem preservados, e a UI do cliente exibe um único cartão de laudo.
 
