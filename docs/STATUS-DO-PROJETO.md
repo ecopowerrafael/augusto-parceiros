@@ -1239,9 +1239,9 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 - **0.10.14 — recuperação de senha:** a branch `fix/0-10-14-wheels-operational-homologation` recebeu a correção do identificador único de recuperação, busca de responsável `OWNER` por documento empresarial, diagnóstico por etapa sem PII e consumo transacional de token. Os testes locais direcionados passaram; logs/banco Hostinger, SMTP real e homologação visual continuam pendentes. Não houve migration, SQL remoto ou chamada paga.
 ## 0.11.8 — integridade de rascunhos comerciais
 
-- Branch `fix/0-11-8-commercial-draft-integrity` em desenvolvimento a partir da main publicada `ab24421011aa821d0622789fb22d73709d341885`.
+- Versão 0.11.8 integrada à `main` no commit `20d7e508f2e79bc24828b33675fdf9964f442588`; rollback `rollback-before-0.11.8` aponta para `ab24421011aa821d0622789fb22d73709d341885`.
 - A causa confirmada do erro `COMMERCIAL_BILLING_LINK_NOT_FOUND` era a reutilização de um DRAFT vazio apenas porque seu `source_version_id` correspondia à versão publicada. A correção preserva esse rascunho e cria uma versão comercial independente, validando a integridade da clonagem antes da publicação.
-- A validação MariaDB descartável, a reprodução integrada dos sete vínculos e a homologação online ainda não foram executadas nesta sessão.
+- A suíte local passou com 88 arquivos e 551 testes; a validação MariaDB descartável, a reprodução integrada dos sete vínculos e a homologação online permanecem pendentes. O DNS de `docmotor.online` não resolveu neste ambiente.
 
 ## 0.11.7 — usabilidade administrativa e preços comerciais
 
