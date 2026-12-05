@@ -24,4 +24,6 @@ O backend implementa criação, edição, duplicação, versões, seções, camp
 
 `/admin/servicos-e-precos` passa a consultar todos os serviços persistidos, com pesquisa, filtros, criação com código/slug gerados pelo backend, duplicação, ativação/desativação e exclusão segura. A exclusão bloqueia serviços com orçamento ou pedido e preserva o editor declarativo em `/admin/configuracao-servicos`. As cobranças podem ser adicionadas, removidas e ajustadas em rascunhos; publicar continua sendo uma ação explícita validada pelo backend.
 
+Ao selecionar **Editar**, o serviço abre em `/admin/servicos-e-precos/:serviceId`, com a guia escolhida preservada pelo parâmetro `tab`; a listagem e o editor não são renderizados simultaneamente. URLs legadas continuam apontando para o construtor compatível.
+
 Esta etapa reutiliza o schema instalado e não cria migration. A homologação autenticada em MariaDB e navegador permanece pendente nesta branch.
