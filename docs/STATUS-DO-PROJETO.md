@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.11.6 — procuração e organização operacional
+
+- Desenvolvimento em `feature/0-11-6-power-of-attorney-workflow`, baseado na main `6b2e6f99b86b6cb1e4ec30f42baf058069a7612d`; a main não foi alterada nesta etapa.
+- A procuração é materializada como exigência operacional idempotente para pedidos pagos elegíveis, sem exigir novo orçamento e sem alterar snapshots, pagamentos, comissões ou pedidos concluídos/cancelados.
+- O cliente possui pré-requisitos visíveis, extração local PDF.js/Tesseract para conferência, geração privada idempotente e orientação Gov.br/cartório. Falhas podem criar a tarefa operacional `POWER_OF_ATTORNEY_ASSISTANCE`.
+- O detalhe administrativo dedicado usa `/admin/servicos-solicitados/:orderId`; a equivalência ECV é aplicada também à projeção administrativa, enquanto o histórico bruto permanece disponível para auditoria.
+- Ainda pendentes: validação com MariaDB real, cadastro de modelo publicado/procurador, homologação visual autenticada e execução completa da suíte sobre o commit final. Nenhuma migration ou SQL remoto foi executado.
+
 ## 0.11.5 — identidade e configuração documental
 
 - Versão 0.11.5 integrada na `main` pelo commit `bbcfe697c22b3d9d0153687fd965d0d9903ae7bb`; `rollback-before-0.11.5` aponta para `3d600602d94b344909c9befe38691cf2ac4228fe`. O push foi confirmado. A validação HTTP da Hostinger permanece pendente por falha de resolução DNS local de `docmotor.online`.

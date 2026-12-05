@@ -1,5 +1,9 @@
 # Geração de resultados e documentos
 
+## 0.11.6 — procuração operacional
+
+Pedidos pagos elegíveis de motor, suspensão e outras modificações recebem `POWER_OF_ATTORNEY` como requisito operacional idempotente. O cliente pode conferir dados extraídos localmente de CRLV/CNH e solicitar a geração somente após confirmação; o backend valida pedido, titularidade, modelo publicado, representante e campos permitidos. O PDF é privado, auditado e gerado de forma idempotente. A devolução assinada usa a solicitação documental `POWER_OF_ATTORNEY_SIGNED`; falhas podem abrir a tarefa operacional `POWER_OF_ATTORNEY_ASSISTANCE`. Não há OCR externo nem aprovação automática.
+
 ## Escopo da Fase 3.9
 
 O simulador administrativo recebe um resultado visual reutilizável, sem exibir JSON bruto como apresentação principal. O resultado é derivado exclusivamente da resposta validada pelo avaliador declarativo do backend.

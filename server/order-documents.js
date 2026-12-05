@@ -74,6 +74,7 @@ export function basicOperationalDocumentsForService(serviceCode) {
   return [
     { documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV — Documento do veículo', description: 'Envie o documento do veículo.', purpose: 'FOR_REVIEW' },
     { documentCode: 'OWNER_IDENTIFICATION', documentName: 'CNH — documento de identificação', description: 'Caso a ATPV-e ou o recibo de transferência já esteja preenchido, anexe a CNH da pessoa em cujo nome foi preenchido o recibo ou realizada a comunicação de venda.', purpose: 'FOR_REVIEW' },
+    { documentCode: 'POWER_OF_ATTORNEY', documentName: 'Procuração para regularização veicular', description: 'Documento obrigatório para representarmos você perante o Detran. Gere a procuração nesta página depois de enviar o CRLV, a identificação e o endereço.', purpose: 'FOR_SIGNATURE', requirementType: 'REQUIRED' },
     ...(String(serviceCode || '').toUpperCase().startsWith('ENGINE_') ? [{ documentCode: 'ECV_REPORT', documentName: 'Laudo de vistoria veicular (ECV)', description: 'Envie o laudo de vistoria veicular (ECV) após realizá-lo. A equipe analisará o documento mesmo que esteja vencido.', purpose: 'FOR_REVIEW' }] : []),
   ]
 }
@@ -82,6 +83,6 @@ export function operationalDocumentsForOrder({ serviceCode, snapshot } = {}) {
   const snapshotDocuments = requestedDocumentSnapshot(snapshot).map((item) => ({ documentCode: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }), documentName: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }) === 'ECV_REPORT' ? 'Laudo de vistoria veicular (ECV)' : item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW', requirementType: item.requirementType === 'REQUIRED' ? 'REQUIRED' : 'OPTIONAL' }))
   const all = [...snapshotDocuments, ...basicOperationalDocumentsForService(serviceCode)]
   const unique = all.filter((document, index, documents) => documents.findIndex((item) => item.documentCode === document.documentCode) === index)
-  const mandatoryCodes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'])
+  const mandatoryCodes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY'])
   return unique.map((document) => mandatoryCodes.has(document.documentCode) ? { ...document, requirementType: 'REQUIRED' } : document)
 }

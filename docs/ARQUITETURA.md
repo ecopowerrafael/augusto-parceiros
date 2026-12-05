@@ -1,5 +1,9 @@
 # Arquitetura
 
+## 0.11.6 — automação documental sem nova estrutura
+
+A procuração reutiliza `service_order_document_requests`, `service_order_documents`, `document_templates`, `document_representatives`, `document_generation_records`, eventos, auditoria e `service_order_tasks`. A reconciliação ocorre ao consultar o pedido e é idempotente; não há executor de migration no startup. O detalhe administrativo dedicado apenas organiza os painéis existentes em guias, preservando a autoridade do backend.
+
 ## 0.10.11 — SMTP e armazenamento privado
 
 SMTP usa `server/integrations/smtp.js` como fonte única de configuração efetiva, credenciais criptografadas ou variáveis de ambiente, modo SSL/TLS ou STARTTLS e classificação sanitizada de falhas. O painel administrativo nunca recebe o segredo completo.

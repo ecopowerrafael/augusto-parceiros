@@ -1,5 +1,9 @@
 # Autenticação e permissões
 
+## 0.11.6 — procuração e pedido administrativo
+
+O endpoint de geração de procuração aceita somente o cliente titular do pedido, com sessão ativa, CSRF e pedido pago em andamento. Dados do procurador, poderes e modelo são resolvidos exclusivamente no backend. A rota administrativa `/admin/servicos-solicitados/:orderId` exige o shell e as permissões administrativas existentes; parceiros e clientes continuam isolados por vínculo e titularidade. Documentos permanecem em armazenamento privado e sem exposição de credenciais ou dados internos.
+
 ## Sessão
 
 O login cria um token aleatório opaco, grava somente seu SHA-256 na tabela `sessions` e envia o valor em cookie `HttpOnly`. Em produção o cookie usa `Secure`, `SameSite=Lax`, `Path=/` e expiração de oito horas. Logout e alteração de senha revogam sessões conforme a operação.

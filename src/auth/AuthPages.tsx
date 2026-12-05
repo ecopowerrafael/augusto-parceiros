@@ -37,6 +37,7 @@ import { ClientPaymentsPage, ClientRegularizationsPage, ClientSupportPage } from
 import { DocumentTemplatesAdminPage } from '../orders/DocumentTemplatesAdminPage'
 import { RepresentativeAdminPage } from '../orders/RepresentativeAdminPage'
 import { OperationalCenterPage } from '../orders/OperationalCenterPage'
+import { AdminOrderDetailPage } from '../orders/AdminOrderDetailPage'
 export type User = { id: string; role: string; status: string; name: string; email: string }
 type AdminSummary = { users?: Record<string, string | number>; partners?: Record<string, string | number> }
 
@@ -249,7 +250,7 @@ function PremiumAdminOrdersPage({ user }: { user: User }) {
   const load = (targetPage = page) => { setQueryState('loading'); setMessage(''); setItems([]); setStats({}); setTotal(0); void api<{ items?: Array<Record<string, unknown>>; stats?: typeof stats; total?: number; page?: number }>(buildPremiumAdminOrdersUrl({ page: targetPage, pageSize, search: query, financialStatus })).then((result) => { const nextItems = result.items || []; setItems(nextItems); setStats(result.stats || {}); setTotal(Number(result.total || 0)); setPage(Number(result.page || targetPage)); setQueryState('success') }).catch((error) => { setItems([]); setStats({}); setTotal(0); setQueryState('error'); setMessage(error instanceof Error ? error.message : 'Não foi possível carregar os pedidos.') }) }
   useEffect(() => { void load(1) }, [financialStatus, pageSize])
   useEffect(() => { if (detailLoading || detail) detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [detailLoading, detail])
-  const openDetail = async (id: string) => { setDetailLoading(true); setDetail(null); setMessage('Carregando detalhes do pedido…'); try { setDetail(await api(`/api/orders/admin/${encodeURIComponent(id)}`)); setMessage('') } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível carregar os detalhes do pedido.') } finally { setDetailLoading(false) } }
+  const openDetail = async (id: string) => { window.location.assign(`/admin/servicos-solicitados/${encodeURIComponent(id)}`) }
   const reconcile = async (id: string) => { setBusy(true); try { await api(`/api/orders/${encodeURIComponent(id)}/payment/reconcile`, { method: 'POST', body: JSON.stringify({}) }); setMessage('Pagamento verificado com o Mercado Pago.'); await openDetail(id); load(page) } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível verificar o pagamento.') } finally { setBusy(false) } }
   const updateStatus = async (id: string, status: string) => { setBusy(true); try { await api(`/api/orders/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); setMessage('Andamento atualizado.'); await openDetail(id); load(page) } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível atualizar o andamento.') } finally { setBusy(false) } }
   const count = (group: 'financial' | 'operational', key: string) => Number(stats[group]?.[key] || 0)
@@ -397,6 +398,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/admin/servicos/consultas' || path === '/admin/consultas') return <DashboardFrame user={user} title="CATÁLOGO DE CONSULTAS"><ConsultationAdminPanel /></DashboardFrame>
     if (path === '/admin/catalogo-modificacoes') return <DashboardFrame user={user} title="CATÁLOGO DE MODIFICAÇÕES"><ModificationCatalogAdminPage /></DashboardFrame>
     if (path === '/admin/comissoes') return <AdminCommissionsPage user={user} />
+    if (path.startsWith('/admin/servicos-solicitados/')) return <AdminOrderDetailPage user={user} orderId={decodeURIComponent(path.slice('/admin/servicos-solicitados/'.length))} />
     if (path === '/admin/servicos-solicitados') return <PremiumAdminOrdersPage user={user} />
     if (path === '/admin/documentos-operacionais') return <AdminOperationalDocumentsPage user={user} />
     if (path === '/admin/modelos-documentos') return <DocumentTemplatesAdminPage user={user} />

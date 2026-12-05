@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.6
+
+- Preparada na branch `feature/0-11-6-power-of-attorney-workflow` a reconciliação idempotente da procuração obrigatória para pedidos pagos de motor, suspensão e outras modificações, sem alterar snapshots contratuais ou reabrir pedidos encerrados.
+- Integrada a jornada do cliente com pré-requisitos de CRLV, identificação e endereço, extração local para conferência, geração privada idempotente e assinatura/devolução pelo fluxo documental existente.
+- Adicionada solicitação operacional real de ajuda para falhas de OCR/configuração e detalhe administrativo dedicado em `/admin/servicos-solicitados/:orderId`, com guias reutilizando os painéis existentes.
+- A projeção administrativa de solicitações ECV passa a usar a mesma equivalência canônica do cliente, preservando os registros históricos para auditoria.
+- Nenhuma migration ou SQL remoto foi executado nesta etapa; homologação autenticada, geração real e validação HTTP da Hostinger permanecem pendentes.
+
 ## 0.11.5
 
 - Publicação integrada na `main` pelo commit `bbcfe697c22b3d9d0153687fd965d0d9903ae7bb`; rollback `rollback-before-0.11.5` aponta para `3d600602d94b344909c9befe38691cf2ac4228fe`. O push remoto foi confirmado. A verificação HTTP permanece pendente porque o DNS local não resolve `docmotor.online`.

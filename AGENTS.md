@@ -1,5 +1,12 @@
 # Doc Motor — instruções para futuras sessões
 
+## 0.11.6 — procuração e organização operacional
+
+- A procuração para regularização é uma exigência operacional idempotente dos pedidos pagos elegíveis de motor, suspensão e outras modificações; não altera snapshots contratuais nem libera conclusão antes da conferência da procuração assinada.
+- A geração pelo cliente deve reutilizar PDF.js/Tesseract locais, exigir confirmação humana dos campos, consultar modelo e procurador configurados no backend e gravar em armazenamento privado com auditoria. Falhas devem oferecer tarefa operacional real de ajuda, nunca apenas um CTA decorativo.
+- O detalhe administrativo de pedido usa `/admin/servicos-solicitados/:orderId`; a projeção de documentos deve compartilhar a equivalência ECV entre cliente e administrador, preservando histórico sem duplicar pendências efetivas.
+- Não criar migration para essa etapa sem comprovar necessidade estrutural; não executar SQL remoto.
+
 ## 0.11.5 — identidade e configuração documental
 
 - A identidade visual usa os tokens `--dm-*` e azul institucional `#1942E8`; vermelho fica restrito a erro, recusa, falha, invalidação e ações destrutivas.

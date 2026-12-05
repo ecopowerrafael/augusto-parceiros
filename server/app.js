@@ -15,7 +15,7 @@ import { createOrderRouter } from './orders.js'
 import { createWalletRouter } from './wallet.js'
 import { createConsultationRouter } from './consultations.js'
 import { createDocumentTemplateRouter } from './document-templates.js'
-import { createDocumentGenerationRouter } from './document-generation-routes.js'
+import { createClientDocumentGenerationRouter, createDocumentGenerationRouter } from './document-generation-routes.js'
 import { createOperationalAutomationRouter } from './operational-automation.js'
 import { HYBRID_SERVICES, createCommercialConfigRouter, isCommercialBillingReady } from './commercial-config.js'
 import { fetchSimplesBalance, normalizeBalanceResponse } from './integrations/simples-api.js'
@@ -769,6 +769,7 @@ app.use('/api/public/suspension', createSuspensionRouter({ databaseRequired, rol
 app.use('/api/public/modifications', createModificationsRouter({ databaseRequired, role: 'PUBLIC' }))
 app.use('/api/budgets', createBudgetRouter({ databaseRequired }))
 app.use('/api/orders', createOrderRouter({ databaseRequired }))
+app.use('/api/orders', createClientDocumentGenerationRouter({ databaseRequired }))
 app.use('/api/wallet', createWalletRouter({ databaseRequired, activeAccount }))
 app.use(createConsultationRouter({ databaseRequired, activeAccount }))
 app.use('/api/partner', createPartnerServiceRouter({ databaseRequired, activeAccount }))

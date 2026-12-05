@@ -32,14 +32,14 @@ describe('documentos privados de pedidos', () => {
   })
 
   it('prepara CRLV e CNH somente para processos de regularização', () => {
-    expect(basicOperationalDocumentsForService('OTHER_MODIFICATIONS').map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'])
-    expect(basicOperationalDocumentsForService('ENGINE_NO_INVOICE').map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'ECV_REPORT'])
+    expect(basicOperationalDocumentsForService('OTHER_MODIFICATIONS').map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY'])
+    expect(basicOperationalDocumentsForService('ENGINE_NO_INVOICE').map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY', 'ECV_REPORT'])
     expect(basicOperationalDocumentsForService('CONSULTATION')).toEqual([])
   })
 
   it('combina snapshot e requisitos básicos sem duplicar códigos', () => {
     const documents = operationalDocumentsForOrder({ serviceCode: 'ENGINE_NO_INVOICE', snapshot: JSON.stringify([{ document_code: 'VEHICLE_REGISTRATION', name: 'CRLV-e', requirement_type: 'REQUIRED' }]) })
-    expect(documents.map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'ECV_REPORT'])
+    expect(documents.map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY', 'ECV_REPORT'])
     expect(documents.filter((item) => item.documentCode === 'VEHICLE_REGISTRATION')).toHaveLength(1)
   })
 
@@ -49,7 +49,7 @@ describe('documentos privados de pedidos', () => {
       { document_code: 'OWNER_IDENTIFICATION', name: 'CNH', requirement_type: 'OPTIONAL' },
       { document_code: 'CUSTOM_DOCUMENT', name: 'Documento complementar', requirement_type: 'OPTIONAL' },
     ]) })
-    expect(documents.filter((item) => ['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'].includes(item.documentCode)).every((item) => item.requirementType === 'REQUIRED')).toBe(true)
+    expect(documents.filter((item) => ['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY'].includes(item.documentCode)).every((item) => item.requirementType === 'REQUIRED')).toBe(true)
     expect(documents.find((item) => item.documentCode === 'CUSTOM_DOCUMENT')?.requirementType).toBe('OPTIONAL')
   })
 

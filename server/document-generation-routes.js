@@ -67,3 +67,63 @@ export function createDocumentGenerationRouter({ databaseRequired }) {
   router.post('/:id/document-generation', databaseRequired, requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute((request, response) => generate(request, response, true)))
   return router
 }
+
+const POWER_OF_ATTORNEY_SERVICES = new Set(['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'LOWERED_SUSPENSION', 'SUSPENSION_V1', 'OTHER_MODIFICATIONS', 'MODIFICATIONS_V1'])
+
+function mergeConfirmedFields(data, fields) {
+  const next = { ...(data && typeof data === 'object' ? data : {}) }
+  const vehicle = { ...(next.veiculo && typeof next.veiculo === 'object' ? next.veiculo : {}) }
+  const parts = { ...(next.partes && typeof next.partes === 'object' ? next.partes : {}) }
+  const motor = { ...(next.motor && typeof next.motor === 'object' ? next.motor : {}) }
+  const address = { ...(next.endereco && typeof next.endereco === 'object' ? next.endereco : {}) }
+  if (fields?.placa) vehicle.placa = fields.placa
+  if (fields?.renavam) vehicle.renavam = fields.renavam
+  if (fields?.chassi) vehicle.chassi = fields.chassi
+  if (fields?.nome) parts.nome = fields.nome
+  if (fields?.cpf) parts.cpf = fields.cpf
+  if (fields?.rg) parts.rg = fields.rg
+  if (fields?.numeroMotor) motor.numero_instalado = fields.numeroMotor
+  if (fields?.endereco) address.completo = fields.endereco
+  return { ...next, veiculo: vehicle, partes: parts, motor, endereco: address }
+}
+
+export function createClientDocumentGenerationRouter({ databaseRequired }) {
+  const router = express.Router()
+  router.post('/:id/power-of-attorney', databaseRequired, requireAuth, requireRole('CLIENT'), requireCsrf, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool()
+    const [[order]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [request.params.id, request.auth.user.id])
+    if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    if (order.financial_status !== 'PAID' || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_NOT_AVAILABLE' })
+    if (!POWER_OF_ATTORNEY_SERVICES.has(String(order.service_code || '').toUpperCase())) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_SERVICE_NOT_ELIGIBLE' })
+    const [[template]] = await pool.execute("SELECT * FROM document_templates WHERE document_type = 'POWER_OF_ATTORNEY' AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1")
+    if (!template) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar o modelo da procuração.' })
+    const templateServices = parseJson(template.service_codes_json, [])
+    if (templateServices.length && !templateServices.includes(order.service_code)) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_ELIGIBLE' })
+    const bodyFields = request.body?.confirmedFields && typeof request.body.confirmedFields === 'object' ? request.body.confirmedFields : {}
+    const allowedFields = ['placa', 'renavam', 'chassi', 'nome', 'cpf', 'rg', 'numeroMotor', 'endereco']
+    const confirmedFields = Object.fromEntries(allowedFields.map((key) => [key, String(bodyFields[key] || '').trim().slice(0, 180)]).filter(([, value]) => value))
+    const [[operational]] = await pool.execute('SELECT data_json, human_review_status FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id])
+    const operationalData = mergeConfirmedFields(parseJson(operational?.data_json, {}), confirmedFields)
+    const [[representative]] = await pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1')
+    if (!representative) return response.status(409).json({ error: 'DOCUMENT_REPRESENTATIVE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa configurar os dados do representante.' })
+    const values = buildDocumentValues({ order, operationalData, representative })
+    const eligibility = checkDocumentEligibility({ template: templateView(template), order, operationalData, humanReviewStatus: 'CONFIRMED', values })
+    if (!eligibility.eligible) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_DATA_INCOMPLETE', missing: eligibility.missing || [], message: 'Confira os dados extraídos antes de gerar sua procuração.' })
+    const [[previous]] = await pool.execute("SELECT dgr.id AS generation_id, dgr.file_sha256, dgr.document_id, dgr.values_json, sod.request_id FROM document_generation_records dgr JOIN service_order_documents sod ON sod.id = dgr.document_id WHERE dgr.order_id = ? AND dgr.template_id = ? ORDER BY dgr.created_at DESC LIMIT 1", [order.id, template.id])
+    if (previous && sameValues(parseJson(previous.values_json, {}), values)) return response.json({ idempotent: true, document: { id: previous.document_id, requestId: previous.request_id }, generation: { id: previous.generation_id, sha256: previous.file_sha256 } })
+    const baseBytes = await readBaseFile(template); const buffer = await generateDocumentPdf({ template: templateView(template), values, baseBytes }); const generationId = newGenerationId(); const storage = await writeGeneratedDocument({ orderId: order.id, generationId, buffer }); const documentId = randomUUID(); const requestId = randomUUID()
+    try {
+      await withTransaction(async (connection) => {
+        await connection.execute("INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, 'POWER_OF_ATTORNEY_SIGNED', 'Procuração assinada', 'Envie o PDF assinado digitalmente ou reconhecido em cartório.', 'REQUIRED', 'FOR_SIGNATURE', NULL, ?, 1)", [requestId, order.id, request.auth.user.id])
+        await connection.execute("INSERT INTO service_order_documents (id, order_id, request_id, document_code, document_name, description, content_type, storage_key, file_size, sha256, status, direction, purpose, uploaded_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, 'POWER_OF_ATTORNEY', 'Procuração para regularização veicular', 'Leia, assine e devolva este documento.', 'application/pdf', ?, ?, ?, 'RECEIVED', 'ADMIN_TO_USER', 'FOR_SIGNATURE', NULL, ?, 1)", [documentId, order.id, requestId, storage.storageKey, storage.size, storage.sha256, request.auth.user.id])
+        await connection.execute("UPDATE service_order_document_requests SET status = 'RECEIVED', return_document_id = ? WHERE order_id = ? AND document_code = 'POWER_OF_ATTORNEY' AND status IN ('PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED')", [documentId, order.id])
+        await connection.execute('INSERT INTO document_generation_records (id, order_id, template_id, template_code, template_version, values_json, document_id, file_sha256, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [generationId, order.id, template.id, template.code, template.version_no, JSON.stringify(values), documentId, storage.sha256, request.auth.user.id])
+        await connection.execute("INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, 'DOCUMENT_GENERATED', ?, ?)", [randomUUID(), documentId, order.id, request.auth.user.id, JSON.stringify({ generationId, source: 'CLIENT_CONFIRMED_OCR', templateCode: template.code, templateVersion: template.version_no })])
+        await connection.execute("INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, 'DOCUMENT_GENERATED', ?, ?)", [randomUUID(), order.id, request.auth.user.id, JSON.stringify({ generationId, documentId, source: 'CLIENT_CONFIRMED_OCR' })])
+        await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_GENERATED_BY_CLIENT', 'service_order_document', documentId, { orderId: order.id, generationId, templateCode: template.code })
+      })
+    } catch (error) { await fs.rm(storage.filePath, { force: true }); throw error }
+    return response.status(201).json({ document: { id: documentId, requestId, documentCode: 'POWER_OF_ATTORNEY', documentName: 'Procuração para regularização veicular', status: 'RECEIVED', purpose: 'FOR_SIGNATURE' }, generation: { id: generationId, templateCode: template.code, templateVersion: Number(template.version_no), sha256: storage.sha256 } })
+  }))
+  return router
+}

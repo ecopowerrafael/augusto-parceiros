@@ -197,7 +197,22 @@ export function createOrderRouter({ databaseRequired }) {
     const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' }); await ensureBasicOperationalRequests(pool, order)
     const [documentRows] = await pool.execute(operationalDocumentSelect, [order.id]); const [requestRows] = await pool.execute(documentRequestSelect, [order.id]); const visibleDocuments = await filterVisibleOperationalRows(pool, request, order, documentRows); const visibleRequests = await filterVisibleOperationalRows(pool, request, order, requestRows); const documents = visibleDocuments.map(operationalDocumentView); let recipients = []
     if (request.auth.user.role === 'ADMINISTRATOR') { const [recipientRows] = await pool.execute(`SELECT DISTINCT u.id, u.name, u.email, u.role FROM users u WHERE u.id = ? OR EXISTS (SELECT 1 FROM company_members cm JOIN partner_companies pc ON pc.id = cm.company_id WHERE cm.user_id = u.id AND cm.company_id = ? AND pc.status = 'ACTIVE') ORDER BY u.name ASC`, [order.client_user_id, order.partner_company_id]); recipients = recipientRows }
-    const canonicalRequests = visibleRequests.map((row) => requestViewForOrder(order, row)); response.json({ documents, requests: canonicalRequests, recipients, groups: operationalDocumentGroups({ documents, requests: canonicalRequests }) })
+    const canonicalRequests = visibleRequests.map((row) => requestViewForOrder(order, row)); const effectiveRequests = collapseEquivalentOperationalRequests({ serviceCode: order.service_code, requests: canonicalRequests }); response.json({ documents, requests: effectiveRequests, historicalRequests: request.auth.user.role === 'ADMINISTRATOR' ? canonicalRequests : undefined, recipients, groups: operationalDocumentGroups({ documents, requests: effectiveRequests }) })
+  }))
+  router.post('/:id/power-of-attorney/help', requireAuth, requireRole('CLIENT'), requireCsrf, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    if (String(order.financial_status).toUpperCase() !== 'PAID' || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_NOT_AVAILABLE' })
+    let task = null; let reused = false
+    await withTransaction(async (connection) => {
+      const [[existing]] = await connection.execute("SELECT id, status FROM service_order_tasks WHERE order_id = ? AND task_code = 'POWER_OF_ATTORNEY_ASSISTANCE' FOR UPDATE", [order.id])
+      if (existing) { task = existing; reused = true; return }
+      const taskId = randomUUID(); const metadata = JSON.stringify({ source: 'CLIENT_POWER_OF_ATTORNEY', reason: 'OCR_REVIEW_REQUIRED' })
+      await connection.execute("INSERT INTO service_order_tasks (id, order_id, step_id, task_code, task_type, title, description, status, priority, metadata_json) VALUES (?, ?, NULL, 'POWER_OF_ATTORNEY_ASSISTANCE', 'DOCUMENT_REVIEW', 'Ajudar a preparar procuração', 'Conferir documentos e campos necessários para preparar a procuração do cliente.', 'OPEN', 'HIGH', ?)", [taskId, order.id, metadata])
+      await connection.execute("INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, 'POWER_OF_ATTORNEY_HELP_REQUESTED', ?, ?)", [randomUUID(), order.id, request.auth.user.id, metadata])
+      await writeAuditWithExecutor(connection, request.auth.user.id, 'POWER_OF_ATTORNEY_HELP_REQUESTED', 'service_order', order.id, { taskId })
+      task = { id: taskId, status: 'OPEN' }
+    })
+    response.status(reused ? 200 : 201).json({ task, reused })
   }))
   router.get('/:id/operational-data', requireAuth, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const [[order]] = await pool.execute('SELECT id FROM service_orders WHERE id = ? LIMIT 1', [request.params.id]); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })

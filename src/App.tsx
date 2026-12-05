@@ -33,6 +33,7 @@ const BudgetDetailPage = lazy(() => import('./orders/OrderPages').then((module) 
 const ContractReviewPage = lazy(() => import('./orders/OrderPages').then((module) => ({ default: module.ContractReviewPage })))
 const OrderTrackingPage = lazy(() => import('./orders/OrderPages').then((module) => ({ default: module.OrderTrackingPage })))
 const OperationalDocumentsClientPanel = lazy(() => import('./orders/OperationalDocumentsClientPanel').then((module) => ({ default: module.OperationalDocumentsClientPanel })))
+const PowerOfAttorneyClientPanel = lazy(() => import('./orders/PowerOfAttorneyClientPanel').then((module) => ({ default: module.PowerOfAttorneyClientPanel })))
 const PaymentPage = lazy(() => import('./orders/OrderPages').then((module) => ({ default: module.PaymentPage })))
 const LegalPage = lazy(() => import('./legal/LegalPages').then((module) => ({ default: module.LegalPage })))
 const PartnerGrowthPage = lazy(() => import('./commercial/PartnerGrowthPages').then((module) => ({ default: module.PartnerGrowthPage })))
@@ -88,7 +89,7 @@ function App() {
   if (path.startsWith('/cliente/orcamento/revisar/')) return <RouteBoundary><ContractReviewPage budgetId={path.split('/').pop() || ''} /></RouteBoundary>
   if (path.startsWith('/cliente/orcamento/')) return <RouteBoundary><BudgetDetailPage budgetId={path.split('/').pop() || ''} /></RouteBoundary>
   if (path.startsWith('/cliente/pedido/') && path.endsWith('/pagamento')) return <RouteBoundary><PaymentPage orderId={path.split('/')[3] || ''} /></RouteBoundary>
-  if (path.startsWith('/cliente/pedido/')) { const orderId = path.split('/')[3] || ''; return <RouteBoundary><div className="client-order-page"><OrderTrackingPage orderId={orderId} showDocuments={false} /><OperationalDocumentsClientPanel orderId={orderId} /></div></RouteBoundary> }
+  if (path.startsWith('/cliente/pedido/')) { const orderId = path.split('/')[3] || ''; return <RouteBoundary><div className="client-order-page"><OrderTrackingPage orderId={orderId} showDocuments={false} /><PowerOfAttorneyClientPanel orderId={orderId} /><OperationalDocumentsClientPanel orderId={orderId} /></div></RouteBoundary> }
   if (path === '/cliente' || path.startsWith('/cliente/')) return <RouteBoundary><DashboardPage role="CLIENT" /></RouteBoundary>
   if (path === '/recuperar-senha') return <RouteBoundary><PasswordRecoveryPage /></RouteBoundary>
   if (path === '/redefinir-senha') return <RouteBoundary><ResetPasswordPage /></RouteBoundary>
