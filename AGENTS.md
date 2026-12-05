@@ -255,3 +255,8 @@ npm run build
 - A extração documental deve preservar posições e candidatos de PDF.js/Tesseract; não substituir silenciosamente resultados por texto linear ou pelo maior volume de caracteres.
 - O diagnóstico administrativo usa o mesmo extrator local da jornada do cliente, não persiste texto bruto, não transmite documentos a serviços externos e exige administrador autorizado.
 - Divergências, campos inválidos e valores sem associação espacial permanecem para conferência humana; não inventar dados nem declarar sucesso quando nenhum campo novo foi identificado.
+
+### 0.11.15 — precisão espacial documental
+
+- Para CRLV e CNH Digital, preservar coordenadas, limites de imagem e regiões de origem ao combinar PDF.js e OCR; não misturar colunas ou tratar a página A4 inteira como a imagem da CNH.
+- Rejeitar rótulos, resíduos institucionais e candidatos sem associação espacial suficiente. A MRZ é apenas referência complementar e não autoriza inferir CPF ou RG.

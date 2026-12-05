@@ -83,9 +83,31 @@ describe('extração documental local', () => {
     expect(result.fields.marca_modelo).toBeUndefined(); expect(result.candidates.some((candidate) => candidate.field === 'marca_modelo' && !candidate.valid)).toBe(true)
   })
 
+  it('associa rótulos e valores em colunas independentes sem aceitar texto institucional', () => {
+    const result = interpretStructuredPages([{ page: 1, text: 'PLACA ABC1D23 RENAVAM 12345678901 CHASSI 9BWZZZ377VT004251 MARCA / MODELO / VERSÃO VW GOL 1.0 SECRETARIA DETRAN', width: 1000, height: 1400, source: 'PDF_TEXT', elements: [
+      { page: 1, text: 'RENAVAM', x: 40, y: 100, width: 90, height: 12, source: 'PDF_TEXT' },
+      { page: 1, text: '12345678901', x: 120, y: 100, width: 100, height: 12, source: 'PDF_TEXT' },
+      { page: 1, text: 'CHASSI', x: 40, y: 140, width: 75, height: 12, source: 'PDF_TEXT' },
+      { page: 1, text: '9BWZZZ377VT004251', x: 120, y: 140, width: 190, height: 12, source: 'PDF_TEXT' },
+      { page: 1, text: 'MARCA / MODELO / VERSÃO', x: 500, y: 100, width: 220, height: 12, source: 'PDF_TEXT' },
+      { page: 1, text: 'VW GOL 1.0', x: 500, y: 120, width: 110, height: 12, source: 'PDF_TEXT' },
+      { page: 1, text: 'SECRETARIA DETRAN', x: 500, y: 500, width: 180, height: 12, source: 'PDF_TEXT' },
+    ] }], 'VEHICLE_REGISTRATION')
+    expect(result.fields).toMatchObject({ renavam: '12345678901', chassi: '9BWZZZ377VT004251', marca_modelo: 'VW GOL 1.0' })
+    expect(result.candidates.find((candidate) => candidate.field === 'renavam')?.distance).toBeGreaterThan(0)
+    expect(result.candidates.some((candidate) => candidate.value.includes('SECRETARIA'))).toBe(false)
+  })
+
+  it('reconhece uma linha MRZ brasileira sem transformar o conteúdo em CPF ou RG', () => {
+    const result = interpretStructuredPages([{ page: 1, text: 'P<BRASILVA<<MARIA<DA<SILVA<<<<<<<<<<<<<<', width: 1000, height: 700, source: 'OCR', elements: [] }], 'OWNER_IDENTIFICATION')
+    expect(result.fields.nome).toBe('SILVA MARIA DA SILVA')
+    expect(result.fields.cpf).toBeUndefined()
+    expect(result.fields.rg).toBeUndefined()
+  })
+
   it('define regiões normalizadas da CNH sem tratar o QR Code como fonte de dados', () => {
     const regions = documentRegions('OWNER_IDENTIFICATION')
-    expect(regions.map((region) => region.id)).toEqual(['owner-front', 'owner-mrz', 'owner-qr'])
+    expect(regions.map((region) => region.id)).toEqual(['owner-front', 'owner-personal', 'owner-mrz', 'owner-qr'])
     expect(regions.filter((region) => region.fields.length).every((region) => region.x >= 0 && region.y >= 0 && region.x + region.width <= 1 && region.y + region.height <= 1)).toBe(true)
     expect(regions.find((region) => region.id === 'owner-qr')?.fields).toEqual([])
   })

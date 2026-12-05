@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.11.15 — precisão espacial documental
+
+- Branch dedicada `fix/0-11-15-document-parser-accuracy`, baseada na main `3509ccc8a92c3225c635f740b8006eb45da2e3c1`; a main não foi alterada.
+- O CRLV passou a associar valores por coluna, ordem e proximidade do rótulo, sem selecionar indiscriminadamente a próxima linha completa. Rótulos compostos e textos institucionais são rejeitados como valores.
+- A CNH Digital usa limites detectados da imagem principal para os recortes frontal, pessoal e MRZ, excluindo QR Code e área branca. O texto MRZ mantém quebras de linha; nenhum CPF ou RG é inferido a partir dele.
+- Validação direcionada executada no extrator: 14 testes aprovados em 1 arquivo. Lint, typecheck e build ainda devem ser executados antes do commit final.
+- Limitações reais: não houve navegador Chromium disponível nesta etapa, nem OCR de CNH/CRLV real do proprietário. Não foram executados SQL remoto, migrations, APIs pagas, nem alterados os nove SQLs e três PDFs protegidos.
+
 ## 0.11.14 — interpretação documental estruturada
 
 - Branch dedicada `fix/0-11-14-structured-document-parser`, baseada na `main` `48161e086e1f9c6630170ecf5791ff79e4538795`; a `main` não foi alterada nesta etapa.

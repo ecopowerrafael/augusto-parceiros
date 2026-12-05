@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.15
+
+- Corrigida a associação espacial do CRLV: rótulos e valores são relacionados pela posição, ordem, distância e coluna, sem misturar colunas vizinhas.
+- Rejeitados resíduos de rótulos e textos institucionais, incluindo `MARCA / MODELO / VERSÃO`, preservando a distância real dos candidatos.
+- Ajustado o plano de leitura da CNH Digital para trabalhar sobre os limites detectados da imagem principal, excluindo QR Code e área branca; a MRZ preserva quebras de linha e não fabrica CPF ou RG.
+- O diagnóstico administrativo continua exibindo recortes, coordenadas, candidatos e motivos de rejeição usando o extrator local compartilhado.
+- Testes direcionados cobrem CRLV em múltiplas colunas, rótulo composto, texto institucional, MRZ e preservação de campos manuais. A validação em navegador e com documentos reais permanece pendente.
+
 ## 0.11.14
 
 - A interpretação documental passou a preservar a estrutura espacial do PDF.js e os blocos/palavras do Tesseract, combinando candidatos por proximidade, região, formato e origem sem substituir silenciosamente valores de menor qualidade.
