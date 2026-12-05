@@ -1237,3 +1237,8 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 - Lint, typecheck, 391 testes, build, sintaxe Node.js, validador SQL e `git diff --check` foram aprovados localmente.
 - MariaDB descartável, homologação visual autenticada e validação online não foram executados nesta sessão. Não houve SQL remoto, cobrança, transferência ou chamada paga à Simples API.
 - **0.10.14 — recuperação de senha:** a branch `fix/0-10-14-wheels-operational-homologation` recebeu a correção do identificador único de recuperação, busca de responsável `OWNER` por documento empresarial, diagnóstico por etapa sem PII e consumo transacional de token. Os testes locais direcionados passaram; logs/banco Hostinger, SMTP real e homologação visual continuam pendentes. Não houve migration, SQL remoto ou chamada paga.
+## 0.11.7 — usabilidade administrativa e preços comerciais
+
+- Em implementação na branch `feature/0-11-7-admin-commercial-usability`; não integrada à `main`.
+- A edição de preços utiliza a versão publicada como origem e cria automaticamente um rascunho compatível antes da publicação.
+- A validação funcional e a homologação visual permanecem pendentes até a execução dos testes desta branch.

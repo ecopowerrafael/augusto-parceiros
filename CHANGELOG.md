@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.7
+
+- Reorganiza a navegação administrativa por grupos sem remover rotas existentes.
+- Permite editar e publicar múltiplos valores comerciais em uma operação transacional, preservando versões e snapshots históricos.
+
 ## 0.11.6
 
 - Adicionado ao painel `/admin/modelos-documentos` o carregamento idempotente do modelo inicial `PROCURACAO_REGULARIZACAO_VEICULAR` como DRAFT, com confirmação administrativa, auditoria, seleção real de serviços/UF, editor de variáveis e prévia PDF preenchida pelo gerador oficial. A publicação continua explícita e manual.

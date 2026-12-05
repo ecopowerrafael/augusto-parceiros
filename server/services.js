@@ -2,10 +2,10 @@
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
-import { consumeRateLimit, requireCsrf, requireRole, writeAudit, validationError } from './auth.js'
+import { consumeRateLimit, requireCsrf, requireRole, writeAudit, writeAuditWithExecutor, validationError } from './auth.js'
 import { actionSchema, billingItemSchema, documentSchema, evaluateService, externalQuerySchema, fieldSchema, messageSchema, optionSchema, queryMappingSchema, ruleSchema, sectionSchema, serviceBillingSchema, serviceSchema, simulationRequestSchema, validateConfiguration, vehicleModificationDocumentSchema, vehicleModificationMessageSchema, vehicleModificationSchema } from './service-config.js'
 import { HYBRID_SERVICES, isCommercialBillingReady, validateHybridPublication } from './commercial-config.js'
-import { changeServiceVersionStatus } from './service-version-publication.js'
+import { changeServiceVersionStatus, changeServiceVersionStatusOnConnection } from './service-version-publication.js'
 import { MODIFICATION_RULE_CATALOG } from './modification-details.js'
 
 const router = express.Router()
@@ -140,6 +140,44 @@ async function cloneVersion(connection, sourceVersionId, targetVersionId) {
   const [messages] = await connection.execute('SELECT * FROM service_messages WHERE service_version_id = ?', [sourceVersionId]); for (const row of messages) await connection.execute('INSERT INTO service_messages (id, service_version_id, message_key, severity, content, condition_expression, display_order) VALUES (?, ?, ?, ?, ?, ?, ?)', [id(), targetVersionId, row.message_key, row.severity, row.content, row.condition_expression, row.display_order])
 }
 
+const COMMERCIAL_PRICE_SERVICES = new Set(HYBRID_SERVICES.map((item) => item.code))
+
+export function parseCommercialPriceChanges(body) {
+  if (!Array.isArray(body?.changes) || body.changes.length === 0 || body.changes.length > 100) {
+    const error = new Error('COMMERCIAL_PRICE_CHANGES_REQUIRED'); error.code = 'COMMERCIAL_PRICE_CHANGES_REQUIRED'; throw error
+  }
+  const seen = new Set()
+  return body.changes.map((change) => {
+    const serviceCode = String(change?.serviceCode || '')
+    const billingItemCode = String(change?.billingItemCode || '')
+    const key = `${serviceCode}:${billingItemCode}`
+    const amount = change?.amountOverrideCents
+    if (!COMMERCIAL_PRICE_SERVICES.has(serviceCode) || !/^[A-Z0-9_]{2,80}$/.test(billingItemCode) || seen.has(key)) {
+      const error = new Error('INVALID_COMMERCIAL_PRICE_CHANGE'); error.code = 'INVALID_COMMERCIAL_PRICE_CHANGE'; throw error
+    }
+    if (amount !== null && (!Number.isSafeInteger(amount) || amount < 0 || amount > 999999999999)) {
+      const error = new Error('INVALID_COMMERCIAL_PRICE_AMOUNT'); error.code = 'INVALID_COMMERCIAL_PRICE_AMOUNT'; throw error
+    }
+    seen.add(key)
+    return { serviceCode, billingItemCode, amountOverrideCents: amount }
+  })
+}
+
+async function ensureCommercialPriceDraft(connection, serviceCode, actorId) {
+  const [[service]] = await connection.execute('SELECT id, code FROM services WHERE code = ? AND is_active = 1 FOR UPDATE', [serviceCode])
+  if (!service) { const error = new Error('SERVICE_NOT_FOUND'); error.code = 'SERVICE_NOT_FOUND'; throw error }
+  const [[published]] = await connection.execute("SELECT id, version_number FROM service_versions WHERE service_id = ? AND status = 'PUBLISHED' ORDER BY version_number DESC LIMIT 1 FOR UPDATE", [service.id])
+  if (!published) { const error = new Error('PUBLISHED_VERSION_NOT_FOUND'); error.code = 'PUBLISHED_VERSION_NOT_FOUND'; throw error }
+  const [[draft]] = await connection.execute("SELECT id, source_version_id FROM service_versions WHERE service_id = ? AND status = 'DRAFT' ORDER BY version_number DESC LIMIT 1 FOR UPDATE", [service.id])
+  if (draft && draft.source_version_id !== published.id) {
+    const error = new Error('COMMERCIAL_DRAFT_CONFLICT'); error.code = 'COMMERCIAL_DRAFT_CONFLICT'; throw error
+  }
+  if (draft) return { service, published, versionId: draft.id, created: false }
+  const versionId = await insertVersion(connection, service.id, actorId, published.id)
+  await cloneVersion(connection, published.id, versionId)
+  return { service, published, versionId, created: true }
+}
+
 export function createServiceRouter({ databaseRequired, activeAccount }) {
   router.use(databaseRequired, requireRole('ADMINISTRATOR'), activeAccount)
   router.get('/services', async (request, response) => {
@@ -176,6 +214,45 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
       await writeAudit(actor(request), 'SERVICE_VERSION_INITIALIZED', 'service', request.params.serviceId, { versionId })
     }
     const editor = await loadEditor(versionId, request.requestId); if (!editor || editor.version.service_id !== request.params.serviceId) return response.status(404).json({ error: 'SERVICE_VERSION_NOT_FOUND' }); const payload = { ...editor, versions }; runEditorStage('editor.response_serialized', request.requestId, () => JSON.stringify(payload)); logEditorStage('editor.response_serialized', request.requestId, { versionId }); response.json(payload)
+  }))
+
+  router.post('/commercial-prices/publish', requireCsrf, asyncRoute(async (request, response) => {
+    let changes
+    try { changes = parseCommercialPriceChanges(request.body) } catch (error) {
+      return response.status(400).json({ error: error.code || 'INVALID_COMMERCIAL_PRICE_CHANGE' })
+    }
+    try {
+      const result = await withTransaction(async (connection) => {
+        const grouped = new Map()
+        for (const change of changes) grouped.set(change.serviceCode, [...(grouped.get(change.serviceCode) || []), change])
+        const publishedVersions = []
+        for (const [serviceCode, serviceChanges] of grouped) {
+          const [[publishedService]] = await connection.execute("SELECT s.id, s.code, v.id AS version_id, v.version_number FROM services s JOIN service_versions v ON v.service_id = s.id WHERE s.code = ? AND s.is_active = 1 AND v.status = 'PUBLISHED' ORDER BY v.version_number DESC LIMIT 1 FOR UPDATE", [serviceCode])
+          if (!publishedService) { const error = new Error('PUBLISHED_VERSION_NOT_FOUND'); error.code = 'PUBLISHED_VERSION_NOT_FOUND'; throw error }
+          const [publishedBilling] = await connection.execute('SELECT bi.code, COALESCE(sbi.amount_override_cents, bi.default_amount_cents) AS effective_amount_cents FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ?', [publishedService.version_id])
+          const unchanged = serviceChanges.every((change) => Number(publishedBilling.find((item) => item.code === change.billingItemCode)?.effective_amount_cents) === change.amountOverrideCents)
+          if (unchanged) {
+            const [rows] = await connection.execute('SELECT v.id AS version_id, v.version_number, v.status, bi.code, bi.name, sbi.amount_override_cents, bi.default_amount_cents FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id WHERE v.id = ? ORDER BY sbi.display_order, bi.name', [publishedService.version_id])
+            publishedVersions.push({ serviceCode, versionId: publishedService.version_id, versionNumber: publishedService.version_number, status: 'PUBLISHED', billing: rows }); continue
+          }
+          const draft = await ensureCommercialPriceDraft(connection, serviceCode, actor(request))
+          for (const change of serviceChanges) {
+            const [[link]] = await connection.execute('SELECT sbi.id, sbi.amount_override_cents, bi.code, bi.name FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ? AND bi.code = ? FOR UPDATE', [draft.versionId, change.billingItemCode])
+            if (!link) { const error = new Error('COMMERCIAL_BILLING_LINK_NOT_FOUND'); error.code = 'COMMERCIAL_BILLING_LINK_NOT_FOUND'; error.details = [{ serviceCode, billingItemCode: change.billingItemCode }]; throw error }
+            await connection.execute('UPDATE service_billing_items SET amount_override_cents = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [change.amountOverrideCents, link.id])
+          }
+          await changeServiceVersionStatusOnConnection(connection, { versionId: draft.versionId, serviceId: draft.service.id, status: 'PUBLISHED', actorId: actor(request), requestId: request.requestId })
+          await writeAuditWithExecutor(connection, actor(request), 'COMMERCIAL_PRICES_PUBLISHED', 'service_version', draft.versionId, { serviceCode, changes: serviceChanges.map(({ billingItemCode, amountOverrideCents }) => ({ billingItemCode, amountOverrideCents })), createdDraft: draft.created })
+          const [rows] = await connection.execute('SELECT v.id AS version_id, v.version_number, v.status, bi.code, bi.name, sbi.amount_override_cents, bi.default_amount_cents FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id JOIN service_versions v ON v.id = sbi.service_version_id WHERE v.id = ? ORDER BY sbi.display_order, bi.name', [draft.versionId])
+          publishedVersions.push({ serviceCode, versionId: draft.versionId, versionNumber: rows[0]?.version_number, status: rows[0]?.status, billing: rows })
+        }
+        return { services: publishedVersions }
+      })
+      return response.json({ status: 'published', ...result })
+    } catch (error) {
+      if (['SERVICE_NOT_FOUND', 'PUBLISHED_VERSION_NOT_FOUND', 'COMMERCIAL_DRAFT_CONFLICT', 'COMMERCIAL_BILLING_LINK_NOT_FOUND'].includes(error.code)) return response.status(409).json({ error: error.code, details: error.details || [] })
+      throw error
+    }
   }))
 
   router.post('/services/:serviceId/versions', requireCsrf, async (request, response) => {

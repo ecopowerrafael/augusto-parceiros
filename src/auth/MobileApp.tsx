@@ -40,6 +40,18 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
 export const roleNavigation = (role: MobileRole) => role === 'ADMINISTRATOR'
   ? [...navigationByRole[role], { href: '/admin/dados-procurador', label: 'Dados do procurador', icon: FileText }]
   : navigationByRole[role]
+export type NavigationGroup = { label: string; items: SharedNavItem[] }
+const ADMIN_GROUPS: Array<[string, string[]]> = [
+  ['Início', ['Início']],
+  ['Operação', ['Pedidos', 'Orçamentos', 'Parceiros', 'Clientes']],
+  ['Documentos', ['Documentos operacionais', 'Modelos de documentos', 'Dados do procurador']],
+  ['Configuração de serviços', ['Serviços e preços', 'Catálogo de modificações', 'Consultas']],
+  ['Financeiro', ['Saques', 'Comissões']],
+  ['Configurações gerais', ['Configurações gerais', 'Integrações e APIs', 'Documentos legais', 'Central operacional']],
+  ['Ferramentas', ['Cadastro de motor', 'Regularizar suspensão', 'Outras modificações', 'Emissor de CRLV']],
+  ['Conta', ['Minha conta']],
+]
+export const adminNavigationGroups = (): NavigationGroup[] => { const items = roleNavigation('ADMINISTRATOR'); return ADMIN_GROUPS.map(([label, labels]) => ({ label, items: items.filter((item) => labels.includes(item.label)) })).filter((group) => group.items.length > 0) }
 export const bottomNavigation = (role: MobileRole): SharedNavItem[] => role === 'ADMINISTRATOR'
   ? [{ href: '/admin', label: 'Início', icon: Home }, { href: '/admin/servicos-solicitados', label: 'Pedidos', icon: ClipboardList }, { href: '/admin/documentos-operacionais', label: 'Documentos', icon: FileCheck2 }, { label: 'Mais', icon: MoreHorizontal, action: 'open-drawer' }]
   : role === 'PARTNER'
@@ -70,7 +82,8 @@ export function MobileNavigationDrawer({ role, open, onClose, onLogout }: { role
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = previous; previousFocusRef.current?.focus() }
   }, [open, onClose])
   if (!open) return null
-  return <div className="mobile-app-drawer-layer" role="presentation" onClick={onClose}><aside className="mobile-app-drawer" id="mobile-app-drawer" role="dialog" aria-modal="true" aria-label="Menu principal" onClick={(event) => event.stopPropagation()}><div className="mobile-app-drawer-heading"><BrandLogo /><button ref={closeButtonRef} type="button" aria-label="Fechar menu" onClick={onClose}><X size={20} /></button></div><nav className="mobile-app-drawer-nav">{roleNavigation(role).map(({ href, label, icon: Icon, disabled }) => disabled ? <span className="mobile-app-drawer-item is-disabled" key={label}><Icon size={18} /><span>{label}<small>Em breve</small></span></span> : <a className={`mobile-app-drawer-item${window.location.pathname === href ? ' is-active' : ''}`} href={href} key={label} onClick={onClose}><Icon size={18} /><span>{label}</span></a>)}</nav><button className="mobile-app-logout" type="button" onClick={onLogout}><LogOut size={17} /> Sair</button></aside></div>
+  const groups = role === 'ADMINISTRATOR' ? adminNavigationGroups() : [{ label: '', items: roleNavigation(role) }]
+  return <div className="mobile-app-drawer-layer" role="presentation" onClick={onClose}><aside className="mobile-app-drawer" id="mobile-app-drawer" role="dialog" aria-modal="true" aria-label="Menu principal" onClick={(event) => event.stopPropagation()}><div className="mobile-app-drawer-heading"><BrandLogo /><button ref={closeButtonRef} type="button" aria-label="Fechar menu" onClick={onClose}><X size={20} /></button></div><nav className="mobile-app-drawer-nav">{groups.map((group) => <div className="mobile-app-nav-group" key={group.label || 'navigation'}>{group.label && <strong>{group.label}</strong>}{group.items.map(({ href, label, icon: Icon, disabled }) => disabled ? <span className="mobile-app-drawer-item is-disabled" key={label}><Icon size={18} /><span>{label}<small>Em breve</small></span></span> : <a className={`mobile-app-drawer-item${window.location.pathname === href ? ' is-active' : ''}`} href={href} key={label} onClick={onClose}><Icon size={18} /><span>{label}</span></a>)}</div>)}</nav><button className="mobile-app-logout" type="button" onClick={onLogout}><LogOut size={17} /> Sair</button></aside></div>
 }
 
 export function MobileBottomNavigation({ role, onMore }: { role: MobileRole; onMore: () => void }) {

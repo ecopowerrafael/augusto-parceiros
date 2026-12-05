@@ -6,6 +6,10 @@
 
 Os itens comerciais autorizados pelo proprietário são semeados como `DRAFT`, em centavos, com natureza e status de valor explícitos. Itens como CSV sem valor continuam ausentes/sob consulta. Eles não são apresentados como taxas públicas oficiais.
 
+## Edição administrativa
+
+O administrador edita valores em reais com duas casas decimais; o backend persiste centavos inteiros. A publicação parte da versão publicada, cria automaticamente um rascunho compatível e publica uma nova versão sem modificar snapshots históricos.
+
 ## Princípios
 
 - Uma tabela de preços deve ser identificável e possuir período de validade quando publicada.

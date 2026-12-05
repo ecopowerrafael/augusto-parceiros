@@ -2,6 +2,8 @@
 
 ## Escopo e implementação
 
+O menu agrupa serviços e preços, catálogo de modificações e consultas sem remover rotas legadas. A publicação de preços em lote cria uma nova versão comercial a partir da versão publicada.
+
 O catálogo administrativo possui serviços principais e complementares, código estável, slug amigável, descrições, categoria, ordem de exibição, status, disponibilidade para clientes e parceiros e associação opcional a categorias de veículo e UFs. O editor em `src/auth/AuthPages.tsx` usa a mesma experiência genérica para qualquer serviço.
 
 As tabelas são `services`, `vehicle_categories`, `brazilian_states`, `service_vehicle_categories`, `service_ufs` e `service_relations`. A landing page existente continua sendo conteúdo comercial; o catálogo administrativo será sua fonte operacional futura.

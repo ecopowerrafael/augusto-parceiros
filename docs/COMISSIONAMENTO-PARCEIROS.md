@@ -8,6 +8,8 @@ A Fase 3.5 implementa o modelo genérico de comissão, mas o modelo inicial inst
 
 `NONE`, `SERVICE_PERCENTAGE`, `HONORARIUM_PERCENTAGE`, `FULL_HONORARIUM` e `FIXED_AMOUNT`. Os valores são calculados em centavos no backend e os itens elegíveis dependem de classificação semântica (`charge_nature = HONORARY` e `is_public_fee`), não do nome do serviço. Sem override individual, aplica-se a configuração global; `NONE` é uma escolha explícita de desativação.
 
+Alterações de honorários não alteram percentuais ou políticas. A simulação administrativa usa o avaliador real e distingue valor de referência de crédito devido; pedidos e comissões anteriores permanecem imutáveis.
+
 ## Banco
 
 O proprietário importou `migrations/004_partner_commissions.sql` manualmente pelo phpMyAdmin no banco `u891593158_doc`. O verify confirmou as duas tabelas, registro da migration, configuração `NONE` e zero overrides inválidos. Não importe novamente.

@@ -217,3 +217,10 @@ npm run build
 - O modelo inicial de procuração é carregado pelo painel administrativo como `DRAFT`, com confirmação, auditoria, transação e idempotência. A publicação é uma decisão explícita do administrador.
 - Pré-visualizações devem usar o mesmo gerador PDF da emissão real, dados fictícios e a marca `EXEMPLO — SEM VALIDADE JURÍDICA`; não criar um renderer paralelo.
 - Não ampliar o cadastro do cliente para dados opcionais do outorgante quando o modelo simplificado não os exigir.
+
+### 0.11.7 — usabilidade administrativa e preços
+
+- A gestão cotidiana de preços deve ser simples para o administrador; o versionamento é responsabilidade interna do sistema.
+- Alterações comerciais devem criar ou reutilizar um rascunho compatível, publicar transacionalmente e preservar snapshots históricos.
+- Menus agrupados são reorganização visual; rotas administrativas, permissões e links diretos devem continuar funcionando.
+- Não criar migration para reorganização de interface ou alteração de valores administráveis nas estruturas existentes.

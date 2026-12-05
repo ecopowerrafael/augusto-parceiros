@@ -1,5 +1,9 @@
 # Design System dos painéis — Fase 3.6 e fundação premium 0.10.1
 
+## Diretrizes administrativas 0.11.7
+
+Guias usam `admin-section-tabs`, azul institucional `#1942E8`, foco visível e layout responsivo. Campos monetários usam prefixo visual `R$`, entrada numérica e valores persistidos em centavos; vermelho fica reservado para erro e ações destrutivas.
+
 ## Performance 0.10.6
 
 - Estados de rota usam `RouteLoading` com `aria-live="polite"`; a divisão de código não altera os tokens Luxury Premium nem cria uma navegação paralela.
