@@ -1241,6 +1241,7 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 
 - Versão 0.11.8 integrada à `main` no commit `20d7e508f2e79bc24828b33675fdf9964f442588`; rollback `rollback-before-0.11.8` aponta para `ab24421011aa821d0622789fb22d73709d341885`.
 - A causa confirmada do erro `COMMERCIAL_BILLING_LINK_NOT_FOUND` era a reutilização de um DRAFT vazio apenas porque seu `source_version_id` correspondia à versão publicada. A correção preserva esse rascunho e cria uma versão comercial independente, validando a integridade da clonagem antes da publicação.
+- Na homologação online, a publicação de preços retornou HTTP 200; o adicional sem nota fiscal foi alterado de R$ 300,00 para R$ 590,00; o orçamento DM-2026-000028 foi criado com HTTP 201 e total confirmado de R$ 1.565,80, com as demais cobranças preservadas.
 - A suíte local passou com 88 arquivos e 551 testes; a validação MariaDB descartável, a reprodução integrada dos sete vínculos e a homologação online permanecem pendentes. O DNS de `docmotor.online` não resolveu neste ambiente.
 
 ## 0.11.7 — usabilidade administrativa e preços comerciais

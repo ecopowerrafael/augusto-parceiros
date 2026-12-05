@@ -378,8 +378,33 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
   }))
 
   router.post('/services/:serviceId/duplicate', requireCsrf, async (request, response) => {
-    const result = await withTransaction(async (connection) => { const [sourceRows] = await connection.execute('SELECT * FROM services WHERE id = ?', [request.params.serviceId]); if (!sourceRows[0]) return null; const data = await normalizeServicePayload(connection, { ...sourceRows[0], ...request.body, shortDescription: request.body?.shortDescription ?? sourceRows[0].short_description, detailedDescription: request.body?.detailedDescription ?? sourceRows[0].detailed_description, serviceType: request.body?.serviceType ?? sourceRows[0].service_type, availabilityMode: request.body?.availabilityMode ?? sourceRows[0].availability_mode, availableToClient: request.body?.availableToClient ?? Boolean(sourceRows[0].available_to_client), availableToPartner: request.body?.availableToPartner ?? Boolean(sourceRows[0].available_to_partner), displayOrder: request.body?.displayOrder ?? sourceRows[0].display_order, generalGuidance: request.body?.generalGuidance ?? sourceRows[0].general_guidance, internalNotes: request.body?.internalNotes ?? sourceRows[0].internal_notes }); const [sourceVersions] = await connection.execute('SELECT id FROM service_versions WHERE service_id = ? ORDER BY version_number DESC LIMIT 1', [request.params.serviceId]); const serviceId = id(); await connection.execute(`INSERT INTO services (id, code, name, slug, short_description, detailed_description, category, service_type, availability_mode, available_to_client, available_to_partner, display_order, general_guidance, internal_notes, created_by, updated_by) SELECT ?, ?, ?, ?, ?, ?, category, service_type, availability_mode, ?, ?, display_order, ?, ?, ?, ? FROM services WHERE id = ?`, [serviceId, data.code, data.name, data.slug, data.shortDescription || null, data.detailedDescription || null, data.availableToClient, data.availableToPartner, data.generalGuidance || null, data.internalNotes || null, actor(request), actor(request), request.params.serviceId]); const versionId = await insertVersion(connection, serviceId, actor(request), sourceVersions[0]?.id || null); if (sourceVersions[0]) await cloneVersion(connection, sourceVersions[0].id, versionId); return { serviceId, versionId, code: data.code, slug: data.slug } })
-    if (!result) return response.status(404).json({ error: 'SERVICE_NOT_FOUND' }); await writeAudit(actor(request), 'SERVICE_DUPLICATED', 'service', result.serviceId, { sourceServiceId: request.params.serviceId }); response.status(201).json(result)
+    const result = await withTransaction(async (connection) => {
+      const [sourceRows] = await connection.execute('SELECT * FROM services WHERE id = ? FOR UPDATE', [request.params.serviceId])
+      if (!sourceRows[0]) return null
+      const source = sourceRows[0]
+      const data = await normalizeServicePayload(connection, {
+        ...source,
+        ...request.body,
+        shortDescription: request.body?.shortDescription ?? source.short_description,
+        detailedDescription: request.body?.detailedDescription ?? source.detailed_description,
+        serviceType: request.body?.serviceType ?? source.service_type,
+        availabilityMode: request.body?.availabilityMode ?? source.availability_mode,
+        availableToClient: false,
+        availableToPartner: false,
+        displayOrder: request.body?.displayOrder ?? source.display_order,
+        generalGuidance: request.body?.generalGuidance ?? source.general_guidance,
+        internalNotes: request.body?.internalNotes ?? source.internal_notes,
+      })
+      const [sourceVersions] = await connection.execute('SELECT id FROM service_versions WHERE service_id = ? ORDER BY version_number DESC LIMIT 1', [request.params.serviceId])
+      const serviceId = id()
+      await connection.execute('INSERT INTO services (id, code, name, slug, short_description, detailed_description, category, service_type, availability_mode, is_active, available_to_client, available_to_partner, display_order, general_guidance, internal_notes, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?)', [serviceId, data.code, data.name, data.slug, data.shortDescription || null, data.detailedDescription || null, data.category, data.serviceType, data.availabilityMode, data.displayOrder, data.generalGuidance || null, data.internalNotes || null, actor(request), actor(request)])
+      const versionId = await insertVersion(connection, serviceId, actor(request), sourceVersions[0]?.id || null)
+      if (sourceVersions[0]) await cloneVersion(connection, sourceVersions[0].id, versionId)
+      return { serviceId, versionId, code: data.code, slug: data.slug }
+    })
+    if (!result) return response.status(404).json({ error: 'SERVICE_NOT_FOUND' })
+    await writeAudit(actor(request), 'SERVICE_DUPLICATED', 'service', result.serviceId, { sourceServiceId: request.params.serviceId })
+    response.status(201).json(result)
   })
 
   router.post('/service-versions/:versionId/sections', requireCsrf, async (request, response) => { const parsed = sectionSchema.safeParse(request.body); if (!parsed.success) return bodyError(response, parsed); const d = parsed.data; const newId = id(); await getDatabasePool().execute('INSERT INTO service_form_sections (id, service_version_id, stable_key, label, description, display_order, visibility_condition) VALUES (?, ?, ?, ?, ?, ?, ?)', [newId, request.params.versionId, d.stableKey, d.label, d.description || null, d.displayOrder, d.visibilityCondition ? JSON.stringify(d.visibilityCondition) : null]); await writeAudit(actor(request), 'SERVICE_SECTION_CREATED', 'service_version', request.params.versionId, { sectionId: newId }); response.status(201).json({ id: newId }) })
