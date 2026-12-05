@@ -7,6 +7,7 @@
 - Adicionada solicitação operacional real de ajuda para falhas de OCR/configuração e detalhe administrativo dedicado em `/admin/servicos-solicitados/:orderId`, com guias reutilizando os painéis existentes.
 - A projeção administrativa de solicitações ECV passa a usar a mesma equivalência canônica do cliente, preservando os registros históricos para auditoria.
 - Nenhuma migration ou SQL remoto foi executado nesta etapa; homologação autenticada, geração real e validação HTTP da Hostinger permanecem pendentes.
+- Revisados os modelos simplificados: complemento, e-mail e telefone são opcionais; profissão, nacionalidade e estado civil do outorgante não bloqueiam a geração. O gerador não inclui contato na procuração e exemplos fictícios foram produzidos pelo gerador oficial em `docs/exemplos/procuracoes/`.
 
 ## 0.11.5
 

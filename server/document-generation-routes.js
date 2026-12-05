@@ -95,10 +95,9 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     if (order.financial_status !== 'PAID' || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_NOT_AVAILABLE' })
     if (!POWER_OF_ATTORNEY_SERVICES.has(String(order.service_code || '').toUpperCase())) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_SERVICE_NOT_ELIGIBLE' })
-    const [[template]] = await pool.execute("SELECT * FROM document_templates WHERE document_type = 'POWER_OF_ATTORNEY' AND status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1")
-    if (!template) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar o modelo da procuração.' })
-    const templateServices = parseJson(template.service_codes_json, [])
-    if (templateServices.length && !templateServices.includes(order.service_code)) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_ELIGIBLE' })
+    const [publishedTemplates] = await pool.execute("SELECT * FROM document_templates WHERE document_type = 'POWER_OF_ATTORNEY' AND status = 'PUBLISHED' ORDER BY version_no DESC, published_at DESC")
+    const template = publishedTemplates.find((candidate) => { const serviceCodes = parseJson(candidate.service_codes_json, []); return !serviceCodes.length || serviceCodes.includes(order.service_code) })
+    if (!template) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar um modelo publicado compatível com este serviço.' })
     const bodyFields = request.body?.confirmedFields && typeof request.body.confirmedFields === 'object' ? request.body.confirmedFields : {}
     const allowedFields = ['placa', 'renavam', 'chassi', 'nome', 'cpf', 'rg', 'numeroMotor', 'endereco']
     const confirmedFields = Object.fromEntries(allowedFields.map((key) => [key, String(bodyFields[key] || '').trim().slice(0, 180)]).filter(([, value]) => value))

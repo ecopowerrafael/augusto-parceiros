@@ -57,8 +57,6 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'procurador.bairro': text(representative.neighborhood),
     'procurador.municipio': text(representative.municipality),
     'procurador.uf': text(representative.address_uf || representative.addressUf),
-    'procurador.email': text(representative.email),
-    'procurador.telefone': text(representative.phone),
     'processo.servico': text(process.servico || process.service || order?.service_name || order?.service_code),
     'processo.finalidade': text(process.finalidade || process.purpose || processData.finalidade),
     'processo.poderes': text(process.poderes || process.powers || processData.poderes),
@@ -86,7 +84,8 @@ export function checkDocumentEligibility({ template, order, budget = {}, operati
     if (invoiceAnswer !== 'NO') return { eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' }
   }
   const required = Array.isArray(template?.requiredFields) ? template.requiredFields : parseJson(template?.required_fields_json, [])
-  const missing = required.filter((key) => !text(values?.[key]))
+  const optionalContactFields = new Set(['procurador.email', 'procurador.telefone', 'procurador.complemento', 'endereco.complemento'])
+  const missing = required.filter((key) => !optionalContactFields.has(String(key)) && !text(values?.[key]))
   return missing.length ? { eligible: false, code: 'DOCUMENT_DATA_INCOMPLETE', missing } : { eligible: true, missing: [] }
 }
 
@@ -100,12 +99,12 @@ function linesFor(value, font, size, width) {
 export async function generateTextDocumentPdf({ template, values } = {}) {
   const pdf = await PDFDocument.create(); const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   let page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); let y = PAGE_HEIGHT - MARGIN
-  const content = text(template.contentText).replace(/\{\{\s*([a-z0-9_.]+)\s*\}\}/gi, (_match, key) => text(values?.[key]) || `{{${key}}}`)
+  const content = text(template.contentText).replace(/\{\{\s*([a-z0-9_.]+)\s*\}\}/gi, (_match, key) => ['procurador.email', 'procurador.telefone'].includes(String(key).toLowerCase()) ? '' : text(values?.[key]) || `{{${key}}}`)
   const paragraphs = content.split(/\r?\n/)
   const addPage = () => { page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); y = PAGE_HEIGHT - MARGIN }
   for (const paragraph of paragraphs) {
     const paragraphLines = linesFor(paragraph, font, 11, PAGE_WIDTH - MARGIN * 2)
-    for (const line of paragraphLines) { if (y < MARGIN + 56) addPage(); page.drawText(line, { x: MARGIN, y, size: 11, font, color: rgb(0.08, 0.09, 0.11) }); y -= 17 }
+    for (const line of paragraphLines) { if (y < MARGIN + 56) addPage(); const centered = /PROCURAÇÃO PARA REGULARIZAÇÃO VEICULAR/i.test(line); const width = font.widthOfTextAtSize(line, 11); page.drawText(line, { x: centered ? Math.max(MARGIN, (PAGE_WIDTH - width) / 2) : MARGIN, y, size: 11, font, color: rgb(0.08, 0.09, 0.11) }); y -= 17 }
     y -= 7
   }
   if (y < MARGIN + 80) addPage()

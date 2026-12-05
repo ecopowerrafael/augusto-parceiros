@@ -29,7 +29,9 @@ describe('geração documental', () => {
 
   it('resolve os campos estruturados do procurador sem expor dados fora do mapa permitido', () => {
     const values = buildDocumentValues({ order: { service_code: 'ENGINE_REGISTRATION' }, representative: { full_name: 'Ana Legal', nationality: 'Brasileira', issuing_authority: 'SSP', issuing_uf: 'SP', cep: '01000-000', street: 'Rua A', address_number: '10', municipality: 'São Paulo', address_uf: 'SP', email: 'ana@example.test' } })
-    expect(values).toMatchObject({ 'procurador.nome': 'Ana Legal', 'procurador.nacionalidade': 'Brasileira', 'procurador.orgao_expedidor': 'SSP', 'procurador.uf_expedicao': 'SP', 'procurador.cep': '01000-000', 'procurador.logradouro': 'Rua A', 'procurador.numero': '10', 'procurador.municipio': 'São Paulo', 'procurador.uf': 'SP', 'procurador.email': 'ana@example.test' })
+    expect(values).toMatchObject({ 'procurador.nome': 'Ana Legal', 'procurador.nacionalidade': 'Brasileira', 'procurador.orgao_expedidor': 'SSP', 'procurador.uf_expedicao': 'SP', 'procurador.cep': '01000-000', 'procurador.logradouro': 'Rua A', 'procurador.numero': '10', 'procurador.municipio': 'São Paulo', 'procurador.uf': 'SP' })
+    expect(values['procurador.email']).toBeUndefined()
+    expect(values['procurador.telefone']).toBeUndefined()
     expect(values.secret).toBeUndefined()
   })
 
@@ -52,5 +54,16 @@ describe('geração documental', () => {
   it('bloqueia ficha não revisada ou em conflito', () => {
     expect(checkDocumentEligibility({ template, order: { service_code: 'SUSPENSION_V1' }, humanReviewStatus: 'PENDING', values: { 'requerente.nome': 'Maria', 'veiculo.placa': 'ABC1D23' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_DATA_NOT_REVIEWED' })
     expect(checkDocumentEligibility({ template, order: { service_code: 'SUSPENSION_V1' }, humanReviewStatus: 'CONFLICT', values: { 'requerente.nome': 'Maria', 'veiculo.placa': 'ABC1D23' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_DATA_CONFLICT' })
+  })
+
+  it('não exige contato ou complemento e nunca imprime e-mail/telefone na procuração', async () => {
+    const values = buildDocumentValues({ order: { service_code: 'ENGINE_REGISTRATION' }, operationalData: { partes: { nome: 'Maria' }, endereco: { logradouro: 'Rua A', numero: '10', municipio: 'São Paulo', uf: 'SP' } }, representative: { full_name: 'Procurador Legal', email: 'nao-incluir@example.test', phone: '11999999999' } })
+    const contactTemplate = { ...template, contentText: 'Nome: {{requerente.nome}}\nE-mail: {{procurador.email}}\nTelefone: {{procurador.telefone}}\nComplemento: {{procurador.complemento}}', requiredFields: ['requerente.nome', 'procurador.email', 'procurador.telefone', 'procurador.complemento'] }
+    expect(checkDocumentEligibility({ template: contactTemplate, order: { service_code: 'ENGINE_REGISTRATION' }, values })).toMatchObject({ eligible: true })
+    const bytes = await generateTextDocumentPdf({ template: contactTemplate, values })
+    const { PDFDocument } = await import('pdf-lib')
+    const pdf = await PDFDocument.load(bytes)
+    expect(pdf.getPageCount()).toBe(1)
+    expect(values['procurador.email']).toBeUndefined()
   })
 })
