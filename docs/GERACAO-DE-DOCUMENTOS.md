@@ -2,7 +2,7 @@
 
 ## 0.11.6 — procuração operacional
 
-Pedidos pagos elegíveis de motor, suspensão e outras modificações recebem `POWER_OF_ATTORNEY` como requisito operacional idempotente. O cliente pode conferir dados extraídos localmente de CRLV/CNH e solicitar a geração somente após confirmação; o backend valida pedido, titularidade, modelo publicado, representante e campos permitidos. O PDF é privado, auditado e gerado de forma idempotente. A devolução assinada usa a solicitação documental `POWER_OF_ATTORNEY_SIGNED`; falhas podem abrir a tarefa operacional `POWER_OF_ATTORNEY_ASSISTANCE`. Não há OCR externo nem aprovação automática.
+Pedidos pagos elegíveis de motor, suspensão e outras modificações recebem `POWER_OF_ATTORNEY` como requisito operacional idempotente. O cliente pode conferir dados extraídos localmente de CRLV/CNH e solicitar a geração somente após confirmação; o backend valida pedido, titularidade, modelo publicado, representante e campos permitidos. O PDF é privado, auditado e gerado de forma idempotente. A devolução assinada usa a solicitação documental `POWER_OF_ATTORNEY_SIGNED`; falhas podem abrir a tarefa operacional `POWER_OF_ATTORNEY_ASSISTANCE`. Não há OCR externo nem aprovação automática. Modelos simplificados podem incluir nacionalidade, estado civil, profissão e órgão expedidor quando esses dados estiverem disponíveis, mas complemento, e-mail e telefone não bloqueiam a geração; e-mail e telefone nunca são escritos no documento.
 
 ## Escopo da Fase 3.9
 
@@ -29,7 +29,7 @@ Contatos comerciais por perfil, códigos públicos persistentes e orçamentos co
 
 - O compartilhamento de arquivo depende do navegador e do sistema operacional.
 - No desktop sem Web Share, o usuário deve anexar manualmente o PDF baixado.
-- Os três exemplos visuais em `docs/exemplos/pdf/` usam dados fictícios identificados e foram renderizados em PNG para inspeção. O vínculo com orçamento persistido e numeração definitiva permanece dependente da Fase 6.
+- Os três exemplos visuais em `docs/exemplos/procuracoes/` usam dados fictícios identificados, foram gerados pelo mesmo gerador oficial e renderizados em PNG para inspeção. O vínculo com pedido persistido depende de modelo publicado e configuração administrativa.
 - Validação visual final em Hostinger permanece manual quando o navegador automatizado não estiver disponível.
 
 ## 0.11.5 — procurador e snapshots

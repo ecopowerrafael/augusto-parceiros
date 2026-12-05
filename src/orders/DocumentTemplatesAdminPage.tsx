@@ -3,7 +3,7 @@ import { DashboardFrame, type User } from '../auth/AuthPages'
 
 type Template = { id: string; code: string; name: string; documentType: string; serviceCodes: string[]; ufCode?: string | null; contentText: string; variables: string[]; requiredFields: string[]; version: number; status: string }
 const variableGroups = [
-  ['Outorgante — proprietário', ['requerente.nome', 'requerente.nacionalidade', 'requerente.estado_civil', 'requerente.profissao', 'requerente.cpf', 'requerente.rg', 'endereco.completo']],
+  ['Outorgante — proprietário', ['requerente.nome', 'requerente.nacionalidade', 'requerente.estado_civil', 'requerente.profissao', 'requerente.cpf', 'requerente.rg', 'requerente.orgao_expedidor', 'requerente.uf_expedicao', 'endereco.completo']],
   ['Outorgado — procurador', ['procurador.nome', 'procurador.cpf', 'procurador.rg', 'procurador.endereco', 'procurador.profissao', 'procurador.estado_civil', 'procurador.nacionalidade', 'procurador.orgao_expedidor', 'procurador.uf_expedicao', 'procurador.cep', 'procurador.logradouro', 'procurador.numero', 'procurador.complemento', 'procurador.bairro', 'procurador.municipio', 'procurador.uf']],
   ['Veículo', ['veiculo.placa', 'veiculo.renavam', 'veiculo.chassi', 'veiculo.marca_modelo', 'veiculo.ano_fabricacao', 'veiculo.ano_modelo', 'motor.numero_instalado']],
   ['Processo', ['processo.servico', 'processo.finalidade', 'processo.poderes', 'processo.cidade', 'processo.data', 'processo.validade']]

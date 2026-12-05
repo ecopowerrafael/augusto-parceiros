@@ -36,8 +36,13 @@ describe('geração documental', () => {
   })
 
   it('resolve dados de outorgante, veículo e processo somente a partir da ficha confirmada', () => {
-    const values = buildDocumentValues({ order: { service_code: 'ENGINE_REGISTRATION', service_name: 'Regularização de motor' }, operationalData: { partes: { nome: 'João', nacionalidade: 'Brasileiro', estado_civil: 'Casado', profissao: 'Comerciante' }, veiculo: { marca: 'Ford', modelo: 'Ka', ano_fabricacao: 2018, ano_modelo: 2019 }, processo: { finalidade: 'Regularização', poderes: 'Representar perante o órgão competente', validade: '90 dias' } } })
-    expect(values).toMatchObject({ 'requerente.nome': 'João', 'requerente.nacionalidade': 'Brasileiro', 'requerente.estado_civil': 'Casado', 'requerente.profissao': 'Comerciante', 'veiculo.marca_modelo': 'Ford / Ka', 'veiculo.ano_fabricacao': '2018', 'veiculo.ano_modelo': '2019', 'processo.servico': 'Regularização de motor', 'processo.finalidade': 'Regularização', 'processo.poderes': 'Representar perante o órgão competente', 'processo.validade': '90 dias' })
+    const values = buildDocumentValues({ order: { service_code: 'ENGINE_REGISTRATION', service_name: 'Regularização de motor' }, operationalData: { partes: { nome: 'João', nacionalidade: 'Brasileiro', estado_civil: 'Casado', profissao: 'Comerciante', issuingAuthority: 'SSP', issuingUf: 'SP' }, endereco: { completo: 'Rua A, nº 10, São Paulo/SP' }, veiculo: { marca: 'Ford', modelo: 'Ka', ano_fabricacao: 2018, ano_modelo: 2019 }, processo: { finalidade: 'Regularização', poderes: 'Representar perante o órgão competente', validade: '90 dias' } } })
+    expect(values).toMatchObject({ 'requerente.nome': 'João', 'requerente.nacionalidade': 'Brasileiro', 'requerente.estado_civil': 'Casado', 'requerente.profissao': 'Comerciante', 'requerente.orgao_expedidor': 'SSP', 'requerente.uf_expedicao': 'SP', 'endereco.completo': 'Rua A, nº 10, São Paulo/SP', 'veiculo.marca_modelo': 'Ford / Ka', 'veiculo.ano_fabricacao': '2018', 'veiculo.ano_modelo': '2019', 'processo.servico': 'Regularização de motor', 'processo.finalidade': 'Regularização', 'processo.poderes': 'Representar perante o órgão competente', 'processo.validade': '90 dias' })
+  })
+
+  it('monta o endereço do procurador a partir dos campos administrativos estruturados', () => {
+    const values = buildDocumentValues({ representative: { full_name: 'Ana Legal', street: 'Avenida A', address_number: '10', neighborhood: 'Centro', municipality: 'São Paulo', address_uf: 'SP', cep: '01000-000' } })
+    expect(values['procurador.endereco']).toBe('Avenida A, nº 10, Centro, São Paulo, SP, 01000-000')
   })
 
   it('permite declaração para códigos de motor sem nota fiscal e bloqueia conflitos', () => {

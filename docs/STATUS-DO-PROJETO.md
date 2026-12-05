@@ -6,7 +6,7 @@
 - A procuração é materializada como exigência operacional idempotente para pedidos pagos elegíveis, sem exigir novo orçamento e sem alterar snapshots, pagamentos, comissões ou pedidos concluídos/cancelados.
 - O cliente possui pré-requisitos visíveis, extração local PDF.js/Tesseract para conferência, geração privada idempotente e orientação Gov.br/cartório. Falhas podem criar a tarefa operacional `POWER_OF_ATTORNEY_ASSISTANCE`.
 - O detalhe administrativo dedicado usa `/admin/servicos-solicitados/:orderId`; a equivalência ECV é aplicada também à projeção administrativa, enquanto o histórico bruto permanece disponível para auditoria.
-- Ainda pendentes: validação com MariaDB real, cadastro de modelo publicado/procurador, homologação visual autenticada e execução completa da suíte sobre o commit final. Nenhuma migration ou SQL remoto foi executado.
+- Ainda pendentes: validação com MariaDB real, cadastro de modelo publicado/procurador e homologação visual autenticada. A suíte final foi executada em 87 arquivos com 544 testes aprovados. Nenhuma migration ou SQL remoto foi executado.
 - A auditoria de modelos não encontrou seeds de procuração publicados no repositório. A geração real depende do administrador publicar modelos compatíveis em `/admin/modelos-documentos` e conferir o procurador em `/admin/dados-procurador`; três PDFs fictícios, sem validade jurídica, foram gerados pelo gerador oficial local.
 
 ## 0.11.5 — identidade e configuração documental

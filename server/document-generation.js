@@ -17,6 +17,7 @@ const parseJson = (value, fallback = {}) => {
 }
 const text = (value) => String(value ?? '').trim()
 const formatAddress = (address = {}) => [address.logradouro, address.numero && `nº ${address.numero}`, address.complemento, address.bairro, address.municipio, address.uf, address.cep].filter(Boolean).join(', ')
+const representativeAddress = (representative = {}) => representative.address || formatAddress({ logradouro: representative.street, numero: representative.address_number || representative.addressNumber, complemento: representative.complement, bairro: representative.neighborhood, municipio: representative.municipality, uf: representative.address_uf || representative.addressUf, cep: representative.cep })
 
 export function buildDocumentValues({ order, operationalData = {}, representative = {}, process = {} } = {}) {
   const data = parseJson(operationalData)
@@ -33,7 +34,9 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'requerente.profissao': text(parts.profissao || parts.profession),
     'requerente.cpf': text(parts.cpf),
     'requerente.rg': text(parts.rg),
-    'endereco.completo': formatAddress(address),
+    'requerente.orgao_expedidor': text(parts.orgao_expedidor || parts.issuingAuthority || parts.rg_orgao_expedidor),
+    'requerente.uf_expedicao': text(parts.uf_expedicao || parts.issuingUf || parts.rg_uf_expedicao),
+    'endereco.completo': text(address.completo || address.full || formatAddress(address)),
     'veiculo.placa': text(vehicle.placa || vehicle.plate || order?.vehicle_plate),
     'veiculo.renavam': text(vehicle.renavam),
     'veiculo.chassi': text(vehicle.chassi || vehicle.vin),
@@ -44,7 +47,7 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'procurador.nome': text(representative.full_name || representative.fullName || representative.name),
     'procurador.cpf': text(representative.cpf),
     'procurador.rg': text(representative.rg),
-    'procurador.endereco': text(representative.address),
+    'procurador.endereco': text(representativeAddress(representative)),
     'procurador.profissao': text(representative.profession),
     'procurador.estado_civil': text(representative.marital_status || representative.maritalStatus),
     'procurador.nacionalidade': text(representative.nationality),
