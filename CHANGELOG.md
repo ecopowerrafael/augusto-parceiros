@@ -2,6 +2,8 @@
 
 ## 0.11.12
 
+- Corrigida a mensagem da conferência documental para distinguir dados novos extraídos de valores já recuperados do pedido, evitando declarar sucesso quando somente a placa preexistente foi reaproveitada.
+- Adicionado diagnóstico local restrito ao painel administrativo, reutilizando o mesmo extrator da jornada para separar PDF.js, Tesseract, interpretação, validações, campos ausentes e imagem processada, sem upload ou persistência dos documentos.
 - Corrigida a inicialização do Tesseract.js 7 para usar URLs absolutas locais, `workerBlobURL: false` e variantes SIMD/LSTM compatíveis com a versão instalada.
 - Adicionados limites de inicialização, página e processamento total, encerramento seguro do worker e tratamento de falhas/cancelamento sem promises indefinidas.
 - A jornada permite cancelar a leitura ou continuar manualmente, preservando resultados parciais e oferecendo nova tentativa.

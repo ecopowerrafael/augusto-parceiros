@@ -52,4 +52,13 @@ describe('revisão da procuração no cliente', () => {
     expect(screen.getByText(/Leitura cancelada/)).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Nome completo do requerente' })).toBeTruthy()
   })
+
+  it('não confunde a placa recuperada do pedido com um campo novo da extração', async () => {
+    vi.mocked(extractDocumentData).mockResolvedValue({ fields: {}, sources: {}, text: '', method: 'PDF_TEXT' })
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response)
+    render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} vehiclePlate="ABC1D23" onGenerated={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
+    await waitFor(() => expect(screen.getByText(/não identificou campos novos/i)).toBeTruthy())
+    expect(screen.queryByText(/Novos dados foram identificados/i)).toBeNull()
+  })
 })

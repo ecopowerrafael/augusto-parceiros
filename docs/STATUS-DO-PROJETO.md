@@ -1279,3 +1279,9 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 A branch `feature/0-11-9-service-management` contém a entrega do gerenciador unificado em `/admin/servicos-e-precos`. A lista usa o catálogo persistido, com pesquisa, filtro de status/categoria, criação com identificadores gerados pelo backend, duplicação, ativação/desativação e exclusão protegida por histórico operacional. O editor declarativo permanece compatível em `/admin/configuracao-servicos`, com gestão de formulário, cobranças em rascunho, regras, documentos, consultas externas, mensagens e simulador.
 
 Ainda pendentes: homologação autenticada visual e execução real contra MariaDB da Hostinger; esta branch não foi integrada à `main` nem publicada. A suíte local final passou com 89 arquivos e 554 testes.
+
+## 0.11.12 — diagnóstico real da extração documental
+
+`main` e Hostinger foram confirmadas em `0.11.12` (`55001b118e4e5d0a8053eced76e2a9af478b2297`), em staging, com indexação desabilitada e `noindex`. A mensagem de sucesso da conferência foi corrigida para contar somente campos novos retornados pela extração, sem contabilizar valores previamente recuperados do pedido.
+
+Na branch local `fix/0-11-12-ocr-diagnostics`, foi adicionado um diagnóstico administrativo local em `/admin/documentos-operacionais`. Ele reutiliza o extrator existente e separa PDF.js, Tesseract, interpretação e validação, incluindo prévia da imagem enviada ao OCR. Ainda é necessária a execução pelo proprietário com seus documentos reais para classificar tecnicamente o caso observado; nenhum documento real foi usado nos testes ou no repositório. Não houve SQL remoto, migration ou chamada paga.

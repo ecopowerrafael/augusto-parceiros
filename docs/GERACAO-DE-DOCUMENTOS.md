@@ -51,6 +51,14 @@ O componente está atualmente acessível no construtor administrativo protegido.
 
 Contatos comerciais por perfil, códigos públicos persistentes e orçamentos comerciais numerados ainda dependem dos módulos futuros de orçamento e operação. A Fase 3.8 não inventa esses dados.
 
+## Diagnóstico local da extração — 0.11.12
+
+Em `/admin/documentos-operacionais`, o administrador autorizado encontra a ferramenta `Diagnóstico local da extração`. Ela recebe um arquivo selecionado no navegador e reutiliza `extractDocumentData`, o mesmo extrator empregado na jornada do cliente. O resultado separa informações do arquivo, páginas e texto do PDF.js, páginas/imagens/texto/confiança/tempo do Tesseract e o resultado final com origem, ausências e rejeições de validação.
+
+O diagnóstico não chama APIs externas, não envia o texto para o servidor, não persiste o documento e não registra dados pessoais em logs. As imagens encaminhadas ao Tesseract são exibidas por URLs temporárias locais e liberadas quando o painel é limpo ou desmontado. A ferramenta é administrativa porque está dentro do shell protegido de documentos operacionais.
+
+Na homologação online da 0.11.12, a versão implantada foi confirmada nos endpoints de saúde, runtime-config e manifest, em `staging`, com `allowIndexing=false` e `noindex`. O relato de somente a placa aparecer ainda não permite concluir se a causa é PDF.js, Tesseract, interpretação ou validação; o painel foi criado para distinguir essas quatro possibilidades com o documento real do proprietário, sem incorporá-lo ao repositório.
+
 ## Limitações homologadas
 
 - O compartilhamento de arquivo depende do navegador e do sistema operacional.
