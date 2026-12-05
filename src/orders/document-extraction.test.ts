@@ -1,8 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { getOcrAssetUrls, identifyExtractedFields } from './document-extraction'
+import { PDFDocument } from 'pdf-lib'
+import { extractDocumentData, getOcrAssetUrls, identifyExtractedFields } from './document-extraction'
+import { documentRegions, interpretStructuredPages } from './document-structured-parser'
 
 describe('extração documental local', () => {
+  const fileFromPdf = (bytes: Uint8Array, name: string) => { const buffer = new ArrayBuffer(bytes.byteLength); new Uint8Array(buffer).set(bytes); return new File([buffer], name, { type: 'application/pdf' }) }
   it('identifica campos prioritários de um CRLV sem enviar o documento a serviço externo', () => {
     const fields = identifyExtractedFields('PLACA: ABC1D23 RENAVAM: 12345678901 CHASSI: 9BWZZZ377VT004251')
     expect(fields.placa).toBe('ABC1D23')
@@ -61,4 +64,35 @@ describe('extração documental local', () => {
     }
     expect(readFileSync('public/tesseract/tesseract-core-lstm.wasm').subarray(0, 4)).toEqual(Buffer.from([0, 97, 115, 109]))
   })
+
+  it('lê uma fixture PDF real de CRLV em múltiplas colunas e preserva coordenadas', async () => {
+    const pdf = await PDFDocument.create(); const page = pdf.addPage([595, 842]);
+    page.drawText('PLACA', { x: 40, y: 760 }); page.drawText('ABC1D23', { x: 120, y: 760 });
+    page.drawText('RENAVAM', { x: 40, y: 720 }); page.drawText('12345678901', { x: 120, y: 720 });
+    page.drawText('CHASSI', { x: 40, y: 680 }); page.drawText('9BWZZZ377VT004251', { x: 120, y: 680 });
+    page.drawText('MARCA / MODELO', { x: 300, y: 760 }); page.drawText('VW GOL 1.0', { x: 300, y: 740 });
+    page.drawText('ANO FABRICAÇÃO', { x: 300, y: 700 }); page.drawText('2018', { x: 430, y: 700 });
+    page.drawText('ANO MODELO', { x: 300, y: 660 }); page.drawText('2019', { x: 430, y: 660 });
+    const file = fileFromPdf(await pdf.save(), 'crlv-ficticio.pdf'); const result = await extractDocumentData(file, undefined, undefined, 'VEHICLE_REGISTRATION');
+    expect(result.fields).toMatchObject({ placa: 'ABC1D23', renavam: '12345678901', chassi: '9BWZZZ377VT004251', marca_modelo: 'VW GOL 1.0', ano_fabricacao: '2018', ano_modelo: '2019' });
+    expect(result.positionedPages?.[0].elements.length).toBeGreaterThan(8); expect(result.sources.placa.method).toBe('PDF_TEXT')
+  }, 30_000)
+
+  it('não aceita /VERSÃO como marca/modelo e registra o candidato rejeitado', () => {
+    const result = interpretStructuredPages([{ page: 1, text: 'MARCA / MODELO /VERSÃO', width: 595, height: 842, source: 'PDF_TEXT', elements: [{ page: 1, text: 'MARCA / MODELO', x: 10, y: 10, width: 100, height: 10, source: 'PDF_TEXT' }, { page: 1, text: '/VERSÃO', x: 120, y: 10, width: 50, height: 10, source: 'PDF_TEXT' }] }], 'VEHICLE_REGISTRATION');
+    expect(result.fields.marca_modelo).toBeUndefined(); expect(result.candidates.some((candidate) => candidate.field === 'marca_modelo' && !candidate.valid)).toBe(true)
+  })
+
+  it('define regiões normalizadas da CNH sem tratar o QR Code como fonte de dados', () => {
+    const regions = documentRegions('OWNER_IDENTIFICATION')
+    expect(regions.map((region) => region.id)).toEqual(['owner-front', 'owner-mrz', 'owner-qr'])
+    expect(regions.filter((region) => region.fields.length).every((region) => region.x >= 0 && region.y >= 0 && region.x + region.width <= 1 && region.y + region.height <= 1)).toBe(true)
+    expect(regions.find((region) => region.id === 'owner-qr')?.fields).toEqual([])
+  })
+
+  it('lê uma fixture PDF real de identificação com rótulos compostos', async () => {
+    const pdf = await PDFDocument.create(); const page = pdf.addPage([595, 842]); page.drawText('NOME COMPLETO', { x: 40, y: 760 }); page.drawText('MARIA DA SILVA', { x: 40, y: 740 }); page.drawText('CPF: 529.982.247-25', { x: 40, y: 700 }); page.drawText('DOC. IDENTIDADE: 12.345.678', { x: 40, y: 660 }); page.drawText('ÓRG. EMISSOR: SSP UF: SP', { x: 40, y: 620 });
+    const file = fileFromPdf(await pdf.save(), 'cnh-ficticia.pdf'); const result = await extractDocumentData(file, undefined, undefined, 'OWNER_IDENTIFICATION');
+    expect(result.fields.nome).toBe('MARIA DA SILVA'); expect(result.fields.cpf).toBe('529.982.247-25'); expect(result.fields.rg).toBe('12.345.678')
+  }, 30_000)
 })

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.14
+
+- A interpretação documental passou a preservar a estrutura espacial do PDF.js e os blocos/palavras do Tesseract, combinando candidatos por proximidade, região, formato e origem sem substituir silenciosamente valores de menor qualidade.
+- Para CNH Digital, foram definidos recortes normalizados da frente de identificação e da MRZ; o QR Code é explicitamente excluído da interpretação automática e permanece apenas como região informativa.
+- O mesmo worker Tesseract local pode processar a página e os recortes, reportando separadamente imagem, confiança, tempo, origem e região no diagnóstico administrativo.
+- O diagnóstico administrativo agora exibe coordenadas, candidatos válidos/rejeitados, distância do rótulo, origem, confiança, campos ausentes e motivos de descarte, reutilizando o mesmo extrator local da jornada do cliente.
+- Adicionadas fixtures PDF fictícias reais para CRLV em múltiplas colunas e identificação com rótulos compostos; nenhum documento real, texto bruto ou chamada externa foi usado.
+- A validação real de OCR em navegador, documentos do proprietário e homologação visual permanecem pendentes.
+
 ## 0.11.13
 
 - Publicado o diagnóstico administrativo `Diagnóstico de leitura documental`, com seleção de documentos já anexados ao pedido e separação local das evidências de PDF.js, Tesseract, imagem renderizada, confiança, tempo, campos aproveitados, descartes e erros.

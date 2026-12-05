@@ -249,3 +249,9 @@ npm run build
 - Alterações comerciais devem criar ou reutilizar um rascunho compatível, publicar transacionalmente e preservar snapshots históricos.
 - Menus agrupados são reorganização visual; rotas administrativas, permissões e links diretos devem continuar funcionando.
 - Não criar migration para reorganização de interface ou alteração de valores administráveis nas estruturas existentes.
+
+### 0.11.14 — interpretação documental estruturada
+
+- A extração documental deve preservar posições e candidatos de PDF.js/Tesseract; não substituir silenciosamente resultados por texto linear ou pelo maior volume de caracteres.
+- O diagnóstico administrativo usa o mesmo extrator local da jornada do cliente, não persiste texto bruto, não transmite documentos a serviços externos e exige administrador autorizado.
+- Divergências, campos inválidos e valores sem associação espacial permanecem para conferência humana; não inventar dados nem declarar sucesso quando nenhum campo novo foi identificado.

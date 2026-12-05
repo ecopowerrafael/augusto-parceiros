@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.11.14 — interpretação documental estruturada
+
+- Branch dedicada `fix/0-11-14-structured-document-parser`, baseada na `main` `48161e086e1f9c6630170ecf5791ff79e4538795`; a `main` não foi alterada nesta etapa.
+- O diagnóstico confirmado da versão 0.11.13 indicou que o PDF.js e o Tesseract produziam texto, mas a interpretação linear não associava rótulos e valores corretamente. A correção preserva elementos posicionados, linhas, regiões, candidatos e motivos de rejeição para interpretar CRLV/CNH por proximidade e validação.
+- A prioridade é PDF.js estruturado, seguida por OCR local estruturado somente quando faltarem campos esperados. Divergências não são resolvidas silenciosamente: permanecem para conferência manual.
+- Para CNH Digital, o fluxo define regiões normalizadas de identificação frontal e MRZ para OCR local complementar; a região de QR Code não é interpretada nem enviada a serviço externo. A combinação continua sujeita à conferência humana.
+- Testes direcionados executados: 17 aprovados em 3 arquivos, incluindo fixtures PDF fictícias reais de CRLV em múltiplas colunas e identificação com rótulos compostos, além do plano de regiões da CNH. A suíte completa ainda não foi repetida nesta etapa.
+- Ainda pendentes: execução em Chromium, validação de OCR com documentos reais do proprietário, homologação visual autenticada e confirmação online na Hostinger. Não foram executados SQL remoto, migrations, APIs pagas ou alterações nos nove SQLs/PDFs protegidos.
+
 ## 0.11.12 — estabilidade do OCR local
 
 - Branch `fix/0-11-12-ocr-runtime-stability`, baseada na `main` `0207eb0a03ed276eec51f166d5a57ef36aede365`; a `main` não foi alterada nesta etapa.

@@ -1,5 +1,21 @@
 # Geração de resultados e documentos
 
+## 0.11.14 — diagnóstico e interpretação estruturada
+
+O extrator local mantém, por página, os elementos de texto do PDF.js com posição, tamanho e transformação, além das palavras/caixas/confiança fornecidas pelo Tesseract local. O interpretador agrupa linhas e candidatos por rótulo, proximidade, região e formato; valores divergentes, resíduos como `/VERSÃO` e campos rejeitados permanecem visíveis no diagnóstico para revisão humana.
+
+No painel administrativo `/admin/documentos-operacionais`, a seção `Diagnóstico de leitura documental` permite selecionar documentos já anexados ao pedido e analisar localmente texto PDF.js, texto OCR, imagem enviada ao OCR, confiança, tempo, campos, origem, candidatos, ausências, rejeições e erros. O conteúdo bruto não é persistido nem transmitido a serviços externos.
+
+CRLV prioriza placa, RENAVAM, chassi, marca/modelo e anos de fabricação/modelo; o ano de exercício não é usado como ano do veículo. Identificação prioriza nome, CPF, RG, órgão emissor e UF, evitando confundir o RG com `ÓRG. EMISSOR` e tratando MRZ apenas como sugestão de conferência. QR codes não são enviados a provedores externos nem usados para presumir dados.
+
+Fixtures PDF fictícias reais cobrem CRLV em múltiplas colunas e identificação com rótulos compostos. A validação do motor OCR em navegador e de documentos reais continua pendente; não declarar reconhecimento homologado sem evidência.
+
+### CNH Digital e OCR por regiões
+
+Quando faltam campos da identificação, a leitura local pode complementar a página inteira com recortes normalizados da região frontal e da zona de leitura mecânica. Os recortes são processados pelo mesmo worker Tesseract, com imagem, resolução, confiança, tempo e candidatos separados no diagnóstico. O MRZ só pode sugerir o nome quando sua estrutura for compatível; não é fonte presumida de CPF ou RG. O QR Code permanece fora da interpretação automática e nenhuma tentativa de decifração externa é realizada.
+
+Os recortes são heurísticos para acomodar formatos diferentes de CNH Digital e não substituem a conferência humana. O ambiente atual não executou OCR real de uma CNH Digital do proprietário nem comprovou a qualidade dos recortes em Chromium; essa homologação permanece pendente.
+
 ## 0.11.12 — estabilidade do OCR no navegador
 
 O OCR local usa Tesseract.js `7.0.0` e os assets da mesma versão publicados em `public/tesseract`. As URLs são construídas a partir de `window.location.origin`, sem domínio fixo ou CDN; o worker é iniciado com `workerBlobURL: false` e o `corePath` aponta para o diretório local, permitindo a seleção das variantes LSTM SIMD/relaxed-SIMD compatíveis com o dispositivo. O idioma usa `por.traineddata` descompactado (`gzip: false`).
