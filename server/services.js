@@ -56,12 +56,12 @@ const publicBillingName = (item) => item?.code === 'TRANSFER_FEE' ? 'Taxa de mod
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 async function timedQuery(pool, operation, sql, params, requestId = null) { const startedAt = Date.now(); try { const result = await pool.query(sql, params); console.log(JSON.stringify({ event: 'service_editor_query', requestId, operation, durationMs: Date.now() - startedAt })); return result } catch (error) { console.error(JSON.stringify({ event: 'service_editor_query_failed', requestId, operation, durationMs: Date.now() - startedAt, code: error.code || 'UNKNOWN', errno: error.errno || null, sqlState: error.sqlState || null })); throw error } }
 async function updateRow(table, rowId, values, mapping) { const entries = Object.entries(mapping).filter(([key]) => values[key] !== undefined); if (!entries.length) return 0; const set = entries.map(([, column]) => `${column} = ?`).join(', '); const params = entries.map(([key]) => values[key]); params.push(rowId); const [result] = await getDatabasePool().execute(`UPDATE ${table} SET ${set}, updated_at = UTC_TIMESTAMP() WHERE id = ?`, params); return result.affectedRows }
-const serviceSlug = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 170) || 'servico'
-const serviceCode = (value) => serviceSlug(value).replace(/-/g, '_').toUpperCase().slice(0, 56) || 'SERVICE'
+export const serviceSlugFromName = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 170) || 'servico'
+export const serviceCodeFromName = (value) => String(value || '').trim() ? serviceSlugFromName(value).replace(/-/g, '_').toUpperCase().slice(0, 56) : 'SERVICE'
 async function normalizeServicePayload(connection, payload) {
   const raw = { ...payload }
-  const baseCode = raw.code ? String(raw.code).trim().toUpperCase() : serviceCode(raw.name)
-  const baseSlug = raw.slug ? String(raw.slug).trim().toLowerCase() : serviceSlug(raw.name)
+  const baseCode = raw.code ? String(raw.code).trim().toUpperCase() : serviceCodeFromName(raw.name)
+  const baseSlug = raw.slug ? String(raw.slug).trim().toLowerCase() : serviceSlugFromName(raw.name)
   let code = baseCode; let slug = baseSlug; let suffix = 1
   while (true) {
     const [rows] = await connection.execute('SELECT code, slug FROM services WHERE code = ? OR slug = ? LIMIT 1 FOR UPDATE', [code, slug])
@@ -236,7 +236,7 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     try {
       const result = await withTransaction(async (connection) => { const data = await normalizeServicePayload(connection, request.body); const serviceId = id(); await connection.execute(`INSERT INTO services (id, code, name, slug, short_description, detailed_description, category, service_type, availability_mode, is_active, available_to_client, available_to_partner, display_order, general_guidance, internal_notes, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?, ?)`, [serviceId, data.code, data.name, data.slug, data.shortDescription || null, data.detailedDescription || null, data.category, data.serviceType, data.availabilityMode, data.displayOrder, data.generalGuidance || null, data.internalNotes || null, actor(request), actor(request)]); const versionId = await insertVersion(connection, serviceId, actor(request)); return { serviceId, versionId, code: data.code, slug: data.slug } })
       await writeAudit(actor(request), 'SERVICE_CREATED', 'service', result.serviceId, { versionId: result.versionId }); response.status(201).json(result)
-    } catch (error) { if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'SERVICE_CODE_OR_SLUG_ALREADY_EXISTS' }); throw error }
+    } catch (error) { if (error.code === 'INVALID_SERVICE_CONFIGURATION') return response.status(400).json({ error: error.code }); if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'SERVICE_CODE_OR_SLUG_ALREADY_EXISTS' }); throw error }
   })
 
   router.patch('/services/:serviceId', requireCsrf, async (request, response) => {
