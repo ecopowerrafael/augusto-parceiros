@@ -1251,6 +1251,6 @@ Próximo passo: homologação manual do fluxo de motor na Hostinger. Não inicia
 - A suíte local final passou com 88 arquivos e 550 testes, além de lint, typecheck, branding, build, sintaxe Node.js e `git diff --check` quando executados nesta revisão. Não houve MariaDB descartável, SQL remoto, alteração de preços reais ou homologação visual autenticada.
 # 0.11.9 — gestão unificada de serviços
 
-A branch `feature/0-11-9-service-management` contém a primeira entrega do gerenciador unificado em `/admin/servicos-e-precos`. A lista usa o catálogo persistido, com pesquisa, filtro de status, criação com identificadores gerados pelo backend, duplicação, ativação/desativação e exclusão protegida por histórico operacional. O editor legado permanece compatível em `/admin/configuracao-servicos`.
+A branch `feature/0-11-9-service-management` contém a entrega do gerenciador unificado em `/admin/servicos-e-precos`. A lista usa o catálogo persistido, com pesquisa, filtro de status/categoria, criação com identificadores gerados pelo backend, duplicação, ativação/desativação e exclusão protegida por histórico operacional. O editor declarativo permanece compatível em `/admin/configuracao-servicos`, com gestão de formulário, cobranças em rascunho, regras, documentos, consultas externas, mensagens e simulador.
 
-Ainda pendentes: homologação autenticada visual e execução real contra MariaDB da Hostinger; esta branch não foi integrada à `main` nem publicada.
+Ainda pendentes: homologação autenticada visual e execução real contra MariaDB da Hostinger; esta branch não foi integrada à `main` nem publicada. A suíte local final passou com 89 arquivos e 554 testes.
