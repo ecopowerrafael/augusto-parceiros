@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.18
+
+- Corrigida a seleção de regiões sobre a imagem do documento no calibrador, com coordenadas relativas a uma superfície única e suporte a mouse/toque, zoom e cancelamento de ponteiro.
+- O calibrador agora mantém múltiplas regiões independentes, permite testar uma ou todas, e exporta/importa o perfil completo sem dados documentais.
+- Adicionadas mensagens explícitas para falhas de importação e estados de campos configurados ou pendentes.
+
 ## 0.11.17
 
 - Adicionado modo de calibração visual no diagnóstico documental, com seleção por mouse/toque, movimento, redimensionamento e exclusão de regiões normalizadas.

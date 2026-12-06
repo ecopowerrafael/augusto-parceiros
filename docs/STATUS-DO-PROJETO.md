@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.11.18 — interação do calibrador documental
+
+- Branch dedicada `fix/0-11-18-calibration-interaction`, baseada na main `224abfb067afefb8e1b3c20e66bfba4e497dc8d7`; a main não foi alterada nesta etapa.
+- O calibrador usa uma superfície única para coordenadas normalizadas, permite seleção sobre a imagem, zoom, movimentação, redimensionamento, cancelamento e múltiplas regiões independentes.
+- Perfis locais exportam/importam todas as regiões válidas sem imagens ou dados pessoais; a persistência compartilhada continua pendente de homologação.
+
 ## 0.11.17 — calibração visual documental
 
 - Branch dedicada `feature/0-11-17-document-layout-calibration`, baseada na main `246398dd4e933845a1944d7fc77881a8677862a7`; a main não foi alterada.
