@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields } from './document-extraction'
+import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields, selectPublishedRecognitionProfile } from './document-extraction'
 import { documentRegions, interpretCalibratedPages, interpretStructuredPages } from './document-structured-parser'
 
 describe('extração documental local', () => {
@@ -172,6 +172,18 @@ describe('extração documental local', () => {
   it('interpreta uma região composta de identidade como RG, órgão emissor e UF', () => {
     const result = interpretCalibratedPages([{ page: 1, text: '12.345.678-9 SSP/SP', width: 1000, height: 700, source: 'PDF_TEXT', elements: [], regionId: 'identity' }], 'OWNER_IDENTIFICATION', { id: 'identity', label: 'Documento de identidade', x: 0, y: 0, width: 1, height: 1, fields: ['rg', 'orgaoExpedidor', 'ufExpedicao'], scope: 'page' })
     expect(result.fields).toMatchObject({ rg: '12.345.678-9', orgaoExpedidor: 'SSP', ufExpedicao: 'SP' })
+  })
+
+  it('prioriza o perfil padrão operacional e rejeita perfis publicados sem critérios', () => {
+    const region = { id: 'plate', label: 'Placa', x: 0, y: 0, width: 0.4, height: 0.2, fields: ['placa'], scope: 'page' as const }
+    const selected = selectPublishedRecognitionProfile([
+      { id: 'empty', name: 'Perfil vazio', version: 3, status: 'PUBLISHED', regions: [region], compatibility: { requiredTextPatterns: [] } },
+      { id: 'default', name: 'CRLV padrão', version: 3, status: 'PUBLISHED', isDefault: true, operationalReady: true, regions: [region], compatibility: { requiredTextPatterns: ['PLACA'] } },
+      { id: 'alternative', name: 'CRLV alternativo', version: 2, status: 'PUBLISHED', regions: [region], compatibility: { requiredTextPatterns: ['RENAVAM'] } },
+    ], { text: 'PLACA ABC1D23', positionedPages: [] })
+    expect(selected?.profile.id).toBe('default')
+    expect(selected?.decision.defaultProfileId).toBe('default')
+    expect(selected?.decision.regions).toBe(1)
   })
 
   it('define regiões individuais da CNH sem tratar o QR Code como fonte de dados', () => {

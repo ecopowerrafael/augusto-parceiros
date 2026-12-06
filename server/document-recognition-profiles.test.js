@@ -24,6 +24,13 @@ describe('perfis de reconhecimento documental', () => {
     expect(payload.strategy).toEqual({ pdfPriority: true, ocrFallback: true })
   })
 
+  it('marca como operacional somente o payload com critérios e regiões', () => {
+    const profile = normalizeDocumentRecognitionProfileInput({ name: 'CRLV padrão', documentType: 'VEHICLE_REGISTRATION', regions, compatibility: { requiredTextPatterns: ['PLACA', 'RENAVAM'] }, strategy: { defaultForDocumentType: true } })
+    expect(profile.compatibility.requiredTextPatterns).toEqual(['PLACA', 'RENAVAM'])
+    expect(profile.strategy.defaultForDocumentType).toBe(true)
+    expect(profile.regions).toHaveLength(1)
+  })
+
   it('rejeita regiões fora dos limites normalizados', () => {
     expect(() => normalizeDocumentRecognitionProfileInput({ name: 'Inválido', documentType: 'VEHICLE_REGISTRATION', regions: [{ ...regions[0], x: 0.9, width: 0.2 }] })).toThrow('DOCUMENT_PROFILE_REGION_INVALID')
   })

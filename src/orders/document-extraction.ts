@@ -3,7 +3,7 @@ import { documentRegions, expectedDocumentFields, interpretCalibratedPages, inte
 
 export type ExtractionMethod = 'PDF_TEXT' | 'OCR'
 export type DocumentCode = 'VEHICLE_REGISTRATION' | 'OWNER_IDENTIFICATION' | 'INSPECTION_REPORT' | 'PROOF_OF_ADDRESS' | 'ATPV_RECEIPT' | 'OTHER'
-export type RecognitionProfileApplication = { mode: 'AUTO' | 'MANUAL' | 'CALIBRATION' | 'NONE'; id?: string; name?: string; version?: number; status?: string; regions: number; compatible: boolean; reason: string }
+export type RecognitionProfileApplication = { mode: 'AUTO' | 'MANUAL' | 'CALIBRATION' | 'NONE'; id?: string; name?: string; version?: number; status?: string; regions: number; compatible: boolean; reason: string; criteria?: string[]; profilesReceived?: number; defaultProfileId?: string }
 export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[]; calibrationResults?: Array<{ regionId: string; label: string; field: string; textDigital: string; textOcr: string; value?: string; source?: ExtractionMethod | 'MRZ'; confidence?: number; valid: boolean; reason?: string }>; recognitionProfile?: RecognitionProfileApplication }
 type Progress = (value: number, message: string) => void
 type PageText = StructuredPage
@@ -183,7 +183,7 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   return { text: allPages.map((item) => item.text).join('\n'), method, confidence, page: Object.values(interpreted.sources)[0]?.page, fields: interpreted.fields, sources: interpreted.sources, candidates: interpreted.candidates, positionedPages: allPages, calibrationResults: regions.length ? calibrationResults : undefined }
 }
 
-type PublishedRecognitionProfile = { id: string; name: string; version: number; status: string; regions: StructuredRegion[]; compatibility?: { requiredTextPatterns?: string[]; minPageAspectRatio?: number; maxPageAspectRatio?: number } }
+type PublishedRecognitionProfile = { id: string; name: string; version: number; status: string; regions: StructuredRegion[]; isDefault?: boolean; operationalReady?: boolean; compatibility?: { requiredTextPatterns?: string[]; minPageAspectRatio?: number; maxPageAspectRatio?: number } }
 export function evaluatePublishedProfileCompatibility(profile: Pick<PublishedRecognitionProfile, 'compatibility'>, result: Pick<ExtractedDocumentData, 'text' | 'positionedPages'>) {
   const patterns = profile.compatibility?.requiredTextPatterns || []
   if (!patterns.length) return { matches: false, reason: 'O perfil publicado não possui critérios de compatibilidade configurados.' }
@@ -193,18 +193,23 @@ export function evaluatePublishedProfileCompatibility(profile: Pick<PublishedRec
   if (page && profile.compatibility?.maxPageAspectRatio && page.width / page.height > profile.compatibility.maxPageAspectRatio) return { matches: false, reason: 'A proporção da página está acima do limite do perfil.' }
   return { matches: true, reason: 'Critérios de compatibilidade atendidos.' }
 }
+export function selectPublishedRecognitionProfile(profiles: PublishedRecognitionProfile[], result: Pick<ExtractedDocumentData, 'text' | 'positionedPages'>) {
+  const operational = profiles.filter((profile) => profile.operationalReady !== false && Boolean(profile.regions?.length) && Boolean(profile.compatibility?.requiredTextPatterns?.length))
+  const defaultProfile = operational.find((profile) => profile.isDefault)
+  for (const profile of [...(defaultProfile ? [defaultProfile] : []), ...operational.filter((item) => item.id !== defaultProfile?.id)]) {
+    const compatibility = evaluatePublishedProfileCompatibility(profile, result)
+    if (compatibility.matches) return { profile, decision: { mode: 'AUTO' as const, id: profile.id, name: profile.name, version: profile.version, status: profile.status, regions: profile.regions.length, compatible: true, reason: compatibility.reason, criteria: profile.compatibility?.requiredTextPatterns, profilesReceived: profiles.length, defaultProfileId: defaultProfile?.id } }
+  }
+  const first = profiles[0]
+  return first ? { profile: first, decision: { mode: 'AUTO' as const, id: first.id, name: first.name, version: first.version, status: first.status, regions: 0, compatible: false, reason: operational.length ? 'Nenhum perfil operacional publicado é compatível com este documento.' : 'Nenhum perfil publicado possui critérios e regiões suficientes para reconhecimento automático.', criteria: first.compatibility?.requiredTextPatterns, profilesReceived: profiles.length, defaultProfileId: defaultProfile?.id } } : null
+}
 async function publishedProfileFor(documentCode: DocumentCode, result: ExtractedDocumentData): Promise<{ profile: PublishedRecognitionProfile; decision: RecognitionProfileApplication } | null> {
   if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return null
   try {
     const response = await fetch(`/api/document-recognition-profiles/published?documentType=${encodeURIComponent(documentCode)}`, { credentials: 'include' })
     if (!response.ok) return null
     const body = await response.json() as { profiles?: PublishedRecognitionProfile[] }
-    for (const profile of body.profiles || []) {
-      const compatibility = evaluatePublishedProfileCompatibility(profile, result)
-      if (compatibility.matches && profile.regions.length) return { profile, decision: { mode: 'AUTO', id: profile.id, name: profile.name, version: profile.version, status: profile.status, regions: profile.regions.length, compatible: true, reason: compatibility.reason } }
-    }
-    const first = body.profiles?.[0]
-    return first ? { profile: first, decision: { mode: 'AUTO', id: first.id, name: first.name, version: first.version, status: first.status, regions: 0, compatible: false, reason: evaluatePublishedProfileCompatibility(first, result).reason } } : null
+    return selectPublishedRecognitionProfile(body.profiles || [], result)
   } catch { return null }
 }
 export async function extractDocumentData(file: File, progress: Progress = () => undefined, signal?: AbortSignal, documentCode: DocumentCode = 'OTHER', diagnostics?: ExtractionDiagnostics, calibrationRegion?: StructuredRegion, calibrationRegions: StructuredRegion[] = []): Promise<ExtractedDocumentData> {

@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.11.28 — seleção operacional de perfis documentais
+
+- A publicação exige `requiredTextPatterns` e regiões; perfis incompletos permanecem preservados, mas não são usados automaticamente.
+- O administrador pode definir um perfil publicado como padrão por tipo documental e propor critérios a partir das regiões existentes.
+- A jornada prioriza o padrão, testa compatibilidade estrutural e usa alternativas compatíveis; sem compatibilidade, mantém fallback genérico explícito.
+- O diagnóstico administrativo exibe perfil selecionado, padrão, critérios, quantidade de perfis avaliados, regiões e motivo do fallback.
+- A validação funcional com os perfis reais da Hostinger continua pendente até homologação do proprietário.
+
 ## 0.11.27 — integridade dos critérios de perfis documentais
 
 - O gerenciador administrativo usa uma única fonte de verdade para regiões e `requiredTextPatterns` quando o calibrador está incorporado.

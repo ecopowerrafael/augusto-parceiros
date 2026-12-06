@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.28
+
+- Perfis sem critérios ou regiões não podem mais ser publicados como aptos ao reconhecimento automático.
+- Adicionado perfil padrão por tipo documental, com seleção segura e fallback explícito entre perfis compatíveis.
+- O diagnóstico administrativo informa perfis avaliados, padrão, critérios e motivo do fallback.
+- Perfis existentes podem receber critérios derivados dos campos já calibrados, sem redesenhar regiões.
+
 ## 0.11.27
 
 - Unificado o estado de regiões e critérios de compatibilidade entre o gerenciador de perfis e o calibrador controlado.
