@@ -335,4 +335,4 @@ Gerenciador unificado de serviços em implementação na branch `feature/0-11-9-
 # 0.11.20 — perfis documentais
 
 - [x] Calibrador reutilizado no diagnóstico e preparado para perfis versionados persistidos.
-- [ ] Importar e homologar manualmente a Migration 032 e testar perfis publicados com documentos reais.
+- [x] Migration 032 importada e validada manualmente; permanece pendente a homologação funcional dos perfis com documentos reais.

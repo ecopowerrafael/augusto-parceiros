@@ -1159,4 +1159,5 @@
 
 - Persistência versionada de perfis de reconhecimento documental, com importação do JSON do calibrador, publicação administrativa e endpoint seguro para perfis publicados.
 - Diagnóstico reutiliza regiões calibradas na execução convencional e normaliza o rótulo documental de marca/modelo.
+- Migration 032 instalada e validada manualmente pelo proprietário no MariaDB da Hostinger.
 
