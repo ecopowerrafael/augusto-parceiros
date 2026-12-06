@@ -11,6 +11,19 @@ describe('perfis de reconhecimento documental', () => {
     expect(JSON.stringify(profile)).not.toContain('CPF')
   })
 
+  it('preserva o payload completo de compatibilidade e regiões compostas', () => {
+    const payload = normalizeDocumentRecognitionProfileInput({
+      name: 'CNH calibrada',
+      documentType: 'OWNER_IDENTIFICATION',
+      regions: [{ ...regions[0], id: 'identity', fields: ['rg', 'orgaoExpedidor', 'ufExpedicao'] }],
+      compatibility: { requiredTextPatterns: ['NOME', 'CPF', 'RG'] },
+      strategy: { pdfPriority: true, ocrFallback: true }
+    })
+    expect(payload.compatibility.requiredTextPatterns).toEqual(['NOME', 'CPF', 'RG'])
+    expect(payload.regions[0].fields).toEqual(['rg', 'orgaoExpedidor', 'ufExpedicao'])
+    expect(payload.strategy).toEqual({ pdfPriority: true, ocrFallback: true })
+  })
+
   it('rejeita regiões fora dos limites normalizados', () => {
     expect(() => normalizeDocumentRecognitionProfileInput({ name: 'Inválido', documentType: 'VEHICLE_REGISTRATION', regions: [{ ...regions[0], x: 0.9, width: 0.2 }] })).toThrow('DOCUMENT_PROFILE_REGION_INVALID')
   })

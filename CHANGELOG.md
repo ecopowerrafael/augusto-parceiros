@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.27
+
+- Unificado o estado de regiões e critérios de compatibilidade entre o gerenciador de perfis e o calibrador controlado.
+- O salvamento valida o payload retornado pelo backend e interrompe a publicação quando critérios enviados não são preservados.
+- Perfis existentes podem ser complementados e publicados sem recalibrar regiões; a jornada mantém o fallback quando não há critérios compatíveis.
+
 ## 0.11.26
 
 - Integrada a compatibilidade de perfis documentais publicados ao gerenciador e à jornada de leitura.

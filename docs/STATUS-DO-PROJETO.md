@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.11.27 — integridade dos critérios de perfis documentais
+
+- O gerenciador administrativo usa uma única fonte de verdade para regiões e `requiredTextPatterns` quando o calibrador está incorporado.
+- O salvamento compara os critérios enviados com a resposta persistida e bloqueia a publicação se houver perda; perfis publicados sem critérios permanecem fora do matching automático.
+- A atualização pode complementar perfis existentes sem refazer a calibração. A validação online com MariaDB real e documentos reais continua pendente.
+
 ## 0.11.26 — compatibilidade automática de perfis documentais
 
 - O gerenciador preserva critérios de compatibilidade, regiões e nome ao integrar o calibrador; a jornada usa perfis publicados somente quando os critérios atendem ao documento.
