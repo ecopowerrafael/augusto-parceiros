@@ -2165,3 +2165,26 @@ WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name 
   AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('operational_workflow_steps', 'service_order_tasks', 'user_notifications')) = 3
   AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'service_order_tasks' AND column_name IN ('order_id','task_code','task_type','status','priority','metadata_json')) = 6
   AND (SELECT COUNT(*) FROM `u891593158_doc`.`operational_workflow_steps` ws WHERE ws.id LIKE '03000000-%') = 12;
+
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`document_recognition_profiles` (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  profile_key VARCHAR(80) NOT NULL,
+  name VARCHAR(180) NOT NULL,
+  description VARCHAR(500) NULL,
+  document_type VARCHAR(40) NOT NULL,
+  version_no INT NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'DRAFT',
+  compatibility_json JSON NOT NULL,
+  regions_json JSON NOT NULL,
+  strategy_json JSON NOT NULL,
+  technical_params_json JSON NULL,
+  created_by CHAR(36) NULL,
+  updated_by CHAR(36) NULL,
+  published_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_document_recognition_profile_version (profile_key, version_no),
+  KEY idx_document_recognition_profile_status (document_type, status),
+  CONSTRAINT fk_document_recognition_profile_created_by FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_document_recognition_profile_updated_by FOREIGN KEY (updated_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

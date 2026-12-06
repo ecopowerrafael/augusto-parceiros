@@ -15,6 +15,7 @@ import { createOrderRouter } from './orders.js'
 import { createWalletRouter } from './wallet.js'
 import { createConsultationRouter } from './consultations.js'
 import { createDocumentTemplateRouter } from './document-templates.js'
+import { createDocumentRecognitionProfilesRouter } from './document-recognition-profiles.js'
 import { createClientDocumentGenerationRouter, createDocumentGenerationRouter } from './document-generation-routes.js'
 import { createOperationalAutomationRouter } from './operational-automation.js'
 import { HYBRID_SERVICES, createCommercialConfigRouter, isCommercialBillingReady } from './commercial-config.js'
@@ -775,6 +776,7 @@ app.use(createConsultationRouter({ databaseRequired, activeAccount }))
 app.use('/api/partner', createPartnerServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin', createServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin', createDocumentTemplateRouter({ databaseRequired, activeAccount }))
+app.use('/api', createDocumentRecognitionProfilesRouter({ databaseRequired, activeAccount }))
 app.use('/api/orders/admin', createDocumentGenerationRouter({ databaseRequired }))
 app.use('/api', createOperationalAutomationRouter({ databaseRequired }))
 app.use('/api/admin/motor', createMotorRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))

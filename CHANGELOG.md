@@ -1155,3 +1155,8 @@
 - adiciona o gerenciador unificado de serviços persistidos, com pesquisa, filtros, criação com código/slug automáticos, duplicação e ciclo de vida seguro;
 - preserva o editor declarativo legado para configurações detalhadas e não cria migration.
 
+# 0.11.20
+
+- Persistência versionada de perfis de reconhecimento documental, com importação do JSON do calibrador, publicação administrativa e endpoint seguro para perfis publicados.
+- Diagnóstico reutiliza regiões calibradas na execução convencional e normaliza o rótulo documental de marca/modelo.
+

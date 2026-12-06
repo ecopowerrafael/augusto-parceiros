@@ -35,6 +35,7 @@ import { orderPathForRole } from './order-access'
 import { isSessionRequired, safeReturnPath, SessionRequiredNotice, sessionMessage } from './SessionRequiredNotice'
 import { ClientPaymentsPage, ClientRegularizationsPage, ClientSupportPage } from './ClientExperiencePages'
 import { DocumentTemplatesAdminPage } from '../orders/DocumentTemplatesAdminPage'
+import { DocumentRecognitionProfilesAdminPage } from '../orders/DocumentRecognitionProfilesAdminPage'
 import { RepresentativeAdminPage } from '../orders/RepresentativeAdminPage'
 import { OperationalCenterPage } from '../orders/OperationalCenterPage'
 import { AdminOrderDetailPage } from '../orders/AdminOrderDetailPage'
@@ -192,7 +193,7 @@ function ClientNavigation() { return <SharedNavigation role="CLIENT" /> }
 function SharedNavigation({ role }: { role: MobileRole }) { const groups = role === 'ADMINISTRATOR' ? adminNavigationGroups() : [{ label: '', items: roleNavigation(role) }]; return <nav className="admin-navigation" aria-label={role === 'ADMINISTRATOR' ? 'Navegação administrativa' : role === 'PARTNER' ? 'Navegação do parceiro' : 'Navegação do cliente'}>{groups.map((group) => <div className="admin-navigation-group" key={group.label || 'navigation'}>{group.label && <span className="admin-navigation-group-label">{group.label}</span>}{group.items.map(({ href, label, icon, disabled }) => <NavItem key={label} href={href} label={label} icon={icon} disabled={disabled} />)}</div>)}</nav> }
 const adminTabsForPath = (path: string) => {
   const groups = [
-    { paths: ['/admin/documentos-operacionais', '/admin/modelos-documentos', '/admin/dados-procurador'], items: [['/admin/documentos-operacionais', 'Documentos operacionais'], ['/admin/modelos-documentos', 'Modelos de documentos'], ['/admin/dados-procurador', 'Dados do procurador']] },
+    { paths: ['/admin/documentos-operacionais', '/admin/perfis-documentais', '/admin/modelos-documentos', '/admin/dados-procurador'], items: [['/admin/documentos-operacionais', 'Documentos operacionais'], ['/admin/perfis-documentais', 'Perfis de reconhecimento'], ['/admin/modelos-documentos', 'Modelos de documentos'], ['/admin/dados-procurador', 'Dados do procurador']] },
     { paths: ['/admin/servicos-e-precos', '/admin/catalogo-modificacoes', '/admin/consultas'], items: [['/admin/servicos-e-precos', 'Serviços e preços'], ['/admin/catalogo-modificacoes', 'Catálogo de modificações'], ['/admin/consultas', 'Consultas']] },
     { paths: ['/admin/saques', '/admin/comissoes'], items: [['/admin/saques', 'Saques'], ['/admin/comissoes', 'Comissões']] },
     { paths: ['/admin/configuracoes', '/admin/chaves-api', '/admin/documentos-legais', '/admin/central-operacional'], items: [['/admin/configuracoes', 'Configurações gerais'], ['/admin/chaves-api', 'Integrações e APIs'], ['/admin/documentos-legais', 'Documentos legais'], ['/admin/central-operacional', 'Central operacional']] },
@@ -422,6 +423,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path.startsWith('/admin/servicos-solicitados/')) return <AdminOrderDetailPage user={user} orderId={decodeURIComponent(path.slice('/admin/servicos-solicitados/'.length))} />
     if (path === '/admin/servicos-solicitados') return <PremiumAdminOrdersPage user={user} />
     if (path === '/admin/documentos-operacionais') return <AdminOperationalDocumentsPage user={user} />
+    if (path === '/admin/perfis-documentais') return <DocumentRecognitionProfilesAdminPage user={user} />
     if (path === '/admin/modelos-documentos') return <DocumentTemplatesAdminPage user={user} />
     if (path === '/admin/dados-procurador') return <RepresentativeAdminPage user={user} />
     if (path === '/admin/central-operacional') return <OperationalCenterPage user={user} />

@@ -332,3 +332,7 @@ Em preparação na branch `feature/0-10-1-premium-foundation`: alinhamento de nu
 # 0.11.9 — em homologação na branch
 
 Gerenciador unificado de serviços em implementação na branch `feature/0-11-9-service-management`, sem alteração estrutural de banco. A integração na `main` depende das validações direcionadas e homologação administrativa.
+# 0.11.20 — perfis documentais
+
+- [x] Calibrador reutilizado no diagnóstico e preparado para perfis versionados persistidos.
+- [ ] Importar e homologar manualmente a Migration 032 e testar perfis publicados com documentos reais.

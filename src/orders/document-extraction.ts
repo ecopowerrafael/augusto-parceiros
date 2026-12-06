@@ -182,9 +182,23 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   return { text: allPages.map((item) => item.text).join('\n'), method, confidence, page: Object.values(interpreted.sources)[0]?.page, fields: interpreted.fields, sources: interpreted.sources, candidates: interpreted.candidates, positionedPages: allPages, calibrationResults: regions.length ? calibrationResults : undefined }
 }
 
+type PublishedRecognitionProfile = { regions: StructuredRegion[]; compatibility?: { requiredTextPatterns?: string[]; minPageAspectRatio?: number; maxPageAspectRatio?: number } }
+function profileMatches(profile: PublishedRecognitionProfile, result: ExtractedDocumentData) {
+  const patterns = profile.compatibility?.requiredTextPatterns || []
+  if (!patterns.length || !profile.regions.length) return false
+  if (!patterns.every((pattern) => { try { return new RegExp(pattern, 'i').test(result.text) } catch { return false } })) return false
+  const page = result.positionedPages?.[0]
+  if (page && profile.compatibility?.minPageAspectRatio && page.width / page.height < profile.compatibility.minPageAspectRatio) return false
+  if (page && profile.compatibility?.maxPageAspectRatio && page.width / page.height > profile.compatibility.maxPageAspectRatio) return false
+  return true
+}
+async function publishedProfileFor(documentCode: DocumentCode, result: ExtractedDocumentData): Promise<StructuredRegion[] | null> {
+  if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return null
+  try { const response = await fetch(`/api/document-recognition-profiles/published?documentType=${encodeURIComponent(documentCode)}`, { credentials: 'include' }); if (!response.ok) return null; const body = await response.json() as { profiles?: PublishedRecognitionProfile[] }; return body.profiles?.find((profile) => profileMatches(profile, result))?.regions || null } catch { return null }
+}
 export async function extractDocumentData(file: File, progress: Progress = () => undefined, signal?: AbortSignal, documentCode: DocumentCode = 'OTHER', diagnostics?: ExtractionDiagnostics, calibrationRegion?: StructuredRegion, calibrationRegions: StructuredRegion[] = []): Promise<ExtractedDocumentData> {
   const controller = new AbortController(); let timedOut = false; const onAbort = () => controller.abort(); const onTimeout = () => { timedOut = true; controller.abort() }; const timer = setTimeout(onTimeout, OCR_TIMEOUTS.total)
   if (signal?.aborted) controller.abort(); else signal?.addEventListener('abort', onAbort, { once: true })
-  try { return await extractDocumentDataInternal(file, progress, controller.signal, documentCode, diagnostics, calibrationRegion, calibrationRegions) } catch (error) { if (timedOut) throw new Error('A leitura dos documentos excedeu o tempo limite.'); throw error }
+  try { const initial = await extractDocumentDataInternal(file, progress, controller.signal, documentCode, diagnostics, calibrationRegion, calibrationRegions); if (calibrationRegion || calibrationRegions.length) return initial; const regions = await publishedProfileFor(documentCode, initial); return regions?.length ? extractDocumentDataInternal(file, progress, controller.signal, documentCode, diagnostics, regions.length === 1 ? regions[0] : undefined, regions) : initial } catch (error) { if (timedOut) throw new Error('A leitura dos documentos excedeu o tempo limite.'); throw error }
   finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort) }
 }

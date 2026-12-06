@@ -1,0 +1,59 @@
+import express from 'express'
+import { randomUUID } from 'node:crypto'
+import { getDatabasePool, withTransaction } from './database.js'
+import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
+
+const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
+const documentTypes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'OTHER'])
+const fields = new Set(['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'numeroMotor'])
+const asJson = (value, fallback) => { try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback } catch { return fallback } }
+const profileView = (row, includePrivate = true) => ({
+  id: row.id, profileKey: row.profile_key, name: row.name, description: row.description,
+  documentType: row.document_type, version: Number(row.version_no), status: row.status,
+  compatibility: asJson(row.compatibility_json, {}), regions: asJson(row.regions_json, []),
+  strategy: asJson(row.strategy_json, {}), technicalParams: includePrivate ? asJson(row.technical_params_json, {}) : undefined,
+  publishedAt: row.published_at, createdAt: row.created_at, updatedAt: row.updated_at,
+})
+
+export function normalizeDocumentRecognitionProfileInput(body = {}) {
+  const compatibility = body.compatibility && typeof body.compatibility === 'object' ? body.compatibility : {}
+  const regions = Array.isArray(body.regions) ? body.regions : []
+  if (!documentTypes.has(String(body.documentType))) throw Object.assign(new Error('DOCUMENT_PROFILE_TYPE_INVALID'), { code: 'DOCUMENT_PROFILE_TYPE_INVALID' })
+  if (!regions.length || regions.length > 32) throw Object.assign(new Error('DOCUMENT_PROFILE_REGIONS_REQUIRED'), { code: 'DOCUMENT_PROFILE_REGIONS_REQUIRED' })
+  const normalizedRegions = regions.map((region) => ({
+    id: String(region.id || randomUUID()).slice(0, 80), label: String(region.label || '').trim().slice(0, 120),
+    x: Number(region.x), y: Number(region.y), width: Number(region.width), height: Number(region.height),
+    fields: Array.isArray(region.fields) ? region.fields.map(String).filter((field) => fields.has(field)).slice(0, 4) : [],
+    scope: region.scope ? String(region.scope).slice(0, 40) : undefined,
+  }))
+  if (normalizedRegions.some((region) => !region.label || region.fields.length === 0 || [region.x, region.y, region.width, region.height].some((value) => !Number.isFinite(value) || value < 0) || region.x + region.width > 1 || region.y + region.height > 1)) throw Object.assign(new Error('DOCUMENT_PROFILE_REGION_INVALID'), { code: 'DOCUMENT_PROFILE_REGION_INVALID' })
+  return { name: String(body.name || '').trim().slice(0, 180), description: String(body.description || '').trim().slice(0, 500) || null, documentType: String(body.documentType), compatibility, regions: normalizedRegions, strategy: body.strategy && typeof body.strategy === 'object' ? body.strategy : { pdfPriority: true, ocrFallback: true }, technicalParams: body.technicalParams && typeof body.technicalParams === 'object' ? body.technicalParams : {} }
+}
+
+export function createDocumentRecognitionProfilesRouter({ databaseRequired, activeAccount }) {
+  const router = express.Router()
+  router.get('/document-recognition-profiles/published', databaseRequired, requireAuth, activeAccount, asyncRoute(async (request, response) => {
+    const type = String(request.query.documentType || '').trim()
+    const params = type && documentTypes.has(type) ? [type] : []
+    const [rows] = await getDatabasePool().execute(`SELECT id, profile_key, name, description, document_type, version_no, status, compatibility_json, regions_json, strategy_json, published_at, created_at, updated_at FROM document_recognition_profiles WHERE status = 'PUBLISHED' ${params.length ? 'AND document_type = ?' : ''} ORDER BY document_type, profile_key, version_no DESC`, params)
+    response.json({ profiles: rows.map((row) => profileView(row, false)) })
+  }))
+  router.use('/admin/document-recognition-profiles', databaseRequired, requireAuth, requireRole('ADMINISTRATOR'), activeAccount)
+  router.get('/admin/document-recognition-profiles', asyncRoute(async (_request, response) => { const [rows] = await getDatabasePool().execute('SELECT * FROM document_recognition_profiles ORDER BY profile_key, version_no DESC'); response.json({ profiles: rows.map((row) => profileView(row)) }) }))
+  router.post('/admin/document-recognition-profiles', requireCsrf, asyncRoute(async (request, response) => {
+    const input = normalizeDocumentRecognitionProfileInput(request.body); if (!input.name) return response.status(400).json({ error: 'DOCUMENT_PROFILE_NAME_REQUIRED' })
+    const key = String(request.body.profileKey || input.name).toUpperCase().replace(/[^A-Z0-9_]+/g, '_').replace(/^_|_$/g, '').slice(0, 80) || `PROFILE_${randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()}`
+    const id = randomUUID(); const [[latest]] = await getDatabasePool().execute('SELECT COALESCE(MAX(version_no), 0) AS version_no FROM document_recognition_profiles WHERE profile_key = ?', [key])
+    await withTransaction(async (connection) => { await connection.execute('INSERT INTO document_recognition_profiles (id, profile_key, name, description, document_type, version_no, status, compatibility_json, regions_json, strategy_json, technical_params_json, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, \'DRAFT\', ?, ?, ?, ?, ?, ?)', [id, key, input.name, input.description, input.documentType, Number(latest.version_no) + 1, JSON.stringify(input.compatibility), JSON.stringify(input.regions), JSON.stringify(input.strategy), JSON.stringify(input.technicalParams), request.auth.user.id, request.auth.user.id]); await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_RECOGNITION_PROFILE_CREATED', 'document_recognition_profile', id, { profileKey: key, version: Number(latest.version_no) + 1 }) })
+    const [[row]] = await getDatabasePool().execute('SELECT * FROM document_recognition_profiles WHERE id = ?', [id]); response.status(201).json({ profile: profileView(row) })
+  }))
+  router.patch('/admin/document-recognition-profiles/:id', requireCsrf, asyncRoute(async (request, response) => {
+    const [[current]] = await getDatabasePool().execute('SELECT * FROM document_recognition_profiles WHERE id = ?', [request.params.id]); if (!current) return response.status(404).json({ error: 'DOCUMENT_PROFILE_NOT_FOUND' }); if (current.status !== 'DRAFT') return response.status(409).json({ error: 'DOCUMENT_PROFILE_PUBLISHED_IMMUTABLE' })
+    const input = normalizeDocumentRecognitionProfileInput({ ...profileView(current), ...request.body }); await withTransaction(async (connection) => { await connection.execute('UPDATE document_recognition_profiles SET name = ?, description = ?, compatibility_json = ?, regions_json = ?, strategy_json = ?, technical_params_json = ?, updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [input.name, input.description, JSON.stringify(input.compatibility), JSON.stringify(input.regions), JSON.stringify(input.strategy), JSON.stringify(input.technicalParams), request.auth.user.id, current.id]); await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_RECOGNITION_PROFILE_UPDATED', 'document_recognition_profile', current.id, { version: current.version_no }) }); const [[row]] = await getDatabasePool().execute('SELECT * FROM document_recognition_profiles WHERE id = ?', [current.id]); response.json({ profile: profileView(row) })
+  }))
+  router.post('/admin/document-recognition-profiles/:id/duplicate', requireCsrf, asyncRoute(async (request, response) => { const [[current]] = await getDatabasePool().execute('SELECT * FROM document_recognition_profiles WHERE id = ?', [request.params.id]); if (!current) return response.status(404).json({ error: 'DOCUMENT_PROFILE_NOT_FOUND' }); const id = randomUUID(); const [[latest]] = await getDatabasePool().execute('SELECT COALESCE(MAX(version_no), 0) AS version_no FROM document_recognition_profiles WHERE profile_key = ?', [current.profile_key]); await withTransaction(async (connection) => { await connection.execute('INSERT INTO document_recognition_profiles (id, profile_key, name, description, document_type, version_no, status, compatibility_json, regions_json, strategy_json, technical_params_json, created_by, updated_by) SELECT ?, profile_key, name, description, document_type, ?, \'DRAFT\', compatibility_json, regions_json, strategy_json, technical_params_json, ?, ? FROM document_recognition_profiles WHERE id = ?', [id, Number(latest.version_no) + 1, request.auth.user.id, request.auth.user.id, current.id]); await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_RECOGNITION_PROFILE_DUPLICATED', 'document_recognition_profile', id, { sourceId: current.id }) }); const [[row]] = await getDatabasePool().execute('SELECT * FROM document_recognition_profiles WHERE id = ?', [id]); response.status(201).json({ profile: profileView(row) }) }))
+  router.post('/admin/document-recognition-profiles/:id/publish', requireCsrf, asyncRoute(async (request, response) => { let id = request.params.id; await withTransaction(async (connection) => { const [[row]] = await connection.execute('SELECT * FROM document_recognition_profiles WHERE id = ? FOR UPDATE', [id]); if (!row) throw Object.assign(new Error('DOCUMENT_PROFILE_NOT_FOUND'), { code: 'DOCUMENT_PROFILE_NOT_FOUND' }); if (row.status !== 'DRAFT') throw Object.assign(new Error('DOCUMENT_PROFILE_DRAFT_REQUIRED'), { code: 'DOCUMENT_PROFILE_DRAFT_REQUIRED' }); await connection.execute('UPDATE document_recognition_profiles SET status = \'ARCHIVED\' WHERE profile_key = ? AND status = \'PUBLISHED\'', [row.profile_key]); await connection.execute('UPDATE document_recognition_profiles SET status = \'PUBLISHED\', published_at = UTC_TIMESTAMP(), updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [request.auth.user.id, id]); await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_RECOGNITION_PROFILE_PUBLISHED', 'document_recognition_profile', id, { profileKey: row.profile_key, version: row.version_no }) }); const [[row]] = await getDatabasePool().execute('SELECT * FROM document_recognition_profiles WHERE id = ?', [id]); response.json({ profile: profileView(row) }) }))
+  router.post('/admin/document-recognition-profiles/:id/deactivate', requireCsrf, asyncRoute(async (request, response) => { await withTransaction(async (connection) => { const [[row]] = await connection.execute('SELECT id, status, profile_key, version_no FROM document_recognition_profiles WHERE id = ? FOR UPDATE', [request.params.id]); if (!row) throw Object.assign(new Error('DOCUMENT_PROFILE_NOT_FOUND'), { code: 'DOCUMENT_PROFILE_NOT_FOUND' }); await connection.execute("UPDATE document_recognition_profiles SET status = 'ARCHIVED', updated_by = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?", [request.auth.user.id, row.id]); await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_RECOGNITION_PROFILE_ARCHIVED', 'document_recognition_profile', row.id, { profileKey: row.profile_key, version: row.version_no }) }); response.json({ archived: true }) }))
+  router.delete('/admin/document-recognition-profiles/:id', requireCsrf, asyncRoute(async (request, response) => { const [[row]] = await getDatabasePool().execute('SELECT id, status FROM document_recognition_profiles WHERE id = ?', [request.params.id]); if (!row) return response.status(404).json({ error: 'DOCUMENT_PROFILE_NOT_FOUND' }); if (row.status !== 'DRAFT') return response.status(409).json({ error: 'DOCUMENT_PROFILE_DRAFT_ONLY' }); await getDatabasePool().execute('DELETE FROM document_recognition_profiles WHERE id = ?', [row.id]); response.status(204).end() }))
+  return router
+}

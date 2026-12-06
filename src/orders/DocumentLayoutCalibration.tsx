@@ -14,13 +14,13 @@ const fieldOptions: Record<DocumentCode, Array<{ value: string; label: string }>
 
 type Point = { x: number; y: number }
 type Interaction = { mode: 'draw' | 'move' | 'resize'; start: Point; initial: StructuredRegion }
-type CalibrationProps = { documentCode: DocumentCode; sourceFile: File | null; previewUrl?: string; onTest: (region: StructuredRegion | StructuredRegion[]) => Promise<void> | void }
+type CalibrationProps = { documentCode: DocumentCode; sourceFile: File | null; previewUrl?: string; initialRegions?: StructuredRegion[]; onTest: (region: StructuredRegion | StructuredRegion[]) => Promise<void> | void }
 function parserField(value: string) { return value === 'mrz' ? 'nome' : value }
 function regionId(documentCode: DocumentCode) { return `${documentCode.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }
 function clamp(value: number) { return Math.max(0, Math.min(1, value)) }
 function validRegion(value: unknown): value is StructuredRegion { if (!value || typeof value !== 'object') return false; const item = value as Partial<StructuredRegion>; return typeof item.id === 'string' && typeof item.label === 'string' && typeof item.x === 'number' && typeof item.y === 'number' && typeof item.width === 'number' && typeof item.height === 'number' && item.x >= 0 && item.y >= 0 && item.width > 0 && item.height > 0 && item.x + item.width <= 1 && item.y + item.height <= 1 && Array.isArray(item.fields) && item.fields.length > 0 }
 
-export function DocumentLayoutCalibration({ documentCode, sourceFile, previewUrl, onTest }: CalibrationProps) {
+export function DocumentLayoutCalibration({ documentCode, sourceFile, previewUrl, initialRegions = [], onTest }: CalibrationProps) {
   const options = fieldOptions[documentCode]
   const surfaceRef = useRef<HTMLDivElement>(null)
   const interaction = useRef<Interaction | null>(null)
@@ -29,7 +29,7 @@ export function DocumentLayoutCalibration({ documentCode, sourceFile, previewUrl
   const [zoom, setZoom] = useState(1)
   const [profileName, setProfileName] = useState('Perfil local não publicado')
   const [profileVersion, setProfileVersion] = useState('1')
-  const [regions, setRegions] = useState<StructuredRegion[]>([])
+  const [regions, setRegions] = useState<StructuredRegion[]>(initialRegions)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [importError, setImportError] = useState('')
   const [testMessage, setTestMessage] = useState('')

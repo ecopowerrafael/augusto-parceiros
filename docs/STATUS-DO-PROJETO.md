@@ -1339,3 +1339,8 @@ Na branch local `fix/0-11-12-ocr-diagnostics`, foi adicionado um diagnóstico ad
 O diagnóstico foi ampliado para selecionar documentos já anexados ao pedido, sem exigir novo upload, mantendo o download autenticado apenas para processamento local no navegador. O painel agora exibe também erros sanitizados de inicialização/reconhecimento, tempo por página e a imagem efetivamente enviada ao Tesseract. Os botões e campos da geração documental receberam apenas a correção pontual de legibilidade e alinhamento.
 
 A versão foi atualizada para `0.11.13` no pacote, lockfile e manifest. A homologação com documentos reais, navegador autenticado e confirmação visual continua pendente.
+# 0.11.20 — perfis de reconhecimento documental
+
+- Implementado o gerenciador administrativo de perfis, com estados DRAFT, PUBLISHED e ARCHIVED e regiões normalizadas persistidas na Migration 032.
+- A aplicação operacional reutiliza as regiões calibradas no mesmo extrator local; compatibilidade automática depende de critérios persistidos e permanece conservadora quando não houver evidência suficiente.
+- A Migration 032 aguarda importação manual; nenhum SQL remoto foi executado.
