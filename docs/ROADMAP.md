@@ -341,3 +341,7 @@ Gerenciador unificado de serviços em implementação na branch `feature/0-11-9-
 - [x] Salvar e publicar calibrações pela persistência existente.
 - [x] Recuperar perfis sem exportar/importar JSON manualmente.
 - [ ] Homologar perfis publicados com documentos reais.
+# 0.11.22 — integração operacional de perfis
+
+- Conectar perfis publicados ao diagnóstico administrativo e à jornada documental do cliente, com fallback explícito e preservação da calibração existente.
+- Completar critérios de compatibilidade por versionamento administrativo antes da aplicação automática.

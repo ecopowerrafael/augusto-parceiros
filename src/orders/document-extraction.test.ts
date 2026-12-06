@@ -1,10 +1,20 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import { extractDocumentData, getOcrAssetUrls, identifyExtractedFields } from './document-extraction'
+import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields } from './document-extraction'
 import { documentRegions, interpretCalibratedPages, interpretStructuredPages } from './document-structured-parser'
 
 describe('extração documental local', () => {
+  it('não aplica automaticamente perfil publicado sem critérios de compatibilidade', () => {
+    const decision = evaluatePublishedProfileCompatibility({ compatibility: {} }, { text: 'PLACA ABC1D23', positionedPages: [] })
+    expect(decision.matches).toBe(false)
+    expect(decision.reason).toContain('não possui critérios')
+  })
+
+  it('aceita perfil publicado quando os critérios configurados correspondem ao documento', () => {
+    const decision = evaluatePublishedProfileCompatibility({ compatibility: { requiredTextPatterns: ['PLACA'] } }, { text: 'PLACA ABC1D23', positionedPages: [] })
+    expect(decision.matches).toBe(true)
+  })
   const fileFromPdf = (bytes: Uint8Array, name: string) => { const buffer = new ArrayBuffer(bytes.byteLength); new Uint8Array(buffer).set(bytes); return new File([buffer], name, { type: 'application/pdf' }) }
   it('identifica campos prioritários de um CRLV sem enviar o documento a serviço externo', () => {
     const fields = identifyExtractedFields('PLACA: ABC1D23 RENAVAM: 12345678901 CHASSI: 9BWZZZ377VT004251')

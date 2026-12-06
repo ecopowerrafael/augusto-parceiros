@@ -3,7 +3,8 @@ import { documentRegions, expectedDocumentFields, interpretCalibratedPages, inte
 
 export type ExtractionMethod = 'PDF_TEXT' | 'OCR'
 export type DocumentCode = 'VEHICLE_REGISTRATION' | 'OWNER_IDENTIFICATION' | 'INSPECTION_REPORT' | 'PROOF_OF_ADDRESS' | 'ATPV_RECEIPT' | 'OTHER'
-export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[]; calibrationResults?: Array<{ regionId: string; label: string; field: string; textDigital: string; textOcr: string; value?: string; source?: ExtractionMethod | 'MRZ'; confidence?: number; valid: boolean; reason?: string }> }
+export type RecognitionProfileApplication = { mode: 'AUTO' | 'MANUAL' | 'CALIBRATION' | 'NONE'; id?: string; name?: string; version?: number; status?: string; regions: number; compatible: boolean; reason: string }
+export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[]; calibrationResults?: Array<{ regionId: string; label: string; field: string; textDigital: string; textOcr: string; value?: string; source?: ExtractionMethod | 'MRZ'; confidence?: number; valid: boolean; reason?: string }>; recognitionProfile?: RecognitionProfileApplication }
 type Progress = (value: number, message: string) => void
 type PageText = StructuredPage
 export type ExtractionDiagnostics = {
@@ -182,23 +183,41 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   return { text: allPages.map((item) => item.text).join('\n'), method, confidence, page: Object.values(interpreted.sources)[0]?.page, fields: interpreted.fields, sources: interpreted.sources, candidates: interpreted.candidates, positionedPages: allPages, calibrationResults: regions.length ? calibrationResults : undefined }
 }
 
-type PublishedRecognitionProfile = { regions: StructuredRegion[]; compatibility?: { requiredTextPatterns?: string[]; minPageAspectRatio?: number; maxPageAspectRatio?: number } }
-function profileMatches(profile: PublishedRecognitionProfile, result: ExtractedDocumentData) {
+type PublishedRecognitionProfile = { id: string; name: string; version: number; status: string; regions: StructuredRegion[]; compatibility?: { requiredTextPatterns?: string[]; minPageAspectRatio?: number; maxPageAspectRatio?: number } }
+export function evaluatePublishedProfileCompatibility(profile: Pick<PublishedRecognitionProfile, 'compatibility'>, result: Pick<ExtractedDocumentData, 'text' | 'positionedPages'>) {
   const patterns = profile.compatibility?.requiredTextPatterns || []
-  if (!patterns.length || !profile.regions.length) return false
-  if (!patterns.every((pattern) => { try { return new RegExp(pattern, 'i').test(result.text) } catch { return false } })) return false
+  if (!patterns.length) return { matches: false, reason: 'O perfil publicado não possui critérios de compatibilidade configurados.' }
+  if (!patterns.every((pattern) => { try { return new RegExp(pattern, 'i').test(result.text) } catch { return false } })) return { matches: false, reason: 'O texto do documento não atende aos padrões exigidos pelo perfil.' }
   const page = result.positionedPages?.[0]
-  if (page && profile.compatibility?.minPageAspectRatio && page.width / page.height < profile.compatibility.minPageAspectRatio) return false
-  if (page && profile.compatibility?.maxPageAspectRatio && page.width / page.height > profile.compatibility.maxPageAspectRatio) return false
-  return true
+  if (page && profile.compatibility?.minPageAspectRatio && page.width / page.height < profile.compatibility.minPageAspectRatio) return { matches: false, reason: 'A proporção da página está abaixo do limite do perfil.' }
+  if (page && profile.compatibility?.maxPageAspectRatio && page.width / page.height > profile.compatibility.maxPageAspectRatio) return { matches: false, reason: 'A proporção da página está acima do limite do perfil.' }
+  return { matches: true, reason: 'Critérios de compatibilidade atendidos.' }
 }
-async function publishedProfileFor(documentCode: DocumentCode, result: ExtractedDocumentData): Promise<StructuredRegion[] | null> {
+async function publishedProfileFor(documentCode: DocumentCode, result: ExtractedDocumentData): Promise<{ profile: PublishedRecognitionProfile; decision: RecognitionProfileApplication } | null> {
   if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return null
-  try { const response = await fetch(`/api/document-recognition-profiles/published?documentType=${encodeURIComponent(documentCode)}`, { credentials: 'include' }); if (!response.ok) return null; const body = await response.json() as { profiles?: PublishedRecognitionProfile[] }; return body.profiles?.find((profile) => profileMatches(profile, result))?.regions || null } catch { return null }
+  try {
+    const response = await fetch(`/api/document-recognition-profiles/published?documentType=${encodeURIComponent(documentCode)}`, { credentials: 'include' })
+    if (!response.ok) return null
+    const body = await response.json() as { profiles?: PublishedRecognitionProfile[] }
+    for (const profile of body.profiles || []) {
+      const compatibility = evaluatePublishedProfileCompatibility(profile, result)
+      if (compatibility.matches && profile.regions.length) return { profile, decision: { mode: 'AUTO', id: profile.id, name: profile.name, version: profile.version, status: profile.status, regions: profile.regions.length, compatible: true, reason: compatibility.reason } }
+    }
+    const first = body.profiles?.[0]
+    return first ? { profile: first, decision: { mode: 'AUTO', id: first.id, name: first.name, version: first.version, status: first.status, regions: 0, compatible: false, reason: evaluatePublishedProfileCompatibility(first, result).reason } } : null
+  } catch { return null }
 }
 export async function extractDocumentData(file: File, progress: Progress = () => undefined, signal?: AbortSignal, documentCode: DocumentCode = 'OTHER', diagnostics?: ExtractionDiagnostics, calibrationRegion?: StructuredRegion, calibrationRegions: StructuredRegion[] = []): Promise<ExtractedDocumentData> {
   const controller = new AbortController(); let timedOut = false; const onAbort = () => controller.abort(); const onTimeout = () => { timedOut = true; controller.abort() }; const timer = setTimeout(onTimeout, OCR_TIMEOUTS.total)
   if (signal?.aborted) controller.abort(); else signal?.addEventListener('abort', onAbort, { once: true })
-  try { const initial = await extractDocumentDataInternal(file, progress, controller.signal, documentCode, diagnostics, calibrationRegion, calibrationRegions); if (calibrationRegion || calibrationRegions.length) return initial; const regions = await publishedProfileFor(documentCode, initial); return regions?.length ? extractDocumentDataInternal(file, progress, controller.signal, documentCode, diagnostics, regions.length === 1 ? regions[0] : undefined, regions) : initial } catch (error) { if (timedOut) throw new Error('A leitura dos documentos excedeu o tempo limite.'); throw error }
+  try {
+    const initial = await extractDocumentDataInternal(file, progress, controller.signal, documentCode, diagnostics, calibrationRegion, calibrationRegions)
+    if (calibrationRegion || calibrationRegions.length) return { ...initial, recognitionProfile: { mode: 'CALIBRATION', regions: calibrationRegions.length || 1, compatible: true, reason: 'Regiões fornecidas pelo calibrador atual.' } }
+    const selected = await publishedProfileFor(documentCode, initial)
+    if (!selected) return { ...initial, recognitionProfile: { mode: 'AUTO', regions: 0, compatible: false, reason: 'Não foi possível consultar perfis publicados; usado o extrator genérico.' } }
+    if (!selected.decision.compatible) return { ...initial, recognitionProfile: selected.decision }
+    const regional = await extractDocumentDataInternal(file, progress, controller.signal, documentCode, diagnostics, selected.profile.regions.length === 1 ? selected.profile.regions[0] : undefined, selected.profile.regions)
+    return { ...regional, recognitionProfile: selected.decision }
+  } catch (error) { if (timedOut) throw new Error('A leitura dos documentos excedeu o tempo limite.'); throw error }
   finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort) }
 }

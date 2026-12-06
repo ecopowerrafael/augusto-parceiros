@@ -1348,3 +1348,8 @@ A versão foi atualizada para `0.11.13` no pacote, lockfile e manifest. A homolo
 
 - O calibrador administrativo reutiliza os endpoints de perfis documentais, com recuperação após remontagem e versionamento seguro de perfis publicados.
 - Homologação funcional com documentos reais continua sob responsabilidade do proprietário.
+# 0.11.22 — integração dos perfis documentais
+
+- O perfil `VEHICLE_REGISTRATION_CALIBRATED` publicado pelo proprietário e suas seis regiões foram preservados; a persistência MySQL e a publicação foram confirmadas pelo proprietário.
+- O diagnóstico e a jornada utilizam o extrator compartilhado, aplicando automaticamente somente perfis publicados com critérios compatíveis. Perfil sem critérios permanece disponível para seleção administrativa explícita, mas não é aplicado indiscriminadamente.
+- A complementação dos critérios deve ocorrer por nova versão do perfil, sem recalibração e sem nova migration.

@@ -1166,3 +1166,9 @@
 - O calibrador documental agora carrega, salva, duplica e publica perfis pela persistência existente da Migration 032.
 - Alterações pendentes são protegidas ao encerrar a calibração; a jornada mantém processamento local.
 
+# 0.11.22
+
+- Integrada a aplicação dos perfis documentais publicados no diagnóstico administrativo e na jornada do cliente.
+- O diagnóstico agora permite modo automático, perfil publicado específico, calibração atual e extrator genérico, informando perfil, regiões e motivo de fallback.
+- Perfis publicados sem critérios de compatibilidade não são aplicados automaticamente; a persistência existente e a Migration 032 foram preservadas.
+
