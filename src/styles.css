@@ -750,3 +750,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .service-commercial-preview { display: grid; gap: .65rem; }
 .service-management-dialog > div { width: min(34rem, 100%); display: grid; gap: .85rem; padding: 1.25rem; border-radius: 1rem; background: #fff; box-shadow: 0 1rem 3rem rgb(11 31 66 / 20%); }
 @media (max-width: 760px) { .service-editor-tabs { overflow-x: auto; flex-wrap: nowrap; } .service-editor-tabs button { white-space: nowrap; } .service-commercial-editor > header, .service-commercial-row { display: flex; flex-direction: column; align-items: stretch; } .service-commercial-money input { flex: 1; width: auto; } }
+/* 0.11.23 — gerenciador de perfis documentais */
+.document-template-admin-page .auth-field textarea{border:1px solid #d6d6d0;background:#fff;padding:13px;font:inherit;min-height:96px;resize:vertical;box-sizing:border-box}
+.document-template-admin-page>header h1{font-size:clamp(28px,3vw,42px);line-height:1.05;letter-spacing:-.04em}
+.document-template-admin-page .admin-actions{flex-wrap:wrap}
+.document-template-admin-page .admin-actions .auth-button{width:auto;margin-top:0;white-space:nowrap}

@@ -1353,3 +1353,7 @@ A versão foi atualizada para `0.11.13` no pacote, lockfile e manifest. A homolo
 - O perfil `VEHICLE_REGISTRATION_CALIBRATED` publicado pelo proprietário e suas seis regiões foram preservados; a persistência MySQL e a publicação foram confirmadas pelo proprietário.
 - O diagnóstico e a jornada utilizam o extrator compartilhado, aplicando automaticamente somente perfis publicados com critérios compatíveis. Perfil sem critérios permanece disponível para seleção administrativa explícita, mas não é aplicado indiscriminadamente.
 - A complementação dos critérios deve ocorrer por nova versão do perfil, sem recalibração e sem nova migration.
+# 0.11.23 — gerenciador de perfis documentais
+
+- A página `/admin/perfis-documentais` agora permite criar perfis, calibrar documentos locais, editar critérios sem recalibrar, duplicar versões publicadas e publicar/desativar com os endpoints existentes.
+- A homologação funcional com documentos reais continua sob responsabilidade do proprietário.

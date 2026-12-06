@@ -345,3 +345,6 @@ Gerenciador unificado de serviços em implementação na branch `feature/0-11-9-
 
 - Conectar perfis publicados ao diagnóstico administrativo e à jornada documental do cliente, com fallback explícito e preservação da calibração existente.
 - Completar critérios de compatibilidade por versionamento administrativo antes da aplicação automática.
+# 0.11.23 — gestão de perfis documentais
+
+- Finalizar a administração visual dos perfis e critérios de compatibilidade antes da homologação de novos layouts, incluindo CNH Digital.

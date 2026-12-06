@@ -1172,3 +1172,8 @@
 - O diagnóstico agora permite modo automático, perfil publicado específico, calibração atual e extrator genérico, informando perfil, regiões e motivo de fallback.
 - Perfis publicados sem critérios de compatibilidade não são aplicados automaticamente; a persistência existente e a Migration 032 foram preservadas.
 
+# 0.11.23
+
+- Concluído o gerenciador administrativo de perfis documentais, com criação, duplicação versionada, calibração local, critérios de compatibilidade, testes, publicação, desativação, exportação e exclusão controlada.
+- Preservadas a Migration 032, o perfil publicado existente e suas regiões calibradas.
+
