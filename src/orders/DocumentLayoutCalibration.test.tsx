@@ -55,6 +55,21 @@ describe('calibrador visual de layout documental', () => {
     expect(screen.queryAllByRole('button', { name: /Redimensionar/ })).toHaveLength(2)
   })
 
+  it('calibra uma superfície incorporada e marca a origem da região', () => {
+    const onRegionsChange = vi.fn()
+    render(<DocumentLayoutCalibration documentCode="OWNER_IDENTIFICATION" sourceFile={new File(['pdf'], 'cnh.pdf')} surfaces={[{ id: 'front', label: 'Imagem frontal', previewUrl: 'blob:front', width: 963, height: 680, classification: 'DOCUMENT_IMAGE_CANDIDATE', page: 1 }]} onTest={vi.fn()} onRegionsChange={onRegionsChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ativar calibração' }))
+    fireEvent.load(screen.getByAltText('Documento original renderizado para calibração'))
+    const surface = screen.getByTestId('ocr-calibration-surface')
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
+    fireEvent.pointerDown(surface.querySelector('img') as HTMLImageElement, { clientX: 20, clientY: 20, pointerId: 1 })
+    fireEvent.pointerMove(surface, { clientX: 180, clientY: 120, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 180, clientY: 120, pointerId: 1 })
+    const latest = onRegionsChange.mock.calls.at(-1)?.[0]?.[0]
+    expect(latest.scope).toBe('document-image')
+    expect(latest.surfaceId).toBe('front')
+  })
+
   it('bloqueia a seleção quando a pré-visualização falha e informa o administrador', () => {
     render(<DocumentLayoutCalibration documentCode="VEHICLE_REGISTRATION" sourceFile={new File(['pdf'], 'crlv.pdf')} previewUrl="blob:preview" onTest={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ativar calibração' }))

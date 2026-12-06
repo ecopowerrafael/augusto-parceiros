@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.11.30 — calibração sobre imagens originais da CNH
+
+- O diagnóstico administrativo permite selecionar imagens documentais incorporadas pelo PDF.js, com dimensões, classificação e pré-visualização isolada.
+- Regiões de `OWNER_IDENTIFICATION` podem ser associadas a uma superfície por `surfaceId`; o extrator recorta o Blob original e envia esse recorte ao mesmo worker Tesseract local.
+- O diagnóstico mostra o recorte efetivo enviado ao OCR, preservando processamento local e sem persistir documentos ou texto bruto.
+- A calibração real com CNH Digital do proprietário, a precisão dos campos e a confirmação no navegador continuam pendentes. O CRLV versão 4 permanece sem alterações.
+
 ## 0.11.29 — imagens incorporadas da CNH Digital
 
 - O extrator local inspeciona objetos de imagem do PDF.js para `OWNER_IDENTIFICATION`, preservando dimensões, transformação e classificação estrutural.

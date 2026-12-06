@@ -15,7 +15,8 @@ const fieldOptions: Record<DocumentCode, Array<{ value: string; label: string }>
 type Point = { x: number; y: number }
 type Interaction = { mode: 'draw' | 'move' | 'resize'; start: Point; initial: StructuredRegion }
 type Compatibility = { requiredTextPatterns?: string[]; minPageAspectRatio?: number; maxPageAspectRatio?: number }
-type CalibrationProps = { documentCode: DocumentCode; sourceFile: File | null; previewUrl?: string; initialRegions?: StructuredRegion[]; initialProfileId?: string; initialProfileName?: string; initialProfileVersion?: string; initialCompatibility?: Compatibility; controlled?: boolean; onTest: (region: StructuredRegion | StructuredRegion[]) => Promise<void> | void; onRegionsChange?: (regions: StructuredRegion[]) => void; onProfileChange?: (profile: PersistedProfile | null) => void }
+export type CalibrationSurface = { id: string; label: string; previewUrl: string; width: number; height: number; classification?: string; page?: number }
+type CalibrationProps = { documentCode: DocumentCode; sourceFile: File | null; previewUrl?: string; surfaces?: CalibrationSurface[]; initialRegions?: StructuredRegion[]; initialProfileId?: string; initialProfileName?: string; initialProfileVersion?: string; initialCompatibility?: Compatibility; controlled?: boolean; onTest: (region: StructuredRegion | StructuredRegion[]) => Promise<void> | void; onRegionsChange?: (regions: StructuredRegion[]) => void; onProfileChange?: (profile: PersistedProfile | null) => void }
 export type PersistedProfile = { id: string; name: string; documentType: DocumentCode; version: number; status: string; regions: StructuredRegion[]; compatibility?: Compatibility; strategy?: Record<string, unknown> }
 const profileApi = async <T,>(path: string, options: RequestInit = {}) => { const headers = new Headers(options.headers); headers.set('Content-Type', 'application/json'); const csrf = sessionStorage.getItem('doc_motor_csrf'); if (csrf) headers.set('X-CSRF-Token', csrf); const response = await fetch(path, { ...options, headers, credentials: 'include' }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(String(body.error || 'Não foi possível salvar o perfil.')); if (body.csrfToken) sessionStorage.setItem('doc_motor_csrf', body.csrfToken); return body as T }
 function parserFields(value: string) { return value === 'mrz' ? ['nome'] : value === 'rg_document' ? ['rg', 'orgaoExpedidor', 'ufExpedicao'] : [value] }
@@ -23,7 +24,7 @@ function regionId(documentCode: DocumentCode) { return `${documentCode.toLowerCa
 function clamp(value: number) { return Math.max(0, Math.min(1, value)) }
 function validRegion(value: unknown): value is StructuredRegion { if (!value || typeof value !== 'object') return false; const item = value as Partial<StructuredRegion>; return typeof item.id === 'string' && typeof item.label === 'string' && typeof item.x === 'number' && typeof item.y === 'number' && typeof item.width === 'number' && typeof item.height === 'number' && item.x >= 0 && item.y >= 0 && item.width > 0 && item.height > 0 && item.x + item.width <= 1 && item.y + item.height <= 1 && Array.isArray(item.fields) && item.fields.length > 0 }
 
-export function DocumentLayoutCalibration({ documentCode, sourceFile, previewUrl, initialRegions = [], initialProfileId = '', initialProfileName = 'Perfil local não publicado', initialProfileVersion = '1', initialCompatibility = {}, controlled = false, onTest, onRegionsChange, onProfileChange }: CalibrationProps) {
+export function DocumentLayoutCalibration({ documentCode, sourceFile, previewUrl: initialPreviewUrl, surfaces = [], initialRegions = [], initialProfileId = '', initialProfileName = 'Perfil local não publicado', initialProfileVersion = '1', initialCompatibility = {}, controlled = false, onTest, onRegionsChange, onProfileChange }: CalibrationProps) {
   const options = fieldOptions[documentCode]
   const surfaceRef = useRef<HTMLDivElement>(null)
   const interaction = useRef<Interaction | null>(null)
@@ -34,6 +35,7 @@ export function DocumentLayoutCalibration({ documentCode, sourceFile, previewUrl
   const [profileVersion, setProfileVersion] = useState(initialProfileVersion)
   const [regions, setRegions] = useState<StructuredRegion[]>(initialRegions)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [surfaceId, setSurfaceId] = useState('page')
   const [importError, setImportError] = useState('')
   const [testMessage, setTestMessage] = useState('')
   const [profiles, setProfiles] = useState<PersistedProfile[]>([])
@@ -48,8 +50,9 @@ export function DocumentLayoutCalibration({ documentCode, sourceFile, previewUrl
   const savedSignature = useRef(JSON.stringify({ profileName, profileVersion, regions, compatibility }))
   const signature = () => JSON.stringify({ profileName, profileVersion, regions, compatibility })
   useEffect(() => { setProfileId(initialProfileId); setProfileName(initialProfileName); setProfileVersion(initialProfileVersion); setRegions(initialRegions); setCompatibility(initialCompatibility); setSelectedId(null); setDirty(false); savedSignature.current = JSON.stringify({ profileName: initialProfileName, profileVersion: initialProfileVersion, regions: initialRegions, compatibility: initialCompatibility }) }, [initialProfileId])
-  useEffect(() => { setImageReady(false); setPreviewError('') }, [previewUrl])
+  useEffect(() => { setImageReady(false); setPreviewError('') }, [initialPreviewUrl, surfaceId])
   useEffect(() => { if (initialProfileName) setProfileName(initialProfileName) }, [initialProfileName])
+  useEffect(() => { if (surfaces.length && !surfaces.some((item) => item.id === surfaceId)) setSurfaceId(surfaces[0].id) }, [surfaces, surfaceId])
   useEffect(() => { onRegionsChange?.(regions) }, [regions, onRegionsChange])
   const markDirty = () => setDirty(true)
   const loadProfiles = async () => { try { const result = await profileApi<{ profiles: PersistedProfile[] }>('/api/admin/document-recognition-profiles'); setProfiles((result.profiles || []).filter((profile) => profile.documentType === documentCode)) } catch { /* banco indisponível não impede o diagnóstico local */ } }
@@ -60,7 +63,9 @@ export function DocumentLayoutCalibration({ documentCode, sourceFile, previewUrl
   const close = () => { if (controlled || dirty || savedSignature.current !== signature()) { if (controlled) setEnabled(false); else setClosePrompt(true) } else setEnabled(false) }
   const normalizedPoint = (event: PointerEvent<HTMLElement>): Point => { const surface = surfaceRef.current; if (!surface) return { x: 0, y: 0 }; const rect = surface.getBoundingClientRect(); return { x: clamp((event.clientX - rect.left) / rect.width), y: clamp((event.clientY - rect.top) / rect.height) } }
   const capture = (event: PointerEvent<HTMLElement>) => { const surface = surfaceRef.current; if (surface && typeof surface.setPointerCapture === 'function') surface.setPointerCapture(event.pointerId) }
-  const startDraw = (event: PointerEvent<HTMLDivElement>) => { if (!enabled || !imageReady || !options.length) return; const start = normalizedPoint(event); const item: StructuredRegion = { id: regionId(documentCode), label: options.find((option) => option.value === field)?.label || 'Região selecionada', x: start.x, y: start.y, width: 0, height: 0, fields: parserFields(field), scope: 'page' }; interaction.current = { mode: 'draw', start, initial: item }; capture(event); setSelectedId(item.id); setRegions((current) => [...current, item]); markDirty() }
+  const activeSurface = surfaces.find((item) => item.id === surfaceId)
+  const previewUrl = activeSurface?.previewUrl || initialPreviewUrl
+  const startDraw = (event: PointerEvent<HTMLDivElement>) => { if (!enabled || !imageReady || !options.length) return; const start = normalizedPoint(event); const item: StructuredRegion = { id: regionId(documentCode), label: options.find((option) => option.value === field)?.label || 'Região selecionada', x: start.x, y: start.y, width: 0, height: 0, fields: parserFields(field), scope: activeSurface ? 'document-image' : 'page', ...(activeSurface ? { surfaceId: activeSurface.id } : {}) }; interaction.current = { mode: 'draw', start, initial: item }; capture(event); setSelectedId(item.id); setRegions((current) => [...current, item]); markDirty() }
   const startRegionInteraction = (event: PointerEvent<HTMLElement>, mode: 'move' | 'resize', item: StructuredRegion) => { event.stopPropagation(); interaction.current = { mode, start: normalizedPoint(event), initial: item }; setSelectedId(item.id); capture(event) }
   const moveRegion = (event: PointerEvent<HTMLDivElement>) => { const active = interaction.current; if (!active) return; const point = normalizedPoint(event); const dx = point.x - active.start.x; const dy = point.y - active.start.y; const next = { ...active.initial }; if (active.mode === 'draw') { next.x = Math.min(active.start.x, point.x); next.y = Math.min(active.start.y, point.y); next.width = Math.abs(dx); next.height = Math.abs(dy) } if (active.mode === 'move') { next.x = Math.min(clamp(active.initial.x + dx), 1 - next.width); next.y = Math.min(clamp(active.initial.y + dy), 1 - next.height) } if (active.mode === 'resize') { next.width = Math.max(0.02, Math.min(1 - next.x, active.initial.width + dx)); next.height = Math.max(0.02, Math.min(1 - next.y, active.initial.height + dy)) } setRegions((current) => current.map((item) => item.id === next.id ? next : item)); markDirty() }
   const finishInteraction = () => { const active = interaction.current; interaction.current = null; if (active?.mode === 'draw') setRegions((current) => current.filter((item) => item.width >= 0.01 && item.height >= 0.01)) }

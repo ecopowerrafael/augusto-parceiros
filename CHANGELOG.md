@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.30
+
+- Adicionada seleção administrativa de superfícies documentais para imagens incorporadas da CNH Digital.
+- Regiões criadas sobre imagens originais preservam `surfaceId` e são recortadas diretamente do Blob recuperado pelo PDF.js antes do Tesseract.
+- O diagnóstico exibe a imagem efetivamente enviada ao OCR e mantém QR Code e elementos institucionais fora das superfícies pessoais.
+- A homologação de OCR real em CNH continua pendente; o fluxo CRLV permanece preservado.
+
 ## 0.11.29
 
 - Adicionada inspeção local de imagens incorporadas em PDFs de CNH Digital via `getOperatorList` e `page.objs` do PDF.js.

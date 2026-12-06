@@ -2,7 +2,7 @@ import type { DocumentCode, ExtractionMethod } from './document-extraction'
 
 export type PositionedTextElement = { page: number; text: string; x: number; y: number; width: number; height: number; source: ExtractionMethod; confidence?: number; transform?: number[]; regionId?: string }
 export type StructuredPage = { page: number; text: string; width: number; height: number; elements: PositionedTextElement[]; source: ExtractionMethod; confidence?: number; regionId?: string }
-export type StructuredRegion = { id: string; label: string; x: number; y: number; width: number; height: number; fields: string[]; scope?: 'document-image' | 'page'; absolute?: { x: number; y: number; width: number; height: number } }
+export type StructuredRegion = { id: string; label: string; x: number; y: number; width: number; height: number; fields: string[]; scope?: 'document-image' | 'page'; surfaceId?: string; absolute?: { x: number; y: number; width: number; height: number } }
 export type StructuredCandidate = { field: string; value: string; source: ExtractionMethod | 'MRZ'; page: number; confidence?: number; distance?: number; valid: boolean; reason?: string; element?: PositionedTextElement; regionId?: string }
 
 const expectedFields: Record<DocumentCode, string[]> = { VEHICLE_REGISTRATION: ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo'], OWNER_IDENTIFICATION: ['nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao'], INSPECTION_REPORT: ['numeroMotor'], PROOF_OF_ADDRESS: ['endereco'], ATPV_RECEIPT: ['comprador', 'transferencia'], OTHER: [] }
