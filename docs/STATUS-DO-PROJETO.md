@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.11.29 — imagens incorporadas da CNH Digital
+
+- O extrator local inspeciona objetos de imagem do PDF.js para `OWNER_IDENTIFICATION`, preservando dimensões, transformação e classificação estrutural.
+- Candidatos de imagem documental podem ser enviados ao mesmo worker Tesseract; QR Code e elementos institucionais não entram no OCR pessoal.
+- O diagnóstico mostra as imagens detectadas e a confiança estrutural como incerta quando não há confirmação semântica.
+- A homologação com CNH-e real e a comparação objetiva de precisão continuam pendentes; o CRLV homologado não foi alterado.
+
 ## 0.11.28 — seleção operacional de perfis documentais
 
 - A publicação exige `requiredTextPatterns` e regiões; perfis incompletos permanecem preservados, mas não são usados automaticamente.

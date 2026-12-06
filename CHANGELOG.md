@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.29
+
+- Adicionada inspeção local de imagens incorporadas em PDFs de CNH Digital via `getOperatorList` e `page.objs` do PDF.js.
+- Imagens incorporadas são classificadas estruturalmente, com QR Code e elementos institucionais excluídos do OCR pessoal; a renderização convencional permanece como fallback.
+- O diagnóstico administrativo exibe dimensões, proporção, classificação e incerteza das imagens encontradas.
+- O fluxo compartilhado do cliente pode reutilizar candidatos de imagem original para OCR da CNH, sem alterar o caminho homologado do CRLV.
+
 ## 0.11.28
 
 - Perfis sem critérios ou regiões não podem mais ser publicados como aptos ao reconhecimento automático.

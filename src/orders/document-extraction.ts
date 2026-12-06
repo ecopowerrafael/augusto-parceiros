@@ -1,10 +1,11 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/types/src/display/api'
+import { extractEmbeddedImages, type EmbeddedImage, type EmbeddedImageMetadata } from './embedded-document-images'
 import { documentRegions, expectedDocumentFields, interpretCalibratedPages, interpretStructuredPages, validateField, type PositionedTextElement, type StructuredCandidate, type StructuredPage, type StructuredRegion } from './document-structured-parser'
 
 export type ExtractionMethod = 'PDF_TEXT' | 'OCR'
 export type DocumentCode = 'VEHICLE_REGISTRATION' | 'OWNER_IDENTIFICATION' | 'INSPECTION_REPORT' | 'PROOF_OF_ADDRESS' | 'ATPV_RECEIPT' | 'OTHER'
 export type RecognitionProfileApplication = { mode: 'AUTO' | 'MANUAL' | 'CALIBRATION' | 'NONE'; id?: string; name?: string; version?: number; status?: string; regions: number; compatible: boolean; reason: string; criteria?: string[]; profilesReceived?: number; defaultProfileId?: string }
-export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[]; calibrationResults?: Array<{ regionId: string; label: string; field: string; textDigital: string; textOcr: string; value?: string; source?: ExtractionMethod | 'MRZ'; confidence?: number; valid: boolean; reason?: string }>; recognitionProfile?: RecognitionProfileApplication }
+export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[]; calibrationResults?: Array<{ regionId: string; label: string; field: string; textDigital: string; textOcr: string; value?: string; source?: ExtractionMethod | 'MRZ'; confidence?: number; valid: boolean; reason?: string }>; embeddedImages?: EmbeddedImageMetadata[]; recognitionProfile?: RecognitionProfileApplication }
 type Progress = (value: number, message: string) => void
 type PageText = StructuredPage
 export type ExtractionDiagnostics = {
@@ -14,6 +15,7 @@ export type ExtractionDiagnostics = {
   onOcrResult?: (page: number, text: string, confidence: number | undefined, elapsedMs: number, elements?: PositionedTextElement[], region?: StructuredRegion) => void
   onCandidates?: (candidates: StructuredCandidate[]) => void
   onError?: (stage: 'PDF.js' | 'Tesseract', message: string) => void
+  onEmbeddedImages?: (images: EmbeddedImageMetadata[]) => void
 }
 type TesseractWorker = Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>>
 export const OCR_TIMEOUTS = { initialization: 30_000, page: 45_000, total: 120_000 } as const
@@ -80,11 +82,11 @@ export function identifyExtractedFields(text: string, documentCode: DocumentCode
 
 const textFromElements = (elements: PositionedTextElement[]) => { const rows: PositionedTextElement[][] = []; for (const element of [...elements].sort((a, b) => a.y - b.y || a.x - b.x)) { const row = rows.find((items) => Math.abs(items[0].y - element.y) <= Math.max(5, element.height * 0.65)); if (row) row.push(element); else rows.push([element]) }; return rows.map((row) => row.sort((a, b) => a.x - b.x).map((item) => item.text).join(' ')).join('\n') }
 
-async function pdfPages(file: File, progress: Progress, signal?: AbortSignal, diagnostics?: ExtractionDiagnostics): Promise<{ pages: PageText[]; document: PDFDocumentProxy }> {
+async function pdfPages(file: File, progress: Progress, signal?: AbortSignal, diagnostics?: ExtractionDiagnostics, documentCode: DocumentCode = 'OTHER'): Promise<{ pages: PageText[]; document: PDFDocumentProxy; embeddedImages: EmbeddedImage[] }> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = typeof window === 'undefined' ? new URL('../../node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString() : new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString(); let document: PDFDocumentProxy
   try { document = await withTimeout(pdfjs.getDocument({ data: await file.arrayBuffer() }).promise, OCR_TIMEOUTS.page, signal, () => undefined) } catch (error) { diagnostics?.onError?.('PDF.js', 'Falha ao abrir ou interpretar o PDF local.'); throw error }
-  const pages: PageText[] = []
-  try { for (let index = 1; index <= document.numPages; index += 1) { if (signal?.aborted) throw abortError(); progress(Math.round((index / document.numPages) * 35), `Lendo página ${index} de ${document.numPages}…`); const page = await withTimeout(document.getPage(index), OCR_TIMEOUTS.page, signal, () => undefined); try { const viewport = page.getViewport({ scale: 1 }); const content = await withTimeout(page.getTextContent(), OCR_TIMEOUTS.page, signal, () => undefined); const elements = content.items.flatMap((item) => { if (!('str' in item) || !item.str.trim()) return []; const transform = item.transform; const height = Number(item.height || Math.abs(transform[3]) || 10); return [{ page: index, text: normalize(item.str), x: Number(transform[4]), y: viewport.height - Number(transform[5]) - height, width: Number(item.width || 0), height, source: 'PDF_TEXT' as const, transform: [...transform] }] }); const text = textFromElements(elements); const result = { page: index, text, width: viewport.width, height: viewport.height, elements, source: 'PDF_TEXT' as const }; pages.push(result); diagnostics?.onPdfPage?.(index, text, elements) } finally { page.cleanup() } } return { pages, document } } catch (error) { await document.destroy(); throw error }
+  const pages: PageText[] = []; const embeddedImages: EmbeddedImage[] = []
+  try { for (let index = 1; index <= document.numPages; index += 1) { if (signal?.aborted) throw abortError(); progress(Math.round((index / document.numPages) * 35), `Lendo página ${index} de ${document.numPages}…`); const page = await withTimeout(document.getPage(index), OCR_TIMEOUTS.page, signal, () => undefined); try { const viewport = page.getViewport({ scale: 1 }); const content = await withTimeout(page.getTextContent(), OCR_TIMEOUTS.page, signal, () => undefined); const elements = content.items.flatMap((item) => { if (!('str' in item) || !item.str.trim()) return []; const transform = item.transform; const height = Number(item.height || Math.abs(transform[3]) || 10); return [{ page: index, text: normalize(item.str), x: Number(transform[4]), y: viewport.height - Number(transform[5]) - height, width: Number(item.width || 0), height, source: 'PDF_TEXT' as const, transform: [...transform] }] }); const text = textFromElements(elements); if (documentCode === 'OWNER_IDENTIFICATION') { const discovered = await extractEmbeddedImages(page, index); embeddedImages.push(...discovered); diagnostics?.onEmbeddedImages?.(discovered.map((item) => item.metadata)) }; const result = { page: index, text, width: viewport.width, height: viewport.height, elements, source: 'PDF_TEXT' as const }; pages.push(result); diagnostics?.onPdfPage?.(index, text, elements) } finally { page.cleanup() } } return { pages, document, embeddedImages } } catch (error) { await document.destroy(); throw error }
 }
 type ImageBounds = { x: number; y: number; width: number; height: number }
 type RenderedImage = { blob: Blob; width: number; height: number; bounds: ImageBounds }
@@ -115,13 +117,15 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   let pdfPagesResult: PageText[] = []
   let ocrResults: Array<{ page: number; text: string; confidence?: number; elements: PositionedTextElement[]; region?: StructuredRegion }> = []
   let pdfDocument: PDFDocumentProxy | null = null
+  let embeddedImages: EmbeddedImage[] = []
   let sourcePages: PageText[] = []
   const regions = calibrationRegions.length ? calibrationRegions : calibrationRegion ? [calibrationRegion] : []
   let method: ExtractionMethod = 'PDF_TEXT'
   let confidence: number | undefined
   if (file.type === 'application/pdf') {
-    const result = await pdfPages(file, progress, signal, diagnostics)
+    const result = await pdfPages(file, progress, signal, diagnostics, documentCode)
     pdfPagesResult = result.pages
+    embeddedImages = result.embeddedImages
     pdfDocument = result.document
     sourcePages = regions.length ? regions.flatMap((region) => pdfPagesResult.map((page) => pageInRegion(page, region))) : pdfPagesResult
     const initialResults = regions.map((region) => interpretCalibratedPages(pdfPagesResult.map((page) => pageInRegion(page, region)), documentCode, region))
@@ -130,6 +134,7 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
     const regionNeedsOcr = new Set(regions.filter((_region, index) => initialResults[index].fields && regions[index].fields.some((field) => !initialResults[index].fields[field])).map((region) => region.id))
     const images: Array<{ page: number; image: Blob; region?: StructuredRegion; offset?: { x: number; y: number }; scale?: number }> = []
     try {
+      if (!regions.length && documentCode === 'OWNER_IDENTIFICATION') for (const embedded of embeddedImages.filter((item) => item.metadata.classification === 'DOCUMENT_IMAGE_CANDIDATE')) images.push({ page: embedded.metadata.page, image: embedded.blob })
       if ((missingFields || Boolean(diagnostics?.onRenderedImage)) && (typeof document !== 'undefined' || typeof OffscreenCanvas !== 'undefined')) {
         for (const item of pdfPagesResult) {
           if (signal?.aborted) throw abortError()
@@ -144,10 +149,10 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
               images.push({ page: item.page, image: cropped.blob, region: resolved, offset: { x: cropped.absolute.x, y: cropped.absolute.y }, scale: 2 })
             }
           } else {
-            if (!missingFields) continue
+            if (!missingFields || (documentCode === 'OWNER_IDENTIFICATION' && embeddedImages.length)) continue
             images.push({ page: item.page, image: rendered.blob, scale: 2 })
           }
-          if (!calibrationRegion && documentCode === 'OWNER_IDENTIFICATION') {
+          if (!calibrationRegion && documentCode === 'OWNER_IDENTIFICATION' && !embeddedImages.length) {
             for (const region of documentRegions(documentCode).filter((candidate) => candidate.fields.length)) {
               const cropped = await cropImage(rendered.blob, region, rendered.bounds)
               const resolved = { ...region, absolute: { x: cropped.absolute.x / 2, y: cropped.absolute.y / 2, width: cropped.absolute.width / 2, height: cropped.absolute.height / 2 } }
@@ -180,7 +185,7 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   const calibrationResults = regions.map((region) => { const pdfRegionPages = pdfPagesResult.map((page) => pageInRegion(page, region)); const ocrRegionPages = ocrResults.filter((item) => item.region?.id === region.id); const regional = interpretCalibratedPages([...pdfRegionPages, ...ocrRegionPages.map((item) => ({ page: item.page, text: item.text, width: pdfPagesResult.find((page) => page.page === item.page)?.width || 0, height: pdfPagesResult.find((page) => page.page === item.page)?.height || 0, elements: item.elements, source: 'OCR' as const, confidence: item.confidence, regionId: region.id }))], documentCode, region); const field = region.fields[0] || ''; const candidate = regional.candidates.find((item) => item.field === field && item.valid && item.value); const rejected = regional.candidates.find((item) => item.field === field && !item.valid && item.reason); return { regionId: region.id, label: region.label, field, textDigital: pdfRegionPages.map((page) => page.text).filter(Boolean).join('\n'), textOcr: ocrRegionPages.map((page) => page.text).filter(Boolean).join('\n'), value: regional.fields[field], source: regional.sources[field]?.method, confidence: regional.sources[field]?.confidence, valid: Boolean(candidate), reason: rejected?.reason } })
   diagnostics?.onCandidates?.(interpreted.candidates)
   progress(100, 'Extração concluída. Revise os dados antes de confirmar.')
-  return { text: allPages.map((item) => item.text).join('\n'), method, confidence, page: Object.values(interpreted.sources)[0]?.page, fields: interpreted.fields, sources: interpreted.sources, candidates: interpreted.candidates, positionedPages: allPages, calibrationResults: regions.length ? calibrationResults : undefined }
+  return { text: allPages.map((item) => item.text).join('\n'), method, confidence, page: Object.values(interpreted.sources)[0]?.page, fields: interpreted.fields, sources: interpreted.sources, candidates: interpreted.candidates, positionedPages: allPages, embeddedImages: embeddedImages.map((item) => item.metadata), calibrationResults: regions.length ? calibrationResults : undefined }
 }
 
 type PublishedRecognitionProfile = { id: string; name: string; version: number; status: string; regions: StructuredRegion[]; isDefault?: boolean; operationalReady?: boolean; compatibility?: { requiredTextPatterns?: string[]; minPageAspectRatio?: number; maxPageAspectRatio?: number } }
