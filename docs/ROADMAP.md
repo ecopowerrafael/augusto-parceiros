@@ -336,3 +336,8 @@ Gerenciador unificado de serviços em implementação na branch `feature/0-11-9-
 
 - [x] Calibrador reutilizado no diagnóstico e preparado para perfis versionados persistidos.
 - [x] Migration 032 importada e validada manualmente; permanece pendente a homologação funcional dos perfis com documentos reais.
+# 0.11.21 — integração do calibrador
+
+- [x] Salvar e publicar calibrações pela persistência existente.
+- [x] Recuperar perfis sem exportar/importar JSON manualmente.
+- [ ] Homologar perfis publicados com documentos reais.

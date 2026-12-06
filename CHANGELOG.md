@@ -1161,3 +1161,8 @@
 - Diagnóstico reutiliza regiões calibradas na execução convencional e normaliza o rótulo documental de marca/modelo.
 - Migration 032 instalada e validada manualmente pelo proprietário no MariaDB da Hostinger.
 
+# 0.11.21
+
+- O calibrador documental agora carrega, salva, duplica e publica perfis pela persistência existente da Migration 032.
+- Alterações pendentes são protegidas ao encerrar a calibração; a jornada mantém processamento local.
+

@@ -1344,3 +1344,7 @@ A versão foi atualizada para `0.11.13` no pacote, lockfile e manifest. A homolo
 - Implementado o gerenciador administrativo de perfis, com estados DRAFT, PUBLISHED e ARCHIVED e regiões normalizadas persistidas na Migration 032.
 - A aplicação operacional reutiliza as regiões calibradas no mesmo extrator local; compatibilidade automática depende de critérios persistidos e permanece conservadora quando não houver evidência suficiente.
 - A Migration 032 foi importada manualmente pelo proprietário no phpMyAdmin e validada: `migration_032_count = 1`, tabela presente e `duplicate_profile_versions = 0` no banco `u891593158_doc`.
+# 0.11.21 — persistência direta do calibrador
+
+- O calibrador administrativo reutiliza os endpoints de perfis documentais, com recuperação após remontagem e versionamento seguro de perfis publicados.
+- Homologação funcional com documentos reais continua sob responsabilidade do proprietário.
