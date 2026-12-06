@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.17
+
+- Adicionado modo de calibração visual no diagnóstico documental, com seleção por mouse/toque, movimento, redimensionamento e exclusão de regiões normalizadas.
+- Cada região pode ser testada pelo mesmo extrator local, exibindo recorte, texto PDF.js, OCR, confiança e campos interpretados.
+- Perfis locais podem ser exportados/importados em JSON contendo somente geometria, campos, estratégia e versão; não são persistidos no banco nem aplicados automaticamente a documentos incompatíveis.
+- O diagnóstico distingue páginas reais de recortes e mantém o processamento local.
+- Testes direcionados: 18 aprovados. A calibração com documentos reais permanece pendente de homologação visual.
+
 ## 0.11.16
 
 - Impedidos falsos positivos de nome numérico, identificadores e textos institucionais em campos de proprietário e marca/modelo.

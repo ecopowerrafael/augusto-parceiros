@@ -266,3 +266,8 @@ npm run build
 - Nomes, identificadores e textos institucionais devem ser validados por estrutura e contexto; campo vazio é preferível a valor documental incorreto.
 - A MRZ da CNH deve ser tratada como bloco estruturado de três linhas, usando a linha nominal como origem `MRZ`; nunca inferir CPF ou RG de números MRZ.
 - Preservar candidatos PDF.js válidos quando OCR complementar divergir e manter recortes de nome, CPF, RG e MRZ limitados à imagem real da CNH, excluindo QR Code.
+
+### 0.11.17 — calibração visual documental
+
+- Regiões calibradas devem ser normalizadas, permanecer sem dados documentais e ser testadas pelo extrator compartilhado; perfis incompatíveis não podem ser aplicados automaticamente.
+- Sem estrutura persistida de perfis homologada, exportar/importar JSON localmente e registrar a limitação; não criar migration apenas para a calibração visual.

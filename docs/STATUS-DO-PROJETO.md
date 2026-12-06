@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.11.17 — calibração visual documental
+
+- Branch dedicada `feature/0-11-17-document-layout-calibration`, baseada na main `246398dd4e933845a1944d7fc77881a8677862a7`; a main não foi alterada.
+- O painel `Diagnóstico de leitura documental` agora permite ativar calibração, selecionar regiões normalizadas sobre a página renderizada, mover/redimensionar/excluir a seleção e testar a leitura regional pelo extrator compartilhado.
+- Os campos disponíveis cobrem CNH (nome, CPF, RG, órgão, UF e MRZ) e CRLV (placa, RENAVAM, chassi, marca/modelo e anos). Exportação/importação contém apenas geometria e parâmetros; não há persistência de perfil no banco existente.
+- O extrator aceita uma região de calibração temporária, prioriza texto PDF.js dentro da área e usa OCR local para o recorte. A estratégia genérica continua sendo usada sem perfil.
+- Validação executada: 18 testes direcionados, lint e typecheck aprovados. Build final ainda será executado.
+- Limitações: não houve Chromium nem documentos reais do proprietário; perfis ainda não são compartilhados/persistidos entre administrador e jornada do cliente. Não foram executados SQL remoto, migrations ou APIs pagas.
+
 ## 0.11.16 — precisão documental e prevenção de falsos positivos
 
 - Branch dedicada `fix/0-11-16-document-field-accuracy`, baseada na main `e45626e568a83ba402d15abb00b548914ab99c16`; a main não foi alterada nesta etapa.

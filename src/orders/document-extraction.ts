@@ -8,6 +8,7 @@ type Progress = (value: number, message: string) => void
 type PageText = StructuredPage
 export type ExtractionDiagnostics = {
   onPdfPage?: (page: number, text: string, elements?: PositionedTextElement[]) => void
+  onRenderedImage?: (page: number, image: Blob, bounds: { x: number; y: number; width: number; height: number }) => void
   onOcrImage?: (page: number, image: Blob, region?: StructuredRegion) => void
   onOcrResult?: (page: number, text: string, confidence: number | undefined, elapsedMs: number, elements?: PositionedTextElement[], region?: StructuredRegion) => void
   onCandidates?: (candidates: StructuredCandidate[]) => void
@@ -106,28 +107,40 @@ async function recognizeImages(images: Array<{ page: number; image: Blob; region
   const results: Array<{ page: number; text: string; confidence?: number; elements: PositionedTextElement[]; region?: StructuredRegion }> = []; let failed = false
   try { for (const item of images) { if (signal?.aborted) throw abortError(); try { diagnostics?.onOcrImage?.(item.page, item.image, item.region); const startedAt = performance.now(); const result = await withTimeout(worker.recognize(item.image, {}, { blocks: true, tsv: true }), OCR_TIMEOUTS.page, signal, () => { void worker?.terminate() }); const text = result.data.text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).join('\n'); const confidence = result.data.confidence; const elements = ocrElements(result.data, item.page, confidence, item.offset, item.scale, item.region?.id); results.push({ page: item.page, text, confidence, elements, region: item.region }); diagnostics?.onOcrResult?.(item.page, text, confidence, Math.round(performance.now() - startedAt), elements, item.region) } catch (error) { if (isAbortError(error)) throw error; diagnostics?.onError?.('Tesseract', 'Falha no reconhecimento de uma página.'); failed = true; break } } return { results, failed } } finally { await worker.terminate() }
 }
-async function extractDocumentDataInternal(file: File, progress: Progress = () => undefined, signal?: AbortSignal, documentCode: DocumentCode = 'OTHER', diagnostics?: ExtractionDiagnostics): Promise<ExtractedDocumentData> {
+function pageInRegion(page: PageText, region: StructuredRegion): PageText { const x = region.x * page.width; const y = region.y * page.height; const right = x + region.width * page.width; const bottom = y + region.height * page.height; const elements = page.elements.filter((element) => element.x + element.width >= x && element.x <= right && element.y + element.height >= y && element.y <= bottom); return { ...page, text: textFromElements(elements), elements } }
+async function extractDocumentDataInternal(file: File, progress: Progress = () => undefined, signal?: AbortSignal, documentCode: DocumentCode = 'OTHER', diagnostics?: ExtractionDiagnostics, calibrationRegion?: StructuredRegion): Promise<ExtractedDocumentData> {
   if (signal?.aborted) throw new DOMException('Processamento cancelado', 'AbortError')
   let pdfPagesResult: PageText[] = []
   let ocrResults: Array<{ page: number; text: string; confidence?: number; elements: PositionedTextElement[]; region?: StructuredRegion }> = []
   let pdfDocument: PDFDocumentProxy | null = null
+  let sourcePages: PageText[] = []
   let method: ExtractionMethod = 'PDF_TEXT'
   let confidence: number | undefined
   if (file.type === 'application/pdf') {
     const result = await pdfPages(file, progress, signal, diagnostics)
     pdfPagesResult = result.pages
     pdfDocument = result.document
-    const initial = interpretStructuredPages(pdfPagesResult, documentCode)
+    sourcePages = calibrationRegion?.scope === 'page' ? pdfPagesResult.map((page) => pageInRegion(page, calibrationRegion)) : pdfPagesResult
+    const initial = interpretStructuredPages(sourcePages, documentCode)
     const missingFields = expectedDocumentFields(documentCode).some((key) => !initial.fields[key])
     const images: Array<{ page: number; image: Blob; region?: StructuredRegion; offset?: { x: number; y: number }; scale?: number }> = []
     try {
-      if (missingFields && (typeof document !== 'undefined' || typeof OffscreenCanvas !== 'undefined')) {
+      if ((missingFields || Boolean(diagnostics?.onRenderedImage)) && (typeof document !== 'undefined' || typeof OffscreenCanvas !== 'undefined')) {
         for (const item of pdfPagesResult) {
           if (signal?.aborted) throw abortError()
           const page = await pdfDocument.getPage(item.page)
           const rendered = await renderPage(page, signal)
-          images.push({ page: item.page, image: rendered.blob, scale: 2 })
-          if (documentCode === 'OWNER_IDENTIFICATION') {
+          diagnostics?.onRenderedImage?.(item.page, rendered.blob, rendered.bounds)
+          if (calibrationRegion?.scope === 'page') {
+            const fullPage = { x: 0, y: 0, width: rendered.width, height: rendered.height }
+            const cropped = await cropImage(rendered.blob, calibrationRegion, fullPage)
+            const resolved = { ...calibrationRegion, absolute: { x: cropped.absolute.x / 2, y: cropped.absolute.y / 2, width: cropped.absolute.width / 2, height: cropped.absolute.height / 2 } }
+            images.push({ page: item.page, image: cropped.blob, region: resolved, offset: { x: cropped.absolute.x, y: cropped.absolute.y }, scale: 2 })
+          } else {
+            if (!missingFields) continue
+            images.push({ page: item.page, image: rendered.blob, scale: 2 })
+          }
+          if (!calibrationRegion && documentCode === 'OWNER_IDENTIFICATION') {
             for (const region of documentRegions(documentCode).filter((candidate) => candidate.fields.length)) {
               const cropped = await cropImage(rendered.blob, region, rendered.bounds)
               const resolved = { ...region, absolute: { x: cropped.absolute.x / 2, y: cropped.absolute.y / 2, width: cropped.absolute.width / 2, height: cropped.absolute.height / 2 } }
@@ -143,7 +156,9 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
       if (recognized.failed) progress(40, 'Parte da leitura falhou. Confira os dados e complete manualmente.')
     } finally { await pdfDocument.destroy() }
   } else {
-    const recognized = await recognizeImages([{ page: 1, image: file }], progress, signal, diagnostics)
+    let image: Blob = file; let region: StructuredRegion | undefined
+    if (calibrationRegion?.scope === 'page') { const bitmap = await createImageBitmap(file); const fullPage = { x: 0, y: 0, width: bitmap.width, height: bitmap.height }; bitmap.close(); const cropped = await cropImage(file, calibrationRegion, fullPage); region = { ...calibrationRegion, absolute: cropped.absolute }; image = cropped.blob }
+    const recognized = await recognizeImages([{ page: 1, image, region }], progress, signal, diagnostics)
     ocrResults = recognized.results
     confidence = ocrResults[0]?.confidence
     method = 'OCR'
@@ -151,7 +166,7 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   }
   if (signal?.aborted) throw new DOMException('Processamento cancelado', 'AbortError')
   const allPages: StructuredPage[] = [
-    ...pdfPagesResult,
+    ...sourcePages,
     ...ocrResults.map((item) => ({ page: item.page, text: item.text, width: pdfPagesResult.find((page) => page.page === item.page)?.width || 0, height: pdfPagesResult.find((page) => page.page === item.page)?.height || 0, elements: item.elements, source: 'OCR' as const, confidence: item.confidence, regionId: item.region?.id })),
   ]
   const interpreted = interpretStructuredPages(allPages, documentCode)
@@ -160,9 +175,9 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   return { text: allPages.map((item) => item.text).join('\n'), method, confidence, page: Object.values(interpreted.sources)[0]?.page, fields: interpreted.fields, sources: interpreted.sources, candidates: interpreted.candidates, positionedPages: allPages }
 }
 
-export async function extractDocumentData(file: File, progress: Progress = () => undefined, signal?: AbortSignal, documentCode: DocumentCode = 'OTHER', diagnostics?: ExtractionDiagnostics): Promise<ExtractedDocumentData> {
+export async function extractDocumentData(file: File, progress: Progress = () => undefined, signal?: AbortSignal, documentCode: DocumentCode = 'OTHER', diagnostics?: ExtractionDiagnostics, calibrationRegion?: StructuredRegion): Promise<ExtractedDocumentData> {
   const controller = new AbortController(); let timedOut = false; const onAbort = () => controller.abort(); const onTimeout = () => { timedOut = true; controller.abort() }; const timer = setTimeout(onTimeout, OCR_TIMEOUTS.total)
   if (signal?.aborted) controller.abort(); else signal?.addEventListener('abort', onAbort, { once: true })
-  try { return await extractDocumentDataInternal(file, progress, controller.signal, documentCode, diagnostics) } catch (error) { if (timedOut) throw new Error('A leitura dos documentos excedeu o tempo limite.'); throw error }
+  try { return await extractDocumentDataInternal(file, progress, controller.signal, documentCode, diagnostics, calibrationRegion) } catch (error) { if (timedOut) throw new Error('A leitura dos documentos excedeu o tempo limite.'); throw error }
   finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort) }
 }
