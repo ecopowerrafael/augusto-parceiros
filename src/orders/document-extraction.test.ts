@@ -169,6 +169,11 @@ describe('extração documental local', () => {
     expect(digital.fields.ano_modelo).toBe('2008'); expect(digital.sources.ano_modelo?.method).toBe('PDF_TEXT')
   })
 
+  it('interpreta uma região composta de identidade como RG, órgão emissor e UF', () => {
+    const result = interpretCalibratedPages([{ page: 1, text: '12.345.678-9 SSP/SP', width: 1000, height: 700, source: 'PDF_TEXT', elements: [], regionId: 'identity' }], 'OWNER_IDENTIFICATION', { id: 'identity', label: 'Documento de identidade', x: 0, y: 0, width: 1, height: 1, fields: ['rg', 'orgaoExpedidor', 'ufExpedicao'], scope: 'page' })
+    expect(result.fields).toMatchObject({ rg: '12.345.678-9', orgaoExpedidor: 'SSP', ufExpedicao: 'SP' })
+  })
+
   it('define regiões individuais da CNH sem tratar o QR Code como fonte de dados', () => {
     const regions = documentRegions('OWNER_IDENTIFICATION')
     expect(regions.map((region) => region.id)).toEqual(['owner-name', 'owner-cpf', 'owner-rg', 'owner-mrz', 'owner-qr'])

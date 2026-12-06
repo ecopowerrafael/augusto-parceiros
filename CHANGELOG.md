@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.26
+
+- Integrada a compatibilidade de perfis documentais publicados ao gerenciador e à jornada de leitura.
+- Adicionadas detecção e teste assistidos de layout, sem persistir dados pessoais nos critérios.
+- Adicionada região composta da CNH para RG, órgão emissor e UF.
+
 ## 0.11.25
 
 - Corrigido o ciclo de vida das URLs temporárias da pré-visualização do calibrador documental.

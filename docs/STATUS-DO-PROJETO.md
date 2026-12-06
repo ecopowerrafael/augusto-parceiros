@@ -1,5 +1,10 @@
 # Status do projeto
 
+## 0.11.26 — compatibilidade automática de perfis documentais
+
+- O gerenciador preserva critérios de compatibilidade, regiões e nome ao integrar o calibrador; a jornada usa perfis publicados somente quando os critérios atendem ao documento.
+- A CNH pode usar uma região composta para RG, órgão emissor e UF, mantendo campos individuais para layouts distintos.
+
 ## 0.11.25 — ciclo de vida da pré-visualização do calibrador
 
 - A pré-visualização local do calibrador mantém URLs temporárias válidas durante a calibração, libera recursos na substituição, remoção e desmontagem e ignora leituras assíncronas obsoletas.
