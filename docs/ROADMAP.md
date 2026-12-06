@@ -348,3 +348,6 @@ Gerenciador unificado de serviços em implementação na branch `feature/0-11-9-
 # 0.11.23 — gestão de perfis documentais
 
 - Finalizar a administração visual dos perfis e critérios de compatibilidade antes da homologação de novos layouts, incluindo CNH Digital.
+# 0.11.24 — estabilidade do gerenciador documental
+
+- Corrigir carregamento local, testes regionais e identificação independente de perfis antes da homologação de novos layouts.

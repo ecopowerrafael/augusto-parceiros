@@ -755,3 +755,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .document-template-admin-page>header h1{font-size:clamp(28px,3vw,42px);line-height:1.05;letter-spacing:-.04em}
 .document-template-admin-page .admin-actions{flex-wrap:wrap}
 .document-template-admin-page .admin-actions .auth-button{width:auto;margin-top:0;white-space:nowrap}
+.document-template-admin-page .admin-actions .auth-button{background:#1942E8;color:#fff;border:1px solid #1942E8}
+.document-template-admin-page .admin-actions .auth-button:hover,.document-template-admin-page .admin-actions .auth-button:focus-visible{background:#1231ad;color:#fff}

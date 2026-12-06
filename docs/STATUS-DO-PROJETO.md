@@ -1357,3 +1357,7 @@ A versão foi atualizada para `0.11.13` no pacote, lockfile e manifest. A homolo
 
 - A página `/admin/perfis-documentais` agora permite criar perfis, calibrar documentos locais, editar critérios sem recalibrar, duplicar versões publicadas e publicar/desativar com os endpoints existentes.
 - A homologação funcional com documentos reais continua sob responsabilidade do proprietário.
+# 0.11.24 — carregamento documental no gerenciador
+
+- O gerenciador mantém o arquivo local no navegador, renderiza PDFs pelo fluxo compartilhado e apresenta o resultado consolidado dos testes regionais.
+- A homologação visual com navegador e documentos reais continua pendente do proprietário.

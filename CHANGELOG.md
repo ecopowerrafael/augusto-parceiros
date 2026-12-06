@@ -1177,3 +1177,8 @@
 - Concluído o gerenciador administrativo de perfis documentais, com criação, duplicação versionada, calibração local, critérios de compatibilidade, testes, publicação, desativação, exportação e exclusão controlada.
 - Preservadas a Migration 032, o perfil publicado existente e suas regiões calibradas.
 
+# 0.11.24
+
+- Corrigido o carregamento local de PDFs no gerenciador de perfis, com renderização via extrator compartilhado, feedback do arquivo e testes reais das regiões calibradas.
+- Corrigidos identificadores de novos perfis, ações administrativas e contraste dos botões.
+
