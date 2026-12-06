@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.11.19 — leitura calibrada por campo
+
+- Branch dedicada `fix/0-11-19-calibrated-field-extraction`, baseada na main `2a7d9785c242e43034ad77c2ab4f9891a429c33a7`; a main não foi alterada nesta etapa.
+- Regiões calibradas usam seus campos explícitos para validar valores sem rótulos, priorizando PDF.js e usando OCR regional somente quando necessário.
+- O painel acumula regiões testadas e diferencia texto digital, OCR, valor final, origem, confiança e rejeição; não há persistência compartilhada de perfis.
+
 ## 0.11.18 — interação do calibrador documental
 
 - Branch dedicada `fix/0-11-18-calibration-interaction`, baseada na main `224abfb067afefb8e1b3c20e66bfba4e497dc8d7`; a main não foi alterada nesta etapa.

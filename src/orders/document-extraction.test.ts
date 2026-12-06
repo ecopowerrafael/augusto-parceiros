@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
 import { extractDocumentData, getOcrAssetUrls, identifyExtractedFields } from './document-extraction'
-import { documentRegions, interpretStructuredPages } from './document-structured-parser'
+import { documentRegions, interpretCalibratedPages, interpretStructuredPages } from './document-structured-parser'
 
 describe('extração documental local', () => {
   const fileFromPdf = (bytes: Uint8Array, name: string) => { const buffer = new ArrayBuffer(bytes.byteLength); new Uint8Array(buffer).set(bytes); return new File([buffer], name, { type: 'application/pdf' }) }
@@ -136,6 +136,27 @@ describe('extração documental local', () => {
     ] }], 'VEHICLE_REGISTRATION')
     expect(result.fields.marca_modelo).toBeUndefined()
     expect(result.candidates.find((candidate) => candidate.field === 'marca_modelo')?.valid).toBe(false)
+  })
+
+  it('interpreta valores calibrados sem exigir rótulos e valida o campo selecionado', () => {
+    const page = (text: string, source: 'PDF_TEXT' | 'OCR' = 'PDF_TEXT') => ({ page: 1, text, width: 1000, height: 700, source, elements: [], regionId: 'calibrated' })
+    const cases = [
+      ['placa', 'ABC1D23'], ['renavam', '00123456789'], ['chassi', '9BWZZZ377VT004251'], ['marca_modelo', 'VW GOL 1.0'], ['ano_fabricacao', '2018'], ['ano_modelo', '2019'],
+    ] as const
+    for (const [field, value] of cases) { const result = interpretCalibratedPages([page(value)], 'VEHICLE_REGISTRATION', { id: `region-${field}`, label: field, x: 0, y: 0, width: 1, height: 1, fields: [field], scope: 'page' }); expect(result.fields[field]).toBe(value); expect(result.candidates.find((candidate) => candidate.field === field)?.valid).toBe(true) }
+    for (const [field, value] of [['nome', 'MARIA DA SILVA'], ['cpf', '529.982.247-25'], ['rg', '12.345.678']] as const) { const result = interpretCalibratedPages([page(value)], 'OWNER_IDENTIFICATION', { id: `owner-${field}`, label: field, x: 0, y: 0, width: 1, height: 1, fields: [field], scope: 'page' }); expect(result.fields[field]).toBe(value) }
+    const invalid = interpretCalibratedPages([page('texto inválido')], 'VEHICLE_REGISTRATION', { id: 'invalid', label: 'Chassi', x: 0, y: 0, width: 1, height: 1, fields: ['chassi'], scope: 'page' })
+    expect(invalid.fields.chassi).toBeUndefined(); expect(invalid.candidates[0].valid).toBe(false)
+  })
+
+  it('preserva a origem digital e não escolhe silenciosamente valores divergentes', () => {
+    const region = { id: 'ano-modelo', label: 'Ano-modelo', x: 0, y: 0, width: 1, height: 1, fields: ['ano_modelo'], scope: 'page' as const }
+    const pdf = { page: 1, text: '2008', width: 1000, height: 700, source: 'PDF_TEXT' as const, elements: [] }
+    const ocr = { page: 1, text: '2010', width: 1000, height: 700, source: 'OCR' as const, elements: [] }
+    const divergent = interpretCalibratedPages([pdf, ocr], 'VEHICLE_REGISTRATION', region)
+    expect(divergent.fields.ano_modelo).toBeUndefined()
+    const digital = interpretCalibratedPages([pdf], 'VEHICLE_REGISTRATION', region)
+    expect(digital.fields.ano_modelo).toBe('2008'); expect(digital.sources.ano_modelo?.method).toBe('PDF_TEXT')
   })
 
   it('define regiões individuais da CNH sem tratar o QR Code como fonte de dados', () => {

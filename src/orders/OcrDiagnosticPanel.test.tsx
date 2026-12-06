@@ -32,6 +32,6 @@ describe('diagnóstico local do extrator documental', () => {
     expect(screen.getByRole('button', { name: 'Ativar calibração' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Ativar calibração' }))
     expect(screen.getByAltText('Documento original renderizado para calibração')).toBeTruthy()
-    expect(vi.mocked(extractDocumentData)).toHaveBeenCalledWith(expect.any(File), expect.any(Function), undefined, 'VEHICLE_REGISTRATION', expect.objectContaining({ onPdfPage: expect.any(Function), onOcrResult: expect.any(Function), onRenderedImage: expect.any(Function) }), undefined)
+    expect(vi.mocked(extractDocumentData)).toHaveBeenCalledWith(expect.any(File), expect.any(Function), undefined, 'VEHICLE_REGISTRATION', expect.objectContaining({ onPdfPage: expect.any(Function), onOcrResult: expect.any(Function), onRenderedImage: expect.any(Function) }), undefined, [])
   })
 })

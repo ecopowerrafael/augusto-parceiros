@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.19
+
+- Regiões calibradas agora interpretam diretamente o campo selecionado, sem exigir rótulos dentro do recorte.
+- O diagnóstico acumula o resultado de múltiplas regiões em uma tabela com textos PDF.js/OCR, origem, confiança e validação.
+- Valores divergentes entre fontes permanecem sem seleção automática; validadores existentes continuam determinando os campos aproveitados.
+
 ## 0.11.18
 
 - Corrigida a seleção de regiões sobre a imagem do documento no calibrador, com coordenadas relativas a uma superfície única e suporte a mouse/toque, zoom e cancelamento de ponteiro.
