@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.25
+
+- Corrigido o ciclo de vida das URLs temporárias da pré-visualização do calibrador documental.
+- A imagem só habilita a calibração após carregamento bem-sucedido; falhas exibem orientação amigável.
+- Operações assíncronas antigas não substituem a pré-visualização do arquivo atual.
+
 ## 0.11.19
 
 - Regiões calibradas agora interpretam diretamente o campo selecionado, sem exigir rótulos dentro do recorte.

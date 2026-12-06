@@ -1,5 +1,10 @@
 # Status do projeto
 
+## 0.11.25 — ciclo de vida da pré-visualização do calibrador
+
+- A pré-visualização local do calibrador mantém URLs temporárias válidas durante a calibração, libera recursos na substituição, remoção e desmontagem e ignora leituras assíncronas obsoletas.
+- A seleção de regiões fica desabilitada até a imagem carregar; falhas de renderização são informadas sem alterar o motor OCR.
+
 ## 0.11.19 — leitura calibrada por campo
 
 - Branch dedicada `fix/0-11-19-calibrated-field-extraction`, baseada na main `2a7d9785c242e43034ad77c2ab4f9891a429c33a7`; a main não foi alterada nesta etapa.

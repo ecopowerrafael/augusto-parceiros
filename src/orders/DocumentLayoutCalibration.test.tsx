@@ -9,6 +9,7 @@ describe('calibrador visual de layout documental', () => {
   it('desenha sobre a imagem filha, preserva múltiplas regiões e mantém coordenadas ao aplicar zoom', () => {
     render(<DocumentLayoutCalibration documentCode="VEHICLE_REGISTRATION" sourceFile={new File(['pdf'], 'crlv.pdf')} previewUrl="blob:preview" onTest={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ativar calibração' }))
+    fireEvent.load(screen.getByAltText('Documento original renderizado para calibração'))
     const surface = screen.getByTestId('ocr-calibration-surface')
     vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 400, right: 400, bottom: 400, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
     fireEvent.pointerDown(surface.querySelector('img') as HTMLImageElement, { clientX: 10, clientY: 20, pointerId: 1 })
@@ -31,6 +32,7 @@ describe('calibrador visual de layout documental', () => {
   it('move, redimensiona, exclui e importa todas as regiões do perfil', async () => {
     render(<DocumentLayoutCalibration documentCode="VEHICLE_REGISTRATION" sourceFile={new File(['pdf'], 'crlv.pdf')} previewUrl="blob:preview" onTest={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ativar calibração' }))
+    fireEvent.load(screen.getByAltText('Documento original renderizado para calibração'))
     const surface = screen.getByTestId('ocr-calibration-surface')
     vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 400, right: 400, bottom: 400, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
     fireEvent.pointerDown(surface, { clientX: 10, clientY: 20, pointerId: 1 })
@@ -51,5 +53,18 @@ describe('calibrador visual de layout documental', () => {
     fireEvent.change(input, { target: { files: [new File([profile], 'perfil.json', { type: 'application/json' })] } })
     await screen.findByText('Regiões configuradas: 2')
     expect(screen.queryAllByRole('button', { name: /Redimensionar/ })).toHaveLength(2)
+  })
+
+  it('bloqueia a seleção quando a pré-visualização falha e informa o administrador', () => {
+    render(<DocumentLayoutCalibration documentCode="VEHICLE_REGISTRATION" sourceFile={new File(['pdf'], 'crlv.pdf')} previewUrl="blob:preview" onTest={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ativar calibração' }))
+    const image = screen.getByAltText('Documento original renderizado para calibração')
+    fireEvent.error(image)
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível carregar a pré-visualização')
+    const surface = screen.getByTestId('ocr-calibration-surface')
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 400, right: 400, bottom: 400, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
+    fireEvent.pointerDown(surface, { clientX: 10, clientY: 10, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 100, clientY: 100, pointerId: 1 })
+    expect(screen.getByText('Regiões configuradas: 0')).toBeTruthy()
   })
 })
