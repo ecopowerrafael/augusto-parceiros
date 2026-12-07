@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.12.4 — experiência SaaS premium do representante
+
+- Implementação em andamento na branch `feature/0-12-4-premium-saas-experience`; sem merge ou deploy.
+- O design system agora possui `PageHeader`, `SectionHeader` e `MetricCard`, complementando os componentes compartilhados existentes (`Button`, `Card`, `StatusBadge`, `EmptyState` e `LoadingState`).
+- As telas do representante foram compostas para mobile e desktop com dados reais de período, parceiros, carteira e saques próprios; séries mensais continuam em estado informativo até existir endpoint com histórico agregado.
+- Nenhuma regra de crédito, comissão, saldo, saque, OCR, documento ou banco foi alterada.
+
 ## 0.12.3 — padronização global e painel do representante
 
 - Implementação concluída na branch `feature/0-12-3-representative-dashboard-design-system`; sem merge ou deploy.

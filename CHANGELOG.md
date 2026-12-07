@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.4
+
+- Consolidada a camada visual compartilhada para cabeçalhos, métricas, cartões, estados, ações e status em português.
+- Reestruturadas as jornadas do representante com composição premium responsiva para visão geral, parceiros, carteira e conta.
+- Adicionados período real nas métricas, histórico de saques do próprio representante e ações comerciais de indicação, sem alterar regras financeiras.
+- Mantidos staging, Mercado Pago TEST, OCR, documentos, modelos jurídicos e dados históricos.
+
 ## 0.12.3
 
 - Padronizado o contrato visual dos botões autenticados, estados de foco e ícones nos painéis.

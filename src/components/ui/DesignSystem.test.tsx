@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { EmptyState, Pagination, ProgressStepper, StatusBadge } from './DesignSystem'
+import { EmptyState, MetricCard, PageHeader, Pagination, ProgressStepper, StatusBadge } from './DesignSystem'
+import { BriefcaseBusiness } from 'lucide-react'
 
 describe('primitives da fundação premium', () => {
   it('apresenta status em português e mantém semântica acessível', () => {
@@ -22,5 +23,12 @@ describe('primitives da fundação premium', () => {
     expect(screen.getByText('Nenhum pedido encontrado')).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Etapas do processo' })).toBeTruthy()
     expect(screen.getByText('Documentos')).toBeTruthy()
+  })
+
+  it('mantém hierarquia de página e indicadores financeiros', () => {
+    render(<><PageHeader eyebrow="REDE COMERCIAL" title="Visão geral" description="Resumo da sua rede." /><MetricCard icon={BriefcaseBusiness} label="Parceiros ativos" value="18" context="Com vínculo ativo" /></>)
+    expect(screen.getByRole('heading', { name: 'Visão geral' })).toBeTruthy()
+    expect(screen.getByText('Parceiros ativos')).toBeTruthy()
+    expect(screen.getByText('Com vínculo ativo')).toBeTruthy()
   })
 })

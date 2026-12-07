@@ -11,6 +11,14 @@ Guias usam `admin-section-tabs`, azul institucional `#1942E8`, foco visível e l
 - Estados de carregamento, vazio, erro e sucesso devem ser distintos. Valores financeiros aparecem somente após resposta válida do backend.
 - Novas telas devem reutilizar `DashboardFrame`, `SharedNavigation`, `auth-field`, `metric`, `admin-table` e `admin-row`, mantendo português brasileiro e responsividade.
 
+## Experiência SaaS premium 0.12.4
+
+- `PageHeader` organiza eyebrow, título, descrição e ações; `SectionHeader` separa grupos de conteúdo; `MetricCard` é reservado para um indicador com ícone, valor principal e contexto.
+- `Card` agrupa conteúdo relacionado; não usar `dashboard-notice` como contêiner genérico para telas novas.
+- Jornadas densas usam grade de duas colunas no mobile quando houver espaço, controles com área mínima de toque de 42px e conteúdo sem rolagem horizontal.
+- Valores financeiros devem vir de respostas autoritativas e manter o ambiente `TEST`/`PRODUCTION` visível. Quando uma série ou dado não existir, usar `EmptyState`/estado informativo, nunca números fictícios.
+- Estados técnicos devem ser apresentados em português e não podem alterar os valores persistidos.
+
 ## Performance 0.10.6
 
 - Estados de rota usam `RouteLoading` com `aria-live="polite"`; a divisão de código não altera os tokens Luxury Premium nem cria uma navegação paralela.

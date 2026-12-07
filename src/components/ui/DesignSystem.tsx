@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import type { LucideIcon } from 'lucide-react'
 
 type Tone = 'info' | 'success' | 'warning' | 'error' | 'neutral'
 
@@ -8,6 +9,18 @@ const toneLabels: Record<Tone, string> = {
   warning: 'Atenção',
   error: 'Erro',
   neutral: 'Informação',
+}
+
+export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: ReactNode }) {
+  return <header className="dm-page-header"><div>{eyebrow && <span className="dm-eyebrow">{eyebrow}</span>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{actions && <div className="dm-page-header-actions">{actions}</div>}</header>
+}
+
+export function SectionHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+  return <header className="dm-section-header"><div><h2>{title}</h2>{description && <p>{description}</p>}</div>{actions && <div className="dm-section-actions">{actions}</div>}</header>
+}
+
+export function MetricCard({ icon: Icon, label, value, context, tone = 'blue' }: { icon: LucideIcon; label: string; value: ReactNode; context?: string; tone?: 'blue' | 'green' | 'violet' | 'amber' }) {
+  return <article className={`dm-metric-card dm-metric-${tone}`}><span className="dm-metric-icon"><Icon size={18} aria-hidden="true" /></span><span className="dm-metric-label">{label}</span><strong className="dm-metric-value">{value}</strong>{context && <small className="dm-metric-context">{context}</small>}</article>
 }
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
@@ -22,8 +35,8 @@ export function StatusBadge({ tone = 'neutral', children }: { tone?: Tone; child
   return <span className={`dm-status-badge dm-status-${tone}`} aria-label={`${toneLabels[tone]}: ${String(children)}`}>{children}</span>
 }
 
-export function Card({ className = '', children }: { className?: string; children: ReactNode }) {
-  return <section className={`dm-card ${className}`.trim()}>{children}</section>
+export function Card({ className = '', id, children }: { className?: string; id?: string; children: ReactNode }) {
+  return <section className={`dm-card ${className}`.trim()} id={id}>{children}</section>
 }
 
 export function FieldInput({ label, className = '', ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidRepresentativeDocument, parseRepresentativeAmount } from './representatives.js'
+import { isValidRepresentativeDocument, normalizeRepresentativePeriod, parseRepresentativeAmount } from './representatives.js'
 
 describe('validações administrativas de representantes', () => {
   it('aceita CPF/CNPJ válidos e rejeita documentos inválidos', () => {
@@ -13,5 +13,10 @@ describe('validações administrativas de representantes', () => {
     expect(parseRepresentativeAmount('7500')).toBe(7500)
     expect(parseRepresentativeAmount(-1)).toBeNull()
     expect(parseRepresentativeAmount('75,00')).toBeNull()
+  })
+
+  it('normaliza somente períodos comerciais suportados', () => {
+    expect(normalizeRepresentativePeriod('30')).toBe('30')
+    expect(normalizeRepresentativePeriod('999')).toBe('all')
   })
 })

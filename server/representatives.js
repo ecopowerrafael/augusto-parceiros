@@ -9,12 +9,15 @@ const activeAccount = (request, response, next) => request.auth?.user.status ===
 const adminActive = (request, response, next) => request.auth?.user.status === 'ACTIVE' ? next() : response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
 export const parseRepresentativeAmount = (value) => { const amount = Number(value); return Number.isSafeInteger(amount) && amount >= 0 && amount <= 100000000 ? amount : null }
 export const isValidRepresentativeDocument = (value) => { const document = normalizeDocument(value); const type = inferDocumentType(document); return type === 'PF' ? isCpf(document) : type === 'PJ' ? isCnpj(document) : false }
+export const normalizeRepresentativePeriod = (value) => ['7', '30', '90', '365'].includes(String(value || '')) ? String(value) : 'all'
 const parseAmount = parseRepresentativeAmount
 const validRepresentativeDocument = isValidRepresentativeDocument
 
 export function createRepresentativeRouter({ databaseRequired }) {
   const router = express.Router(); router.use(databaseRequired)
   router.get('/api/representative/dashboard', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
+    const period = normalizeRepresentativePeriod(request.query?.period)
+    const periodStart = period === 'all' ? null : new Date(Date.now() - Number(period) * 86400000).toISOString().slice(0, 19).replace('T', ' ')
     const pool = getDatabasePool(); const [profileRows] = await pool.execute('SELECT user_id, cpf_cnpj, city, state, referral_code, commission_amount_cents, commission_enabled FROM representative_profiles WHERE user_id = ? LIMIT 1', [request.auth.user.id])
     if (!profileRows[0]) return response.status(404).json({ error: 'REPRESENTATIVE_PROFILE_NOT_FOUND' })
     const [partners] = await pool.execute(`SELECT c.id, c.legal_name, c.trade_name, c.city, c.state, c.status, c.created_at,
@@ -22,18 +25,25 @@ export function createRepresentativeRouter({ databaseRequired }) {
       (SELECT COUNT(*) FROM service_orders o WHERE o.partner_company_id = c.id AND o.operational_status = 'COMPLETED') AS completed_services
       FROM partner_companies c JOIN representative_partner_links l ON l.partner_company_id = c.id
       WHERE l.representative_user_id = ? AND l.status = 'ACTIVE' ORDER BY c.created_at DESC`, [request.auth.user.id])
-    const [[stats]] = await pool.execute(`SELECT COUNT(DISTINCT l.partner_company_id) AS partners,
+    const periodOrderClause = periodStart ? ' AND o.created_at >= ?' : ''
+    const periodLedgerClause = periodStart ? ' AND wl2.created_at >= ?' : ''
+    const statsSql = `SELECT COUNT(DISTINCT l.partner_company_id) AS partners,
       COUNT(DISTINCT CASE WHEN c.status = 'ACTIVE' THEN c.id END) AS active_partners,
-      COUNT(DISTINCT CASE WHEN o.operational_status = 'COMPLETED' THEN o.id END) AS completed_services,
-      COALESCE(SUM(CASE WHEN wl.entry_type = 'COMMISSION_CREDIT' THEN wl.amount_cents ELSE 0 END), 0) AS credited_cents
+      COUNT(DISTINCT CASE WHEN o.operational_status IN ('IN_ANALYSIS', 'IN_PROCESSING')${periodOrderClause} THEN o.id END) AS services_in_progress,
+      COUNT(DISTINCT CASE WHEN o.operational_status = 'COMPLETED'${periodOrderClause} THEN o.id END) AS completed_services,
+      COALESCE(MAX((SELECT COALESCE(SUM(wl2.amount_cents), 0) FROM wallet_ledger wl2 WHERE wl2.beneficiary_user_id = l.representative_user_id AND wl2.entry_type = 'COMMISSION_CREDIT'${periodLedgerClause})), 0) AS credited_cents
       FROM representative_partner_links l JOIN partner_companies c ON c.id = l.partner_company_id
       LEFT JOIN service_orders o ON o.partner_company_id = c.id
-      LEFT JOIN wallet_ledger wl ON wl.beneficiary_user_id = l.representative_user_id
-      WHERE l.representative_user_id = ? AND l.status = 'ACTIVE'`, [request.auth.user.id])
-    response.json({ profile: profileRows[0], partners, stats: { partners: Number(stats?.partners || 0), activePartners: Number(stats?.active_partners || 0), completedServices: Number(stats?.completed_services || 0), creditedCents: Number(stats?.credited_cents || 0) } })
+      WHERE l.representative_user_id = ? AND l.status = 'ACTIVE'`
+    const statsParams = periodStart ? [periodStart, periodStart, periodStart, request.auth.user.id] : [request.auth.user.id]
+    const [[stats]] = await pool.execute(statsSql, statsParams)
+    response.json({ profile: profileRows[0], partners, period, stats: { partners: Number(stats?.partners || 0), activePartners: Number(stats?.active_partners || 0), servicesInProgress: Number(stats?.services_in_progress || 0), completedServices: Number(stats?.completed_services || 0), creditedCents: Number(stats?.credited_cents || 0) } })
   }))
   router.get('/api/representative/wallet', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
     const environment = process.env.APP_ENV === 'production' ? 'PRODUCTION' : 'TEST'; const pool = getDatabasePool(); const [[wallet]] = await pool.execute('SELECT available_cents, reserved_cents FROM partner_wallet_balances WHERE beneficiary_user_id = ? AND financial_environment = ? LIMIT 1', [request.auth.user.id, environment]); const [items] = await pool.execute('SELECT entry_type, amount_cents, description, order_id, created_at FROM wallet_ledger WHERE beneficiary_user_id = ? AND financial_environment = ? ORDER BY created_at DESC LIMIT 100', [request.auth.user.id, environment]); response.json({ environment, wallet: { available_cents: Number(wallet?.available_cents || 0), reserved_cents: Number(wallet?.reserved_cents || 0) }, items })
+  }))
+  router.get('/api/representative/withdrawals', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool(); const [items] = await pool.execute('SELECT id, amount_cents, status, financial_environment, created_at, reviewed_at, paid_at, rejection_reason FROM withdrawal_requests WHERE beneficiary_user_id = ? ORDER BY created_at DESC LIMIT 50', [request.auth.user.id]); response.json({ items })
   }))
   router.get('/api/representative/partner-document-check', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
     const document = normalizeDocument(request.query?.cpfCnpj)
