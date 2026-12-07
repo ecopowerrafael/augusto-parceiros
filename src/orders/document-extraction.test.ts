@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields, selectPublishedRecognitionProfile } from './document-extraction'
+import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields, ocrConfiguration, selectPublishedRecognitionProfile } from './document-extraction'
 import { documentRegions, interpretCalibratedPages, interpretStructuredPages } from './document-structured-parser'
 
 describe('extração documental local', () => {
@@ -42,6 +42,12 @@ describe('extração documental local', () => {
     const fields = identifyExtractedFields('NOME: JOÃO DA SILVA CPF: 529.982.247-25')
     expect(fields.nome).toBe('JOÃO DA SILVA')
     expect(fields.cpf).toBe('529.982.247-25')
+  })
+
+  it('configura PSM e whitelist sem carregar parâmetros entre campos da CNH', () => {
+    expect(ocrConfiguration('OWNER_IDENTIFICATION', { id: 'cpf', label: 'CPF', x: 0, y: 0, width: 1, height: 1, fields: ['cpf'] })).toEqual({ psm: '7', strategy: 'CPF ampliado com whitelist numérica', whitelist: '0123456789.-' })
+    expect(ocrConfiguration('OWNER_IDENTIFICATION', { id: 'nome', label: 'Nome', x: 0, y: 0, width: 1, height: 1, fields: ['nome'] })).toEqual({ psm: '7', strategy: 'nome ampliado e normalizado' })
+    expect(ocrConfiguration('OWNER_IDENTIFICATION', { id: 'mrz', label: 'MRZ', x: 0, y: 0, width: 1, height: 1, fields: ['nome'] })).toEqual({ psm: '6', strategy: 'MRZ preservada' })
   })
 
   it('extrai marca/modelo e separa os anos do CRLV sem usar o ano de exercício', () => {

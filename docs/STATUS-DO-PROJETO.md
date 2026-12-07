@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.11.32 — otimização regional da CNH Digital
+
+- O OCR regional da CNH utiliza pré-processamento local adaptativo para regiões pequenas e configurações específicas de PSM por campo, sem alterar superfícies ou o calibrador.
+- CPF usa whitelist numérica e validação de dígitos; nome, identidade composta e MRZ utilizam estratégias próprias e tentativas controladas.
+- O diagnóstico mostra original, recorte tratado, dimensões, estratégia, confiança, texto e motivo de rejeição. Não houve reconhecimento com documento real nesta validação automatizada; a homologação do proprietário continua necessária.
+
 ## 0.11.31 — integração de superfícies documentais ao calibrador
 
 - O calibrador operacional e o gerenciador de perfis exibem e selecionam página completa e imagens documentais incorporadas, mantendo regiões independentes por superfície.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.32
+
+- Regiões pequenas da CNH Digital passam por pré-processamento local adaptativo com ampliação 3×, escala de cinza e contraste, usando o mesmo extrator da jornada.
+- O Tesseract recebe PSM e whitelist por campo, com restauração dos parâmetros entre CPF, nome, identidade composta e MRZ.
+- O diagnóstico exibe tentativas individualmente, dimensões, estratégia, PSM, confiança, texto bruto e validação; o CRLV permanece no caminho anterior.
+
 ## 0.11.31
 
 - O calibrador e o gerenciador de perfis recebem as superfícies documentais incorporadas, com seleção de página, frente, verso e MRZ sem reescrever regiões existentes.
