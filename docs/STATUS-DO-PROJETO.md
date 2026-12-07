@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.12.5 — refinamento da experiência premium
+
+- Implementação em andamento na branch `fix/0-12-5-premium-interface-polish`; sem merge ou deploy.
+- `DashboardFrame` permanece responsável pelo shell, enquanto `PageHeader` é o único cabeçalho das quatro jornadas do representante; a responsabilidade é explícita via `hideHeading`.
+- Ações rápidas, indicadores, filtros e formulários foram compactados responsivamente. O saque permanece condicionado ao ambiente e ao saldo retornados pelo backend e abre sob demanda.
+- Não houve alteração de banco, comissões, snapshots, ledger, carteiras, pagamentos, OCR, documentos ou modelos jurídicos. Homologação visual autenticada permanece pendente.
+
 ## 0.12.4 — experiência SaaS premium do representante
 
 - Implementação em andamento na branch `feature/0-12-4-premium-saas-experience`; sem merge ou deploy.

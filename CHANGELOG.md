@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.5
+
+- Refinada a composição das jornadas do representante com um único cabeçalho semântico por página.
+- Compactados indicadores, ações rápidas, filtros e cartões para mobile e desktop sem alterar dados ou regras financeiras.
+- O formulário de saque passou a abrir somente após ação explícita, preservando bloqueios do ambiente TEST e validações do backend.
+
 ## 0.12.4
 
 - Consolidada a camada visual compartilhada para cabeçalhos, métricas, cartões, estados, ações e status em português.

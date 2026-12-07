@@ -19,6 +19,14 @@ Guias usam `admin-section-tabs`, azul institucional `#1942E8`, foco visível e l
 - Valores financeiros devem vir de respostas autoritativas e manter o ambiente `TEST`/`PRODUCTION` visível. Quando uma série ou dado não existir, usar `EmptyState`/estado informativo, nunca números fictícios.
 - Estados técnicos devem ser apresentados em português e não podem alterar os valores persistidos.
 
+## Refinamento premium 0.12.5
+
+- Cada jornada deve ter um único responsável pelo título principal: `DashboardFrame` fornece o shell e `PageHeader` fornece o cabeçalho interno quando a tela usa composição premium; use `hideHeading` no frame para evitar duplicação semântica.
+- Ações rápidas devem formar um grupo compacto, com ícone, texto e área de toque adequada; no mobile, os indicadores comerciais vêm antes das ações.
+- Grades de indicadores devem usar duas colunas no mobile quando houver quatro itens e três colunas compactas quando a tela comportar três indicadores de uma mesma seção.
+- Formulários extensos, como solicitação de saque, permanecem fechados até ação explícita. O estado TEST e as validações financeiras do backend nunca são substituídos por aparência visual.
+- Use espaçamentos de 12–16px entre seções/cards e 6–10px entre elementos internos, preservando foco, contraste, quebra de textos longos e ausência de overflow horizontal.
+
 ## Performance 0.10.6
 
 - Estados de rota usam `RouteLoading` com `aria-live="polite"`; a divisão de código não altera os tokens Luxury Premium nem cria uma navegação paralela.
