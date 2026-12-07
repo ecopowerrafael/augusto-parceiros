@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.12.1 — gestão administrativa de representantes
+
+- Em implementação na branch `fix/0-12-1-representative-management`; sem merge ou deploy.
+- O painel administrativo expõe cadastro direto, aprovação/suspensão, comissão padrão/individual, pesquisa, filtros, detalhes, parceiros vinculados e resumo da carteira/extrato.
+- A Migration 033 permanece instalada e não será alterada ou reexecutada.
+
 ## 0.12.0 — representantes comerciais
 
 - Implementação publicada na `main` a partir da branch `feature/0-12-0-commercial-representatives`; homologação estrutural da Migration 033 foi confirmada manualmente pelo proprietário na Hostinger (MariaDB 12.3.4).

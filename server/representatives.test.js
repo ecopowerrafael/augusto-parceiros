@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest'
+import { isValidRepresentativeDocument, parseRepresentativeAmount } from './representatives.js'
+
+describe('validações administrativas de representantes', () => {
+  it('aceita CPF/CNPJ válidos e rejeita documentos inválidos', () => {
+    expect(isValidRepresentativeDocument('529.982.247-25')).toBe(true)
+    expect(isValidRepresentativeDocument('04.252.011/0001-10')).toBe(true)
+    expect(isValidRepresentativeDocument('111.111.111-11')).toBe(false)
+  })
+
+  it('converte apenas comissões inteiras e dentro do limite', () => {
+    expect(parseRepresentativeAmount(7500)).toBe(7500)
+    expect(parseRepresentativeAmount('7500')).toBe(7500)
+    expect(parseRepresentativeAmount(-1)).toBeNull()
+    expect(parseRepresentativeAmount('75,00')).toBeNull()
+  })
+})

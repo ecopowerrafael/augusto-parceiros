@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1
+
+- Painel administrativo de representantes com cadastro direto, indicadores, pesquisa, filtros, estado vazio, detalhes, vínculos, desempenho, carteira e extrato.
+- Compartilhamento do cadastro por link absoluto e WhatsApp, preservando a aprovação, auditoria e regras financeiras existentes.
+
 ## 0.12.0
 
 - Preparada a rede de representantes comerciais com cadastro pendente, aprovação administrativa, referências, vínculos por empresa e comissão configurável.
