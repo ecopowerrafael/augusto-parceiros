@@ -3,6 +3,7 @@
 ## 0.12.0
 
 - Preparada a rede de representantes comerciais com cadastro pendente, aprovação administrativa, referências, vínculos por empresa e comissão configurável.
+- Publicada na `main` após homologação estrutural manual da Migration 033 na Hostinger (MariaDB 12.3.4); não reexecutar a migration.
 - Integrado o representante às carteiras, ledger e saques existentes, com snapshot contratual, crédito somente em `COMPLETED`, idempotência e reversão sem saldo negativo.
 - Migration 033 preparada para importação manual; não executada remotamente.
 - Revisada a integridade da Migration 033: carteiras de representantes sem empresa, chaves de beneficiário/ambiente, exclusividade de vínculo ativo, precheck/verify ampliados e comissão padrão configurável.

@@ -2,10 +2,10 @@
 
 ## 0.12.0 — representantes comerciais
 
-- Implementação concluída na branch `feature/0-12-0-commercial-representatives`; não houve merge na `main` nem deploy.
+- Implementação publicada na `main` a partir da branch `feature/0-12-0-commercial-representatives`; homologação estrutural da Migration 033 foi confirmada manualmente pelo proprietário na Hostinger (MariaDB 12.3.4).
 - Cadastro direto/por referência, aprovação administrativa, vínculo representante–empresa, snapshot de comissão e painel de representante reutilizam as camadas existentes.
 - Créditos usam a carteira/ledger atuais e somente são gerados em `COMPLETED`, com idempotência por pedido/beneficiário; saques TEST continuam bloqueados.
-- Migration 033 foi preparada, mas depende de importação manual posterior. Homologação com MariaDB real, concorrência real e navegador permanece pendente.
+- Migration 033 foi instalada pelo proprietário usando o SQL de recuperação e verificada: registro único, três tabelas, três colunas e FKs de beneficiário, nulabilidade, índices únicos, ausência de duplicidades e preservação das contagens históricas. Não reexecutar.
 - Revisão adicional: `partner_wallet_balances` permite carteira sem empresa parceira, com unicidade por beneficiário/ambiente; vínculos ativos usam unicidade por empresa via coluna gerada, preservando histórico encerrado.
 - O valor padrão da comissão de representante fica em `commission_settings.representative_default_amount_cents` e pode ser alterado pelo administrador sem recalcular snapshots anteriores. O painel valida CPF/CNPJ antes de abrir o cadastro e o backend mantém a validação final/UNIQUE.
 

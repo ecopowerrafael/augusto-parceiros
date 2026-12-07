@@ -2,7 +2,7 @@
 
 ## 0.12.0 — representantes comerciais
 
-Implementação na branch `feature/0-12-0-commercial-representatives`, sem merge ou deploy nesta etapa. Representantes possuem cadastro pendente, aprovação administrativa, código de referência, vínculo ativo com empresas parceiras e painel próprio. A comissão inicial é R$ 75,00 por serviço elegível concluído, com snapshot no orçamento/pedido; o crédito usa as carteiras e o ledger existentes, somente em `COMPLETED`, com idempotência por pedido e beneficiário. A Migration 033 foi preparada para importação manual e ainda não foi executada remotamente.
+Versão publicada na `main` a partir da branch `feature/0-12-0-commercial-representatives`. Representantes possuem cadastro pendente, aprovação administrativa, código de referência, vínculo ativo com empresas parceiras e painel próprio. A comissão inicial é R$ 75,00 por serviço elegível concluído, com snapshot no orçamento/pedido; o crédito usa as carteiras e o ledger existentes, somente em `COMPLETED`, com idempotência por pedido e beneficiário. A Migration 033 foi instalada e validada manualmente pelo proprietário na Hostinger; não reexecutar. Homologação funcional e financeira permanece em ambiente TEST.
 
 ## 0.11.4 — automação operacional preparada para homologação
 

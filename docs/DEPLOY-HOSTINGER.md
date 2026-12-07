@@ -8,10 +8,11 @@
 
 # Deploy na Hostinger
 
-## 0.12.0 — branch dedicada
+## 0.12.0 — publicada
 
-- A implementação de representantes comerciais está na branch `feature/0-12-0-commercial-representatives` e não foi integrada à `main` nem implantada.
-- A Migration 033 foi preparada em `database/updates/033_commercial_representatives_precheck.sql`, `migrations/033_commercial_representatives.sql` e `database/updates/033_commercial_representatives_verify.sql`. Importação manual requer executar somente precheck, principal e verify, nesta ordem, após revisão do proprietário.
+- A implementação de representantes comerciais foi integrada à `main` após publicação da branch `feature/0-12-0-commercial-representatives`.
+- A Migration 033 foi instalada manualmente pelo proprietário na Hostinger (MariaDB 12.3.4) usando `database/updates/033_commercial_representatives_recovery.sql`. Verify confirmado: registro único, três tabelas, três colunas/FKs de beneficiário, nulabilidade correta, índices únicos, ausência de duplicidades e preservação histórica. Não reexecutar.
+- Arquivos canônicos: `database/updates/033_commercial_representatives_precheck.sql`, `migrations/033_commercial_representatives.sql`, `database/updates/033_commercial_representatives_verify.sql` e recovery acima.
 - O precheck/verify agora conferem MariaDB, tipos/nulabilidade, índices, chaves estrangeiras, duplicidades de documentos/vínculos/carteiras e contagens históricas. A atualização usa `USE u891593158_doc`; operações de índices têm `IF NOT EXISTS`, mas constraints já parcialmente criadas devem ser conferidas pelo verify antes de uma retomada.
 - Não executar SQL remoto, pagamentos, saques reais ou APIs pagas. Mercado Pago permanece em TEST; preservar staging, noindex e os nove SQLs locais protegidos.
 
