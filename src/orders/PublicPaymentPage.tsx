@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { BrandLogo } from '../components/BrandLogo'
-import { MercadoPagoCardBrick } from './OrderPages'
+import { getPaymentPresentation, type PaymentPresentation } from './payment-messages'
+import { PaymentMethodPanel, PaymentStatusNotice, type CardSubmitData, type PaymentRecord } from './OrderPages'
+import { useSuccessCelebration } from '../components/SuccessCelebration'
 import '../checkout.css'
 
-type PublicOrder = { id: string; commercialNumber: string; serviceName: string; vehiclePlate?: string | null; totalCents: number; financialStatus: string; environment: string }
-type PaymentData = { method: 'PIX' | 'CARD'; idempotencyKey: string; payerEmail?: string; cardToken?: string; paymentMethodId?: string; paymentMethodType?: string; installments?: number; payerIdentification?: { type: string; number: string } }
-const money = (cents: number) => `R$ ${(Number(cents) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+type PublicOrder = { id: string; commercialNumber: string; serviceName: string; vehiclePlate?: string; totalCents: number; financialStatus: string; environment: string; payment?: PaymentRecord | null }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) } })
   const body = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(String(body.message || body.error || 'Não foi possível continuar o pagamento.'))
+  if (!response.ok) { const error = new Error(String(body.message || body.error || 'Não foi possível continuar o pagamento.')) as Error & { code?: string; payment?: PaymentRecord }; error.code = typeof body.error === 'string' ? body.error : undefined; error.payment = body.payment; throw error }
   return body as T
 }
 
@@ -20,32 +20,35 @@ export function PublicPaymentPage({ token }: { token: string }) {
   const [publicKey, setPublicKey] = useState<string | null>(null)
   const [selectedMethod, setSelectedMethod] = useState<'PIX' | 'CARD'>('PIX')
   const [payerEmail, setPayerEmail] = useState('')
-  const [payment, setPayment] = useState<Record<string, unknown> | null>(null)
+  const [payment, setPayment] = useState<PaymentRecord | null>(null)
+  const [paymentFeedback, setPaymentFeedback] = useState<PaymentPresentation | null>(null)
   const [message, setMessage] = useState('Carregando pagamento…')
   const [busy, setBusy] = useState(false)
-  const [idempotencyKey] = useState(() => crypto.randomUUID())
-
-  useEffect(() => {
+  const [idempotencyKeys, setIdempotencyKeys] = useState(() => ({ PIX: crypto.randomUUID(), CARD: crypto.randomUUID() }))
+  const load = () => {
     void request<{ order: PublicOrder; paymentMethods: string[]; mercadoPagoPublicKey?: string | null }>(`/api/orders/public-payment/${encodeURIComponent(token)}`).then((result) => {
-      setOrder(result.order)
-      setMethods(result.paymentMethods || [])
-      setPublicKey(result.mercadoPagoPublicKey || null)
-      setSelectedMethod((result.paymentMethods || []).includes('PIX') ? 'PIX' : 'CARD')
-      setMessage('')
+      const currentPayment = result.order.payment || null
+      setOrder(result.order); setPayment(currentPayment); setPaymentFeedback(currentPayment ? getPaymentPresentation({ status: currentPayment.status, statusDetail: currentPayment.statusDetail || currentPayment.status_detail, financialStatus: result.order.financialStatus }) : null)
+      setMethods(result.paymentMethods || []); setPublicKey(result.mercadoPagoPublicKey || null); setSelectedMethod((result.paymentMethods || []).includes('PIX') ? 'PIX' : 'CARD'); setMessage('')
     }).catch((error) => setMessage(error instanceof Error ? error.message : 'Link de pagamento indisponível.'))
-  }, [token])
-
-  const pay = async (data: Partial<PaymentData> = {}) => {
-    if (!order || !payerEmail) { setMessage('Informe o e-mail do pagador para continuar.'); return }
-    setBusy(true); setMessage('Preparando pagamento seguro…')
-    try {
-      const result = await request<{ payment?: Record<string, unknown>; message?: string }>(`/api/orders/public-payment/${encodeURIComponent(token)}/payment`, { method: 'POST', body: JSON.stringify({ method: selectedMethod, idempotencyKey, payerEmail, ...data }) })
-      setPayment(result.payment || null)
-      setMessage(result.message || 'Pagamento preparado no ambiente de teste.')
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível preparar o pagamento.') } finally { setBusy(false) }
   }
-
+  useEffect(() => { load() }, [token])
+  const reconcile = async () => {
+    if (!payment?.id) return
+    setBusy(true); setMessage('Verificando pagamento com o Mercado Pago…')
+    try { const result = await request<{ reconciliation?: { confirmed?: boolean } }>(`/api/orders/public-payment/${encodeURIComponent(token)}/reconcile`, { method: 'POST', body: JSON.stringify({ paymentId: payment.id }) }); setMessage(result.reconciliation?.confirmed ? 'Pagamento confirmado.' : 'O Mercado Pago ainda não confirmou o pagamento.'); load() } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível verificar o pagamento.') } finally { setBusy(false) }
+  }
+  const pay = async (method: 'PIX' | 'CARD', card?: CardSubmitData) => {
+    if (!payerEmail) { setMessage('Informe o e-mail do pagador para continuar.'); return }
+    setBusy(true); setPaymentFeedback(null); setMessage(method === 'PIX' ? 'Gerando Pix em ambiente de teste…' : 'Enviando cartão tokenizado em ambiente de teste…')
+    try {
+      const result = await request<{ payment?: PaymentRecord; message?: string }>(`/api/orders/public-payment/${encodeURIComponent(token)}/payment`, { method: 'POST', body: JSON.stringify({ method, idempotencyKey: idempotencyKeys[method], payerEmail, ...(card ? { cardToken: card.token, paymentMethodId: card.payment_method_id, paymentMethodType: card.paymentMethodType, installments: card.installments || 1, payerIdentification: card.payer?.identification } : {}) }) })
+      const currentPayment = result.payment || null; setPayment(currentPayment); setPaymentFeedback(currentPayment ? getPaymentPresentation({ status: currentPayment.status, statusDetail: currentPayment.statusDetail || currentPayment.status_detail, financialStatus: order?.financialStatus }) : null); setMessage(result.message || 'Pagamento iniciado em ambiente de teste.')
+    } catch (error) { const typed = error as Error & { code?: string; payment?: PaymentRecord }; setIdempotencyKeys((current) => ({ ...current, [method]: crypto.randomUUID() })); if (typed.payment) setPayment(typed.payment); setPaymentFeedback(getPaymentPresentation({ errorCode: typed.code, status: typed.payment?.status, statusDetail: typed.payment?.statusDetail || typed.payment?.status_detail })); setMessage(typed.code === 'PAYMENT_ATTEMPT_REQUIRES_RECONCILIATION' ? 'Já existe uma tentativa em andamento. Verifique o pagamento antes de tentar novamente.' : ''); if (typed.code !== 'PAYMENT_ATTEMPT_REQUIRES_RECONCILIATION') throw error } finally { setBusy(false) }
+  }
+  const paid = order?.financialStatus === 'PAID'
+  useSuccessCelebration(paid ? `payment:public:${token}:${payment?.id || 'confirmed'}` : undefined, Boolean(paid))
   if (!order) return <main className="checkout-shell"><section className="checkout-card"><BrandLogo /><p className="auth-muted" role="status">{message}</p></section></main>
-  const paid = String(order.financialStatus).toUpperCase() === 'PAID'
-  return <main className="checkout-shell"><section className="checkout-card"><header className="checkout-header"><BrandLogo /><span>Pagamento seguro · ambiente {order.environment === 'PRODUCTION' ? 'de produção' : 'de teste'}</span></header><p className="auth-kicker">PAGAMENTO DO PEDIDO</p><h1>{order.serviceName}</h1><div className="checkout-meta"><span>Pedido <strong>{order.commercialNumber}</strong></span>{order.vehiclePlate && <span>Veículo <strong>{order.vehiclePlate}</strong></span>}</div><div className="checkout-total"><span>Valor a pagar</span><strong>{money(order.totalCents)}</strong></div>{paid ? <div className="payment-confirmation"><h2>Pagamento confirmado</h2><p>Este pedido já possui pagamento confirmado. O acompanhamento será liberado pela equipe.</p></div> : <><p className="test-environment-banner">Ambiente de teste. Nenhuma transferência bancária real deve ser realizada.</p><label className="auth-field"><span>E-mail do pagador</span><input type="email" value={payerEmail} onChange={(event) => setPayerEmail(event.target.value)} autoComplete="email" required /></label>{methods.length > 0 && <div className="payment-method-selector" role="tablist">{methods.includes('PIX') && <button type="button" className={selectedMethod === 'PIX' ? 'is-active' : ''} onClick={() => setSelectedMethod('PIX')}>Pix</button>}{methods.includes('CARD') && <button type="button" className={selectedMethod === 'CARD' ? 'is-active' : ''} onClick={() => setSelectedMethod('CARD')}>Cartão</button>}</div>}{selectedMethod === 'PIX' && <button className="auth-button checkout-primary" type="button" disabled={busy || Boolean(payment)} onClick={() => void pay()}>{busy ? 'Preparando…' : payment ? 'Pagamento preparado' : 'Gerar Pix de teste'}</button>}{selectedMethod === 'CARD' && publicKey && !payment && <MercadoPagoCardBrick publicKey={publicKey} amountCents={order.totalCents} onSubmit={async (data) => { await pay(data) }} />}{selectedMethod === 'CARD' && !publicKey && <p className="auth-muted">O cartão de teste ainda não está configurado para este ambiente.</p>}{payment && <div className="dashboard-notice" role="status"><strong>Pagamento preparado</strong><p>Conclua a etapa exibida pelo Mercado Pago. O status será confirmado somente pelo retorno autenticado do provedor.</p>{typeof payment.pixQrCode === 'string' && <code>{payment.pixQrCode}</code>}</div>}</>}{message && <p className="auth-muted" role="status">{message}</p>}<p className="checkout-legal">Os valores e condições são os registrados no pedido. Este link não permite alterar o orçamento nem acessar documentos privados.</p></section></main>
+  const presentation = paid ? getPaymentPresentation({ status: payment?.status, statusDetail: payment?.statusDetail || payment?.status_detail, financialStatus: order.financialStatus }) : paymentFeedback
+  return <main className="checkout-shell"><section className="checkout-card"><header className="checkout-header"><BrandLogo /><span>Pagamento seguro · ambiente {order.environment === 'PRODUCTION' ? 'de produção' : 'de teste'}</span></header><p className="auth-kicker">PAGAMENTO DO PEDIDO</p><h1>{order.serviceName}</h1><div className="checkout-meta"><span>Pedido <strong>{order.commercialNumber}</strong></span>{order.vehiclePlate && <span>Veículo <strong>{order.vehiclePlate}</strong></span>}</div><div className="checkout-total"><span>Valor a pagar</span><strong>R$ {(Number(order.totalCents) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></div>{!paid && <><p className="test-environment-banner">Ambiente de teste. Nenhuma transferência bancária real deve ser realizada.</p><label className="auth-field"><span>E-mail do pagador</span><input type="email" value={payerEmail} onChange={(event) => setPayerEmail(event.target.value)} autoComplete="email" required /></label>{presentation && <PaymentStatusNotice presentation={presentation} amountCents={order.totalCents} method={payment?.method} />}</>}{paid ? <div className="payment-confirmation"><h2>Pagamento confirmado!</h2><p>Sua solicitação foi recebida. A equipe seguirá com a próxima etapa da regularização.</p><p>Pedido <strong>{order.commercialNumber}</strong></p><p>Guarde esta referência para falar com o atendimento. O acompanhamento não exige uma conta criada previamente.</p></div> : <PaymentMethodPanel methods={methods} selectedMethod={selectedMethod} onSelectMethod={setSelectedMethod} payment={payment} publicKey={publicKey} amountCents={order.totalCents} busy={busy} paid={paid} financialStatus={order.financialStatus} onCreatePayment={pay} onReconcile={reconcile} />}{!paid && methods.length === 0 && <div className="payment-empty-state"><h2>Pagamento indisponível</h2><p>Não há formas de pagamento habilitadas para este pedido. Fale com a equipe para continuar sua regularização.</p></div>}{message && <p className="auth-muted" role="status">{message}</p>}<p className="checkout-legal">Os valores e condições são os registrados no pedido. Este link não permite alterar o orçamento nem acessar documentos privados.</p></section></main>
 }

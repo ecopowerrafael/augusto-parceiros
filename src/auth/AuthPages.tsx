@@ -171,7 +171,7 @@ function BudgetListPage({ user }: { user: User }) {
     </form>
     {message && <p className="auth-muted">{message}</p>}
     <div className="admin-table admin-order-table">{items.map((item) => {
-      const linkedOrder = (item.linkedOrder || {}) as { id?: string; financialStatus?: string; operationalStatus?: string }
+      const linkedOrder = (item.linkedOrder || {}) as { id?: string; financialStatus?: string; operationalStatus?: string; contractingMode?: 'PARTNER_CUSTOMER_PAYMENT_LINK' | 'PARTNER_NET_PAYMENT'; partnerFinancial?: { grossCommercialCents?: number; partnerHonorariaCents?: number; platformDueCents?: number; externallyRetainedCents?: number } }
       const orderHref = linkedOrder.id ? orderPathForRole(user.role as 'CLIENT' | 'PARTNER' | 'ADMINISTRATOR', linkedOrder.id) : ''
       return <article className="admin-row admin-order-row" key={String(item.id)}>
         <div className="admin-order-data"><strong>{String(item.commercialNumber || 'Orçamento')}</strong><span>{String(item.serviceName || 'Serviço')} · {(({ AVAILABLE: 'Disponível', ANALYSIS_REQUIRED: 'Em análise', EXPIRED: 'Expirado', CANCELLED: 'Cancelado', CONVERTED: 'Contratado' } as Record<string, string>)[String(item.status)] || 'Em acompanhamento')}</span><span>{item.vehiclePlate ? `Placa: ${String(item.vehiclePlate)} · ` : ''}{item.totalCents === null || item.totalCents === undefined ? 'A confirmar' : `R$ ${(Number(item.totalCents) / 100).toFixed(2).replace('.', ',')}`}</span><span>{linkedOrder.id ? `Financeiro: ${financialStatusLabel(linkedOrder.financialStatus)} · Operacional: ${commercialOperationalStatusLabel(linkedOrder.financialStatus, linkedOrder.operationalStatus)}` : 'Ainda não contratado'}</span></div>
@@ -179,7 +179,7 @@ function BudgetListPage({ user }: { user: User }) {
           {orderHref && <a className="auth-button auth-button-small auth-button-link order-primary-action" href={orderHref}>Ver pedido</a>}
           <a className="auth-button auth-button-small auth-button-link order-secondary-action" href={user.role === 'PARTNER' ? `/parceiro/orcamento/${encodeURIComponent(String(item.id))}` : `/cliente/orcamento/${encodeURIComponent(String(item.id))}`}>Ver orçamento</a>
           <button className="auth-button auth-button-small order-secondary-action" type="button" onClick={() => void share(String(item.id))}>Compartilhar</button>
-          {user.role === 'PARTNER' && !linkedOrder.id && <PartnerBudgetActions budgetId={String(item.id)} />}
+          {user.role === 'PARTNER' && (!linkedOrder.id || (linkedOrder.financialStatus === 'PENDING' && linkedOrder.contractingMode)) && <PartnerBudgetActions budgetId={String(item.id)} financialSummary={(item.partnerFinancial || linkedOrder.partnerFinancial) as { grossCommercialCents?: number; partnerHonorariaCents?: number; platformDueCents?: number; externallyRetainedCents?: number } | undefined} existingOrder={linkedOrder.id ? { id: linkedOrder.id, contractingMode: linkedOrder.contractingMode, financialStatus: linkedOrder.financialStatus } : undefined} />}
         </div>{links[String(item.id)] && <a className="text-link" href={links[String(item.id)]}>Abrir link compartilhado</a>}</div>
       </article>
     })}</div>
@@ -387,7 +387,7 @@ export function PartnerDisclosurePage({ user }: { user: User }) {
 function AccountPage({ user }: { user: User }) { return <DashboardFrame user={user} title="MINHA CONTA"><div className="dashboard-notice"><strong>{user.name}</strong><br />{user.email}<br />Perfil: {user.role === 'ADMINISTRATOR' ? 'Administrador' : user.role === 'PARTNER' ? 'Parceiro' : user.role === 'REPRESENTATIVE' ? 'Representante comercial' : 'Cliente'}</div><ChangePasswordForm role={user.role} /></DashboardFrame> }
 
 function OperationalServicePage({ user, title, serviceCode, apiBase = '/api/admin', description, available = true }: { user: User; title: string; serviceCode?: string; apiBase?: string; description: string; available?: boolean }) {
-  return <DashboardFrame user={user} title={title.toUpperCase()}>{available && serviceCode ? <DeclarativeSimulationPage serviceCode={serviceCode} title={title} apiBase={apiBase} /> : <div className="dashboard-notice"><strong>Funcionalidade em desenvolvimento</strong><br />{description}<br /><small>Esta página já faz parte da estrutura operacional, mas não executa chamadas externas nem cria documentos oficiais.</small></div>}</DashboardFrame>
+  return <DashboardFrame user={user} title={title.toUpperCase()}>{available && serviceCode ? <DeclarativeSimulationPage serviceCode={serviceCode} title={title} apiBase={apiBase} partnerMode={apiBase === '/api/partner'} /> : <div className="dashboard-notice"><strong>Funcionalidade em desenvolvimento</strong><br />{description}<br /><small>Esta página já faz parte da estrutura operacional, mas não executa chamadas externas nem cria documentos oficiais.</small></div>}</DashboardFrame>
 }
 
 function MotorOperationalPage({ user, apiBase = '/api/admin/motor' }: { user: User; apiBase?: '/api/admin/motor' | '/api/partner/motor' }) {

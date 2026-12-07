@@ -277,7 +277,8 @@ async function createPaymentLink(pool, { orderId, actorUserId, expiresAt = null 
 }
 
 function publicPaymentOrderView(row) {
-  return { id: row.id, commercialNumber: row.commercial_number, serviceName: row.service_name, vehiclePlate: row.vehicle_plate, totalCents: Number(row.total_cents), financialStatus: row.financial_status, operationalStatus: row.operational_status, contractingMode: row.contracting_mode, environment: row.payment_environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST' }
+  const payment = row.payment_id ? { id: row.payment_id, status: row.payment_status, statusDetail: row.payment_status_detail, method: row.payment_method, externalOrderId: row.payment_external_order_id, pixQrCode: row.payment_pix_qr_code, pixQrCodeBase64: row.payment_pix_qr_code_base64, ticketUrl: row.payment_ticket_url, expiresAt: row.payment_expires_at } : null
+  return { id: row.id, commercialNumber: row.commercial_number, serviceName: row.service_name, vehiclePlate: row.vehicle_plate, totalCents: Number(row.total_cents), financialStatus: row.financial_status, operationalStatus: row.operational_status, contractingMode: row.contracting_mode, environment: row.payment_environment === 'PRODUCTION' ? 'PRODUCTION' : 'TEST', payment }
 }
 
 export function createOrderRouter({ databaseRequired }) {
@@ -330,7 +331,7 @@ export function createOrderRouter({ databaseRequired }) {
   router.get('/public-payment/:token', asyncRoute(async (request, response) => {
     if (!(await consumeRateLimit(`public-payment:read:${request.ip}`, 60, 900))) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
     if (!/^[A-Za-z0-9_-]{40,60}$/.test(request.params.token)) return response.status(404).json({ error: 'PAYMENT_LINK_NOT_FOUND' })
-    const [[row]] = await getDatabasePool().execute(`SELECT o.*, l.expires_at AS link_expires_at, l.revoked_at AS link_revoked_at, p.environment AS payment_environment
+    const [[row]] = await getDatabasePool().execute(`SELECT o.*, l.expires_at AS link_expires_at, l.revoked_at AS link_revoked_at, p.environment AS payment_environment, p.id AS payment_id, p.status AS payment_status, p.status_detail AS payment_status_detail, p.method AS payment_method, p.external_order_id AS payment_external_order_id, p.pix_qr_code AS payment_pix_qr_code, p.pix_qr_code_base64 AS payment_pix_qr_code_base64, JSON_UNQUOTE(JSON_EXTRACT(p.provider_snapshot, '$.ticket_url')) AS payment_ticket_url, p.expires_at AS payment_expires_at
       FROM order_payment_links l JOIN service_orders o ON o.id = l.order_id LEFT JOIN order_payments p ON p.id = (SELECT p2.id FROM order_payments p2 WHERE p2.order_id = o.id ORDER BY p2.created_at DESC LIMIT 1)
       WHERE l.token_hash = ? LIMIT 1`, [paymentLinkHash(request.params.token)])
     if (!row || row.link_revoked_at || (row.link_expires_at && new Date(row.link_expires_at).getTime() < Date.now())) return response.status(404).json({ error: 'PAYMENT_LINK_NOT_FOUND' })
@@ -338,6 +339,23 @@ export function createOrderRouter({ databaseRequired }) {
     const [[settings]] = await getDatabasePool().execute('SELECT mercado_pago_methods_json, mercado_pago_environment, mercado_pago_public_key_test, mercado_pago_public_key_production FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001'])
     const paymentSettings = paymentConfiguration(settings)
     response.json({ order: publicPaymentOrderView({ ...row, payment_environment: paymentSettings.environment }), paymentMethods: paymentSettings.methods, paymentEnvironment: paymentSettings.environment, mercadoPagoPublicKey: paymentSettings.environment === 'PRODUCTION' ? settings?.mercado_pago_public_key_production || null : settings?.mercado_pago_public_key_test || null })
+  }))
+  router.post('/public-payment/:token/reconcile', asyncRoute(async (request, response) => {
+    if (!(await consumeRateLimit(`public-payment:reconcile:${request.ip}`, 20, 900))) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(request.params.token)) return response.status(404).json({ error: 'PAYMENT_LINK_NOT_FOUND' })
+    const [[row]] = await getDatabasePool().execute(`SELECT o.id, o.financial_status, l.expires_at AS link_expires_at, l.revoked_at AS link_revoked_at
+      FROM order_payment_links l JOIN service_orders o ON o.id = l.order_id
+      WHERE l.token_hash = ? LIMIT 1`, [paymentLinkHash(request.params.token)])
+    if (!row || row.link_revoked_at || (row.link_expires_at && new Date(row.link_expires_at).getTime() < Date.now())) return response.status(404).json({ error: 'PAYMENT_LINK_NOT_FOUND' })
+    if (['CANCELLED', 'REFUNDED', 'CHARGEBACK'].includes(String(row.financial_status).toUpperCase())) return response.status(409).json({ error: 'PAYMENT_LINK_NOT_AVAILABLE' })
+    try {
+      const reconciliation = await reconcileOrderPayment({ pool: getDatabasePool(), orderId: row.id, paymentId: request.body?.paymentId || null })
+      return response.json({ reconciliation })
+    } catch (error) {
+      if (['PAYMENT_NOT_FOUND', 'PAYMENT_PROVIDER_REFERENCE_MISSING'].includes(error.code)) return response.status(409).json({ error: error.code, message: 'Ainda não existe uma tentativa de pagamento consultável.' })
+      if (error.code === 'MERCADO_PAGO_CREDENTIAL_MISSING') return response.status(503).json({ error: error.code, message: 'A credencial de teste do Mercado Pago não está disponível.' })
+      throw error
+    }
   }))
   router.post('/public-payment/:token/payment', asyncRoute(async (request, response) => {
     if (!(await consumeRateLimit(`public-payment:write:${request.ip}`, 12, 900))) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
@@ -600,14 +618,16 @@ export function createOrderRouter({ databaseRequired }) {
     const [events] = await getDatabasePool().execute('SELECT id, event_type, metadata, created_at FROM order_events WHERE order_id = ? ORDER BY created_at ASC', [row.id]); let documents = []; let operationalRequests = []
     try { const pool = getDatabasePool(); const [items] = await pool.execute(operationalDocumentSelect, [row.id]); const [requests] = await pool.execute(documentRequestSelect, [row.id]); documents = (await filterVisibleOperationalRows(pool, request, row, items)).map(operationalDocumentView); const requestViews = (await filterVisibleOperationalRows(pool, request, row, requests)).map((requestRow) => requestViewForOrder(row, requestRow)); operationalRequests = request.auth.user.role === 'ADMINISTRATOR' ? requestViews : collapseEquivalentOperationalRequests({ serviceCode: row.service_code, requests: requestViews }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     let payments = []
-    try { const [items] = await getDatabasePool().execute('SELECT id, method, status, status_detail, external_order_id, external_payment_id, pix_qr_code, pix_qr_code_base64, expires_at, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [row.id]); payments = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+    try { const [items] = await getDatabasePool().execute("SELECT id, method, status, status_detail, external_order_id, external_payment_id, pix_qr_code, pix_qr_code_base64, JSON_UNQUOTE(JSON_EXTRACT(provider_snapshot, '$.ticket_url')) AS ticket_url, expires_at, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC", [row.id]); payments = items } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     let paymentMethods = ['PIX', 'CARD']
     let mercadoPagoPublicKey = null; let paymentEnvironment = 'TEST'
     try { const [[settings]] = await getDatabasePool().execute('SELECT mercado_pago_methods_json, mercado_pago_environment, mercado_pago_public_key_test, mercado_pago_public_key_production FROM application_settings WHERE id = ? LIMIT 1', ['55000000-0000-4000-8000-000000000001']); paymentMethods = paymentConfiguration(settings).methods; paymentEnvironment = paymentConfiguration(settings).environment; mercadoPagoPublicKey = paymentEnvironment === 'PRODUCTION' ? settings?.mercado_pago_public_key_production || null : settings?.mercado_pago_public_key_test || null } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_NO_SUCH_COLUMN', 'ER_BAD_FIELD_ERROR'].includes(error.code)) throw error }
     const requestedDocuments = [...operationalDocumentsForOrder({ serviceCode: row.service_code, snapshot: row.documents_snapshot }), ...operationalRequests.filter((item) => ['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'].includes(String(item.status))).map((item) => ({ id: item.id, documentCode: item.documentCode, name: item.documentName, description: item.description, requirementType: item.requirementType }))].filter((item, index, items) => items.findIndex((candidate) => candidate.documentCode === item.documentCode) === index)
     let operationalData = { data: {}, sourceMetadata: {}, humanReviewStatus: 'PENDING' }
     try { const [[dataRow]] = await getDatabasePool().execute('SELECT data_json, source_metadata_json, human_review_status FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [row.id]); if (dataRow) { const parse = (value) => { try { return value && typeof value === 'string' ? JSON.parse(value) : value || {} } catch { return {} } }; const data = parse(dataRow.data_json); const sourceMetadata = parse(dataRow.source_metadata_json); operationalData = request.auth.user.role === 'ADMINISTRATOR' ? { data, sourceMetadata, humanReviewStatus: dataRow.human_review_status } : { data: { endereco: data.endereco || {} }, sourceMetadata: { endereco: sourceMetadata.endereco || {} }, humanReviewStatus: dataRow.human_review_status } } } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
-    response.json({ order: orderView(row), requestedDocuments, operationalRequests, documentGroups: operationalDocumentGroups({ documents, requests: operationalRequests }), operationalData, events, documents, payments, paymentMethods, paymentEnvironment, mercadoPagoPublicKey })
+    const baseOrder = orderView(row)
+    const orderResponse = request.auth.user.role === 'PARTNER' ? { ...baseOrder, financialSnapshot: parseJson(row.financial_snapshot, null), partnerRemunerationStatus: row.partner_remuneration_status } : baseOrder
+    response.json({ order: orderResponse, requestedDocuments, operationalRequests, documentGroups: operationalDocumentGroups({ documents, requests: operationalRequests }), operationalData, events, documents, payments, paymentMethods, paymentEnvironment, mercadoPagoPublicKey })
   }))
   router.post('/:id/payment', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const parsed = paymentSchema.safeParse(request.body || {})

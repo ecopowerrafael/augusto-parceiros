@@ -95,6 +95,9 @@ function privateView(row, role) {
   const result = publicView(row)
   const input = jsonParse(row.input_snapshot, {})
   const pricing = jsonParse(row.pricing_snapshot, {})
+  const commissionSnapshot = role === 'ADMINISTRATOR' || role === 'PARTNER' ? jsonParse(row.commission_snapshot, null) : null
+  const grossCommercialCents = Number(row.total_cents || 0)
+  const partnerHonorariaCents = Number(commissionSnapshot?.commissionCents || 0)
   return {
     ...result,
     source: row.source,
@@ -107,8 +110,9 @@ function privateView(row, role) {
     pricingSnapshot: pricing,
     documentsSnapshot: jsonParse(row.documents_snapshot, []),
     observations: row.observations ? jsonParse(row.observations, row.observations) : [],
-    commissionSnapshot: role === 'ADMINISTRATOR' || role === 'PARTNER' ? jsonParse(row.commission_snapshot, null) : undefined,
-    linkedOrder: ['ADMINISTRATOR', 'CLIENT', 'PARTNER'].includes(role) && row.order_id ? { id: row.order_id, commercialNumber: row.order_commercial_number, financialStatus: row.order_financial_status, operationalStatus: row.order_operational_status, paymentMethod: row.order_payment_method } : undefined,
+    commissionSnapshot: commissionSnapshot || undefined,
+    partnerFinancial: role === 'ADMINISTRATOR' || role === 'PARTNER' ? { grossCommercialCents, partnerHonorariaCents, platformDueCents: Math.max(0, grossCommercialCents - partnerHonorariaCents), externallyRetainedCents: partnerHonorariaCents } : undefined,
+    linkedOrder: ['ADMINISTRATOR', 'CLIENT', 'PARTNER'].includes(role) && row.order_id ? { id: row.order_id, commercialNumber: row.order_commercial_number, financialStatus: row.order_financial_status, operationalStatus: row.order_operational_status, contractingMode: row.order_contracting_mode, paymentMethod: row.order_payment_method, partnerFinancial: role === 'ADMINISTRATOR' || role === 'PARTNER' ? jsonParse(row.order_financial_snapshot, null) : undefined, partnerRemunerationStatus: role === 'ADMINISTRATOR' || role === 'PARTNER' ? row.order_partner_remuneration_status : undefined } : undefined,
   }
 }
 
@@ -194,12 +198,20 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
     await writeAuditWithExecutor(connection, user?.id || null, 'BUDGET_CREATED', 'budget', budgetId, { source, serviceCode, commercialNumber: formatted, technicalStatus: technicalStatus(result) })
     return formatted
   })
+  const budgetView = {
+    id: budgetId, commercialNumber, publicToken: rawToken, serviceCode, serviceName: loaded.service.name, issuedAt: now, validUntil, status: result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED', technicalStatus: technicalStatus(result), totalCents: result.total_cents,
+  }
+  if (user?.role === 'PARTNER' && commissionSnapshot) {
+    const grossCents = Number(result.total_cents)
+    const partnerHonorariaCents = Number(commissionSnapshot.commissionCents || 0)
+    budgetView.partnerFinancial = { grossCommercialCents: grossCents, partnerHonorariaCents, platformDueCents: Math.max(0, grossCents - partnerHonorariaCents), externallyRetainedCents: partnerHonorariaCents }
+  }
   return {
     budgetId, commercialNumber, publicToken: rawToken, validUntil,
     status: result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED',
     result,
     manualContact: { manual_whatsapp: String(settings.support_whatsapp || '') },
-    budget: { id: budgetId, commercialNumber, publicToken: rawToken, serviceCode, serviceName: loaded.service.name, issuedAt: now, validUntil, status: result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED', technicalStatus: technicalStatus(result), totalCents: result.total_cents },
+    budget: budgetView,
   }
 }
 
@@ -230,7 +242,7 @@ async function budgetListQuery(pool, user, query = {}, tableAlias = '') {
 async function listForUser(pool, user, query = {}) {
   const scope = await budgetListQuery(pool, user, query, 'b')
   if (!scope) return []
-  const [rows] = await pool.execute(`SELECT b.*, o.id AS order_id, o.commercial_number AS order_commercial_number, o.financial_status AS order_financial_status, o.operational_status AS order_operational_status, p.method AS order_payment_method FROM budgets b LEFT JOIN service_orders o ON o.budget_id = b.id LEFT JOIN order_payments p ON p.id = (SELECT p2.id FROM order_payments p2 WHERE p2.order_id = o.id ORDER BY p2.created_at DESC LIMIT 1)${scope.where} ORDER BY b.created_at DESC LIMIT ? OFFSET ?`, [...scope.params, scope.pageSize, (scope.page - 1) * scope.pageSize])
+  const [rows] = await pool.execute(`SELECT b.*, o.id AS order_id, o.commercial_number AS order_commercial_number, o.financial_status AS order_financial_status, o.operational_status AS order_operational_status, o.contracting_mode AS order_contracting_mode, o.financial_snapshot AS order_financial_snapshot, o.partner_remuneration_status AS order_partner_remuneration_status, p.method AS order_payment_method FROM budgets b LEFT JOIN service_orders o ON o.budget_id = b.id LEFT JOIN order_payments p ON p.id = (SELECT p2.id FROM order_payments p2 WHERE p2.order_id = o.id ORDER BY p2.created_at DESC LIMIT 1)${scope.where} ORDER BY b.created_at DESC LIMIT ? OFFSET ?`, [...scope.params, scope.pageSize, (scope.page - 1) * scope.pageSize])
   return rows.map((row) => privateView(row, user.role))
 }
 

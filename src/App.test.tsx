@@ -63,6 +63,8 @@ describe('roteamento real do App', () => {
     ['/cliente/orcamento/revisar/budget-1', 'Revisão do contrato'],
     ['/cliente/orcamento/budget-1', 'Detalhe do orçamento'],
     ['/cliente/pedido/order-1/pagamento', 'Pagamento'],
+    ['/parceiro/pedido/order-1/pagamento', 'Pagamento'],
+    ['/parceiro/servico/order-1', 'Dashboard PARTNER'],
     ['/cliente/pedido/order-1', 'Acompanhamento do pedido'],
   ] as const
 

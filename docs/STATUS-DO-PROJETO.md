@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.13.1 — correção do checkout compartilhado do parceiro
+
+- Implementação em andamento na branch `fix/0-13-1-partner-checkout-routing`; ainda sem merge na `main` ou deploy.
+- O resultado de orçamento usado por parceiro reutiliza `PartnerBudgetActions` para os modos `PARTNER_CUSTOMER_PAYMENT_LINK` e `PARTNER_NET_PAYMENT`, e o checkout usa `PaymentMethodPanel` compartilhado com o fluxo autenticado.
+- O parceiro pode retomar pedido pendente por link autorizado ou pela rota `/parceiro/pedido/:id/pagamento`; o acompanhamento pós-pagamento não aponta para rotas de cliente.
+- O snapshot financeiro permanece vindo do backend; honorários externos exigem confirmação explícita e não geram crédito de carteira. Não houve alteração de migration, SQL remoto, pagamento real ou API paga.
+- Testes direcionados, lint, typecheck, build e branding guard ainda precisam ser executados sobre o estado final desta branch.
+
 ## 0.13.0 — contratação pelo parceiro e pagamento por link
 
 - Publicada na `main` pelo fast-forward da branch `feature/0-13-0-partner-order-checkout`, commit `45562c6ecba9942f7255687602042da592087ad8`; rollback `rollback-before-0.13.0` aponta para `bef129bb5867b444e22642fba5f16add4f282c71`.

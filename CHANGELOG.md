@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.1
+
+- Corrigido o roteamento da contratação iniciada pelo parceiro: o resultado do orçamento agora oferece imediatamente pagamento pelo cliente ou pagamento líquido pelo parceiro, sem encaminhar para o login de cliente.
+- Unificado o checkout autenticado e público nos componentes de Pix, cartão, QR Code, conciliação, tentativas e mensagens financeiras existentes, preservando TEST, idempotência e bloqueios de produção.
+- Permitida a retomada segura de pedidos pendentes pelo parceiro, com nova emissão de link autorizada ou retorno ao checkout líquido, sem criar pedidos duplicados.
+- Exibidos snapshots financeiros do parceiro e declaração manual de honorários externos sem crédito automático na carteira.
+- Nenhuma migration, pagamento real ou integração paga foi executada; a validação online e a homologação funcional permanecem pendentes nesta branch.
+
 ## 0.13.0
 
 - Preparada a contratação pelo parceiro a partir de orçamentos próprios, com modo de pagamento por link seguro ou pagamento líquido pelo parceiro.
