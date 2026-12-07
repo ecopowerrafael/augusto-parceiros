@@ -1430,3 +1430,6 @@ A versão foi atualizada para `0.11.13` no pacote, lockfile e manifest. A homolo
 
 - O gerenciador mantém o arquivo local no navegador, renderiza PDFs pelo fluxo compartilhado e apresenta o resultado consolidado dos testes regionais.
 - A homologação visual com navegador e documentos reais continua pendente do proprietário.
+## 0.11.36 — jornada do cliente e apresentação documental
+
+Implementação em branch dedicada. A validação visual autenticada e a confirmação online permanecem pendentes.

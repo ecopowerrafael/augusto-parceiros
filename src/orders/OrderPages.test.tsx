@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MercadoPagoCardBrick } from './OrderPages'
+import { MercadoPagoCardBrick, OrderTrackingPage } from './OrderPages'
 
 describe('MercadoPagoCardBrick', () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -21,5 +21,21 @@ describe('MercadoPagoCardBrick', () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ token: 'card-token', paymentMethodType: 'credit_card' }))
     cleanup()
     expect(unmount).toHaveBeenCalled()
+  })
+
+  it('organiza o pedido em seções internas e calcula a pendência documental real', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      order: { commercialNumber: 'OS-2026-000001', serviceName: 'Regularização de motor', vehiclePlate: 'ABC1D23', operationalStatus: 'IN_ANALYSIS', financialStatus: 'PAID', totalCents: 16000 },
+      requestedDocuments: [{ documentCode: 'CRLV', name: 'CRLV', requirementType: 'REQUIRED' }],
+      operationalRequests: [{ id: 'request-1', documentCode: 'CRLV', documentName: 'CRLV', status: 'PENDING', requirementType: 'REQUIRED' }],
+      documents: [], events: [],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    render(<OrderTrackingPage orderId="order-1" />)
+    await waitFor(() => expect(screen.getByText('Resumo do pedido')).toBeTruthy())
+    expect(screen.getByRole('tab', { name: /Documentos/ }).textContent).toContain('1')
+    expect(screen.queryByText('Orçamento contratado')).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: /Orçamento/ }))
+    expect(screen.getByText('Orçamento contratado')).toBeTruthy()
+    expect(screen.queryByText('Resumo do pedido')).toBeNull()
   })
 })

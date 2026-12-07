@@ -1251,3 +1251,9 @@
 - Corrigido o carregamento local de PDFs no gerenciador de perfis, com renderização via extrator compartilhado, feedback do arquivo e testes reais das regiões calibradas.
 - Corrigidos identificadores de novos perfis, ações administrativas e contraste dos botões.
 
+## 0.11.36
+
+- Reorganiza o acompanhamento do cliente em abas de resumo, documentos, andamento e orçamento.
+- Mantém a conferência documental manual acessível após leitura parcial ou falha do OCR.
+- Ajusta o layout compacto dos PDFs de procuração, preservando conteúdo e assinatura.
+

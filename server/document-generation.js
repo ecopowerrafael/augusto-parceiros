@@ -103,17 +103,19 @@ function linesFor(value, font, size, width) {
 
 export async function generateTextDocumentPdf({ template, values } = {}) {
   const pdf = await PDFDocument.create(); const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const fontSize = 10; const lineHeight = 14; const contentWidth = PAGE_WIDTH - MARGIN * 2
   let page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); let y = PAGE_HEIGHT - MARGIN
   const content = text(template.contentText).replace(/\*\*(.*?)\*\*/g, '$1').replace(/^\s*\*\s/gm, '').replace(/\{\{\s*([a-z0-9_.]+)\s*\}\}/gi, (_match, key) => text(values?.[key]))
   const paragraphs = content.split(/\r?\n/)
   const addPage = () => { page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); y = PAGE_HEIGHT - MARGIN }
   for (const paragraph of paragraphs) {
-    const paragraphLines = linesFor(paragraph, font, 11, PAGE_WIDTH - MARGIN * 2)
-    for (const line of paragraphLines) { if (y < MARGIN + 56) addPage(); const centered = /PROCURAÇÃO PARA REGULARIZAÇÃO VEICULAR/i.test(line); const width = font.widthOfTextAtSize(line, 11); page.drawText(line, { x: centered ? Math.max(MARGIN, (PAGE_WIDTH - width) / 2) : MARGIN, y, size: 11, font, color: rgb(0.08, 0.09, 0.11) }); y -= 17 }
-    y -= 7
+    const isTitle = /PROCURAÇÃO PARA REGULARIZAÇÃO VEICULAR/i.test(paragraph)
+    const paragraphLines = linesFor(paragraph, isTitle ? bold : font, isTitle ? 12 : fontSize, contentWidth)
+    for (const line of paragraphLines) { if (y < MARGIN + 72) addPage(); const currentFont = isTitle ? bold : font; const currentSize = isTitle ? 12 : fontSize; const width = currentFont.widthOfTextAtSize(line, currentSize); page.drawText(line, { x: isTitle ? (PAGE_WIDTH - width) / 2 : MARGIN, y, size: currentSize, font: currentFont, color: rgb(0.08, 0.09, 0.11) }); y -= lineHeight }
+    y -= isTitle ? 12 : 3
   }
-  if (y < MARGIN + 80) addPage()
-  y -= 24; page.drawLine({ start: { x: MARGIN, y }, end: { x: MARGIN + 190, y }, thickness: 1, color: rgb(0.15, 0.15, 0.15) }); page.drawText('Assinatura', { x: MARGIN + 66, y: y - 15, size: 9, font: bold, color: rgb(0.25, 0.25, 0.25) })
+  if (y < MARGIN + 78) addPage()
+  y -= 12; page.drawLine({ start: { x: MARGIN, y }, end: { x: MARGIN + 190, y }, thickness: 1, color: rgb(0.15, 0.15, 0.15) }); page.drawText('Assinatura', { x: MARGIN + 66, y: y - 15, size: 9, font: bold, color: rgb(0.25, 0.25, 0.25) })
   return Buffer.from(await pdf.save())
 }
 
