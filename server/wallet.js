@@ -18,6 +18,7 @@ async function orderFinancialEnvironment(connection, orderId) {
 }
 
 export async function creditPartnerForCompletedOrder(connection, { order, actorUserId }) {
+  if (order.contracting_mode === 'PARTNER_NET_PAYMENT') return { credited: false, amountCents: 0, skipped: true, reason: 'EXTERNAL_HONORARIA' }
   const amount = commissionFromSnapshot(typeof order.commission_snapshot === 'string' ? JSON.parse(order.commission_snapshot) : order.commission_snapshot)
   if (!order.partner_company_id || amount <= 0) return { credited: false, amountCents: 0 }
   const environment = await orderFinancialEnvironment(connection, order.id)
@@ -67,6 +68,7 @@ export async function reverseRepresentativeCommissionForOrder(connection, { orde
 }
 
 export async function reversePartnerCommissionForOrder(connection, { order, actorUserId }) {
+  if (order.contracting_mode === 'PARTNER_NET_PAYMENT') return { reversed: false, pending: false, amountCents: 0, skipped: true, reason: 'EXTERNAL_HONORARIA' }
   const amount = commissionFromSnapshot(typeof order.commission_snapshot === 'string' ? JSON.parse(order.commission_snapshot) : order.commission_snapshot)
   if (!order.partner_company_id || amount <= 0) return { reversed: false, pending: false, amountCents: 0 }
   const [originalRows] = await connection.execute('SELECT id, financial_environment FROM wallet_ledger WHERE order_id = ? AND idempotency_key = ? AND entry_type = \'COMMISSION_CREDIT\' LIMIT 1', [order.id, `ORDER_COMPLETION:${order.id}`])

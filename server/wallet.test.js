@@ -28,9 +28,25 @@ describe('carteira de parceiro', () => {
     expect(calls.some((sql) => sql.includes('status IN (\'APPROVED\', \'PROCESSED\')'))).toBe(true)
   })
 
+  it('não credita honorária externa na carteira do parceiro no modo líquido', async () => {
+    let calls = 0
+    const connection = { execute: async () => { calls += 1; throw new Error('não deveria consultar a carteira') } }
+    const result = await creditPartnerForCompletedOrder(connection, { order: { id: 'order-net-1', contracting_mode: 'PARTNER_NET_PAYMENT', partner_company_id: 'company-1', commission_snapshot: { commissionCents: 16000 } }, actorUserId: 'admin-1' })
+    expect(result).toMatchObject({ credited: false, amountCents: 0, skipped: true, reason: 'EXTERNAL_HONORARIA' })
+    expect(calls).toBe(0)
+  })
+
+  it('não reverte honorária externa na carteira do parceiro', async () => {
+    let calls = 0
+    const connection = { execute: async () => { calls += 1; throw new Error('não deveria consultar a carteira') } }
+    const result = await reversePartnerCommissionForOrder(connection, { order: { id: 'order-net-2', contracting_mode: 'PARTNER_NET_PAYMENT', partner_company_id: 'company-1', commission_snapshot: { commissionCents: 16000 } }, actorUserId: null, reason: 'REFUNDED' })
+    expect(result).toMatchObject({ reversed: false, pending: false, amountCents: 0, skipped: true, reason: 'EXTERNAL_HONORARIA' })
+    expect(calls).toBe(0)
+  })
+
   it('credita representante com idempotência própria por pedido e beneficiário', async () => {
     const calls = []; const connection = { execute: async (sql) => { calls.push(sql); if (sql.startsWith('SELECT environment FROM order_payments')) return [[{ environment: 'TEST' }]]; if (sql.startsWith('INSERT IGNORE INTO wallet_ledger')) return [{ affectedRows: 1 }]; return [{ affectedRows: 1 }] } }
-    const result = await creditRepresentativeForCompletedOrder(connection, { order: { id: 'order-rep-1', commercial_number: 'OS-REP-1', commission_snapshot: { representative: { userId: 'rep-1', amountCents: 7500, enabled: true } } }, actorUserId: 'admin-1' })
+    const result = await creditRepresentativeForCompletedOrder(connection, { order: { id: 'order-rep-1', commercial_number: 'OS-REP-1', contracting_mode: 'PARTNER_NET_PAYMENT', commission_snapshot: { representative: { userId: 'rep-1', amountCents: 7500, enabled: true } } }, actorUserId: 'admin-1' })
     expect(result).toMatchObject({ credited: true, amountCents: 7500, environment: 'TEST' })
     expect(calls.some((sql) => sql.includes('beneficiary_user_id'))).toBe(true)
   })

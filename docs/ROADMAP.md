@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.13.0 — revisão de integridade antes da Migration 034
+
+A contratação pelo parceiro permanece em homologação na branch `feature/0-13-0-partner-order-checkout`. Os scripts da Migration 034 foram revisados para MariaDB, instalação parcial segura sem exclusão de dados, verificação nominal de cinco FKs e composição dos três índices únicos. Honorárias externas permanecem fora da carteira/ledger, com revisão em cancelamento, estorno ou chargeback; a comissão do representante continua condicionada a `COMPLETED`. Nenhuma importação remota ou pagamento real foi executado.
+
 ## 0.12.0 — representantes comerciais
 
 Versão publicada na `main` a partir da branch `feature/0-12-0-commercial-representatives`. Representantes possuem cadastro pendente, aprovação administrativa, código de referência, vínculo ativo com empresas parceiras e painel próprio. A comissão inicial é R$ 75,00 por serviço elegível concluído, com snapshot no orçamento/pedido; o crédito usa as carteiras e o ledger existentes, somente em `COMPLETED`, com idempotência por pedido e beneficiário. A Migration 033 foi instalada e validada manualmente pelo proprietário na Hostinger; não reexecutar. Homologação funcional e financeira permanece em ambiente TEST.

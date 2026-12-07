@@ -6,6 +6,9 @@
 - Adicionados snapshots financeiros separados para valor bruto, honorária externa, valor devido à plataforma e comissão do representante, preservando a liberação de comissões somente após `COMPLETED`.
 - Incluídos controles idempotentes para links de pagamento e registros de honorárias externas; a Migration 034 aguarda importação manual e não foi executada remotamente.
 - Mantidos Mercado Pago TEST, staging, noindex e a homologação financeira real pendente.
+- Revisados os scripts da Migration 034: Verify agora usa `key_column_usage`/regras referenciais, o precheck informa compatibilidade e contagens históricas, e o registro da migration exige as cinco FKs e três índices únicos efetivos.
+- Honorárias de `PARTNER_NET_PAYMENT` aparecem como contabilização comercial fora da carteira; fechamento, cancelamento, estorno e chargeback não geram crédito duplicado do parceiro, preservando a comissão do representante conforme seu snapshot e conclusão operacional.
+- O vínculo de pedido foi protegido com `ON DELETE RESTRICT`; a homologação em MariaDB real e a validação financeira TEST continuam pendentes.
 
 ## 0.12.5
 

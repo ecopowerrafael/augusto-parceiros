@@ -1,5 +1,9 @@
 # Banco de dados
 
+## Migration 034 — contratação pelo parceiro
+
+A Migration 034 adiciona os cinco campos comerciais em `service_orders` e as tabelas `order_payment_links` e `order_external_settlements`. Os vínculos de pedido usam `ON DELETE RESTRICT` para impedir que histórico de pagamento ou honorária externa desapareça com a exclusão física de um pedido; referências de usuário/empresa continuam com `SET NULL` quando aplicável. A importação manual usa precheck, update e verify qualificados para `u891593158_doc`; a migration só é registrada após a confirmação das cinco FKs, dos três índices únicos e da estrutura das colunas. A revisão não foi executada remotamente.
+
 ## Migration 031 — campos administrativos do procurador
 
 A Migration 029 existente guarda somente o conjunto básico do procurador. A 031 adiciona campos de nacionalidade, documento expedidor, endereço estruturado e contato para permitir validação administrativa e preenchimento completo das variáveis documentais. O proprietário executou manualmente precheck → update → verify na Hostinger: `migration_031_count = 1` e `expected_columns = present_columns = 12`. A estrutura está validada; não reexecutar nem executar rollback.
