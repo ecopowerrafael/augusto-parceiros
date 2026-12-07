@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.13.2 — contratação do parceiro e refinamento dos orçamentos
+
+- Implementação na branch `fix/0-13-2-partner-checkout-validation-layout`; ainda sem merge na `main` ou deploy.
+- Campos opcionais vazios do cliente não são enviados ao endpoint do parceiro; o backend também normaliza espaços e retorna mensagens de validação em português com indicação do campo.
+- A contratação saiu da linha da tabela e passou a abrir em modal no desktop e painel responsivo no mobile, com os modos de pagamento, resumo financeiro persistido e ação principal única.
+- `PARTNER_NET_PAYMENT` segue diretamente para o checkout existente; `PARTNER_CUSTOMER_PAYMENT_LINK` exibe link seguro e ações de pagamento após a criação.
+- Testes direcionados, lint, typecheck, build, branding guard, sintaxe Node.js e `git diff --check` foram aprovados. A validação visual nas larguras 360, 390, 430, 768, 1024 e 1440 permanece pendente porque o navegador local não inicializou.
+
 ## 0.13.1 — correção do checkout compartilhado do parceiro
 
 - Implementação em andamento na branch `fix/0-13-1-partner-checkout-routing`; ainda sem merge na `main` ou deploy.

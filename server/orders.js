@@ -22,6 +22,20 @@ const asyncRoute = (handler) => (request, response, next) => Promise.resolve(han
 const contractSchema = z.object({ acceptTerms: z.literal(true), idempotencyKey: z.string().min(16).max(180).optional(), termsVersion: z.string().min(1).max(80).optional(), privacyVersion: z.string().min(1).max(80).optional() }).strict()
 const paymentSchema = z.object({ method: z.enum(['PIX', 'CARD']), idempotencyKey: z.string().min(16).max(180), payerEmail: z.string().email().max(255).optional(), cardToken: z.string().min(8).max(512).optional(), paymentMethodId: z.string().min(2).max(40).optional(), paymentMethodType: z.string().min(2).max(40).optional(), installments: z.number().int().min(1).max(24).optional(), payerIdentification: z.object({ type: z.string().min(1).max(20), number: z.string().min(3).max(40) }).strict().optional() }).strict()
 const partnerContractSchema = contractSchema.extend({ contractingMode: z.enum(['PARTNER_CUSTOMER_PAYMENT_LINK', 'PARTNER_NET_PAYMENT']), customer: z.object({ name: z.string().trim().min(2).max(180), document: z.string().trim().min(3).max(32).optional(), whatsapp: z.string().trim().min(8).max(32).optional(), email: z.string().email().max(255).optional() }).strict() }).strict()
+const partnerContractFieldMessages = { acceptTerms: 'Aceite os termos de contratação.', contractingMode: 'Selecione como o pagamento será realizado.', name: 'Informe o nome do cliente.', document: 'Confira o CPF/CNPJ informado.', whatsapp: 'Informe um WhatsApp válido.', email: 'Informe um e-mail válido.' }
+const normalizeOptionalPartnerText = (value) => value === null || value === undefined ? undefined : typeof value === 'string' ? value.trim() || undefined : value
+export function normalizePartnerContractPayload(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || !body.customer || typeof body.customer !== 'object' || Array.isArray(body.customer)) return body
+  return { ...body, customer: { ...body.customer, document: normalizeOptionalPartnerText(body.customer.document), whatsapp: normalizeOptionalPartnerText(body.customer.whatsapp), email: normalizeOptionalPartnerText(body.customer.email) } }
+}
+function partnerContractFieldErrors(issues) {
+  return Object.fromEntries(issues.reduce((entries, issue) => {
+    const path = Array.isArray(issue.path) ? issue.path : []
+    const field = path[0] === 'customer' ? path[1] : path[0]
+    if (typeof field === 'string' && !entries.some(([key]) => key === field)) entries.push([field, partnerContractFieldMessages[field] || 'Confira este campo.'])
+    return entries
+  }, []))
+}
 const publicPaymentSchema = paymentSchema.extend({ payerName: z.string().trim().min(2).max(180).optional() })
 const externalSettlementSchema = z.object({ amountCents: z.number().int().nonnegative(), idempotencyKey: z.string().min(16).max(180) }).strict()
 const addressSchema = z.object({ cep: z.string().trim().min(8).max(9), logradouro: z.string().trim().min(2).max(180), numero: z.string().trim().min(1).max(30), complemento: z.string().trim().max(120).optional().nullable(), bairro: z.string().trim().min(2).max(120), municipio: z.string().trim().min(2).max(120), uf: z.string().trim().length(2) }).strict()
@@ -299,8 +313,8 @@ export function createOrderRouter({ databaseRequired }) {
   }))
   router.post('/partner/from-budget/:budgetId', requireAuth, requireRole('PARTNER'), requireCsrf, asyncRoute(async (request, response) => {
     if (request.auth.user.status !== 'ACTIVE') return response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
-    const parsed = partnerContractSchema.safeParse(request.body || {})
-    if (!parsed.success) return response.status(400).json({ error: 'PARTNER_CONTRACT_DATA_INVALID' })
+    const parsed = partnerContractSchema.safeParse(normalizePartnerContractPayload(request.body || {}))
+    if (!parsed.success) return response.status(400).json({ error: 'PARTNER_CONTRACT_DATA_INVALID', message: 'Confira os dados da contratação.', fieldErrors: partnerContractFieldErrors(parsed.error.issues) })
     try {
       const result = await createFromBudget({ budgetId: request.params.budgetId, user: request.auth.user, termsVersion: parsed.data.termsVersion, privacyVersion: parsed.data.privacyVersion, contractingMode: parsed.data.contractingMode, customer: parsed.data.customer })
       if (result.reused && result.order?.contractingMode !== parsed.data.contractingMode) return response.status(409).json({ error: 'ORDER_ALREADY_CONTRACTED' })

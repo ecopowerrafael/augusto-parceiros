@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.2
+
+- Corrigida a contratação do parceiro para remover campos opcionais vazios do payload e normalizar espaços no backend, mantendo validação estrita dos valores preenchidos e mensagens por campo em português.
+- A contratação agora abre em modal/painel responsivo com uma ação principal, cards de modalidade, resumo financeiro persistido e dados complementares opcionais recolhidos.
+- Pagamento líquido encaminha diretamente ao checkout do parceiro; links para pagamento do cliente permanecem com ações de abrir, copiar e compartilhar.
+- Mantidos Mercado Pago TEST, Checkout Transparente, idempotência, Migration 034, regras financeiras e arquivos locais protegidos. Esta versão permanece somente na branch dedicada.
+
 ## 0.13.1
 
 - Corrigido o roteamento da contratação iniciada pelo parceiro: o resultado do orçamento agora oferece imediatamente pagamento pelo cliente ou pagamento líquido pelo parceiro, sem encaminhar para o login de cliente.

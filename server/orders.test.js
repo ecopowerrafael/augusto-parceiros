@@ -1,7 +1,7 @@
 /* global process */
 
 import { describe, expect, it } from 'vitest'
-import { buildPartnerFinancialSnapshot, deriveOrderCommercialNumber, paymentConfiguration, productionPaymentsAllowed } from './orders.js'
+import { buildPartnerFinancialSnapshot, deriveOrderCommercialNumber, normalizePartnerContractPayload, paymentConfiguration, productionPaymentsAllowed } from './orders.js'
 
 describe('configuração de pagamentos dos pedidos', () => {
   it('usa o ambiente persistido para o registro e a chamada do provedor', () => {
@@ -64,5 +64,13 @@ describe('contratação comercial pelo parceiro', () => {
 
   it('recusa honorária maior que o valor bruto', () => {
     expect(() => buildPartnerFinancialSnapshot({ budget: { ...budget, total_cents: 1000, commission_snapshot: JSON.stringify({ commissionCents: 1001 }) }, mode: 'PARTNER_NET_PAYMENT' })).toThrow('PARTNER_NET_MODE_UNAVAILABLE')
+  })
+
+  it('remove campos opcionais vazios sem remover o nome obrigatório', () => {
+    expect(normalizePartnerContractPayload({ contractingMode: 'PARTNER_NET_PAYMENT', customer: { name: ' Cliente Teste ', document: '  ', whatsapp: '   ', email: '' } })).toEqual({ contractingMode: 'PARTNER_NET_PAYMENT', customer: { name: ' Cliente Teste ', document: undefined, whatsapp: undefined, email: undefined } })
+  })
+
+  it('preserva e normaliza os campos opcionais efetivamente preenchidos', () => {
+    expect(normalizePartnerContractPayload({ customer: { name: 'Cliente', document: ' 123 ', whatsapp: ' 15999999999 ', email: ' cliente@example.com ' } })).toMatchObject({ customer: { document: '123', whatsapp: '15999999999', email: 'cliente@example.com' } })
   })
 })
