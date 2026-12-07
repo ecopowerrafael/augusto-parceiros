@@ -9,7 +9,7 @@
 - Revisados os scripts da Migration 034: Verify agora usa `key_column_usage`/regras referenciais, o precheck informa compatibilidade e contagens históricas, e o registro da migration exige as cinco FKs e três índices únicos efetivos.
 - Honorárias de `PARTNER_NET_PAYMENT` aparecem como contabilização comercial fora da carteira; fechamento, cancelamento, estorno e chargeback não geram crédito duplicado do parceiro, preservando a comissão do representante conforme seu snapshot e conclusão operacional.
 - O vínculo de pedido foi protegido com `ON DELETE RESTRICT`; a homologação estrutural real foi confirmada, enquanto a validação financeira TEST permanece pendente.
-- A `main` foi publicada no commit `45562c6ecba9942f7255687602042da592087ad8`, com rollback `rollback-before-0.13.0` para `bef129bb5867b444e22642fba5f16add4f282c71`. Os endpoints online responderam HTTP 200, mas ainda exibiram `0.12.5`; o deploy automático da `0.13.0` não foi confirmado.
+- A `main` foi publicada no commit `45562c6ecba9942f7255687602042da592087ad8`, com documentação final no commit `86c369b2bdee2a5cd01b5158f64049e7635d3574`; `rollback-before-0.13.0` aponta para `bef129bb5867b444e22642fba5f16add4f282c71`. Os três endpoints online responderam HTTP 200 e confirmaram a versão `0.13.0` em staging.
 
 ## 0.12.5
 

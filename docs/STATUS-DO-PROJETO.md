@@ -10,7 +10,7 @@
 - Os vínculos de pedido das tabelas de pagamento e honorária externa usam `ON DELETE RESTRICT`, preservando o histórico comercial/financeiro contra exclusão física do pedido. Cancelamentos, estornos e chargebacks de `PARTNER_NET_PAYMENT` marcam a liquidação externa para revisão, sem lançar ou reverter saldo do parceiro automaticamente.
 - Pedidos antigos permanecem com snapshots e comissões intactos; os defaults `NOT_APPLICABLE` só se aplicam a novas colunas quando ausentes e não recalculam créditos. A identificação do cliente continua sendo somente snapshot: o parceiro não recebe senha nem há associação automática por CPF/CNPJ; acompanhamento posterior depende de conta/fluxo autorizado.
 - A Migration 034 foi importada manualmente e homologada pelo proprietário na Hostinger, em MariaDB 12.3.4: registro único, duas tabelas, 22 colunas, tipos/nulabilidade/defaults, cinco FKs, três índices únicos, `ON DELETE RESTRICT`, nenhuma duplicidade e preservação de cinco pedidos/nove pagamentos históricos.
-- A verificação online pós-push retornou HTTP 200 em `/api/health`, `/api/runtime-config` e `/manifest.json`, mas todos ainda informaram a versão `0.12.5`; a propagação do deploy `0.13.0` na Hostinger permanece não confirmada. Staging, `allowIndexing=false` e noindex permanecem preservados.
+- A verificação online final retornou HTTP 200 em `/api/health`, `/api/runtime-config` e `/manifest.json`, todos informando a versão `0.13.0`; staging, `allowIndexing=false` e noindex permanecem preservados.
 
 ## 0.12.5 — refinamento da experiência premium
 
