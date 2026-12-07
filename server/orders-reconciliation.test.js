@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({ fetch: vi.fn(), token: vi.fn(), transaction: vi.fn() }))
 
@@ -10,13 +10,59 @@ vi.mock('./auth.js', () => ({ requireAuth: (_request, _response, next) => next()
 vi.mock('./integrations/credentials.js', () => ({ resolveIntegrationCredential: (...args) => state.token(...args) }))
 vi.mock('./integrations/mercado-pago.js', () => ({ buildMercadoPagoOrderPayload: vi.fn(), createMercadoPagoOrder: vi.fn(), fetchMercadoPagoOrder: (...args) => state.fetch(...args), isUncertainMercadoPagoError: vi.fn(), resolveMercadoPagoAccessToken: (...args) => state.token(...args), verifyMercadoPagoSignature: vi.fn() }))
 
-const { reconcileOrderPayment } = await import('./orders.js')
+const { recoverPartnerExternalHonoraria, reconcileOrderPayment, settlePartnerExternalHonoraria } = await import('./orders.js')
 
 function poolFor(payment) {
   return { execute: vi.fn().mockResolvedValue([[payment]]) }
 }
 
 describe('reconciliação financeira do pedido', () => {
+  beforeEach(() => { state.transaction.mockClear(); state.fetch.mockReset(); state.token.mockReset() })
+
+  it('contabiliza honorária externa automaticamente somente após confirmação', async () => {
+    const execute = vi.fn()
+      .mockResolvedValueOnce([[{ id: 'order-net-1', contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', partner_company_id: 'company-1', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800 }), partner_remuneration_status: 'PENDING_EXTERNAL' }]])
+      .mockResolvedValueOnce([[]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+      .mockResolvedValueOnce([[]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+    const result = await settlePartnerExternalHonoraria({ connection: { execute }, orderId: 'order-net-1' })
+    expect(result).toMatchObject({ settled: true, reused: false, amountCents: 4800, idempotencyKey: 'partner-net-honoraria:order-net-1' })
+    expect(execute.mock.calls[2][0]).toContain("'EXTERNAL_SETTLED'")
+    expect(execute.mock.calls[2][1]).toEqual([expect.any(String), 'order-net-1', 'company-1', 4800, 'AUTOMATIC_PAYMENT', 'partner-net-honoraria:order-net-1'])
+  })
+
+  it('não contabiliza honorária enquanto o pagamento estiver pendente', async () => {
+    const execute = vi.fn().mockResolvedValueOnce([[{ id: 'order-net-2', contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PENDING', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800 }) }]])
+    const result = await settlePartnerExternalHonoraria({ connection: { execute }, orderId: 'order-net-2' })
+    expect(result).toEqual({ settled: false, reason: 'PAYMENT_NOT_CONFIRMED' })
+    expect(execute).toHaveBeenCalledTimes(1)
+  })
+
+  it('reutiliza a liquidação existente sem criar registro ou crédito duplicado', async () => {
+    const execute = vi.fn()
+      .mockResolvedValueOnce([[{ id: 'order-net-3', contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800 }), partner_remuneration_status: 'EXTERNAL_SETTLED' }]])
+      .mockResolvedValueOnce([[{ id: 'settlement-3', amount_cents: 4800, status: 'EXTERNAL_SETTLED' }]])
+    const result = await settlePartnerExternalHonoraria({ connection: { execute }, orderId: 'order-net-3' })
+    expect(result).toMatchObject({ settled: true, reused: true, settlementId: 'settlement-3' })
+    expect(execute).toHaveBeenCalledTimes(2)
+  })
+
+  it('recupera pedido PAID anterior pelo fluxo de reconciliação sem exigir visita ao checkout', async () => {
+    const execute = vi.fn()
+      .mockResolvedValueOnce([[{ id: 'order-net-4', contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', partner_company_id: 'company-1', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800 }), partner_remuneration_status: 'PENDING_EXTERNAL' }]])
+      .mockResolvedValueOnce([[]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+      .mockResolvedValueOnce([[]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }])
+    state.transaction.mockImplementation(async (callback) => callback({ execute }))
+    const result = await recoverPartnerExternalHonoraria({ pool: {}, orderId: 'order-net-4', actorUserId: 'admin-1' })
+    expect(result).toMatchObject({ settled: true, amountCents: 4800, idempotencyKey: 'partner-net-honoraria:order-net-4' })
+    expect(execute.mock.calls[2][1][4]).toBe('AUTOMATIC_RECOVERY')
+  })
+
   it('confirma processed/accredited somente com referência, BRL e valor efetivamente pago', async () => {
     state.token.mockResolvedValue('test-access-token'); state.fetch.mockResolvedValue({ id: 'mp-order-1', externalReference: 'order-1', status: 'processed', statusDetail: 'accredited', amount: 1275.8, paidAmount: 1275.8, currency: 'BRL', paymentId: 'mp-payment-1' }); state.transaction.mockImplementation(async (callback) => callback({ execute: vi.fn().mockResolvedValue([{ affectedRows: 1 }]) }))
     const result = await reconcileOrderPayment({ pool: poolFor({ id: 'payment-1', order_id: 'order-1', external_order_id: 'mp-order-1', order_total_cents: 127580 }), orderId: 'order-1' })

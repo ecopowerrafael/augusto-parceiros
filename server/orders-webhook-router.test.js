@@ -2,13 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   execute: vi.fn(),
+  transaction: vi.fn(),
   verify: vi.fn(),
   fetch: vi.fn(),
   resolveToken: vi.fn(),
   resolveCredential: vi.fn().mockResolvedValue('webhook-secret'),
 }))
 
-vi.mock('./database.js', () => ({ getDatabasePool: () => ({ execute: state.execute }) }))
+vi.mock('./database.js', () => ({ getDatabasePool: () => ({ execute: state.execute }), withTransaction: (...args) => state.transaction(...args) }))
 vi.mock('./auth.js', () => ({
   requireAuth: (_request, _response, next) => next(),
   requireCsrf: (_request, _response, next) => next(),
@@ -73,10 +74,11 @@ describe('webhook HTTP do Mercado Pago', () => {
     state.verify.mockReturnValue(true)
     state.resolveToken.mockResolvedValue('provider-token')
     state.fetch.mockResolvedValue({ id: 'mp-order-1', externalReference: 'order-1', amount: 975.8, paidAmount: 975.8, status: 'APPROVED', statusDetail: 'accredited' })
+    state.transaction.mockImplementation(async (callback) => callback({ execute: vi.fn().mockResolvedValueOnce([{ affectedRows: 1 }]).mockResolvedValueOnce([[{ id: 'order-1', contracting_mode: 'CLIENT_CHECKOUT', financial_status: 'PAID' }]]) }))
     const response = await invoke()
     expect(response.status).toBe(200)
     expect(response.body).toMatchObject({ received: true, verified: true, status: 'APPROVED' })
     expect(state.fetch).toHaveBeenCalledWith({ accessToken: 'provider-token', externalOrderId: 'mp-order-1' })
-    expect(state.execute.mock.calls.some(([sql]) => String(sql).includes("financial_status = 'PAID'"))).toBe(true)
+    expect(state.transaction).toHaveBeenCalledTimes(1)
   })
 })

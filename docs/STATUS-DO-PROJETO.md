@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.13.3 — contabilização automática de honorários externos
+
+- Implementação na branch `fix/0-13-3-automatic-external-honoraria`; ainda sem merge na `main` ou deploy.
+- O caminho `PARTNER_NET_PAYMENT` liquida a honorária retida somente após pagamento confirmado, em transação, a partir do snapshot financeiro persistido. A chave `partner-net-honoraria:{orderId}` e a restrição única por pedido impedem duplicidade em webhook, reconciliação, reprocessamento e concorrência.
+- Pedidos pagos anteriores podem ser recuperados pelo endpoint existente de reconciliação, sem depender da visita do parceiro ao checkout. Registros existentes e estados `EXTERNAL_REVIEW_REQUIRED` são preservados.
+- A contabilização não cria crédito em carteira/ledger do parceiro; comissão de representante continua dependente de `COMPLETED`. Cancelamento, estorno e chargeback mantêm a liquidação para revisão e a rastreabilidade existente.
+- O checkout não oferece mais registro manual de honorários; exibe expectativa, espera ou contabilização automática e mantém uma única ação de acompanhamento após o pagamento.
+- Testes direcionados, lint, typecheck, build, branding guard, sintaxe Node.js e `git diff --check` devem ser executados sobre o estado final. Pagamentos reais, SQL remoto e homologação online não foram realizados nesta branch.
+
 ## 0.13.2 — contratação do parceiro e refinamento dos orçamentos
 
 - Implementação na branch `fix/0-13-2-partner-checkout-validation-layout`; ainda sem merge na `main` ou deploy.

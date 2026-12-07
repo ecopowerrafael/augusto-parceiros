@@ -112,8 +112,42 @@ export function deriveOrderCommercialNumber(budgetCommercialNumber) {
   return value.replace(/^DM-/, 'OS-')
 }
 
+export async function settlePartnerExternalHonoraria({ connection, orderId, source = 'AUTOMATIC_PAYMENT', actorUserId = null }) {
+  const [[order]] = await connection.execute(`SELECT id, contracting_mode, financial_status, partner_company_id, financial_snapshot, partner_remuneration_status
+    FROM service_orders WHERE id = ? FOR UPDATE`, [orderId])
+  if (!order) throw Object.assign(new Error('ORDER_NOT_FOUND'), { code: 'ORDER_NOT_FOUND' })
+  if (order.contracting_mode !== 'PARTNER_NET_PAYMENT') return { settled: false, reason: 'NOT_PARTNER_NET_PAYMENT' }
+  if (String(order.financial_status || '').toUpperCase() !== 'PAID') return { settled: false, reason: 'PAYMENT_NOT_CONFIRMED' }
+  const snapshot = parseJson(order.financial_snapshot, {})
+  const amountCents = Number(snapshot?.partnerHonorariaCents || 0)
+  if (!Number.isSafeInteger(amountCents) || amountCents <= 0) return { settled: false, reason: 'NO_HONORARIA' }
+  const idempotencyKey = `partner-net-honoraria:${order.id}`
+  const [[existing]] = await connection.execute('SELECT id, amount_cents, status FROM order_external_settlements WHERE order_id = ? FOR UPDATE', [order.id])
+  if (existing) {
+    if (Number(existing.amount_cents) !== amountCents) throw Object.assign(new Error('EXTERNAL_SETTLEMENT_AMOUNT_MISMATCH'), { code: 'EXTERNAL_SETTLEMENT_AMOUNT_MISMATCH' })
+    if (existing.status === 'EXTERNAL_SETTLED') {
+      if (order.partner_remuneration_status !== 'EXTERNAL_SETTLED') await connection.execute("UPDATE service_orders SET partner_remuneration_status = 'EXTERNAL_SETTLED', updated_at = UTC_TIMESTAMP() WHERE id = ?", [order.id])
+      return { settled: true, reused: true, settlementId: existing.id, amountCents, idempotencyKey }
+    }
+    return { settled: false, reused: true, status: existing.status, reason: 'EXTERNAL_SETTLEMENT_REQUIRES_REVIEW', settlementId: existing.id, amountCents, idempotencyKey }
+  }
+  const settlementId = randomUUID()
+  await connection.execute(`INSERT INTO order_external_settlements (id, order_id, partner_company_id, amount_cents, status, source, declared_by, idempotency_key)
+    VALUES (?, ?, ?, ?, 'EXTERNAL_SETTLED', ?, NULL, ?)`, [settlementId, order.id, order.partner_company_id, amountCents, source, idempotencyKey])
+  await connection.execute("UPDATE service_orders SET partner_remuneration_status = 'EXTERNAL_SETTLED', updated_at = UTC_TIMESTAMP() WHERE id = ?", [order.id])
+  const [[event]] = await connection.execute("SELECT id FROM order_events WHERE order_id = ? AND event_type = 'PARTNER_HONORARIA_AUTO_SETTLED' LIMIT 1", [order.id])
+  if (!event) await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'PARTNER_HONORARIA_AUTO_SETTLED\', ?, ?)', [randomUUID(), order.id, actorUserId, JSON.stringify({ settlementId, amountCents, source, idempotencyKey })])
+  await writeAuditWithExecutor(connection, actorUserId, 'PARTNER_HONORARIA_AUTO_SETTLED', 'service_order', order.id, { settlementId, amountCents, source, idempotencyKey })
+  return { settled: true, reused: false, settlementId, amountCents, idempotencyKey }
+}
+
+export async function recoverPartnerExternalHonoraria({ orderId, actorUserId = null }) {
+  return withTransaction((connection) => settlePartnerExternalHonoraria({ connection, orderId, source: 'AUTOMATIC_RECOVERY', actorUserId }))
+}
+
 export async function reconcileOrderPayment({ pool, orderId, paymentId = null }) {
   const [[payment]] = await pool.execute(`SELECT p.*, o.total_cents AS order_total_cents, o.financial_status AS order_financial_status
+    , o.contracting_mode AS order_contracting_mode
     FROM order_payments p JOIN service_orders o ON o.id = p.order_id
     WHERE p.order_id = ? ${paymentId ? 'AND p.id = ?' : ''} ORDER BY p.created_at DESC LIMIT 1`, paymentId ? [orderId, paymentId] : [orderId])
   if (!payment) throw Object.assign(new Error('PAYMENT_NOT_FOUND'), { code: 'PAYMENT_NOT_FOUND' })
@@ -130,14 +164,16 @@ export async function reconcileOrderPayment({ pool, orderId, paymentId = null })
   const currencyMatches = String(provider.currency || 'BRL').toUpperCase() === 'BRL'
   const statusConfirmed = paymentIsConfirmed(provider.status, provider.statusDetail) && amountMatches && paidAmountMatches && referenceMatches && currencyMatches
   const snapshot = JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, amount: provider.amount, paid_amount: paidAmount, currency: provider.currency, payment_id: provider.paymentId })
+  let externalHonoraria = null
   await withTransaction(async (connection) => {
     await connection.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [statusConfirmed ? 'APPROVED' : paymentStatusLabel(provider.status), provider.statusDetail, snapshot, payment.id])
     if (!statusConfirmed) return
     const [orderResult] = await connection.execute("UPDATE service_orders SET financial_status = 'PAID', updated_at = UTC_TIMESTAMP() WHERE id = ? AND financial_status <> 'PAID'", [orderId])
+    if (payment.order_contracting_mode === 'PARTNER_NET_PAYMENT') externalHonoraria = await settlePartnerExternalHonoraria({ connection, orderId, source: 'AUTOMATIC_PAYMENT' })
     const [confirmationEvents] = await connection.execute("SELECT id FROM order_events WHERE order_id = ? AND event_type = 'PAYMENT_CONFIRMED' LIMIT 1", [orderId])
     if (!confirmationEvents?.[0]) await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, NULL, ?)', [randomUUID(), orderId, 'PAYMENT_CONFIRMED', JSON.stringify({ provider: 'MERCADO_PAGO', orderId: provider.id, paymentId: provider.paymentId, status: provider.status, statusDetail: provider.statusDetail, recoveredFromFinancialStatus: orderResult.affectedRows !== 1 })])
   })
-  return { confirmed: statusConfirmed, paymentId: payment.id, providerOrderId: provider.id, status: statusConfirmed ? 'APPROVED' : paymentStatusLabel(provider.status), statusDetail: provider.statusDetail, amountMatches, paidAmountMatches, referenceMatches, currencyMatches }
+  return { confirmed: statusConfirmed, paymentId: payment.id, providerOrderId: provider.id, status: statusConfirmed ? 'APPROVED' : paymentStatusLabel(provider.status), statusDetail: provider.statusDetail, amountMatches, paidAmountMatches, referenceMatches, currencyMatches, externalHonoraria }
 }
 
 async function authorizedOrder(pool, request, orderId) {
@@ -412,23 +448,10 @@ export function createOrderRouter({ databaseRequired }) {
     if (!parsed.success) return response.status(400).json({ error: 'EXTERNAL_SETTLEMENT_INVALID' })
     const snapshot = parseJson(order.financial_snapshot, {})
     if (parsed.data.amountCents !== Number(snapshot.partnerHonorariaCents || 0)) return response.status(409).json({ error: 'EXTERNAL_SETTLEMENT_AMOUNT_MISMATCH' })
-    const settlementId = randomUUID()
-    try {
-      await withTransaction(async (connection) => {
-        const [[locked]] = await connection.execute('SELECT id, partner_remuneration_status FROM service_orders WHERE id = ? FOR UPDATE', [order.id])
-        if (!locked) throw Object.assign(new Error('ORDER_NOT_FOUND'), { code: 'ORDER_NOT_FOUND' })
-        const [[existing]] = await connection.execute('SELECT id, amount_cents, status FROM order_external_settlements WHERE order_id = ? LIMIT 1', [order.id])
-        if (existing) return
-        await connection.execute('INSERT INTO order_external_settlements (id, order_id, partner_company_id, amount_cents, status, source, declared_by, idempotency_key) VALUES (?, ?, ?, ?, \'EXTERNAL_SETTLED\', \'PARTNER_DECLARATION\', ?, ?)', [settlementId, order.id, order.partner_company_id, parsed.data.amountCents, request.auth.user.id, parsed.data.idempotencyKey])
-        await connection.execute("UPDATE service_orders SET partner_remuneration_status = 'EXTERNAL_SETTLED', updated_at = UTC_TIMESTAMP() WHERE id = ?", [order.id])
-        await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'PARTNER_HONORARIA_DECLARED\', ?, ?)', [randomUUID(), order.id, request.auth.user.id, JSON.stringify({ settlementId, amountCents: parsed.data.amountCents })])
-        await writeAuditWithExecutor(connection, request.auth.user.id, 'PARTNER_HONORARIA_EXTERNAL_SETTLED', 'service_order', order.id, { settlementId, amountCents: parsed.data.amountCents })
-      })
-    } catch (error) {
-      if (error.code === 'ER_DUP_ENTRY') return response.json({ status: 'EXTERNAL_SETTLED', reused: true })
-      throw error
-    }
-    response.status(201).json({ status: 'EXTERNAL_SETTLED', settlementId })
+    const settlement = await withTransaction((connection) => settlePartnerExternalHonoraria({ connection, orderId: order.id, source: 'PARTNER_DECLARATION', actorUserId: request.auth.user.id }))
+      if (!settlement.settled && settlement.reason === 'PAYMENT_NOT_CONFIRMED') return response.status(409).json({ error: 'PAYMENT_NOT_CONFIRMED' })
+      if (!settlement.settled) return response.status(409).json({ error: settlement.reason || 'EXTERNAL_SETTLEMENT_NOT_AVAILABLE' })
+    return response.status(settlement.reused ? 200 : 201).json({ status: 'EXTERNAL_SETTLED', settlementId: settlement.settlementId, reused: settlement.reused })
   }))
   router.get('/:id/documents/operational', requireAuth, asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const order = await authorizedOrder(pool, request, request.params.id); if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' }); await ensureBasicOperationalRequests(pool, order)
@@ -686,13 +709,25 @@ export function createOrderRouter({ databaseRequired }) {
       const ticketUrl = paymentMethod.ticket_url || transactionData.ticket_url || null
       const expiresAt = provider.payment?.expiration_time && !Number.isNaN(Date.parse(provider.payment.expiration_time)) ? new Date(provider.payment.expiration_time).toISOString() : null
       await pool.execute('UPDATE order_payments SET external_order_id = ?, external_payment_id = ?, status = ?, status_detail = ?, pix_qr_code = ?, pix_qr_code_base64 = ?, expires_at = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [provider.id, provider.payment?.id || null, provider.status, provider.statusDetail, pixQrCode, pixQrCodeBase64, expiresAt, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, payment_id: provider.payment?.id || null, ticket_url: ticketUrl, expires_at: expiresAt }), paymentId])
-      return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, statusDetail: provider.statusDetail, method: parsed.data.method, pixQrCode, pixQrCodeBase64, ticketUrl, expiresAt }, message: 'Pagamento criado em ambiente de teste.' })
+      const providerPayment = provider.payment || {}
+      const directStatus = providerPayment.status || provider.status
+      const directStatusDetail = providerPayment.status_detail || provider.statusDetail
+      const directAmountCents = Math.round(Number(providerPayment.amount ?? 0) * 100)
+      const directPaidAmount = providerPayment.paid_amount ?? provider.raw?.total_paid_amount ?? null
+      const directPaymentConfirmed = paymentIsConfirmed(directStatus, directStatusDetail) && directAmountCents === Number(order.total_cents) && directPaidAmount !== null && Math.round(Number(directPaidAmount) * 100) === Number(order.total_cents)
+      let externalHonoraria = null
+      if (directPaymentConfirmed) externalHonoraria = await withTransaction(async (connection) => {
+        await connection.execute("UPDATE service_orders SET financial_status = 'PAID', financial_snapshot = CASE WHEN contracting_mode = 'PARTNER_NET_PAYMENT' THEN JSON_SET(COALESCE(financial_snapshot, JSON_OBJECT()), '$.platformReceivedCents', total_cents) ELSE financial_snapshot END, updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [order.id, order.total_cents])
+        return settlePartnerExternalHonoraria({ connection, orderId: order.id, source: 'AUTOMATIC_PAYMENT' })
+      })
+      return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, statusDetail: provider.statusDetail, method: parsed.data.method, pixQrCode, pixQrCodeBase64, ticketUrl, expiresAt }, externalHonoraria, message: 'Pagamento criado em ambiente de teste.' })
     } catch (error) { const uncertain = isUncertainMercadoPagoError(error); const diagnostic = { code: error.providerCode || (uncertain ? 'MERCADO_PAGO_ORDER_UNCERTAIN' : error.code || 'MERCADO_PAGO_ORDER_FAILED'), message: error.providerMessage || error.providerDetail || null, details: error.providerDetails || [], httpStatus: error.providerStatus || null, requestId: error.providerRequestId || null, environment: paymentSettings.environment, method: parsed.data.method, attemptId: paymentId }; await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [uncertain ? 'PENDING' : 'FAILED', uncertain ? 'RECONCILIATION_REQUIRED' : error.code || 'MERCADO_PAGO_ORDER_FAILED', JSON.stringify(diagnostic), paymentId]); return response.status(uncertain ? 202 : 502).json({ error: uncertain ? 'MERCADO_PAGO_ORDER_UNCERTAIN' : error.code || 'MERCADO_PAGO_ORDER_FAILED', message: uncertain ? 'Não foi possível confirmar o resultado. A tentativa será reconciliada antes de uma nova cobrança.' : 'Não foi possível gerar seu Pix neste momento. Tente novamente.' }) }
   }))
   router.post('/:id/payment/reconcile', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const order = await authorizedOrder(getDatabasePool(), request, request.params.id)
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     if (!['CLIENT', 'PARTNER', 'ADMINISTRATOR'].includes(request.auth.user.role)) return response.status(403).json({ error: 'FORBIDDEN' })
+    if (order.financial_status === 'PAID' && order.contracting_mode === 'PARTNER_NET_PAYMENT') return response.json({ reconciliation: { confirmed: true, recovered: true, externalHonoraria: await recoverPartnerExternalHonoraria({ orderId: order.id, actorUserId: request.auth.user.id }) } })
     try { return response.json({ reconciliation: await reconcileOrderPayment({ pool: getDatabasePool(), orderId: order.id, paymentId: request.body?.paymentId || null }) }) } catch (error) { if (['PAYMENT_NOT_FOUND', 'PAYMENT_PROVIDER_REFERENCE_MISSING'].includes(error.code)) return response.status(409).json({ error: error.code, message: 'Ainda não existe uma tentativa de pagamento consultável.' }); if (error.code === 'MERCADO_PAGO_CREDENTIAL_MISSING') return response.status(503).json({ error: error.code, message: 'A credencial de teste do Mercado Pago não está disponível.' }); throw error }
   }))
   router.post('/webhooks/mercado-pago', asyncRoute(async (request, response) => {
@@ -723,7 +758,10 @@ export function createOrderRouter({ databaseRequired }) {
       const status = String(provider.status || 'PENDING').toUpperCase(); const accredited = String(provider.statusDetail || '').toLowerCase() === 'accredited'; const paymentStatus = ['APPROVED', 'PROCESSED'].includes(status) && accredited ? 'APPROVED' : ['REJECTED', 'FAILED'].includes(status) ? 'REJECTED' : ['CANCELLED', 'CANCELED'].includes(status) ? 'CANCELLED' : ['REFUNDED'].includes(status) ? 'REFUNDED' : ['CHARGEBACK', 'DISPUTED', 'IN_DISPUTE'].includes(status) ? 'CHARGEBACK' : 'PENDING'
       await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [paymentStatus, provider.statusDetail, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail }), linked.id])
       await pool.execute('UPDATE payment_events SET status = ?, status_detail = ? WHERE provider = ? AND environment = ? AND external_event_id = ?', [paymentStatus, provider.statusDetail, 'MERCADO_PAGO', environment, eventId])
-      if (paymentStatus === 'APPROVED') await pool.execute("UPDATE service_orders SET financial_status = 'PAID', partner_remuneration_status = CASE WHEN contracting_mode = 'PARTNER_NET_PAYMENT' AND partner_remuneration_status IN ('PENDING_EXTERNAL', 'PLATFORM_PAID') THEN 'PLATFORM_PAID' ELSE partner_remuneration_status END, financial_snapshot = CASE WHEN contracting_mode = 'PARTNER_NET_PAYMENT' THEN JSON_SET(COALESCE(financial_snapshot, JSON_OBJECT()), '$.platformReceivedCents', total_cents) ELSE financial_snapshot END, updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [linked.order_id, linked.amount_cents])
+      if (paymentStatus === 'APPROVED') await withTransaction(async (connection) => {
+        await connection.execute("UPDATE service_orders SET financial_status = 'PAID', financial_snapshot = CASE WHEN contracting_mode = 'PARTNER_NET_PAYMENT' THEN JSON_SET(COALESCE(financial_snapshot, JSON_OBJECT()), '$.platformReceivedCents', total_cents) ELSE financial_snapshot END, updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [linked.order_id, linked.amount_cents])
+        await settlePartnerExternalHonoraria({ connection, orderId: linked.order_id, source: 'AUTOMATIC_PAYMENT' })
+      })
       if (['CANCELLED', 'REFUNDED', 'CHARGEBACK'].includes(paymentStatus)) {
         const [[order]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? LIMIT 1', [linked.order_id]); let wallet = { reversed: false, pending: false, amountCents: 0 }
         if (order?.contracting_mode === 'PARTNER_NET_PAYMENT') await pool.execute("UPDATE order_external_settlements SET status = 'EXTERNAL_REVIEW_REQUIRED' WHERE order_id = ? AND status = 'EXTERNAL_SETTLED'", [linked.order_id])

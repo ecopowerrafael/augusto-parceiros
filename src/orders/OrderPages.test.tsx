@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MercadoPagoCardBrick, OrderTrackingPage } from './OrderPages'
+import { MercadoPagoCardBrick, OrderTrackingPage, PartnerHonorariaStatus, PaymentPage } from './OrderPages'
 
 describe('MercadoPagoCardBrick', () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -56,5 +56,30 @@ describe('MercadoPagoCardBrick', () => {
     await waitFor(() => expect(screen.getByText('Falta enviar sua procuração assinada.')).toBeTruthy())
     expect(screen.queryByText('Todos os documentos necessários foram enviados.')).toBeNull()
     expect(screen.getByRole('link', { name: 'Assinar pelo Gov.br' })).toBeTruthy()
+  })
+})
+
+describe('honorários externos no checkout', () => {
+  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+  it('exibe contabilização automática e mantém uma única ação de acompanhamento', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({
+      order: { commercialNumber: 'OS-2026-000030', serviceName: 'Regularização veicular', vehiclePlate: 'ABC1D23', financialStatus: 'PAID', contractingMode: 'PARTNER_NET_PAYMENT', partnerRemunerationStatus: 'EXTERNAL_SETTLED', totalCents: 11200, financialSnapshot: { grossCommercialCents: 16000, partnerHonorariaCents: 4800, platformDueCents: 11200, externallyRetainedCents: 4800 } },
+      payments: [{ id: 'payment-30', status: 'APPROVED', statusDetail: 'accredited', method: 'PIX' }],
+      paymentMethods: ['PIX', 'CARD'],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    render(<PaymentPage orderId="order-30" />)
+    await waitFor(() => expect(screen.getByText('Pagamento confirmado!')).toBeTruthy())
+    expect(screen.getByText('Honorários contabilizados automaticamente')).toBeTruthy()
+    expect(screen.queryByText('Registrar honorários recebidos externamente')).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Acompanhar serviço' })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Voltar ao painel' })).toBeTruthy()
+  })
+
+  it('mostra a expectativa antes da confirmação sem afirmar contabilização', () => {
+    render(<PartnerHonorariaStatus amountCents={4800} status="PENDING_EXTERNAL" financialStatus="PENDING" />)
+    expect(screen.getByText('Honorários previstos')).toBeTruthy()
+    expect(screen.getByText(/contabilizado automaticamente/)).toBeTruthy()
+    expect(screen.queryByText('Honorários contabilizados automaticamente')).toBeNull()
   })
 })

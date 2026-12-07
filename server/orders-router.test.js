@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   existing: null,
   execute: vi.fn(),
   audit: vi.fn(),
+  createProvider: vi.fn(),
+  resolveToken: vi.fn(),
 }))
 
 state.connection = { execute: state.execute }
@@ -26,9 +28,9 @@ vi.mock('./auth.js', () => ({
 }))
 vi.mock('./integrations/mercado-pago.js', () => ({
   buildMercadoPagoOrderPayload: vi.fn(),
-  createMercadoPagoOrder: vi.fn(),
+  createMercadoPagoOrder: (...args) => state.createProvider(...args),
   fetchMercadoPagoOrder: vi.fn(),
-  resolveMercadoPagoAccessToken: vi.fn(),
+  resolveMercadoPagoAccessToken: (...args) => state.resolveToken(...args),
   verifyMercadoPagoSignature: vi.fn(),
 }))
 vi.mock('./integrations/credentials.js', () => ({ resolveIntegrationCredential: vi.fn() }))
@@ -36,10 +38,10 @@ vi.mock('./integrations/credentials.js', () => ({ resolveIntegrationCredential: 
 const { createOrderRouter } = await import('./orders.js')
 const router = createOrderRouter({ databaseRequired: (_request, _response, next) => next() })
 
-function invoke(method, url, body = {}) {
+function invoke(method, url, body = {}, role = 'CLIENT') {
   return new Promise((resolve, reject) => {
     const request = {
-      method, url, body, headers: {}, protocol: 'https', auth: { user: { id: 'client-1', role: 'CLIENT', status: 'ACTIVE' } },
+      method, url, body, headers: {}, protocol: 'https', auth: { user: { id: role === 'PARTNER' ? 'partner-1' : 'client-1', role, status: 'ACTIVE', email: 'test@example.com' } },
       get: () => 'docmotor.online',
     }
     const response = {
@@ -119,5 +121,27 @@ describe('router de contratação de orçamento', () => {
     expect(state.execute.mock.calls.some(([sql]) => String(sql).includes('INSERT INTO service_orders'))).toBe(false)
     state.budget.status = 'AVAILABLE'
     state.budget.total_cents = 97580
+  })
+
+  it('contabiliza a honorária quando a resposta autenticada de criação já confirma o pagamento', async () => {
+    state.execute.mockReset(); state.createProvider.mockReset(); state.resolveToken.mockReset().mockResolvedValue('test-access-token')
+    const order = { id: 'order-net-direct', partner_company_id: 'company-1', contracting_mode: 'PARTNER_NET_PAYMENT', total_cents: 11200, financial_status: 'PENDING', partner_remuneration_status: 'PENDING_EXTERNAL', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800 }) }
+    state.execute.mockImplementation(async (sql) => {
+      const statement = String(sql)
+      if (statement.includes('FROM service_orders o JOIN company_members')) return [[order]]
+      if (statement.includes('FROM application_settings')) return [[{ mercado_pago_enabled: 1, mercado_pago_environment: 'TEST', mercado_pago_methods_json: '["PIX"]' }]]
+      if (statement.includes('FROM order_payments WHERE provider')) return [[]]
+      if (statement.includes('FROM order_payments WHERE order_id')) return [[]]
+      if (statement.includes('SELECT * FROM order_payments WHERE id')) return [[{ id: 'payment-direct', order_id: order.id, method: 'PIX', status: 'PENDING' }]]
+      if (statement.includes('FROM service_orders WHERE id = ? FOR UPDATE')) return [[{ ...order, financial_status: 'PAID' }]]
+      if (statement.includes('FROM order_external_settlements')) return [[]]
+      if (statement.includes('SELECT id FROM order_events')) return [[]]
+      return [{ affectedRows: 1 }, []]
+    })
+    state.createProvider.mockResolvedValue({ id: 'mp-order-direct', status: 'PENDING', statusDetail: null, payment: { id: 'mp-payment-direct', status: 'PROCESSED', status_detail: 'accredited', amount: '112.00', paid_amount: '112.00', payment_method: { id: 'pix', type: 'bank_transfer' } } })
+    const response = await invoke('POST', '/order-net-direct/payment', { method: 'PIX', idempotencyKey: 'direct-payment-key-123456' }, 'PARTNER')
+    expect(response.status).toBe(201)
+    expect(response.body.externalHonoraria).toMatchObject({ settled: true, amountCents: 4800 })
+    expect(state.execute.mock.calls.some(([sql]) => String(sql).includes("financial_status = 'PAID'"))).toBe(true)
   })
 })

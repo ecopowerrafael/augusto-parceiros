@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.3
+
+- Honorários de `PARTNER_NET_PAYMENT` agora são contabilizados automaticamente após confirmação autoritativa do pagamento, usando a honorária do snapshot financeiro persistido e uma chave idempotente por pedido.
+- A contabilização é reutilizada na reconciliação, webhook e recuperação administrativa de pedidos já pagos; pagamentos pendentes, recusados, cancelados, estornados ou contestados não geram liquidação automática.
+- Removida a confirmação manual no checkout. O parceiro vê o status esperado, aguardando ou contabilizado, sem crédito na carteira/ledger e sem duplicidade no fluxo de `COMPLETED`.
+- Mantidos Mercado Pago TEST, Migration 034, separação TEST/PRODUCTION, regras de comissão, dados históricos e esta versão somente na branch dedicada. Não houve SQL remoto, migration nova ou pagamento real.
+
 ## 0.13.2
 
 - Corrigida a contratação do parceiro para remover campos opcionais vazios do payload e normalizar espaços no backend, mantendo validação estrita dos valores preenchidos e mensagens por campo em português.
