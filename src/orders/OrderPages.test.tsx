@@ -57,6 +57,16 @@ describe('MercadoPagoCardBrick', () => {
     expect(screen.queryByText('Todos os documentos necessários foram enviados.')).toBeNull()
     expect(screen.getByRole('link', { name: 'Assinar pelo Gov.br' })).toBeTruthy()
   })
+
+  it('usa o contexto de serviço do parceiro no acompanhamento', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({
+      order: { commercialNumber: 'OS-2026-000030', serviceName: 'Cadastro de motor', vehiclePlate: 'AAA1234', operationalStatus: 'IN_ANALYSIS', financialStatus: 'PAID', totalCents: 11200, contractingMode: 'PARTNER_NET_PAYMENT' },
+      requestedDocuments: [], operationalRequests: [], documents: [], events: [],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    render(<OrderTrackingPage orderId="order-30" partnerMode />)
+    await waitFor(() => expect(screen.getByRole('link', { name: /Meus serviços/ })).toBeTruthy())
+    expect(screen.queryByText('Minhas regularizações')).toBeNull()
+  })
 })
 
 describe('honorários externos no checkout', () => {

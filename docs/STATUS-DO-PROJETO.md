@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.13.4 — fluxo documental operacional do parceiro
+
+- Implementação na branch `fix/0-13-4-partner-operational-documents`; ainda sem merge na `main` ou deploy.
+- Pedidos de parceiro mantêm `partner_company_id` e usam solicitações com `recipient_user_id` nulo como escopo operacional da empresa. A autorização continua exigindo membro ativo da empresa parceira ativa; destinatários explícitos permanecem individuais.
+- Listagem, upload, download, OCR, geração/envio de procuração e solicitação idempotente de ajuda usam o mesmo escopo. O backfill é idempotente e só cria requisitos ausentes, sem apagar dados, alterar snapshots ou reatribuir pedidos antigos.
+- A API fornece checklist explícito (`PENDING`, `COMPLETE`, `UNAVAILABLE` ou `NOT_REQUIRED`); endereço e ausência de linhas visíveis não produzem falso estado concluído. A homologação real da Hostinger, do pedido `OS-2026-000030` e da interface permanece pendente nesta branch.
+- Versão atualizada para `0.13.4`; sem migration nova, SQL remoto, pagamento real ou alteração de regras financeiras.
+
 ## 0.13.3 — contabilização automática de honorários externos
 
 - Implementação na branch `fix/0-13-3-automatic-external-honoraria`; ainda sem merge na `main` ou deploy.

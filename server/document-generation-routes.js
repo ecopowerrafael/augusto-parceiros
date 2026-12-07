@@ -7,6 +7,7 @@ import { isCpf, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } 
 import { buildDocumentValues, checkDocumentEligibility, generateDocumentPdf, newGenerationId, writeGeneratedDocument } from './document-generation.js'
 import { assertPrivateStoragePath, privateDocumentsRoot } from './private-storage.js'
 import { formatCpf } from './cpf.js'
+import { isPartnerOperationalOrder } from './operational-access.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const parseJson = (value, fallback = {}) => { try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback } catch { return fallback } }
@@ -40,6 +41,18 @@ const runGenerationDbStep = async (request, stage, operation) => {
 async function loadAuthorizedRecipients(pool, order) {
   const [rows] = await pool.execute(`SELECT u.id, u.name, u.role FROM users u WHERE u.id = ? OR (u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM company_members cm JOIN partner_companies pc ON pc.id = cm.company_id WHERE cm.user_id = u.id AND cm.company_id = ? AND cm.company_role IN ('OWNER', 'COLLABORATOR') AND pc.status = 'ACTIVE'))`, [order.client_user_id, order.partner_company_id])
   return rows
+}
+
+async function loadAuthorizedClientOrder(pool, request, orderId) {
+  if (request.auth.user.role === 'CLIENT') {
+    const [[row]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [orderId, request.auth.user.id])
+    return row
+  }
+  if (request.auth.user.role === 'PARTNER') {
+    const [[row]] = await pool.execute(`SELECT o.* FROM service_orders o JOIN company_members cm ON cm.company_id = o.partner_company_id JOIN users u ON u.id = cm.user_id WHERE o.id = ? AND cm.user_id = ? AND u.status = 'ACTIVE' AND o.contracting_mode IN ('PARTNER_NET_PAYMENT', 'PARTNER_CUSTOMER_PAYMENT_LINK') AND EXISTS (SELECT 1 FROM partner_companies pc WHERE pc.id = o.partner_company_id AND pc.status = 'ACTIVE') LIMIT 1`, [orderId, request.auth.user.id])
+    return row
+  }
+  return null
 }
 
 async function loadGenerationContext(pool, orderId, templateId) {
@@ -120,9 +133,9 @@ function mergeConfirmedFields(data, fields) {
 
 export function createClientDocumentGenerationRouter({ databaseRequired }) {
   const router = express.Router()
-  router.post('/:id/power-of-attorney', databaseRequired, requireAuth, requireRole('CLIENT'), requireCsrf, asyncRoute(async (request, response) => {
+  router.post('/:id/power-of-attorney', databaseRequired, requireAuth, requireRole('CLIENT', 'PARTNER'), requireCsrf, asyncRoute(async (request, response) => {
     const pool = getDatabasePool()
-    const [[order]] = await runGenerationDbStep(request, 'load_order', () => pool.execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [request.params.id, request.auth.user.id]))
+    const order = await runGenerationDbStep(request, 'load_order', () => loadAuthorizedClientOrder(pool, request, request.params.id))
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     if (order.financial_status !== 'PAID' || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_NOT_AVAILABLE' })
     if (!POWER_OF_ATTORNEY_SERVICES.has(String(order.service_code || '').toUpperCase())) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_SERVICE_NOT_ELIGIBLE' })
@@ -146,6 +159,7 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     if (previous && sameValues(parseJson(previous.values_json, {}), values)) return response.json({ idempotent: true, document: { id: previous.document_id, requestId: previous.request_id }, generation: { id: previous.generation_id, sha256: previous.file_sha256 } })
     const baseBytes = await readBaseFile(template); const buffer = await generateDocumentPdf({ template: templateView(template), values, baseBytes }); const generationId = newGenerationId(); const storage = await writeGeneratedDocument({ orderId: order.id, generationId, buffer }); const documentId = randomUUID(); const requestId = randomUUID()
     let reusedGeneration = null
+    const recipientUserId = request.auth.user.role === 'PARTNER' && isPartnerOperationalOrder(order) ? null : request.auth.user.id
     try {
       await withTransaction(async (connection) => {
         await runGenerationDbStep(request, 'lock_order_for_generation', () => connection.execute('SELECT id FROM service_orders WHERE id = ? FOR UPDATE', [order.id]))
@@ -154,7 +168,7 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
           reusedGeneration = concurrent
           return
         }
-        await runGenerationDbStep(request, 'insert_signature_request', () => connection.execute("INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, 'POWER_OF_ATTORNEY_SIGNED', 'Procuração assinada', 'Envie o PDF assinado digitalmente ou reconhecido em cartório.', 'REQUIRED', 'FOR_SIGNATURE', NULL, ?, 1)", [requestId, order.id, request.auth.user.id]))
+        await runGenerationDbStep(request, 'insert_signature_request', () => connection.execute("INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, 'POWER_OF_ATTORNEY_SIGNED', 'Procuração assinada', 'Envie o PDF assinado digitalmente ou reconhecido em cartório.', 'REQUIRED', 'FOR_SIGNATURE', NULL, ?, 1)", [requestId, order.id, recipientUserId]))
         await runGenerationDbStep(request, 'insert_generated_document', () => connection.execute("INSERT INTO service_order_documents (id, order_id, request_id, document_code, document_name, description, content_type, storage_key, file_size, sha256, status, direction, purpose, uploaded_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, 'POWER_OF_ATTORNEY', 'Procuração para regularização veicular', 'Leia, assine e devolva este documento.', 'application/pdf', ?, ?, ?, 'RECEIVED', 'ADMIN_TO_USER', 'FOR_SIGNATURE', ?, NULL, 1)", [documentId, order.id, requestId, storage.storageKey, storage.size, storage.sha256, request.auth.user.id]))
         await runGenerationDbStep(request, 'update_signature_request', () => connection.execute("UPDATE service_order_document_requests SET status = 'RECEIVED', return_document_id = ? WHERE order_id = ? AND document_code = 'POWER_OF_ATTORNEY' AND status IN ('PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED')", [documentId, order.id]))
         await runGenerationDbStep(request, 'insert_generation_record', () => connection.execute('INSERT INTO document_generation_records (id, order_id, template_id, template_code, template_version, values_json, document_id, file_sha256, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [generationId, order.id, template.id, template.code, template.version_no, JSON.stringify(values), documentId, storage.sha256, request.auth.user.id]))

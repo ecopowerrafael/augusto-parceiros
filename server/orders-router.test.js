@@ -144,4 +144,25 @@ describe('router de contratação de orçamento', () => {
     expect(response.body.externalHonoraria).toMatchObject({ settled: true, amountCents: 4800 })
     expect(state.execute.mock.calls.some(([sql]) => String(sql).includes("financial_status = 'PAID'"))).toBe(true)
   })
+
+  it('cria solicitações documentais no escopo da empresa no checkout do parceiro', async () => {
+    const originalBudget = { ...state.budget }
+    Object.assign(state.budget, { client_user_id: null, partner_company_id: 'company-1', available_to_partner: 1, service_code: 'ENGINE_REGISTRATION', status: 'AVAILABLE' })
+    const order = { ...createdOrder(), client_user_id: null, partner_company_id: 'company-1', contracting_mode: 'PARTNER_NET_PAYMENT' }
+    state.execute.mockReset()
+    state.execute.mockImplementation(async (sql) => {
+      const statement = String(sql)
+      if (statement.includes('FROM budgets b')) return [[state.budget]]
+      if (statement.includes('FROM company_members cm JOIN partner_companies pc')) return [[{ company_id: 'company-1' }]]
+      if (statement.includes('FROM service_orders WHERE budget_id')) return [[]]
+      if (statement.includes('FROM service_orders WHERE id')) return [[order]]
+      if (statement.includes('FROM legal_documents')) return [[]]
+      return [{ affectedRows: 1 }, []]
+    })
+    const response = await invoke('POST', '/partner/from-budget/budget-1', { acceptTerms: true, termsVersion: '2026-11-30', privacyVersion: '2026-11-30', contractingMode: 'PARTNER_NET_PAYMENT', customer: { name: 'Cliente de Teste' } }, 'PARTNER')
+    expect(response.status).toBe(201)
+    const requestInsert = state.execute.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO service_order_document_requests'))
+    expect(requestInsert?.[1]).toContain(null)
+    Object.assign(state.budget, originalBudget)
+  })
 })

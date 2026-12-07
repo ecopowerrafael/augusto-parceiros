@@ -68,6 +68,27 @@ export function operationalDocumentGroups({ requests = [], documents = [] } = {}
   }
 }
 
+const pendingOperationalStatuses = new Set(['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'])
+const receivedOperationalStatuses = new Set(['RECEIVED', 'APPROVED'])
+
+export function operationalChecklist({ configuredDocuments = [], requests = [] } = {}) {
+  const requiredRequests = requests.filter((request) => String(request.requirement_type || request.requirementType || 'REQUIRED').toUpperCase() === 'REQUIRED')
+  const pendingRequests = requiredRequests.filter((request) => pendingOperationalStatuses.has(String(request.status || '').toUpperCase()))
+  const receivedRequests = requiredRequests.filter((request) => receivedOperationalStatuses.has(String(request.status || '').toUpperCase()))
+  const rejectedRequests = requiredRequests.filter((request) => String(request.status || '').toUpperCase() === 'REJECTED')
+  const hasRequirements = configuredDocuments.length > 0
+  const complete = hasRequirements && requiredRequests.length > 0 && pendingRequests.length === 0 && rejectedRequests.length === 0 && receivedRequests.length === requiredRequests.length
+  return {
+    state: !hasRequirements ? 'NOT_REQUIRED' : requiredRequests.length === 0 ? 'UNAVAILABLE' : complete ? 'COMPLETE' : 'PENDING',
+    hasRequirements,
+    requiredCount: requiredRequests.length,
+    pendingCount: pendingRequests.length,
+    receivedCount: receivedRequests.length,
+    rejectedCount: rejectedRequests.length,
+    complete,
+  }
+}
+
 export function normalizeOperationalData(input = {}) {
   const source = input && typeof input === 'object' ? input : {}
   const data = source.data && typeof source.data === 'object' ? source.data : {}

@@ -1,5 +1,11 @@
 # Autenticação e permissões
 
+## 0.13.4 — documentos operacionais de parceiros
+
+Em pedidos com `PARTNER_NET_PAYMENT` ou `PARTNER_CUSTOMER_PAYMENT_LINK`, o membro ativo e autorizado da empresa parceira responsável pode consultar e operar as solicitações documentais sem `recipient_user_id` explícito. O vínculo é confirmado no backend por `company_members`, usuário ativo e empresa parceira ativa; o frontend não concede esse acesso.
+
+Linhas com destinatário explícito continuam privadas ao usuário indicado. Pedidos `CLIENT_CHECKOUT` continuam limitados ao cliente titular ou ao destinatário explícito. A mesma política é aplicada à listagem, upload, download, OCR, geração/envio da procuração e solicitação de ajuda, sem compartilhar documentos entre empresas.
+
 ## 0.12.0 — representante comercial
 
 O cadastro `/cadastro-representante` cria usuário `REPRESENTATIVE` em `PENDING`; somente administrador pode aprovar, suspender ou rejeitar. O painel `/representante` e seus dados de carteira exigem sessão ativa, papel `REPRESENTATIVE` e status `ACTIVE`. A administração de representantes exige papel `ADMINISTRATOR` e CSRF nas mutações.
@@ -8,7 +14,7 @@ O vínculo por referência é aceito apenas durante o cadastro de parceiro, vali
 
 ## 0.11.6 — procuração e pedido administrativo
 
-O endpoint de geração de procuração aceita somente o cliente titular do pedido, com sessão ativa, CSRF e pedido pago em andamento. Dados do procurador, poderes e modelo são resolvidos exclusivamente no backend. A rota administrativa `/admin/servicos-solicitados/:orderId` exige o shell e as permissões administrativas existentes; parceiros e clientes continuam isolados por vínculo e titularidade. Documentos permanecem em armazenamento privado e sem exposição de credenciais ou dados internos.
+O endpoint de geração de procuração aceita o cliente titular ou o membro ativo autorizado da empresa responsável por pedido de parceiro, sempre com sessão ativa, CSRF e pedido pago em andamento. Dados do procurador, poderes e modelo são resolvidos exclusivamente no backend. A rota administrativa `/admin/servicos-solicitados/:orderId` exige o shell e as permissões administrativas existentes; parceiros e clientes continuam isolados por vínculo e titularidade. Documentos permanecem em armazenamento privado e sem exposição de credenciais ou dados internos.
 
 ## Sessão
 

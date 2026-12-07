@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.4
+
+- Corrigido o acesso operacional de parceiros a pedidos contratados por `PARTNER_NET_PAYMENT` e `PARTNER_CUSTOMER_PAYMENT_LINK`: solicitações sem destinatário explícito são tratadas como escopo da empresa parceira já autorizada, sem expor pedidos de outras empresas ou destinatários privados.
+- Upload, download, OCR, procuração e solicitação de ajuda reutilizam a mesma política de autorização; o checklist documental deixou de considerar endereço salvo ou lista invisível como conclusão.
+- A jornada `/parceiro/servico/:id` agora usa o contexto “Meus serviços”, preserva a autorização por empresa e mantém CLIENT_CHECKOUT, snapshots, finanças, migrations 033/034 e armazenamento privado inalterados. Sem SQL remoto, migrations novas ou pagamentos reais nesta branch.
+
 ## 0.13.3
 
 - Honorários de `PARTNER_NET_PAYMENT` agora são contabilizados automaticamente após confirmação autoritativa do pagamento, usando a honorária do snapshot financeiro persistido e uma chave idempotente por pedido.

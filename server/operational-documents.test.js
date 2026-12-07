@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { documentRequestView, normalizeDocumentPurpose, normalizeDocumentRequest, normalizeOperationalData, operationalDocumentGroups } from './operational-documents.js'
+import { documentRequestView, normalizeDocumentPurpose, normalizeDocumentRequest, normalizeOperationalData, operationalChecklist, operationalDocumentGroups } from './operational-documents.js'
 
 describe('centro documental operacional', () => {
   it('aceita apenas finalidades documentais conhecidas', () => {
@@ -20,6 +20,12 @@ describe('centro documental operacional', () => {
     expect(groups.toSend).toHaveLength(1)
     expect(groups.receivedFromTeam).toHaveLength(1)
     expect(groups.submittedAndReviewed).toHaveLength(1)
+  })
+
+  it('não considera endereço ou lista invisível como conclusão documental', () => {
+    expect(operationalChecklist({ configuredDocuments: [{ documentCode: 'CRLV' }], requests: [] })).toMatchObject({ state: 'UNAVAILABLE', complete: false, pendingCount: 0 })
+    expect(operationalChecklist({ configuredDocuments: [{ documentCode: 'CRLV' }], requests: [{ requirementType: 'REQUIRED', status: 'RECEIVED' }] })).toMatchObject({ state: 'COMPLETE', complete: true, receivedCount: 1 })
+    expect(operationalChecklist({ configuredDocuments: [{ documentCode: 'CRLV' }], requests: [{ requirementType: 'REQUIRED', status: 'PENDING' }] })).toMatchObject({ state: 'PENDING', complete: false, pendingCount: 1 })
   })
 
   it('não expõe a chave privada de armazenamento na visão pública', () => {
