@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS representative_partner_links (
   assigned_by CHAR(36) NULL,
   started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ended_at DATETIME NULL,
-  active_partner_company_id CHAR(36) AS (CASE WHEN status = 'ACTIVE' THEN partner_company_id ELSE NULL END) PERSISTENT,
+  active_partner_company_id VARCHAR(36) AS (CASE WHEN status = 'ACTIVE' THEN RTRIM(partner_company_id) ELSE NULL END) PERSISTENT,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_representative_link_rep_status (representative_user_id, status),
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS representative_partner_links (
   CONSTRAINT fk_representative_link_actor FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE representative_partner_links ADD COLUMN IF NOT EXISTS active_partner_company_id CHAR(36) AS (CASE WHEN status = 'ACTIVE' THEN partner_company_id ELSE NULL END) PERSISTENT;
+ALTER TABLE representative_partner_links ADD COLUMN IF NOT EXISTS active_partner_company_id VARCHAR(36) AS (CASE WHEN status = 'ACTIVE' THEN RTRIM(partner_company_id) ELSE NULL END) PERSISTENT;
 ALTER TABLE representative_partner_links ADD UNIQUE INDEX IF NOT EXISTS uq_representative_active_partner (active_partner_company_id);
 
 CREATE TABLE IF NOT EXISTS representative_service_commissions (

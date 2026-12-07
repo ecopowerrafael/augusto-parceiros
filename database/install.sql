@@ -2213,7 +2213,7 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`representative_partner_links` (
   id CHAR(36) NOT NULL PRIMARY KEY, representative_user_id CHAR(36) NOT NULL, partner_company_id CHAR(36) NOT NULL,
   status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE', source VARCHAR(32) NOT NULL DEFAULT 'ADMIN', assigned_by CHAR(36) NULL,
   started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, ended_at DATETIME NULL,
-  active_partner_company_id CHAR(36) AS (CASE WHEN status = 'ACTIVE' THEN partner_company_id ELSE NULL END) PERSISTENT,
+  active_partner_company_id VARCHAR(36) AS (CASE WHEN status = 'ACTIVE' THEN RTRIM(partner_company_id) ELSE NULL END) PERSISTENT,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_representative_link_rep_status (representative_user_id, status), KEY idx_representative_link_partner_status (partner_company_id, status), UNIQUE KEY uq_representative_active_partner (active_partner_company_id),
   CONSTRAINT fk_representative_link_user FOREIGN KEY (representative_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE RESTRICT,
