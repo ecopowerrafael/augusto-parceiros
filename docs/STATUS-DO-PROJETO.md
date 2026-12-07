@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.12.3 — padronização global e painel do representante
+
+- Implementação concluída na branch `feature/0-12-3-representative-dashboard-design-system`; sem merge ou deploy.
+- O shell autenticado usa botões azuis com texto/ícones legíveis, variantes secundárias e foco consistente; o rótulo do representante é exibido corretamente.
+- As rotas do representante diferenciam início, parceiros, carteira e conta, reutilizando `/api/representative/dashboard` e `/api/representative/wallet`.
+- Não houve alteração de banco, regras financeiras, carteira, comissões, pagamentos ou documentos protegidos.
+
 ## 0.12.2 — correções da gestão de representantes
 
 - Correções preparadas na branch `fix/0-12-2-representative-management-errors`; sem merge ou deploy.

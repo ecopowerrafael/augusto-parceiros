@@ -4,6 +4,13 @@
 
 Guias usam `admin-section-tabs`, azul institucional `#1942E8`, foco visível e layout responsivo. Campos monetários usam prefixo visual `R$`, entrada numérica e valores persistidos em centavos; vermelho fica reservado para erro e ações destrutivas.
 
+## Painéis autenticados 0.12.3
+
+- A ação primária usa `.auth-button`: fundo `var(--dm-blue)`, texto branco, ícones em `currentColor`, foco visível e estado desabilitado legível.
+- A variante `.auth-button.auth-secondary` usa fundo branco, borda e texto azul; regras genéricas de `.admin-actions` não devem sobrescrever `.auth-button`.
+- Estados de carregamento, vazio, erro e sucesso devem ser distintos. Valores financeiros aparecem somente após resposta válida do backend.
+- Novas telas devem reutilizar `DashboardFrame`, `SharedNavigation`, `auth-field`, `metric`, `admin-table` e `admin-row`, mantendo português brasileiro e responsividade.
+
 ## Performance 0.10.6
 
 - Estados de rota usam `RouteLoading` com `aria-live="polite"`; a divisão de código não altera os tokens Luxury Premium nem cria uma navegação paralela.

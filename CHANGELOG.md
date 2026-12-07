@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.3
+
+- Padronizado o contrato visual dos botões autenticados, estados de foco e ícones nos painéis.
+- Separadas as jornadas do representante para início, parceiros, carteira e conta, reutilizando os endpoints existentes.
+- Incluídos link absoluto de indicação, compartilhamento, pesquisa de parceiros e estado de carteira sem saldo fictício.
+- O painel administrativo passou a exigir salvamento explícito da comissão individual.
+
 ## 0.12.2
 
 - Corrigida a listagem administrativa de representantes com filtros parametrizados e diagnóstico sanitizado de falhas SQL.
