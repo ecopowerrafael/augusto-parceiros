@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { getDatabasePool } from './database.js'
+import { isValidCpf } from './cpf.js'
 
 export const SESSION_COOKIE = 'doc_motor_session'
 const SESSION_TTL_HOURS = 8
@@ -124,15 +125,7 @@ export function inferDocumentType(value) {
 }
 
 export function isCpf(value) {
-  const cpf = digits(value)
-  if (cpf.length !== 11 || /^([0-9])\1+$/.test(cpf)) return false
-  for (let factor = 9; factor <= 10; factor += 1) {
-    let total = 0
-    for (let index = 0; index < factor; index += 1) total += Number(cpf[index]) * (factor + 1 - index)
-    const digit = (total * 10) % 11 % 10
-    if (digit !== Number(cpf[factor])) return false
-  }
-  return true
+  return isValidCpf(value)
 }
 
 export function isCnpj(value) {

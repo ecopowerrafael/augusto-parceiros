@@ -61,4 +61,21 @@ describe('revisão da procuração no cliente', () => {
     await waitFor(() => expect(screen.getByText(/não identificou campos novos/i)).toBeTruthy())
     expect(screen.queryByText(/Novos dados foram identificados/i)).toBeNull()
   })
+
+  it('normaliza o CPF no payload e mostra erro de banco sem perder os dados', async () => {
+    vi.mocked(extractDocumentData).mockResolvedValue({ fields: { nome: 'Maria da Silva', cpf: '52998224725', placa: 'ABC1D23', renavam: '12345678901', marca_modelo: 'VW GOL' }, sources: {}, text: '', method: 'PDF_TEXT' })
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+      if (init?.method === 'POST') return new Response(JSON.stringify({ error: 'DATABASE_QUERY_FAILED', requestId: 'req-doc-1' }), { status: 500 })
+      return { ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response
+    })
+    render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
+    await waitFor(() => expect(screen.getByDisplayValue('529.982.247-25')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar dados e gerar procuração' }))
+    await waitFor(() => expect(screen.getByText(/Não foi possível gerar a procuração agora/)).toBeTruthy())
+    const request = fetchMock.mock.calls.find(([, options]) => options?.method === 'POST')
+    expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({ confirmedFields: { cpf: '529.982.247-25' } })
+    expect(screen.getByDisplayValue('Maria da Silva')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Solicitar ajuda da equipe' })).toBeTruthy()
+  })
 })

@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
 import { isEngineServiceCode, isNoInvoiceServiceCode } from './service-codes.js'
+import { formatCpf } from './cpf.js'
 
 const PAGE_WIDTH = 595.28
 const PAGE_HEIGHT = 841.89
@@ -33,7 +34,7 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'requerente.nacionalidade': text(parts.nacionalidade || parts.nationality),
     'requerente.estado_civil': text(parts.estado_civil || parts.maritalStatus),
     'requerente.profissao': text(parts.profissao || parts.profession),
-    'requerente.cpf': text(parts.cpf),
+    'requerente.cpf': formatCpf(parts.cpf),
     'requerente.rg': text(parts.rg),
     'requerente.orgao_expedidor': text(parts.orgao_expedidor || parts.issuingAuthority || parts.rg_orgao_expedidor),
     'requerente.uf_expedicao': text(parts.uf_expedicao || parts.issuingUf || parts.rg_uf_expedicao),

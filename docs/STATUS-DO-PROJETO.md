@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.11.35 — geração de procuração e integridade documental
+
+- Corrigido o fluxo do cliente que falhava ao registrar a procuração porque `service_order_documents.uploaded_by` recebia `NULL`; o ator autenticado agora é persistido conforme o schema existente.
+- A transação bloqueia o pedido durante a confirmação final e reconsulta a geração anterior, evitando PDFs/registros duplicados em solicitações concorrentes.
+- Falhas de banco são registradas internamente por endpoint, etapa, request ID, código e SQLSTATE, sem expor detalhes SQL ou dados pessoais ao cliente.
+- CPF é normalizado com validação de dígitos e formato brasileiro no cliente, backend e valores usados pelo gerador. Homologação online com MariaDB real, SMTP e documentos reais permanece pendente do proprietário.
+
 ## 0.11.34 — simplificação do reconhecimento documental
 
 - O fluxo padrão da CNH apresenta e valida somente nome completo e CPF; o endereço é aproveitado da ficha do pedido e não é extraído por OCR.

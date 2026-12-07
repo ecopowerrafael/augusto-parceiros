@@ -82,4 +82,9 @@ describe('geração documental', () => {
     const values = buildDocumentValues({ order: { service_code: 'ENGINE_NO_INVOICE', vehicle_plate: 'ABC1D23' }, operationalData: { partes: { nome: 'Maria', cpf: '529.982.247-25', rg: '12.345.678', orgao_expedidor: 'SSP', uf_expedicao: 'SP' }, veiculo: { renavam: '12345678901', chassi: '9BWZZZ377VT004251', marca_modelo: 'VW GOL 1.0', ano_fabricacao: '2018', ano_modelo: '2019' } } })
     expect(values).toMatchObject({ 'requerente.nome': 'Maria', 'requerente.cpf': '529.982.247-25', 'requerente.rg': '12.345.678', 'requerente.orgao_expedidor': 'SSP', 'requerente.uf_expedicao': 'SP', 'veiculo.marca_modelo': 'VW GOL 1.0', 'veiculo.ano_fabricacao': '2018', 'veiculo.ano_modelo': '2019' })
   })
+
+  it('normaliza CPF sem pontuação antes de gerar os valores documentais', () => {
+    const values = buildDocumentValues({ operationalData: { partes: { nome: 'Maria da Silva', cpf: '52998224725' } } })
+    expect(values['requerente.cpf']).toBe('529.982.247-25')
+  })
 })

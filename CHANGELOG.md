@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.35
+
+- Corrigido o erro de geração de procuração do cliente: documentos gerados agora registram corretamente o usuário responsável no campo `uploaded_by`, conforme o contrato da Migration 028.
+- Adicionado diagnóstico interno sanitizado por etapa, request ID, código MariaDB e SQLSTATE, sem parâmetros, PII ou segredos na resposta ao cliente.
+- CPF aceita entrada com ou sem pontuação, preserva zeros à esquerda e é formatado antes da validação e geração do PDF; a geração concorrente reaproveita o registro idempotente existente.
+- A interface exibe erro amigável para falha de banco, preserva os campos preenchidos e mantém as ações de nova tentativa e ajuda.
+
 ## 0.11.34
 
 - O reconhecimento padrão da CNH Digital passou a concentrar-se em nome completo e CPF; MRZ, RG, órgão emissor e UF não são mais processados nesse fluxo.

@@ -1,3 +1,4 @@
+/* global console */
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
@@ -5,6 +6,7 @@ import { getDatabasePool, withTransaction } from './database.js'
 import { isCpf, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 import { buildDocumentValues, checkDocumentEligibility, generateDocumentPdf, newGenerationId, writeGeneratedDocument } from './document-generation.js'
 import { assertPrivateStoragePath, privateDocumentsRoot } from './private-storage.js'
+import { formatCpf } from './cpf.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const parseJson = (value, fallback = {}) => { try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback } catch { return fallback } }
@@ -24,6 +26,16 @@ const documentFieldValid = (key, value) => {
   return true
 }
 const templateView = (row) => ({ id: row.id, code: row.code, name: row.name, documentType: row.document_type, serviceCodes: parseJson(row.service_codes_json, []), ufCode: row.uf_code, requiredFields: parseJson(row.required_fields_json, []), variables: parseJson(row.variables_json, []), contentText: row.content_text, baseFileStorageKey: row.base_file_storage_key, version: Number(row.version_no), status: row.status })
+
+const runGenerationDbStep = async (request, stage, operation) => {
+  request.documentGenerationStage = stage
+  try {
+    return await operation()
+  } catch (error) {
+    console.error(JSON.stringify({ event: 'power_of_attorney_database_failed', requestId: request.requestId || null, endpoint: `${request.method} ${request.path}`, stage, code: error?.code || null, errno: error?.errno || null, sqlState: error?.sqlState || null }))
+    throw error
+  }
+}
 
 async function loadAuthorizedRecipients(pool, order) {
   const [rows] = await pool.execute(`SELECT u.id, u.name, u.role FROM users u WHERE u.id = ? OR (u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM company_members cm JOIN partner_companies pc ON pc.id = cm.company_id WHERE cm.user_id = u.id AND cm.company_id = ? AND cm.company_role IN ('OWNER', 'COLLABORATOR') AND pc.status = 'ACTIVE'))`, [order.client_user_id, order.partner_company_id])
@@ -110,19 +122,19 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
   const router = express.Router()
   router.post('/:id/power-of-attorney', databaseRequired, requireAuth, requireRole('CLIENT'), requireCsrf, asyncRoute(async (request, response) => {
     const pool = getDatabasePool()
-    const [[order]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [request.params.id, request.auth.user.id])
+    const [[order]] = await runGenerationDbStep(request, 'load_order', () => pool.execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [request.params.id, request.auth.user.id]))
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     if (order.financial_status !== 'PAID' || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_NOT_AVAILABLE' })
     if (!POWER_OF_ATTORNEY_SERVICES.has(String(order.service_code || '').toUpperCase())) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_SERVICE_NOT_ELIGIBLE' })
-    const [publishedTemplates] = await pool.execute("SELECT * FROM document_templates WHERE document_type = 'POWER_OF_ATTORNEY' AND status = 'PUBLISHED' ORDER BY version_no DESC, published_at DESC")
+    const [publishedTemplates] = await runGenerationDbStep(request, 'load_published_template', () => pool.execute("SELECT * FROM document_templates WHERE document_type = 'POWER_OF_ATTORNEY' AND status = 'PUBLISHED' ORDER BY version_no DESC, published_at DESC"))
     const template = publishedTemplates.find((candidate) => { const serviceCodes = parseJson(candidate.service_codes_json, []); return !serviceCodes.length || serviceCodes.includes(order.service_code) })
     if (!template) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar um modelo publicado compatível com este serviço.' })
     const bodyFields = request.body?.confirmedFields && typeof request.body.confirmedFields === 'object' ? request.body.confirmedFields : {}
     const allowedFields = ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'numeroMotor', 'endereco']
-    const confirmedFields = Object.fromEntries(allowedFields.map((key) => [key, String(bodyFields[key] || '').trim().slice(0, 180)]).filter(([, value]) => value))
-    const [[operational]] = await pool.execute('SELECT data_json, human_review_status FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id])
+    const confirmedFields = Object.fromEntries(allowedFields.map((key) => [key, key === 'cpf' ? formatCpf(bodyFields[key]) : String(bodyFields[key] || '').trim().slice(0, 180)]).filter(([, value]) => value))
+    const [[operational]] = await runGenerationDbStep(request, 'load_operational_data', () => pool.execute('SELECT data_json, human_review_status FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id]))
     const operationalData = mergeConfirmedFields(parseJson(operational?.data_json, {}), confirmedFields)
-    const [[representative]] = await pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1')
+    const [[representative]] = await runGenerationDbStep(request, 'load_representative', () => pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1'))
     if (!representative) return response.status(409).json({ error: 'DOCUMENT_REPRESENTATIVE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa configurar os dados do representante.' })
     const values = buildDocumentValues({ order, operationalData, representative })
     const requiredValueKeys = templateView(template).requiredFields || []
@@ -130,20 +142,31 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     if (invalidFields.length) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_DATA_INVALID', fields: invalidFields, message: 'Confira os dados do proprietário e do veículo antes de gerar a procuração.' })
     const eligibility = checkDocumentEligibility({ template: templateView(template), order, operationalData, humanReviewStatus: 'CONFIRMED', values })
     if (!eligibility.eligible) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_DATA_INCOMPLETE', missing: eligibility.missing || [], message: 'Confira os dados extraídos antes de gerar sua procuração.' })
-    const [[previous]] = await pool.execute("SELECT dgr.id AS generation_id, dgr.file_sha256, dgr.document_id, dgr.values_json, sod.request_id FROM document_generation_records dgr JOIN service_order_documents sod ON sod.id = dgr.document_id WHERE dgr.order_id = ? AND dgr.template_id = ? ORDER BY dgr.created_at DESC LIMIT 1", [order.id, template.id])
+    const [[previous]] = await runGenerationDbStep(request, 'load_previous_generation', () => pool.execute("SELECT dgr.id AS generation_id, dgr.file_sha256, dgr.document_id, dgr.values_json, sod.request_id FROM document_generation_records dgr JOIN service_order_documents sod ON sod.id = dgr.document_id WHERE dgr.order_id = ? AND dgr.template_id = ? ORDER BY dgr.created_at DESC LIMIT 1", [order.id, template.id]))
     if (previous && sameValues(parseJson(previous.values_json, {}), values)) return response.json({ idempotent: true, document: { id: previous.document_id, requestId: previous.request_id }, generation: { id: previous.generation_id, sha256: previous.file_sha256 } })
     const baseBytes = await readBaseFile(template); const buffer = await generateDocumentPdf({ template: templateView(template), values, baseBytes }); const generationId = newGenerationId(); const storage = await writeGeneratedDocument({ orderId: order.id, generationId, buffer }); const documentId = randomUUID(); const requestId = randomUUID()
+    let reusedGeneration = null
     try {
       await withTransaction(async (connection) => {
-        await connection.execute("INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, 'POWER_OF_ATTORNEY_SIGNED', 'Procuração assinada', 'Envie o PDF assinado digitalmente ou reconhecido em cartório.', 'REQUIRED', 'FOR_SIGNATURE', NULL, ?, 1)", [requestId, order.id, request.auth.user.id])
-        await connection.execute("INSERT INTO service_order_documents (id, order_id, request_id, document_code, document_name, description, content_type, storage_key, file_size, sha256, status, direction, purpose, uploaded_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, 'POWER_OF_ATTORNEY', 'Procuração para regularização veicular', 'Leia, assine e devolva este documento.', 'application/pdf', ?, ?, ?, 'RECEIVED', 'ADMIN_TO_USER', 'FOR_SIGNATURE', NULL, ?, 1)", [documentId, order.id, requestId, storage.storageKey, storage.size, storage.sha256, request.auth.user.id])
-        await connection.execute("UPDATE service_order_document_requests SET status = 'RECEIVED', return_document_id = ? WHERE order_id = ? AND document_code = 'POWER_OF_ATTORNEY' AND status IN ('PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED')", [documentId, order.id])
-        await connection.execute('INSERT INTO document_generation_records (id, order_id, template_id, template_code, template_version, values_json, document_id, file_sha256, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [generationId, order.id, template.id, template.code, template.version_no, JSON.stringify(values), documentId, storage.sha256, request.auth.user.id])
-        await connection.execute("INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, 'DOCUMENT_GENERATED', ?, ?)", [randomUUID(), documentId, order.id, request.auth.user.id, JSON.stringify({ generationId, source: 'CLIENT_CONFIRMED_OCR', templateCode: template.code, templateVersion: template.version_no })])
-        await connection.execute("INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, 'DOCUMENT_GENERATED', ?, ?)", [randomUUID(), order.id, request.auth.user.id, JSON.stringify({ generationId, documentId, source: 'CLIENT_CONFIRMED_OCR' })])
-        await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_GENERATED_BY_CLIENT', 'service_order_document', documentId, { orderId: order.id, generationId, templateCode: template.code })
+        await runGenerationDbStep(request, 'lock_order_for_generation', () => connection.execute('SELECT id FROM service_orders WHERE id = ? FOR UPDATE', [order.id]))
+        const [[concurrent]] = await runGenerationDbStep(request, 'recheck_previous_generation', () => connection.execute("SELECT dgr.id AS generation_id, dgr.file_sha256, dgr.document_id, dgr.values_json, sod.request_id FROM document_generation_records dgr JOIN service_order_documents sod ON sod.id = dgr.document_id WHERE dgr.order_id = ? AND dgr.template_id = ? ORDER BY dgr.created_at DESC LIMIT 1", [order.id, template.id]))
+        if (concurrent && sameValues(parseJson(concurrent.values_json, {}), values)) {
+          reusedGeneration = concurrent
+          return
+        }
+        await runGenerationDbStep(request, 'insert_signature_request', () => connection.execute("INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, 'POWER_OF_ATTORNEY_SIGNED', 'Procuração assinada', 'Envie o PDF assinado digitalmente ou reconhecido em cartório.', 'REQUIRED', 'FOR_SIGNATURE', NULL, ?, 1)", [requestId, order.id, request.auth.user.id]))
+        await runGenerationDbStep(request, 'insert_generated_document', () => connection.execute("INSERT INTO service_order_documents (id, order_id, request_id, document_code, document_name, description, content_type, storage_key, file_size, sha256, status, direction, purpose, uploaded_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, 'POWER_OF_ATTORNEY', 'Procuração para regularização veicular', 'Leia, assine e devolva este documento.', 'application/pdf', ?, ?, ?, 'RECEIVED', 'ADMIN_TO_USER', 'FOR_SIGNATURE', ?, NULL, 1)", [documentId, order.id, requestId, storage.storageKey, storage.size, storage.sha256, request.auth.user.id]))
+        await runGenerationDbStep(request, 'update_signature_request', () => connection.execute("UPDATE service_order_document_requests SET status = 'RECEIVED', return_document_id = ? WHERE order_id = ? AND document_code = 'POWER_OF_ATTORNEY' AND status IN ('PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED')", [documentId, order.id]))
+        await runGenerationDbStep(request, 'insert_generation_record', () => connection.execute('INSERT INTO document_generation_records (id, order_id, template_id, template_code, template_version, values_json, document_id, file_sha256, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [generationId, order.id, template.id, template.code, template.version_no, JSON.stringify(values), documentId, storage.sha256, request.auth.user.id]))
+        await runGenerationDbStep(request, 'insert_document_event', () => connection.execute("INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, 'DOCUMENT_GENERATED', ?, ?)", [randomUUID(), documentId, order.id, request.auth.user.id, JSON.stringify({ generationId, source: 'CLIENT_CONFIRMED_OCR', templateCode: template.code, templateVersion: template.version_no })]))
+        await runGenerationDbStep(request, 'insert_order_event', () => connection.execute("INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, 'DOCUMENT_GENERATED', ?, ?)", [randomUUID(), order.id, request.auth.user.id, JSON.stringify({ generationId, documentId, source: 'CLIENT_CONFIRMED_OCR' })]))
+        await runGenerationDbStep(request, 'write_audit', () => writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_GENERATED_BY_CLIENT', 'service_order_document', documentId, { orderId: order.id, generationId, templateCode: template.code }))
       })
     } catch (error) { await fs.rm(storage.filePath, { force: true }); throw error }
+    if (reusedGeneration) {
+      await fs.rm(storage.filePath, { force: true })
+      return response.json({ idempotent: true, document: { id: reusedGeneration.document_id, requestId: reusedGeneration.request_id }, generation: { id: reusedGeneration.generation_id, sha256: reusedGeneration.file_sha256 } })
+    }
     return response.status(201).json({ document: { id: documentId, requestId, documentCode: 'POWER_OF_ATTORNEY', documentName: 'Procuração para regularização veicular', status: 'RECEIVED', purpose: 'FOR_SIGNATURE' }, generation: { id: generationId, templateCode: template.code, templateVersion: Number(template.version_no), sha256: storage.sha256 } })
   }))
   return router
