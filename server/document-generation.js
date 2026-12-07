@@ -83,7 +83,7 @@ export function checkDocumentEligibility({ template, order, budget = {}, operati
   if (type === 'LEGAL_DECLARATION') {
     if (!isEngineServiceCode(serviceCode)) return { eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' }
     const snapshots = [order?.input_snapshot, order?.technical_snapshot, order?.result_snapshot, budget?.input_snapshot, budget?.result_snapshot].map((snapshot) => parseJson(snapshot, snapshot || {}))
-    const invoiceAnswers = [...new Set(snapshots.map((snapshot) => snapshot?.['engine.has_invoice'] ?? snapshot?.engine?.has_invoice).filter((value) => value !== undefined && value !== null).map((value) => String(value).toUpperCase()))]
+    const invoiceAnswers = [...new Set(snapshots.map((snapshot) => { const values = snapshot?.values && typeof snapshot.values === 'object' ? snapshot.values : snapshot; return values?.['engine.has_invoice'] ?? values?.engine?.has_invoice }).filter((value) => value !== undefined && value !== null).map((value) => String(value).toUpperCase()))]
     if (invoiceAnswers.includes('YES') || invoiceAnswers.some((value) => !['YES', 'NO'].includes(value)) || (invoiceAnswers.includes('YES') && invoiceAnswers.includes('NO'))) return { eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' }
     const invoiceAnswer = invoiceAnswers[0] || (isNoInvoiceServiceCode(serviceCode) ? 'NO' : null)
     if (invoiceAnswer !== 'NO') return { eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' }

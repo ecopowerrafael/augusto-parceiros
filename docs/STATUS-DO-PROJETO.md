@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.14.0 — checklist condicional de procedência do motor
+
+- Implementação na branch `feature/0-14-0-automatic-origin-declaration`; sem merge na `main` ou deploy.
+- Para pedidos de motor, a resposta persistida no orçamento é a fonte da exigência: `YES` cria `ENGINE_INVOICE` com a orientação de upload da nota fiscal; `NO` cria `ENGINE_ORIGIN_DECLARATION` e não cria a exigência de nota. `ENGINE_NO_INVOICE` mantém a compatibilidade histórica como resposta sem nota.
+- A declaração usa somente modelo `LEGAL_DECLARATION` publicado e compatível, dados confirmados pelo cliente/parceiro e a mesma geração privada/idempotente já usada pelos documentos operacionais. O conteúdo jurídico continua sendo responsabilidade da configuração administrativa; sem modelo publicado não há geração.
+- Pedidos antigos são recuperados por backfill idempotente no acesso ao pedido, sem apagar solicitações/arquivos, alterar snapshots financeiros ou recalcular preços/comissões. A próxima ação e os contadores são derivados novamente da checklist persistida após upload, geração ou endereço salvo.
+- Migration 032 e demais estruturas existentes são preservadas; não foi criada migration, não houve SQL remoto, pagamento real ou chamada paga. Homologação visual, funcional e com pedidos de teste permanece pendente.
+
 ## 0.13.4 — fluxo documental operacional do parceiro
 
 - Implementação na branch `fix/0-13-4-partner-operational-documents`; ainda sem merge na `main` ou deploy.

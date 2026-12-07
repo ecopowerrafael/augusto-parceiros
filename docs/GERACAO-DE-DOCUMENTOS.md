@@ -1,5 +1,13 @@
 # Geração de resultados e documentos
 
+## 0.14.0 — procedência condicional do motor
+
+O checklist de pedidos de motor usa a resposta `engine.has_invoice` persistida no orçamento contratado. Quando a resposta é `YES`, a solicitação obrigatória é `ENGINE_INVOICE`, com o texto: `Envie a nota fiscal de aquisição do motor instalado no veículo. O documento será analisado pela nossa equipe.` Quando a resposta é `NO`, a solicitação é `ENGINE_ORIGIN_DECLARATION` e a nota fiscal não é solicitada. O código histórico `ENGINE_NO_INVOICE` é tratado como sem nota quando não existe resposta conflitante.
+
+A declaração de procedência é gerada somente por modelo administrativo publicado do tipo `LEGAL_DECLARATION`, compatível com o serviço e com a UF. O fluxo reutiliza os dados operacionais confirmados, exige conferência humana, cria uma solicitação `ENGINE_ORIGIN_DECLARATION_SIGNED`, mantém o PDF em armazenamento privado e é idempotente por pedido/modelo/valores. O cliente ou parceiro pode visualizar, baixar, assinar e enviar o documento; a ajuda cria a tarefa operacional idempotente `LEGAL_DECLARATION_ASSISTANCE`. Nenhum texto jurídico é criado automaticamente sem modelo publicado.
+
+Ao abrir um pedido antigo, o backfill consulta o snapshot do orçamento e cria apenas a exigência condicional ausente. Não remove documentos, não duplica solicitações ativas e não altera preço, pagamento, comissão ou histórico. Os contadores e a próxima ação vêm da checklist persistida e são atualizados após cada mutação, sem recarregar a página inteira.
+
 ## 0.11.14 — diagnóstico e interpretação estruturada
 
 O extrator local mantém, por página, os elementos de texto do PDF.js com posição, tamanho e transformação, além das palavras/caixas/confiança fornecidas pelo Tesseract local. O interpretador agrupa linhas e candidatos por rótulo, proximidade, região e formato; valores divergentes, resíduos como `/VERSÃO` e campos rejeitados permanecem visíveis no diagnóstico para revisão humana.

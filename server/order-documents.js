@@ -69,6 +69,35 @@ export function requestedDocumentSnapshot(value) {
   return parsed.filter((item) => item && typeof item === 'object' && String(item.document_code || '').trim()).map((item) => ({ documentCode: String(item.document_code).trim(), name: String(item.name || item.document_code).trim(), description: String(item.description || '').trim() || null, purpose: String(item.purpose || 'FOR_REVIEW').trim().toUpperCase(), requirementType: String(item.requirement_type || 'OPTIONAL') }))
 }
 
+function parseSnapshot(value) {
+  if (value && typeof value === 'object') return value
+  try { return value ? JSON.parse(String(value)) : {} } catch { return {} }
+}
+
+function snapshotValue(snapshot, key) {
+  const parsed = parseSnapshot(snapshot)
+  const values = parsed.values && typeof parsed.values === 'object' ? parsed.values : parsed
+  return values[key] ?? values.engine?.has_invoice ?? null
+}
+
+export function engineInvoiceAnswer({ serviceCode, inputSnapshot, technicalSnapshot, resultSnapshot } = {}) {
+  if (!String(serviceCode || '').toUpperCase().startsWith('ENGINE_')) return null
+  const values = [inputSnapshot, technicalSnapshot, resultSnapshot]
+    .map((snapshot) => snapshotValue(snapshot, 'engine.has_invoice'))
+    .filter((value) => value !== null && value !== undefined && String(value).trim())
+    .map((value) => String(value).trim().toUpperCase())
+  if (values.includes('YES') && !values.includes('NO')) return 'YES'
+  if (values.includes('NO') && !values.includes('YES')) return 'NO'
+  if (String(serviceCode || '').toUpperCase() === 'ENGINE_NO_INVOICE') return 'NO'
+  return null
+}
+
+export function engineOriginDocumentForAnswer({ answer } = {}) {
+  if (answer === 'YES') return { documentCode: 'ENGINE_INVOICE', documentName: 'Nota fiscal do motor', description: 'Envie a nota fiscal de aquisição do motor instalado no veículo. O documento será analisado pela nossa equipe.', purpose: 'FOR_REVIEW', requirementType: 'REQUIRED' }
+  if (answer === 'NO') return { documentCode: 'ENGINE_ORIGIN_DECLARATION', documentName: 'Declaração de procedência lícita', description: 'Gere, assine e envie a declaração de procedência lícita do motor quando solicitada pela equipe.', purpose: 'FOR_SIGNATURE', requirementType: 'REQUIRED' }
+  return null
+}
+
 export function basicOperationalDocumentsForService(serviceCode) {
   if (!isRegularizationServiceCode(serviceCode)) return []
   return [
@@ -79,9 +108,13 @@ export function basicOperationalDocumentsForService(serviceCode) {
   ]
 }
 
-export function operationalDocumentsForOrder({ serviceCode, snapshot } = {}) {
-  const snapshotDocuments = requestedDocumentSnapshot(snapshot).map((item) => ({ documentCode: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }), documentName: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }) === 'ECV_REPORT' ? 'Laudo de vistoria veicular (ECV)' : item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW', requirementType: item.requirementType === 'REQUIRED' ? 'REQUIRED' : 'OPTIONAL' }))
-  const all = [...snapshotDocuments, ...basicOperationalDocumentsForService(serviceCode)]
+export function operationalDocumentsForOrder({ serviceCode, snapshot, inputSnapshot, technicalSnapshot, resultSnapshot } = {}) {
+  const invoiceAnswer = engineInvoiceAnswer({ serviceCode, inputSnapshot, technicalSnapshot, resultSnapshot })
+  const snapshotDocuments = requestedDocumentSnapshot(snapshot)
+    .filter((item) => !['ENGINE_INVOICE', 'ENGINE_ORIGIN_DECLARATION'].includes(String(item.documentCode).toUpperCase()) || (item.documentCode === 'ENGINE_INVOICE' ? invoiceAnswer === 'YES' : invoiceAnswer === 'NO'))
+    .map((item) => ({ documentCode: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }), documentName: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }) === 'ECV_REPORT' ? 'Laudo de vistoria veicular (ECV)' : item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW', requirementType: item.requirementType === 'REQUIRED' ? 'REQUIRED' : 'OPTIONAL' }))
+  const conditionalOriginDocument = engineOriginDocumentForAnswer({ answer: invoiceAnswer })
+  const all = [...snapshotDocuments, ...basicOperationalDocumentsForService(serviceCode), ...(conditionalOriginDocument ? [conditionalOriginDocument] : [])]
   const unique = all.filter((document, index, documents) => documents.findIndex((item) => item.documentCode === document.documentCode) === index)
   const mandatoryCodes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY'])
   return unique.map((document) => mandatoryCodes.has(document.documentCode) ? { ...document, requirementType: 'REQUIRED' } : document)

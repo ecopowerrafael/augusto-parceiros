@@ -89,6 +89,24 @@ export function operationalChecklist({ configuredDocuments = [], requests = [] }
   }
 }
 
+export function operationalNextAction({ order = {}, checklist = {}, requests = [], documents = [], address = {} } = {}) {
+  const financialStatus = String(order.financial_status || order.financialStatus || '').toUpperCase()
+  const operationalStatus = String(order.operational_status || order.operationalStatus || '').toUpperCase()
+  if (operationalStatus === 'COMPLETED') return { code: 'COMPLETED', label: 'Serviço concluído', detail: 'A regularização foi concluída pela equipe.' }
+  if (financialStatus !== 'PAID') return { code: 'PAYMENT', label: 'Aguardando confirmação do pagamento', detail: 'Após a confirmação, as próximas etapas documentais serão liberadas.' }
+  const pending = requests.filter((request) => ['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'].includes(String(request.status || '').toUpperCase()) && String(request.requirementType || request.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED')
+  const rejected = requests.filter((request) => ['REJECTED', 'REPLACEMENT_REQUIRED'].includes(String(request.status || '').toUpperCase()) && String(request.requirementType || request.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED')
+  if (rejected.length) return { code: 'DOCUMENT_REPLACEMENT', label: 'Corrija os documentos solicitados', detail: 'A equipe pediu a substituição de um ou mais documentos.' }
+  const signature = pending.find((request) => String(request.documentCode || '').toUpperCase().endsWith('_SIGNED'))
+  if (signature) return { code: 'SIGNATURE', label: `Assine e envie: ${signature.documentName}`, detail: 'Baixe o documento, assine e envie a versão assinada.' }
+  if (pending.length || checklist.pendingCount > 0) return { code: 'DOCUMENTS', label: 'Envie os documentos solicitados', detail: `${pending.length || checklist.pendingCount} documento(s) obrigatório(s) aguardando envio.` }
+  const addressReady = Boolean(address.cep && address.logradouro && address.numero && address.bairro && address.municipio && address.uf)
+  if (!addressReady) return { code: 'ADDRESS', label: 'Complete o endereço do requerente', detail: 'O endereço confirmado é necessário para a geração documental.' }
+  const received = documents.some((document) => ['RECEIVED', 'APPROVED'].includes(String(document.status || '').toUpperCase()))
+  if (received || checklist.receivedCount > 0) return { code: 'ANALYSIS', label: 'Todos os documentos solicitados foram enviados', detail: 'Aguarde a análise da equipe. Documentos enviados ainda não significam aprovação.' }
+  return { code: 'TEAM', label: 'A equipe seguirá com a próxima etapa', detail: 'Acompanhe o pedido para novas orientações.' }
+}
+
 export function normalizeOperationalData(input = {}) {
   const source = input && typeof input === 'object' ? input : {}
   const data = source.data && typeof source.data === 'object' ? source.data : {}

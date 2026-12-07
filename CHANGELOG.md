@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0
+
+- O checklist documental do motor agora deriva a exigência condicional da resposta persistida no orçamento: `ENGINE_INVOICE` para motor com nota fiscal e `ENGINE_ORIGIN_DECLARATION` para motor sem nota fiscal, sem duplicar perguntas no envio.
+- Adicionada geração idempotente da declaração de procedência lícita a partir de modelo `LEGAL_DECLARATION` publicado e compatível. Sem modelo aprovado, o sistema informa a dependência administrativa e não inventa conteúdo jurídico.
+- Uploads, geração, assinatura e solicitações de ajuda atualizam a jornada pelo estado persistido; a próxima ação deixa de depender de estado visual antigo. A recuperação de pedidos antigos cria somente solicitações ausentes, preservando arquivos, valores, pagamentos, comissões e históricos.
+- Mantidos Mercado Pago TEST, regras financeiras, OCR local, modelos documentais, armazenamento privado e migrations existentes. Não houve migration nova, SQL remoto ou pagamento real nesta branch.
+
 ## 0.13.4
 
 - Corrigido o acesso operacional de parceiros a pedidos contratados por `PARTNER_NET_PAYMENT` e `PARTNER_CUSTOMER_PAYMENT_LINK`: solicitações sem destinatário explícito são tratadas como escopo da empresa parceira já autorizada, sem expor pedidos de outras empresas ou destinatários privados.

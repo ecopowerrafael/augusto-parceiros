@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('./document-extraction', () => ({ extractDocumentData: vi.fn() }))
 
 import { extractDocumentData } from './document-extraction'
-import { PowerOfAttorneyClientCard } from './OperationalDocumentsClientPanel'
+import { OriginDeclarationClientCard, PowerOfAttorneyClientCard } from './OperationalDocumentsClientPanel'
 
 const documents = [
   { id: 'vehicle', documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV-e.pdf', status: 'RECEIVED', contentType: 'application/pdf' },
@@ -77,5 +77,11 @@ describe('revisão da procuração no cliente', () => {
     expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({ confirmedFields: { cpf: '529.982.247-25' } })
     expect(screen.getByDisplayValue('Maria da Silva')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Solicitar ajuda da equipe' })).toBeTruthy()
+  })
+
+  it('apresenta a declaração somente quando o checklist do motor sem nota a solicita', () => {
+    render(<OriginDeclarationClientCard orderId="order-1" documents={documents} requests={[{ id: 'declaration', documentCode: 'ENGINE_ORIGIN_DECLARATION', documentName: 'Declaração de procedência lícita', status: 'PENDING', requirementType: 'REQUIRED' }]} addressReady={true} onGenerated={vi.fn()} />)
+    expect(screen.getByText('Declaração de procedência lícita')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ler meus documentos' })).toBeTruthy()
   })
 })

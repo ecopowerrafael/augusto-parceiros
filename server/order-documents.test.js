@@ -1,7 +1,8 @@
 /* global Buffer */
 
 import { describe, expect, it } from 'vitest'
-import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, canonicalOperationalDocumentCode, collapseEquivalentOperationalRequests, detectDocumentContentType, documentStorageKey, operationalDocumentsForOrder, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, canonicalOperationalDocumentCode, collapseEquivalentOperationalRequests, detectDocumentContentType, documentStorageKey, engineInvoiceAnswer, engineOriginDocumentForAnswer, operationalDocumentsForOrder, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { operationalNextAction } from './operational-documents.js'
 
 describe('documentos privados de pedidos', () => {
   it('normaliza o checklist persistido sem aceitar formato arbitrário', () => {
@@ -39,8 +40,25 @@ describe('documentos privados de pedidos', () => {
 
   it('combina snapshot e requisitos básicos sem duplicar códigos', () => {
     const documents = operationalDocumentsForOrder({ serviceCode: 'ENGINE_NO_INVOICE', snapshot: JSON.stringify([{ document_code: 'VEHICLE_REGISTRATION', name: 'CRLV-e', requirement_type: 'REQUIRED' }]) })
-    expect(documents.map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY', 'ECV_REPORT'])
+    expect(documents.map((item) => item.documentCode)).toEqual(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY', 'ECV_REPORT', 'ENGINE_ORIGIN_DECLARATION'])
     expect(documents.filter((item) => item.documentCode === 'VEHICLE_REGISTRATION')).toHaveLength(1)
+  })
+
+  it('cria somente a exigência condicional correspondente à resposta persistida', () => {
+    const yes = operationalDocumentsForOrder({ serviceCode: 'ENGINE_REGISTRATION', inputSnapshot: JSON.stringify({ 'engine.has_invoice': 'YES' }) })
+    const no = operationalDocumentsForOrder({ serviceCode: 'ENGINE_REGISTRATION', inputSnapshot: JSON.stringify({ values: { engine: { has_invoice: 'NO' } } }) })
+    expect(yes.map((item) => item.documentCode)).toContain('ENGINE_INVOICE')
+    expect(yes.map((item) => item.documentCode)).not.toContain('ENGINE_ORIGIN_DECLARATION')
+    expect(no.map((item) => item.documentCode)).toContain('ENGINE_ORIGIN_DECLARATION')
+    expect(no.map((item) => item.documentCode)).not.toContain('ENGINE_INVOICE')
+    expect(engineInvoiceAnswer({ serviceCode: 'ENGINE_NO_INVOICE' })).toBe('NO')
+    expect(engineOriginDocumentForAnswer({ answer: 'YES' })).toMatchObject({ documentCode: 'ENGINE_INVOICE', requirementType: 'REQUIRED' })
+  })
+
+  it('deriva a próxima ação do checklist persistido sem usar estado visual antigo', () => {
+    expect(operationalNextAction({ order: { financial_status: 'PAID' }, checklist: { pendingCount: 1 }, requests: [{ documentCode: 'ENGINE_INVOICE', documentName: 'Nota fiscal do motor', status: 'PENDING', requirementType: 'REQUIRED' }] })).toMatchObject({ code: 'DOCUMENTS', label: 'Envie os documentos solicitados' })
+    expect(operationalNextAction({ order: { financial_status: 'PAID' }, checklist: { pendingCount: 1 }, requests: [{ documentCode: 'ENGINE_ORIGIN_DECLARATION_SIGNED', documentName: 'Declaração assinada', status: 'PENDING', requirementType: 'REQUIRED' }] })).toMatchObject({ code: 'SIGNATURE' })
+    expect(operationalNextAction({ order: { financial_status: 'PAID', operational_status: 'COMPLETED' } })).toMatchObject({ code: 'COMPLETED' })
   })
 
   it('mantém CRLV e CNH obrigatórios mesmo quando o snapshot legado os marcou como opcionais', () => {

@@ -108,6 +108,7 @@ export function createDocumentGenerationRouter({ databaseRequired }) {
 }
 
 const POWER_OF_ATTORNEY_SERVICES = new Set(['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'LOWERED_SUSPENSION', 'SUSPENSION_V1', 'OTHER_MODIFICATIONS', 'MODIFICATIONS_V1'])
+const ORIGIN_DECLARATION_SERVICES = new Set(['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE'])
 
 function mergeConfirmedFields(data, fields) {
   const next = { ...(data && typeof data === 'object' ? data : {}) }
@@ -182,6 +183,51 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
       return response.json({ idempotent: true, document: { id: reusedGeneration.document_id, requestId: reusedGeneration.request_id }, generation: { id: reusedGeneration.generation_id, sha256: reusedGeneration.file_sha256 } })
     }
     return response.status(201).json({ document: { id: documentId, requestId, documentCode: 'POWER_OF_ATTORNEY', documentName: 'Procuração para regularização veicular', status: 'RECEIVED', purpose: 'FOR_SIGNATURE' }, generation: { id: generationId, templateCode: template.code, templateVersion: Number(template.version_no), sha256: storage.sha256 } })
+  }))
+  router.post('/:id/legal-declaration', databaseRequired, requireAuth, requireRole('CLIENT', 'PARTNER'), requireCsrf, asyncRoute(async (request, response) => {
+    const pool = getDatabasePool()
+    const order = await runGenerationDbStep(request, 'load_order', () => loadAuthorizedClientOrder(pool, request, request.params.id))
+    if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    if (order.financial_status !== 'PAID' || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return response.status(409).json({ error: 'LEGAL_DECLARATION_NOT_AVAILABLE' })
+    if (!ORIGIN_DECLARATION_SERVICES.has(String(order.service_code || '').toUpperCase())) return response.status(422).json({ error: 'LEGAL_DECLARATION_SERVICE_NOT_ELIGIBLE' })
+    const [publishedTemplates] = await runGenerationDbStep(request, 'load_published_template', () => pool.execute("SELECT * FROM document_templates WHERE document_type = 'LEGAL_DECLARATION' AND status = 'PUBLISHED' ORDER BY version_no DESC, published_at DESC"))
+    const template = publishedTemplates.find((candidate) => { const serviceCodes = parseJson(candidate.service_codes_json, []); return !serviceCodes.length || serviceCodes.includes(order.service_code) })
+    if (!template) return response.status(409).json({ error: 'LEGAL_DECLARATION_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar um modelo publicado de declaração de procedência lícita compatível com este serviço.' })
+    const bodyFields = request.body?.confirmedFields && typeof request.body.confirmedFields === 'object' ? request.body.confirmedFields : {}
+    const allowedFields = ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'numeroMotor', 'endereco']
+    const confirmedFields = Object.fromEntries(allowedFields.map((key) => [key, key === 'cpf' ? formatCpf(bodyFields[key]) : String(bodyFields[key] || '').trim().slice(0, 180)]).filter(([, value]) => value))
+    const [[operational]] = await runGenerationDbStep(request, 'load_operational_data', () => pool.execute('SELECT data_json, human_review_status FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id]))
+    const [[budget]] = await runGenerationDbStep(request, 'load_budget_snapshot', () => pool.execute('SELECT input_snapshot, result_snapshot FROM budgets WHERE id = ? LIMIT 1', [order.budget_id]))
+    const operationalData = mergeConfirmedFields(parseJson(operational?.data_json, {}), confirmedFields)
+    const [[representative]] = await runGenerationDbStep(request, 'load_representative', () => pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1'))
+    const values = buildDocumentValues({ order, operationalData, representative: representative || {} })
+    const templateData = templateView(template)
+    const requiredValueKeys = templateData.requiredFields || []
+    const invalidFields = requiredValueKeys.filter((key) => values[key] && !documentFieldValid(key, values[key]))
+    if (invalidFields.length) return response.status(422).json({ error: 'LEGAL_DECLARATION_DATA_INVALID', fields: invalidFields, message: 'Confira os dados do proprietário e do veículo antes de gerar a declaração.' })
+    const eligibility = checkDocumentEligibility({ template: templateData, order, budget, operationalData, humanReviewStatus: 'CONFIRMED', values })
+    if (!eligibility.eligible) return response.status(422).json({ error: eligibility.code || 'LEGAL_DECLARATION_DATA_INCOMPLETE', missing: eligibility.missing || [], message: eligibility.code === 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' ? 'A declaração só pode ser gerada quando o pedido registra que não há nota fiscal do motor.' : 'Confira os dados extraídos antes de gerar a declaração.' })
+    const [[previous]] = await runGenerationDbStep(request, 'load_previous_generation', () => pool.execute("SELECT dgr.id AS generation_id, dgr.file_sha256, dgr.document_id, dgr.values_json, sod.request_id FROM document_generation_records dgr JOIN service_order_documents sod ON sod.id = dgr.document_id WHERE dgr.order_id = ? AND dgr.template_id = ? ORDER BY dgr.created_at DESC LIMIT 1", [order.id, template.id]))
+    if (previous && sameValues(parseJson(previous.values_json, {}), values)) return response.json({ idempotent: true, document: { id: previous.document_id, requestId: previous.request_id }, generation: { id: previous.generation_id, sha256: previous.file_sha256 } })
+    const baseBytes = await readBaseFile(template); const buffer = await generateDocumentPdf({ template: templateData, values, baseBytes }); const generationId = newGenerationId(); const storage = await writeGeneratedDocument({ orderId: order.id, generationId, buffer }); const documentId = randomUUID(); const requestId = randomUUID()
+    let reusedGeneration = null
+    const recipientUserId = request.auth.user.role === 'PARTNER' && isPartnerOperationalOrder(order) ? null : request.auth.user.id
+    try {
+      await withTransaction(async (connection) => {
+        await runGenerationDbStep(request, 'lock_order_for_generation', () => connection.execute('SELECT id FROM service_orders WHERE id = ? FOR UPDATE', [order.id]))
+        const [[concurrent]] = await runGenerationDbStep(request, 'recheck_previous_generation', () => connection.execute("SELECT dgr.id AS generation_id, dgr.file_sha256, dgr.document_id, dgr.values_json, sod.request_id FROM document_generation_records dgr JOIN service_order_documents sod ON sod.id = dgr.document_id WHERE dgr.order_id = ? AND dgr.template_id = ? ORDER BY dgr.created_at DESC LIMIT 1", [order.id, template.id]))
+        if (concurrent && sameValues(parseJson(concurrent.values_json, {}), values)) { reusedGeneration = concurrent; return }
+        await runGenerationDbStep(request, 'insert_signature_request', () => connection.execute("INSERT INTO service_order_document_requests (id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, requires_signature) VALUES (?, ?, 'ENGINE_ORIGIN_DECLARATION_SIGNED', 'Declaração de procedência lícita assinada', 'Envie a declaração assinada para conferência da equipe.', 'REQUIRED', 'FOR_SIGNATURE', NULL, ?, 1)", [requestId, order.id, recipientUserId]))
+        await runGenerationDbStep(request, 'insert_generated_document', () => connection.execute("INSERT INTO service_order_documents (id, order_id, request_id, document_code, document_name, description, content_type, storage_key, file_size, sha256, status, direction, purpose, uploaded_by, recipient_user_id, requires_signature) VALUES (?, ?, ?, 'ENGINE_ORIGIN_DECLARATION', ?, 'Leia, assine e devolva este documento.', 'application/pdf', ?, ?, ?, 'RECEIVED', 'ADMIN_TO_USER', 'FOR_SIGNATURE', ?, NULL, 1)", [documentId, order.id, requestId, template.name, storage.storageKey, storage.size, storage.sha256, request.auth.user.id]))
+        await runGenerationDbStep(request, 'update_declaration_request', () => connection.execute("UPDATE service_order_document_requests SET status = 'RECEIVED', return_document_id = ? WHERE order_id = ? AND document_code = 'ENGINE_ORIGIN_DECLARATION' AND status IN ('PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED')", [documentId, order.id]))
+        await runGenerationDbStep(request, 'insert_generation_record', () => connection.execute('INSERT INTO document_generation_records (id, order_id, template_id, template_code, template_version, values_json, document_id, file_sha256, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [generationId, order.id, template.id, template.code, template.version_no, JSON.stringify(values), documentId, storage.sha256, request.auth.user.id]))
+        await runGenerationDbStep(request, 'insert_document_event', () => connection.execute("INSERT INTO service_order_document_events (id, document_id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, 'DOCUMENT_GENERATED', ?, ?)", [randomUUID(), documentId, order.id, request.auth.user.id, JSON.stringify({ generationId, source: 'CLIENT_CONFIRMED_OCR', templateCode: template.code, templateVersion: template.version_no, documentType: 'LEGAL_DECLARATION' })]))
+        await runGenerationDbStep(request, 'insert_order_event', () => connection.execute("INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, 'DOCUMENT_GENERATED', ?, ?)", [randomUUID(), order.id, request.auth.user.id, JSON.stringify({ generationId, documentId, source: 'CLIENT_CONFIRMED_OCR', documentType: 'LEGAL_DECLARATION' })]))
+        await runGenerationDbStep(request, 'write_audit', () => writeAuditWithExecutor(connection, request.auth.user.id, 'LEGAL_DECLARATION_GENERATED_BY_CLIENT', 'service_order_document', documentId, { orderId: order.id, generationId, templateCode: template.code }))
+      })
+    } catch (error) { await fs.rm(storage.filePath, { force: true }); throw error }
+    if (reusedGeneration) { await fs.rm(storage.filePath, { force: true }); return response.json({ idempotent: true, document: { id: reusedGeneration.document_id, requestId: reusedGeneration.request_id }, generation: { id: reusedGeneration.generation_id, sha256: reusedGeneration.file_sha256 } }) }
+    return response.status(201).json({ document: { id: documentId, requestId, documentCode: 'ENGINE_ORIGIN_DECLARATION', documentName: template.name, status: 'RECEIVED', purpose: 'FOR_SIGNATURE' }, generation: { id: generationId, templateCode: template.code, templateVersion: Number(template.version_no), sha256: storage.sha256 } })
   }))
   return router
 }
