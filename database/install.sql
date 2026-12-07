@@ -697,6 +697,7 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`commission_settings` (
   default_model VARCHAR(32) NOT NULL DEFAULT 'NONE',
   default_percentage DECIMAL(7,4) NULL,
   default_fixed_amount_cents BIGINT UNSIGNED NULL,
+  representative_default_amount_cents BIGINT UNSIGNED NOT NULL DEFAULT 7500,
   honorarium_only TINYINT(1) NOT NULL DEFAULT 0,
   updated_by CHAR(36) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1749,7 +1750,7 @@ WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name 
 
 CREATE TABLE IF NOT EXISTS `u891593158_doc`.`partner_wallet_balances` (
   id CHAR(36) NOT NULL PRIMARY KEY,
-  partner_company_id CHAR(36) NOT NULL,
+  partner_company_id CHAR(36) NULL,
   beneficiary_user_id CHAR(36) NULL,
   financial_environment VARCHAR(16) NOT NULL DEFAULT 'TEST',
   available_cents BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -2212,8 +2213,9 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`representative_partner_links` (
   id CHAR(36) NOT NULL PRIMARY KEY, representative_user_id CHAR(36) NOT NULL, partner_company_id CHAR(36) NOT NULL,
   status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE', source VARCHAR(32) NOT NULL DEFAULT 'ADMIN', assigned_by CHAR(36) NULL,
   started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, ended_at DATETIME NULL,
+  active_partner_company_id CHAR(36) AS (CASE WHEN status = 'ACTIVE' THEN partner_company_id ELSE NULL END) PERSISTENT,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  KEY idx_representative_link_rep_status (representative_user_id, status), KEY idx_representative_link_partner_status (partner_company_id, status),
+  KEY idx_representative_link_rep_status (representative_user_id, status), KEY idx_representative_link_partner_status (partner_company_id, status), UNIQUE KEY uq_representative_active_partner (active_partner_company_id),
   CONSTRAINT fk_representative_link_user FOREIGN KEY (representative_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE RESTRICT,
   CONSTRAINT fk_representative_link_partner FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE RESTRICT,
   CONSTRAINT fk_representative_link_actor FOREIGN KEY (assigned_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL

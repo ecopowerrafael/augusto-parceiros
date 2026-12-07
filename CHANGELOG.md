@@ -5,6 +5,8 @@
 - Preparada a rede de representantes comerciais com cadastro pendente, aprovação administrativa, referências, vínculos por empresa e comissão configurável.
 - Integrado o representante às carteiras, ledger e saques existentes, com snapshot contratual, crédito somente em `COMPLETED`, idempotência e reversão sem saldo negativo.
 - Migration 033 preparada para importação manual; não executada remotamente.
+- Revisada a integridade da Migration 033: carteiras de representantes sem empresa, chaves de beneficiário/ambiente, exclusividade de vínculo ativo, precheck/verify ampliados e comissão padrão configurável.
+- Adicionada verificação antecipada de CPF/CNPJ no painel do representante, sem expor dados de cadastros existentes e preservando a validação transacional do cadastro público.
 
 ## 0.11.38
 

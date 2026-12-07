@@ -206,9 +206,9 @@ app.post('/api/auth/register/representative', databaseRequired, asyncRoute(async
   const data = parsed.data; const email = data.email.toLowerCase(); const document = normalizeDocument(data.cpfCnpj)
   try {
     const user = await withTransaction(async (connection) => {
-      const userId = randomUUID(); const referralCode = `REP${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`; const passwordHash = await hashPassword(data.password)
+      const userId = randomUUID(); const referralCode = `REP${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`; const passwordHash = await hashPassword(data.password); const [[commissionSettings]] = await connection.execute('SELECT representative_default_amount_cents FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
       await connection.execute(`INSERT INTO users (id, role, status, name, cpf, email, whatsapp, password_hash, terms_accepted_at, privacy_acknowledged_at) VALUES (?, 'REPRESENTATIVE', 'PENDING', ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`, [userId, data.name, document || null, email, data.whatsapp, passwordHash])
-      await connection.execute('INSERT INTO representative_profiles (user_id, cpf_cnpj, city, state, referral_code) VALUES (?, ?, ?, ?, ?)', [userId, document || null, data.city || null, data.state, referralCode])
+      await connection.execute('INSERT INTO representative_profiles (user_id, cpf_cnpj, city, state, referral_code, commission_amount_cents) VALUES (?, ?, ?, ?, ?, ?)', [userId, document || null, data.city || null, data.state, referralCode, Number(commissionSettings?.representative_default_amount_cents || 7500)])
       return { id: userId, role: 'REPRESENTATIVE', status: 'PENDING', name: data.name, email, cpf: document || null, whatsapp: data.whatsapp }
     })
     const csrfToken = await createSession(user, request, response); return response.status(201).json({ user, csrfToken, status: 'PENDING_APPROVAL' })

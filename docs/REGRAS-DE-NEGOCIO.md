@@ -8,6 +8,8 @@
 - O valor e o representante são capturados no snapshot do orçamento/pedido. Alterações posteriores de vínculo ou configuração não recalculam contratos existentes e não atribuem comissão retroativa.
 - Créditos são gerados somente quando o pedido chega a `COMPLETED`, na carteira/ledger existentes, com chave idempotente por pedido e beneficiário. Saques continuam manuais e créditos `TEST` não são transferíveis.
 - Recusa, estorno ou contestação usa o lançamento original e cria reversão idempotente; se o saldo não comportar a reversão, registra pendência para ajuste administrativo sem saldo negativo.
+- A carteira do representante não cria empresa parceira fictícia: `partner_company_id` permanece nulo e `beneficiary_user_id` identifica o beneficiário. Cada beneficiário possui no máximo uma carteira por ambiente.
+- O painel pode verificar CPF/CNPJ antes do cadastro, mas a criação continua sob transação e chave única da empresa; cadastros existentes, pendentes, suspensos ou de outro representante não são apropriados nem revelados.
 
 ## Contratação para regularização
 
