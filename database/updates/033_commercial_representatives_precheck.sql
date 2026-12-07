@@ -5,7 +5,9 @@ SELECT 'users' AS required_table, COUNT(*) AS present FROM information_schema.ta
 UNION ALL SELECT 'partner_companies', COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'partner_companies'
 UNION ALL SELECT 'wallet_ledger', COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'wallet_ledger'
 UNION ALL SELECT 'partner_wallet_balances', COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'partner_wallet_balances'
-UNION ALL SELECT 'withdrawal_requests', COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'withdrawal_requests';
+UNION ALL SELECT 'withdrawal_requests', COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'withdrawal_requests'
+UNION ALL SELECT 'commission_settings', COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'commission_settings'
+UNION ALL SELECT 'schema_migrations', COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'schema_migrations';
 SELECT COUNT(*) AS migration_033_count FROM `u891593158_doc`.`schema_migrations` WHERE name = '033_commercial_representatives.sql';
 SELECT COUNT(*) AS representative_users FROM `u891593158_doc`.`users` WHERE role = 'REPRESENTATIVE';
 SELECT 'commission_settings.representative_default_amount_cents' AS required_column, COUNT(*) AS present
@@ -29,6 +31,5 @@ SELECT '033_partial_objects' AS diagnostic, COUNT(*) AS present FROM information
 SELECT COUNT(*) AS duplicate_partner_company_documents FROM (
   SELECT cpf_cnpj FROM `u891593158_doc`.`partner_companies` GROUP BY cpf_cnpj HAVING COUNT(*) > 1
 ) duplicates;
-SELECT COUNT(*) AS duplicate_active_partner_links FROM (
-  SELECT partner_company_id FROM `u891593158_doc`.`representative_partner_links` WHERE status = 'ACTIVE' GROUP BY partner_company_id HAVING COUNT(*) > 1
-) duplicates;
+SELECT CASE WHEN COUNT(*) = 1 THEN 'PRESENTE — consultas de vínculos podem ser executadas no verify.' ELSE 'AUSENTE — esperado antes da Migration 033; nenhuma consulta de conteúdo foi executada.' END AS representative_partner_links_status
+FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'representative_partner_links';

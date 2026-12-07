@@ -11,6 +11,12 @@ WHERE table_schema = 'u891593158_doc' AND table_name = 'representative_profiles'
 SELECT COUNT(*) AS beneficiary_columns FROM information_schema.columns
 WHERE table_schema = 'u891593158_doc' AND column_name = 'beneficiary_user_id'
   AND table_name IN ('wallet_ledger','partner_wallet_balances','withdrawal_requests');
+SELECT constraint_name, table_name, unique_constraint_name AS referenced_table_constraint
+FROM information_schema.referential_constraints
+WHERE constraint_schema = 'u891593158_doc' AND constraint_name IN ('fk_wallet_ledger_beneficiary','fk_wallet_balance_beneficiary','fk_withdrawal_beneficiary')
+ORDER BY constraint_name;
+SELECT COUNT(*) AS beneficiary_foreign_keys FROM information_schema.referential_constraints
+WHERE constraint_schema = 'u891593158_doc' AND constraint_name IN ('fk_wallet_ledger_beneficiary','fk_wallet_balance_beneficiary','fk_withdrawal_beneficiary');
 SELECT COUNT(*) AS duplicate_referral_codes FROM (
   SELECT referral_code FROM `u891593158_doc`.`representative_profiles`
   GROUP BY referral_code HAVING COUNT(*) > 1

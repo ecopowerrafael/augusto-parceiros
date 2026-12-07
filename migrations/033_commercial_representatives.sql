@@ -55,18 +55,24 @@ CREATE TABLE IF NOT EXISTS representative_service_commissions (
 ALTER TABLE wallet_ledger ADD COLUMN IF NOT EXISTS beneficiary_user_id CHAR(36) NULL;
 ALTER TABLE wallet_ledger MODIFY partner_company_id CHAR(36) NULL;
 ALTER TABLE wallet_ledger ADD INDEX IF NOT EXISTS idx_wallet_ledger_beneficiary_created (beneficiary_user_id, created_at);
-ALTER TABLE wallet_ledger ADD CONSTRAINT fk_wallet_ledger_beneficiary FOREIGN KEY (beneficiary_user_id) REFERENCES users(id) ON DELETE SET NULL;
+SET @fk_033_ledger = (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = 'u891593158_doc' AND table_name = 'wallet_ledger' AND constraint_name = 'fk_wallet_ledger_beneficiary');
+SET @ddl_033_ledger = IF(@fk_033_ledger = 0, 'ALTER TABLE `u891593158_doc`.`wallet_ledger` ADD CONSTRAINT `fk_wallet_ledger_beneficiary` FOREIGN KEY (`beneficiary_user_id`) REFERENCES `u891593158_doc`.`users`(`id`) ON DELETE SET NULL', 'SELECT 1');
+PREPARE stmt_033_ledger FROM @ddl_033_ledger; EXECUTE stmt_033_ledger; DEALLOCATE PREPARE stmt_033_ledger;
 
 ALTER TABLE partner_wallet_balances ADD COLUMN IF NOT EXISTS beneficiary_user_id CHAR(36) NULL;
 ALTER TABLE partner_wallet_balances MODIFY partner_company_id CHAR(36) NULL;
 ALTER TABLE partner_wallet_balances ADD INDEX IF NOT EXISTS idx_wallet_balance_beneficiary_environment (beneficiary_user_id, financial_environment);
 ALTER TABLE partner_wallet_balances ADD UNIQUE INDEX IF NOT EXISTS uq_wallet_balance_beneficiary_environment (beneficiary_user_id, financial_environment);
-ALTER TABLE partner_wallet_balances ADD CONSTRAINT fk_wallet_balance_beneficiary FOREIGN KEY (beneficiary_user_id) REFERENCES users(id) ON DELETE SET NULL;
+SET @fk_033_balance = (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = 'u891593158_doc' AND table_name = 'partner_wallet_balances' AND constraint_name = 'fk_wallet_balance_beneficiary');
+SET @ddl_033_balance = IF(@fk_033_balance = 0, 'ALTER TABLE `u891593158_doc`.`partner_wallet_balances` ADD CONSTRAINT `fk_wallet_balance_beneficiary` FOREIGN KEY (`beneficiary_user_id`) REFERENCES `u891593158_doc`.`users`(`id`) ON DELETE SET NULL', 'SELECT 1');
+PREPARE stmt_033_balance FROM @ddl_033_balance; EXECUTE stmt_033_balance; DEALLOCATE PREPARE stmt_033_balance;
 
 ALTER TABLE withdrawal_requests ADD COLUMN IF NOT EXISTS beneficiary_user_id CHAR(36) NULL;
 ALTER TABLE withdrawal_requests MODIFY partner_company_id CHAR(36) NULL;
 ALTER TABLE withdrawal_requests ADD INDEX IF NOT EXISTS idx_withdrawal_beneficiary_status (beneficiary_user_id, status);
-ALTER TABLE withdrawal_requests ADD CONSTRAINT fk_withdrawal_beneficiary FOREIGN KEY (beneficiary_user_id) REFERENCES users(id) ON DELETE SET NULL;
+SET @fk_033_withdrawal = (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = 'u891593158_doc' AND table_name = 'withdrawal_requests' AND constraint_name = 'fk_withdrawal_beneficiary');
+SET @ddl_033_withdrawal = IF(@fk_033_withdrawal = 0, 'ALTER TABLE `u891593158_doc`.`withdrawal_requests` ADD CONSTRAINT `fk_withdrawal_beneficiary` FOREIGN KEY (`beneficiary_user_id`) REFERENCES `u891593158_doc`.`users`(`id`) ON DELETE SET NULL', 'SELECT 1');
+PREPARE stmt_033_withdrawal FROM @ddl_033_withdrawal; EXECUTE stmt_033_withdrawal; DEALLOCATE PREPARE stmt_033_withdrawal;
 
 INSERT INTO schema_migrations (name)
 SELECT '033_commercial_representatives.sql'
