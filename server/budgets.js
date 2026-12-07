@@ -117,6 +117,19 @@ async function partnerCompanyId(pool, userId) {
   return row?.company_id || null
 }
 
+async function representativeCommissionForPartner(pool, partnerCompanyId, serviceCode) {
+  if (!partnerCompanyId) return null
+  try {
+    const [[link]] = await pool.execute("SELECT l.representative_user_id FROM representative_partner_links l JOIN users u ON u.id = l.representative_user_id AND u.role = 'REPRESENTATIVE' AND u.status = 'ACTIVE' WHERE l.partner_company_id = ? AND l.status = 'ACTIVE' ORDER BY l.started_at DESC LIMIT 1", [partnerCompanyId])
+    if (!link) return null
+    const [[specific]] = await pool.execute('SELECT amount_cents, enabled FROM representative_service_commissions WHERE representative_user_id = ? AND service_code = ? LIMIT 1', [link.representative_user_id, serviceCode])
+    const [[profile]] = await pool.execute('SELECT commission_amount_cents, commission_enabled FROM representative_profiles WHERE user_id = ? LIMIT 1', [link.representative_user_id])
+    const amount = specific ? Number(specific.amount_cents) : Number(profile?.commission_amount_cents || 7500)
+    const enabled = specific ? Boolean(specific.enabled) : Boolean(profile?.commission_enabled)
+    return { userId: link.representative_user_id, serviceCode, amountCents: Number.isSafeInteger(amount) && amount >= 0 ? amount : 0, enabled }
+  } catch (error) { if (['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) return null; throw error }
+}
+
 async function assertBudgetActor(pool, user) {
   if (!user || user.status !== 'ACTIVE') throw Object.assign(new Error('ACCOUNT_NOT_ACTIVE'), { code: 'ACCOUNT_NOT_ACTIVE' })
   if (user.role === 'PARTNER') {
@@ -150,6 +163,7 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
     const attribution = await currentReferralAttribution(pool, { visitorId: readReferralVisitor(request), clientUserId: user?.role === 'CLIENT' ? user.id : null }).catch((error) => error.code === 'ER_NO_SUCH_TABLE' ? null : Promise.reject(error))
     if (attribution) { companyId = attribution.partnerCompanyId; commercialOrigin = 'AFFILIATE_REFERRAL' }
   }
+  const representativeCommission = await representativeCommissionForPartner(pool, companyId, serviceCode)
   let commissionSnapshot = null
   try {
     const [[globalCommission]] = await pool.execute('SELECT default_model AS model, default_percentage AS percentage, default_fixed_amount_cents AS fixedAmountCents, honorarium_only FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
@@ -166,6 +180,7 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
     const pricing = { items: result.display_items || result.items || [], total_cents: result.total_cents, currency: 'BRL' }
     if (commissionSnapshot) {
       commissionSnapshot = buildCommissionSnapshot(commissionSnapshot, (result.items || []).map((item) => ({ amountCents: item.total_cents, chargeNature: item.charge_nature, isPublicFee: item.is_public_fee })), { beneficiaryCompanyId: companyId, origin: commercialOrigin })
+      commissionSnapshot.representative = representativeCommission && representativeCommission.enabled ? representativeCommission : null
     }
     await connection.execute(`INSERT INTO budgets
       (id, commercial_number, public_token_hash, service_id, service_version_id, service_code, service_name, source, client_user_id, partner_company_id, partner_user_id, issued_at, valid_until, status, technical_status, vehicle_plate, input_snapshot, result_snapshot, pricing_snapshot, commission_snapshot, documents_snapshot, observations, total_cents, rules_version, revised_from_id)

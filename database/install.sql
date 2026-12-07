@@ -1604,7 +1604,8 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`partner_wallets` (
 
 CREATE TABLE IF NOT EXISTS `u891593158_doc`.`wallet_ledger` (
   id CHAR(36) NOT NULL PRIMARY KEY,
-  partner_company_id CHAR(36) NOT NULL,
+  partner_company_id CHAR(36) NULL,
+  beneficiary_user_id CHAR(36) NULL,
   order_id CHAR(36) NULL,
   entry_type VARCHAR(40) NOT NULL,
   amount_cents BIGINT NOT NULL,
@@ -1614,14 +1615,17 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`wallet_ledger` (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_wallet_ledger_idempotency (idempotency_key),
   KEY idx_wallet_ledger_company_created (partner_company_id, created_at),
+  KEY idx_wallet_ledger_beneficiary_created (beneficiary_user_id, created_at),
   CONSTRAINT fk_wallet_ledger_company FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_wallet_ledger_beneficiary FOREIGN KEY (beneficiary_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
   CONSTRAINT fk_wallet_ledger_order FOREIGN KEY (order_id) REFERENCES `u891593158_doc`.`service_orders`(id) ON DELETE SET NULL,
   CONSTRAINT fk_wallet_ledger_actor FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `u891593158_doc`.`withdrawal_requests` (
   id CHAR(36) NOT NULL PRIMARY KEY,
-  partner_company_id CHAR(36) NOT NULL,
+  partner_company_id CHAR(36) NULL,
+  beneficiary_user_id CHAR(36) NULL,
   amount_cents BIGINT UNSIGNED NOT NULL,
   pix_key VARCHAR(180) NOT NULL,
   beneficiary_name VARCHAR(180) NOT NULL,
@@ -1634,7 +1638,9 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`withdrawal_requests` (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_withdrawal_company_status (partner_company_id, status),
+  KEY idx_withdrawal_beneficiary_status (beneficiary_user_id, status),
   CONSTRAINT fk_withdrawal_company FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_withdrawal_beneficiary FOREIGN KEY (beneficiary_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
   CONSTRAINT fk_withdrawal_reviewer FOREIGN KEY (reviewed_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1744,12 +1750,14 @@ WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name 
 CREATE TABLE IF NOT EXISTS `u891593158_doc`.`partner_wallet_balances` (
   id CHAR(36) NOT NULL PRIMARY KEY,
   partner_company_id CHAR(36) NOT NULL,
+  beneficiary_user_id CHAR(36) NULL,
   financial_environment VARCHAR(16) NOT NULL DEFAULT 'TEST',
   available_cents BIGINT UNSIGNED NOT NULL DEFAULT 0,
   reserved_cents BIGINT UNSIGNED NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_partner_wallet_balance_environment (partner_company_id, financial_environment),
+  UNIQUE KEY uq_wallet_balance_beneficiary_environment (beneficiary_user_id, financial_environment),
   CONSTRAINT fk_partner_wallet_balance_company FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -2188,3 +2196,38 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`document_recognition_profiles` (
   CONSTRAINT fk_document_recognition_profile_created_by FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
   CONSTRAINT fk_document_recognition_profile_updated_by FOREIGN KEY (updated_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 0.12.0: representantes comerciais e extensão da carteira existente.
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`representative_profiles` (
+  user_id CHAR(36) NOT NULL PRIMARY KEY,
+  cpf_cnpj VARCHAR(18) NULL, city VARCHAR(120) NULL, state CHAR(2) NULL,
+  referral_code VARCHAR(32) NOT NULL, commission_amount_cents BIGINT NOT NULL DEFAULT 7500,
+  commission_enabled TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_representative_referral_code (referral_code),
+  CONSTRAINT fk_representative_profile_user FOREIGN KEY (user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`representative_partner_links` (
+  id CHAR(36) NOT NULL PRIMARY KEY, representative_user_id CHAR(36) NOT NULL, partner_company_id CHAR(36) NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE', source VARCHAR(32) NOT NULL DEFAULT 'ADMIN', assigned_by CHAR(36) NULL,
+  started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, ended_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_representative_link_rep_status (representative_user_id, status), KEY idx_representative_link_partner_status (partner_company_id, status),
+  CONSTRAINT fk_representative_link_user FOREIGN KEY (representative_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_representative_link_partner FOREIGN KEY (partner_company_id) REFERENCES `u891593158_doc`.`partner_companies`(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_representative_link_actor FOREIGN KEY (assigned_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`representative_service_commissions` (
+  representative_user_id CHAR(36) NOT NULL, service_code VARCHAR(80) NOT NULL, amount_cents BIGINT NOT NULL,
+  enabled TINYINT(1) NOT NULL DEFAULT 1, updated_by CHAR(36) NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (representative_user_id, service_code),
+  CONSTRAINT fk_representative_service_user FOREIGN KEY (representative_user_id) REFERENCES `u891593158_doc`.`users`(id) ON DELETE CASCADE,
+  CONSTRAINT fk_representative_service_actor FOREIGN KEY (updated_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+ALTER TABLE `u891593158_doc`.`wallet_ledger` ADD COLUMN IF NOT EXISTS beneficiary_user_id CHAR(36) NULL;
+ALTER TABLE `u891593158_doc`.`wallet_ledger` MODIFY partner_company_id CHAR(36) NULL;
+ALTER TABLE `u891593158_doc`.`partner_wallet_balances` ADD COLUMN IF NOT EXISTS beneficiary_user_id CHAR(36) NULL;
+ALTER TABLE `u891593158_doc`.`withdrawal_requests` ADD COLUMN IF NOT EXISTS beneficiary_user_id CHAR(36) NULL;
+ALTER TABLE `u891593158_doc`.`withdrawal_requests` MODIFY partner_company_id CHAR(36) NULL;

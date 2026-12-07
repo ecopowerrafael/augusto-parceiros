@@ -1,5 +1,11 @@
 # Autenticação e permissões
 
+## 0.12.0 — representante comercial
+
+O cadastro `/cadastro-representante` cria usuário `REPRESENTATIVE` em `PENDING`; somente administrador pode aprovar, suspender ou rejeitar. O painel `/representante` e seus dados de carteira exigem sessão ativa, papel `REPRESENTATIVE` e status `ACTIVE`. A administração de representantes exige papel `ADMINISTRATOR` e CSRF nas mutações.
+
+O vínculo por referência é aceito apenas durante o cadastro de parceiro, validando código de representante ativo. O vínculo administrativo usa transação, bloqueio da empresa e encerra o vínculo ativo anterior antes de criar o novo. A empresa e o representante são sempre resolvidos no backend; o frontend não concede acesso nem autoridade financeira.
+
 ## 0.11.6 — procuração e pedido administrativo
 
 O endpoint de geração de procuração aceita somente o cliente titular do pedido, com sessão ativa, CSRF e pedido pago em andamento. Dados do procurador, poderes e modelo são resolvidos exclusivamente no backend. A rota administrativa `/admin/servicos-solicitados/:orderId` exige o shell e as permissões administrativas existentes; parceiros e clientes continuam isolados por vínculo e titularidade. Documentos permanecem em armazenamento privado e sem exposição de credenciais ou dados internos.

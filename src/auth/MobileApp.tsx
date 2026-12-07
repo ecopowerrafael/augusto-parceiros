@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, Link2, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 
-export type MobileRole = 'ADMINISTRATOR' | 'PARTNER' | 'CLIENT'
+export type MobileRole = 'ADMINISTRATOR' | 'PARTNER' | 'CLIENT' | 'REPRESENTATIVE'
 export type MobileUser = { name: string; role: string }
 
 export type SharedNavItem = { href?: string; label: string; icon: LucideIcon; disabled?: boolean; action?: 'open-drawer' }
 
-const profileLabel = (role: MobileRole) => role === 'ADMINISTRATOR' ? 'Admin' : role === 'PARTNER' ? 'Parceiro' : 'Cliente'
+const profileLabel = (role: MobileRole) => role === 'ADMINISTRATOR' ? 'Admin' : role === 'PARTNER' ? 'Parceiro' : role === 'REPRESENTATIVE' ? 'Representante' : 'Cliente'
 
 const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
   ADMINISTRATOR: [
@@ -17,7 +17,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/admin/saques', label: 'Saques', icon: WalletCards }, { href: '/admin/servicos-e-precos', label: 'Serviços e preços', icon: Settings2 },
     { href: '/admin/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/admin/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
     { href: '/admin/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/admin/catalogo-modificacoes', label: 'Catálogo de modificações', icon: Settings2 },
-    { href: '/admin/comissoes', label: 'Comissões', icon: WalletCards }, { href: '/admin/chaves-api', label: 'Integrações e APIs', icon: Settings2 },
+    { href: '/admin/comissoes', label: 'Comissões', icon: WalletCards }, { href: '/admin/representantes', label: 'Representantes comerciais', icon: BriefcaseBusiness }, { href: '/admin/chaves-api', label: 'Integrações e APIs', icon: Settings2 },
     { href: '/admin/configuracoes', label: 'Configurações gerais', icon: Settings2 }, { href: '/admin/documentos-legais', label: 'Documentos legais', icon: FileCheck2 },
     { href: '/admin/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText }, { href: '/admin/consultas', label: 'Consultas', icon: Search },
     { href: '/admin/minha-conta', label: 'Minha conta', icon: UserRound },
@@ -28,6 +28,10 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/parceiro/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
     { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/parceiro/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText },
     { href: '/parceiro/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },
+  ],
+  REPRESENTATIVE: [
+    { href: '/representante', label: 'Início', icon: Home }, { href: '/representante/parceiros', label: 'Parceiros', icon: BriefcaseBusiness },
+    { href: '/representante/carteira', label: 'Carteira', icon: WalletCards }, { href: '/representante/minha-conta', label: 'Minha conta', icon: UserRound },
   ],
   CLIENT: [
     { href: '/cliente', label: 'Início', icon: Home }, { href: '/cliente/orcamentos', label: 'Orçamentos', icon: ClipboardList },
@@ -45,7 +49,7 @@ const ADMIN_GROUPS: Array<[string, string[]]> = [
   ['Início', ['Início']],
   ['Pedidos', ['Pedidos']],
   ['Orçamentos', ['Orçamentos']],
-  ['Parceiros', ['Parceiros']],
+  ['Parceiros', ['Parceiros', 'Representantes comerciais']],
   ['Clientes', ['Clientes']],
   ['Documentos', ['Documentos operacionais', 'Modelos de documentos', 'Dados do procurador']],
   ['Configuração de serviços', ['Serviços e preços', 'Catálogo de modificações', 'Consultas']],
@@ -58,6 +62,8 @@ export const bottomNavigation = (role: MobileRole): SharedNavItem[] => role === 
   ? [{ href: '/admin', label: 'Início', icon: Home }, { href: '/admin/servicos-solicitados', label: 'Pedidos', icon: ClipboardList }, { href: '/admin/documentos-operacionais', label: 'Documentos', icon: FileCheck2 }, { label: 'Mais', icon: MoreHorizontal, action: 'open-drawer' }]
   : role === 'PARTNER'
     ? [{ href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira', icon: WalletCards }, { label: 'Serviços', icon: BriefcaseBusiness, action: 'open-drawer' }]
+    : role === 'REPRESENTATIVE'
+      ? [{ href: '/representante', label: 'Início', icon: Home }, { href: '/representante/parceiros', label: 'Parceiros', icon: BriefcaseBusiness }, { href: '/representante/carteira', label: 'Carteira', icon: WalletCards }, { href: '/representante/minha-conta', label: 'Conta', icon: UserRound }]
     : [{ href: '/cliente', label: 'Início', icon: Home }, { href: '/cliente/orcamentos', label: 'Orçamentos', icon: ClipboardList }, { href: '/servicos', label: 'Serviços', icon: BriefcaseBusiness }, { href: '/cliente/minha-conta', label: 'Conta', icon: UserRound }]
 
 export function MobileAppHeader({ user, open, onToggle }: { user: MobileUser; open: boolean; onToggle: () => void }) {

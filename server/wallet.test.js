@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { commissionFromSnapshot, creditPartnerForCompletedOrder, reversePartnerCommissionForOrder } from './wallet.js'
+import { commissionFromSnapshot, creditPartnerForCompletedOrder, creditRepresentativeForCompletedOrder, reversePartnerCommissionForOrder, reverseRepresentativeCommissionForOrder } from './wallet.js'
 
 describe('carteira de parceiro', () => {
   it('extrai somente comissão inteira positiva do snapshot', () => {
@@ -26,5 +26,18 @@ describe('carteira de parceiro', () => {
     const result = await creditPartnerForCompletedOrder(connection, { order: { id: 'order-3', commercial_number: 'OS-3', partner_company_id: 'company-1', commission_snapshot: { commissionCents: 16000 } }, actorUserId: 'admin-1' })
     expect(result).toMatchObject({ credited: true, environment: 'TEST', amountCents: 16000 })
     expect(calls.some((sql) => sql.includes('status IN (\'APPROVED\', \'PROCESSED\')'))).toBe(true)
+  })
+
+  it('credita representante com idempotência própria por pedido e beneficiário', async () => {
+    const calls = []; const connection = { execute: async (sql) => { calls.push(sql); if (sql.startsWith('SELECT environment FROM order_payments')) return [[{ environment: 'TEST' }]]; if (sql.startsWith('INSERT IGNORE INTO wallet_ledger')) return [{ affectedRows: 1 }]; return [{ affectedRows: 1 }] } }
+    const result = await creditRepresentativeForCompletedOrder(connection, { order: { id: 'order-rep-1', commercial_number: 'OS-REP-1', commission_snapshot: { representative: { userId: 'rep-1', amountCents: 7500, enabled: true } } }, actorUserId: 'admin-1' })
+    expect(result).toMatchObject({ credited: true, amountCents: 7500, environment: 'TEST' })
+    expect(calls.some((sql) => sql.includes('beneficiary_user_id'))).toBe(true)
+  })
+
+  it('reverte comissão do representante ou registra pendência sem saldo negativo', async () => {
+    const calls = []; const connection = { execute: async (sql) => { calls.push(sql); if (sql.startsWith('SELECT id, financial_environment FROM wallet_ledger')) return [[{ id: 'credit-rep-1', financial_environment: 'TEST' }]]; if (sql.startsWith('SELECT id, entry_type')) return [[]]; if (sql.startsWith('SELECT available_cents')) return [[{ available_cents: 100, reserved_cents: 0 }]]; return [{ affectedRows: 1 }] } }
+    const result = await reverseRepresentativeCommissionForOrder(connection, { order: { id: 'order-rep-2', commercial_number: 'OS-REP-2', commission_snapshot: { representative: { userId: 'rep-1', amountCents: 7500, enabled: true } } }, actorUserId: null })
+    expect(result).toMatchObject({ reversed: false, pending: true, amountCents: 7500 }); expect(calls.some((sql) => sql.includes('COMMISSION_REVERSAL_PENDING'))).toBe(true)
   })
 })

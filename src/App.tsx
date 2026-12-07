@@ -23,6 +23,7 @@ const DashboardPage = lazy(() => import('./auth/AuthPages').then((module) => ({ 
 const LoginPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.LoginPage })))
 const PartnerAreaPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.PartnerAreaPage })))
 const PartnerRegistrationPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.PartnerRegistrationPage })))
+const RepresentativeRegistrationPage = lazy(() => import('./auth/RepresentativePages').then((module) => ({ default: module.RepresentativeRegistrationPage })))
 const PartnerStatusPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.PartnerStatusPage })))
 const PasswordRecoveryPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.PasswordRecoveryPage })))
 const ResetPasswordPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.ResetPasswordPage })))
@@ -76,10 +77,12 @@ function App() {
   if (path === '/login') return <RouteBoundary><LoginPage /></RouteBoundary>
   if (path === '/cadastro-cliente') return <RouteBoundary><ClientRegistrationPage /></RouteBoundary>
   if (path === '/cadastro-parceiro') return <RouteBoundary><PartnerRegistrationPage /></RouteBoundary>
+  if (path === '/cadastro-representante') return <RouteBoundary><RepresentativeRegistrationPage /></RouteBoundary>
   if (path === '/aguardando-aprovacao') return <RouteBoundary><PartnerStatusPage /></RouteBoundary>
   if (path === '/acesso-nao-autorizado') return <RouteBoundary><StatusPage title="Acesso não autorizado." text="Seu perfil não possui permissão para esta área." href="/" /></RouteBoundary>
   if (path === '/admin' || path.startsWith('/admin/')) return <RouteBoundary><DashboardPage role="ADMINISTRATOR" /></RouteBoundary>
   if (path === '/parceiro' || path.startsWith('/parceiro/')) return <RouteBoundary><DashboardPage role="PARTNER" /></RouteBoundary>
+  if (path === '/representante' || path.startsWith('/representante/')) return <RouteBoundary><DashboardPage role="REPRESENTATIVE" /></RouteBoundary>
   if (path === '/area-do-parceiro') return <RouteBoundary><PartnerAreaPage /></RouteBoundary>
   if (path === '/termos-de-uso') return <RouteBoundary><LegalPage kind="terms" /></RouteBoundary>
   if (path === '/politica-de-privacidade') return <RouteBoundary><LegalPage kind="privacy" /></RouteBoundary>

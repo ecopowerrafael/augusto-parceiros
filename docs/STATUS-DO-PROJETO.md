@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.12.0 — representantes comerciais
+
+- Implementação concluída na branch `feature/0-12-0-commercial-representatives`; não houve merge na `main` nem deploy.
+- Cadastro direto/por referência, aprovação administrativa, vínculo representante–empresa, snapshot de comissão e painel de representante reutilizam as camadas existentes.
+- Créditos usam a carteira/ledger atuais e somente são gerados em `COMPLETED`, com idempotência por pedido/beneficiário; saques TEST continuam bloqueados.
+- Migration 033 foi preparada, mas depende de importação manual posterior. Homologação com MariaDB real, concorrência real e navegador permanece pendente.
+
 ## 0.11.35 — geração de procuração e integridade documental
 
 - Corrigido o fluxo do cliente que falhava ao registrar a procuração porque `service_order_documents.uploaded_by` recebia `NULL`; o ator autenticado agora é persistido conforme o schema existente.
@@ -1444,3 +1451,8 @@ Implementação em branch dedicada. A validação visual responsiva e a homologa
 
 - Em desenvolvimento na branch `fix/0-11-39-client-navigation-polish`: listagem em cards, indicadores, ações de pendência e navegação persistente no acompanhamento.
 - Publicação na `main` e homologação visual online ainda pendentes.
+# 0.12.0 — representantes comerciais
+
+- Implementação em andamento na branch `feature/0-12-0-commercial-representatives`.
+- Migration 033 preparada, ainda não executada; homologação financeira e importação manual permanecem pendentes.
+- O representante usa a carteira/ledger existentes; não há pagamentos ou saques reais.

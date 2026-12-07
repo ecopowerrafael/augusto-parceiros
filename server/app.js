@@ -13,6 +13,7 @@ import { createModificationsRouter } from './modifications-flow.js'
 import { createBudgetRouter } from './budgets.js'
 import { createOrderRouter } from './orders.js'
 import { createWalletRouter } from './wallet.js'
+import { createRepresentativeRouter } from './representatives.js'
 import { createConsultationRouter } from './consultations.js'
 import { createDocumentTemplateRouter } from './document-templates.js'
 import { createDocumentRecognitionProfilesRouter } from './document-recognition-profiles.js'
@@ -50,6 +51,7 @@ import {
   findPasswordRecoveryAccounts,
   normalizeRecoveryIdentifier,
   partnerRegistrationSchema,
+  representativeRegistrationSchema,
   passwordPolicyError,
   publicUser,
   requireAuth,
@@ -180,6 +182,12 @@ app.post('/api/auth/register/partner', databaseRequired, asyncRoute(async (reque
         [companyId, inferredPersonType, data.legalName, data.tradeName || null, document, data.responsibleName, email, data.whatsapp, data.zipCode || null, data.address || null, data.addressNumber || null, data.complement || null, data.neighborhood || null, data.city || null, data.state, data.segment],
       )
       await connection.execute('INSERT INTO company_members (company_id, user_id, company_role) VALUES (?, ?, \'OWNER\')', [companyId, userId])
+      if (data.representativeReferralCode) {
+        try {
+          const [[representative]] = await connection.execute("SELECT user_id FROM representative_profiles rp JOIN users u ON u.id = rp.user_id WHERE rp.referral_code = ? AND u.role = 'REPRESENTATIVE' AND u.status = 'ACTIVE' LIMIT 1", [data.representativeReferralCode])
+          if (representative) await connection.execute("INSERT INTO representative_partner_links (id, representative_user_id, partner_company_id, status, source) VALUES (?, ?, ?, 'ACTIVE', 'REFERRAL')", [cryptoRandomId(), representative.user_id, companyId])
+        } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) throw error }
+      }
       return { id: userId, role: 'PARTNER', status: 'PENDING', name: data.responsibleName, email, cpf: null, whatsapp: data.whatsapp, companyId }
     })
     const csrfToken = await createSession(user, request, response)
@@ -188,6 +196,23 @@ app.post('/api/auth/register/partner', databaseRequired, asyncRoute(async (reque
     if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'REGISTRATION_CONFLICT' })
     throw error
   }
+}))
+
+app.post('/api/auth/register/representative', databaseRequired, asyncRoute(async (request, response) => {
+  if (!assertSameOrigin(request)) return response.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' })
+  const parsed = representativeRegistrationSchema.safeParse(request.body)
+  if (!parsed.success) return response.status(400).json(validationError(parsed.error))
+  if (!await consumeRateLimit(`register-representative:${request.ip}`, 5, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
+  const data = parsed.data; const email = data.email.toLowerCase(); const document = normalizeDocument(data.cpfCnpj)
+  try {
+    const user = await withTransaction(async (connection) => {
+      const userId = randomUUID(); const referralCode = `REP${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`; const passwordHash = await hashPassword(data.password)
+      await connection.execute(`INSERT INTO users (id, role, status, name, cpf, email, whatsapp, password_hash, terms_accepted_at, privacy_acknowledged_at) VALUES (?, 'REPRESENTATIVE', 'PENDING', ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`, [userId, data.name, document || null, email, data.whatsapp, passwordHash])
+      await connection.execute('INSERT INTO representative_profiles (user_id, cpf_cnpj, city, state, referral_code) VALUES (?, ?, ?, ?, ?)', [userId, document || null, data.city || null, data.state, referralCode])
+      return { id: userId, role: 'REPRESENTATIVE', status: 'PENDING', name: data.name, email, cpf: document || null, whatsapp: data.whatsapp }
+    })
+    const csrfToken = await createSession(user, request, response); return response.status(201).json({ user, csrfToken, status: 'PENDING_APPROVAL' })
+  } catch (error) { if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'REGISTRATION_CONFLICT' }); throw error }
 }))
 
 app.post('/api/auth/login', databaseRequired, asyncRoute(async (request, response) => {
@@ -772,6 +797,7 @@ app.use('/api/budgets', createBudgetRouter({ databaseRequired }))
 app.use('/api/orders', createOrderRouter({ databaseRequired }))
 app.use('/api/orders', createClientDocumentGenerationRouter({ databaseRequired }))
 app.use('/api/wallet', createWalletRouter({ databaseRequired, activeAccount }))
+app.use(createRepresentativeRouter({ databaseRequired }))
 app.use(createConsultationRouter({ databaseRequired, activeAccount }))
 app.use('/api/partner', createPartnerServiceRouter({ databaseRequired, activeAccount }))
 app.use('/api/admin', createServiceRouter({ databaseRequired, activeAccount }))

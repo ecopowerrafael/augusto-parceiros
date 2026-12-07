@@ -77,6 +77,7 @@ export const partnerRegistrationSchema = matchingPasswords(z.object({
   city: z.string().trim().max(120).optional().or(z.literal('')),
   state: z.string().trim().length(2).toUpperCase(),
   segment: z.enum(['Desmanche', 'Revenda de motores', 'Autopeças', 'Oficina mecânica', 'Centro automotivo', 'Revenda de veículos', 'Prestador de serviços', 'Outros']),
+  representativeReferralCode: z.string().trim().max(32).optional().or(z.literal('')),
 })).superRefine((data, context) => {
   const document = normalizeDocument(data.cpfCnpj)
   const type = inferDocumentType(document)
@@ -91,6 +92,19 @@ export const collaboratorRegistrationSchema = matchingPasswords(z.object({
   whatsapp: z.string().trim().max(30).optional().or(z.literal('')),
   password: partnerPasswordSchema,
   passwordConfirmation: z.string(),
+}))
+
+export const representativeRegistrationSchema = matchingPasswords(z.object({
+  name: z.string().trim().min(3).max(180),
+  email: z.string().trim().email().max(255),
+  whatsapp: z.string().trim().min(8).max(30),
+  cpfCnpj: z.string().trim().min(1).max(32),
+  city: z.string().trim().max(120).optional().or(z.literal('')),
+  state: z.string().trim().length(2).toUpperCase(),
+  password: partnerPasswordSchema,
+  passwordConfirmation: z.string(),
+  acceptTerms: z.literal(true),
+  privacyAcknowledgement: z.literal(true),
 }))
 
 export const loginSchema = z.object({ email: z.string().trim().email().max(255), password: z.string().min(1).max(128) })

@@ -8,6 +8,12 @@
 
 # Deploy na Hostinger
 
+## 0.12.0 — branch dedicada
+
+- A implementação de representantes comerciais está na branch `feature/0-12-0-commercial-representatives` e não foi integrada à `main` nem implantada.
+- A Migration 033 foi preparada em `database/updates/033_commercial_representatives_precheck.sql`, `migrations/033_commercial_representatives.sql` e `database/updates/033_commercial_representatives_verify.sql`. Importação manual requer executar somente precheck, principal e verify, nesta ordem, após revisão do proprietário.
+- Não executar SQL remoto, pagamentos, saques reais ou APIs pagas. Mercado Pago permanece em TEST; preservar staging, noindex e os nove SQLs locais protegidos.
+
 ## 0.10.16 — branch não integrada
 
 - Branch `feature/0-10-16-gnv-fuel-armor`; não houve merge, push para `origin/main` ou deploy desta versão.

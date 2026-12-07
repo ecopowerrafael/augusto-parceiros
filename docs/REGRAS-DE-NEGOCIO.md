@@ -1,5 +1,14 @@
 # Regras de negócio
 
+## Representantes comerciais — 0.12.0
+
+- Representantes são usuários `REPRESENTATIVE`, com cadastro direto ou por indicação, aprovação administrativa obrigatória e isolamento por conta.
+- Um representante pode vincular vários parceiros; cada empresa pode ter somente um vínculo ativo por vez. A troca encerra o vínculo anterior sem apagar histórico.
+- A comissão inicial é de R$ 75,00 por unidade de serviço elegível concluído, editável pelo administrador e independente dos honorários do parceiro.
+- O valor e o representante são capturados no snapshot do orçamento/pedido. Alterações posteriores de vínculo ou configuração não recalculam contratos existentes e não atribuem comissão retroativa.
+- Créditos são gerados somente quando o pedido chega a `COMPLETED`, na carteira/ledger existentes, com chave idempotente por pedido e beneficiário. Saques continuam manuais e créditos `TEST` não são transferíveis.
+- Recusa, estorno ou contestação usa o lançamento original e cria reversão idempotente; se o saldo não comportar a reversão, registra pendência para ajuste administrativo sem saldo negativo.
+
 ## Contratação para regularização
 
 O Doc Motor oferece serviços de orientação e regularização de veículos, inclusive para veículos cuja modificação já foi realizada. A contratação do serviço não equivale à conclusão do procedimento perante o Detran nem garante sua aprovação.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+- Preparada a rede de representantes comerciais com cadastro pendente, aprovação administrativa, referências, vínculos por empresa e comissão configurável.
+- Integrado o representante às carteiras, ledger e saques existentes, com snapshot contratual, crédito somente em `COMPLETED`, idempotência e reversão sem saldo negativo.
+- Migration 033 preparada para importação manual; não executada remotamente.
+
 ## 0.11.38
 
 - Refinada a jornada compacta do cliente: abas isoladas, menu Mais por opção, pendências documentais coerentes e ações de procuração reorganizadas.
@@ -1271,4 +1277,9 @@
 
 - Refinada a experiência de regularizações do cliente com cards, indicadores, ações contextuais e navegação inferior persistente no acompanhamento.
 - Corrigida a contagem de pendências para não duplicar a procuração gerada e adicionadas estatísticas agregadas de acompanhamento.
+
+# 0.12.0
+
+- Iniciada a rede de representantes comerciais com perfil separado, cadastro pendente, referência segura, vínculo administrativo a empresas parceiras e comissão independente registrada no snapshot do serviço.
+- Preparada a integração da comissão do representante ao ledger existente, com crédito somente na conclusão operacional e idempotência por pedido e beneficiário.
 
