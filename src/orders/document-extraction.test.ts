@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
 import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields, ocrConfiguration, selectPublishedRecognitionProfile } from './document-extraction'
-import { documentRegions, interpretCalibratedPages, interpretStructuredPages } from './document-structured-parser'
+import { documentRegions, interpretCalibratedPages, interpretStructuredPages, normalizedFieldValue, sanitizeNameForValidation, validateField } from './document-structured-parser'
 
 describe('extração documental local', () => {
   it('não aplica automaticamente perfil publicado sem critérios de compatibilidade', () => {
@@ -45,9 +45,34 @@ describe('extração documental local', () => {
   })
 
   it('configura PSM e whitelist sem carregar parâmetros entre campos da CNH', () => {
-    expect(ocrConfiguration('OWNER_IDENTIFICATION', { id: 'cpf', label: 'CPF', x: 0, y: 0, width: 1, height: 1, fields: ['cpf'] })).toEqual({ psm: '7', strategy: 'CPF ampliado com whitelist numérica', whitelist: '0123456789.-' })
+    expect(ocrConfiguration('OWNER_IDENTIFICATION', { id: 'cpf', label: 'CPF', x: 0, y: 0, width: 1, height: 1, fields: ['cpf'] })).toEqual({ psm: '7', alternatives: ['13'], strategy: 'CPF ampliado com whitelist numérica', whitelist: '0123456789.-' })
     expect(ocrConfiguration('OWNER_IDENTIFICATION', { id: 'nome', label: 'Nome', x: 0, y: 0, width: 1, height: 1, fields: ['nome'] })).toEqual({ psm: '7', strategy: 'nome ampliado e normalizado' })
     expect(ocrConfiguration('OWNER_IDENTIFICATION', { id: 'mrz', label: 'MRZ', x: 0, y: 0, width: 1, height: 1, fields: ['nome'] })).toEqual({ psm: '6', strategy: 'MRZ preservada' })
+  })
+
+  it('sanitiza bordas externas do nome sem remover acentos, hífens ou apóstrofos', () => {
+    expect(sanitizeNameForValidation('| JOÃO D’ÁVILA-SILVA |')).toBe('JOÃO D’ÁVILA-SILVA')
+    expect(validateField('nome', '| JOÃO D’ÁVILA-SILVA |').valid).toBe(true)
+    expect(normalizedFieldValue('nome', '| ANA-MARIA O\'NEIL |')).toBe("ANA-MARIA O'NEIL")
+  })
+
+  it('rejeita CPF com dígito incorreto e aceita CPF válido com zero inicial', () => {
+    expect(validateField('cpf', '529.982.247-26').valid).toBe(false)
+    expect(validateField('cpf', '012.345.678-90').valid).toBe(true)
+  })
+
+  it('valida separadamente RG, órgão emissor e UF, sem copiar texto inválido', () => {
+    const region = { id: 'identity', label: 'Documento de identidade', x: 0, y: 0, width: 1, height: 1, fields: ['rg', 'orgaoExpedidor', 'ufExpedicao'], scope: 'page' as const }
+    const valid = interpretCalibratedPages([{ page: 1, text: '12.345.678-9 SSP / SP', width: 1000, height: 700, source: 'OCR', elements: [] }], 'OWNER_IDENTIFICATION', region)
+    expect(valid.fields).toMatchObject({ rg: '12.345.678-9', orgaoExpedidor: 'SSP', ufExpedicao: 'SP' })
+    const invalid = interpretCalibratedPages([{ page: 1, text: 'texto completamente ilegível', width: 1000, height: 700, source: 'OCR', elements: [] }], 'OWNER_IDENTIFICATION', region)
+    expect(invalid.fields).toEqual({})
+    expect(invalid.candidates.every((candidate) => candidate.status !== 'VALID')).toBe(true)
+  })
+
+  it('rejeita frase como UF e órgão institucional residual', () => {
+    expect(validateField('ufExpedicao', 'São Paulo').valid).toBe(false)
+    expect(validateField('orgaoExpedidor', 'SECRETARIA DE SEGURANÇA PÚBLICA').valid).toBe(false)
   })
 
   it('extrai marca/modelo e separa os anos do CRLV sem usar o ano de exercício', () => {

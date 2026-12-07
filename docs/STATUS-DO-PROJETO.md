@@ -1,5 +1,10 @@
 # Status do projeto
 
+## 0.11.33 — validação de campos da CNH Digital
+
+- A validação agora remove apenas resíduos externos do nome e rejeita RG, órgão emissor e UF sem estrutura documental; candidatos inválidos não são preenchidos automaticamente.
+- CPF mantém dígitos verificadores e recebe tentativa PSM 13 controlada; o diagnóstico registra as dimensões efetivas do recorte. A precisão com documento real continua pendente de homologação do proprietário.
+
 ## 0.11.32 — otimização regional da CNH Digital
 
 - O OCR regional da CNH utiliza pré-processamento local adaptativo para regiões pequenas e configurações específicas de PSM por campo, sem alterar superfícies ou o calibrador.

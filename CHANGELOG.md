@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.33
+
+- Sanitização de bordas residuais no nome, validação semântica independente de RG, órgão emissor e UF, e tentativas CPF com PSM 7/13.
+- O diagnóstico mantém texto bruto e resultado interpretado, registra a estratégia e as dimensões reais das tentativas; coordenadas, calibrador e CRLV permanecem inalterados.
+
 ## 0.11.32
 
 - Regiões pequenas da CNH Digital passam por pré-processamento local adaptativo com ampliação 3×, escala de cinza e contraste, usando o mesmo extrator da jornada.
