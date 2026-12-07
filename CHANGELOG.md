@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.2
+
+- Corrigida a listagem administrativa de representantes com filtros parametrizados e diagnóstico sanitizado de falhas SQL.
+- Corrigidos estados de carregamento/erro, mensagens do modal, contraste dos botões e posição do fechamento.
+
 ## 0.12.1
 
 - Painel administrativo de representantes com cadastro direto, indicadores, pesquisa, filtros, estado vazio, detalhes, vínculos, desempenho, carteira e extrato.

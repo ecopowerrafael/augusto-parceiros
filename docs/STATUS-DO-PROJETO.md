@@ -1,5 +1,10 @@
 # Status do projeto
 
+## 0.12.2 — correções da gestão de representantes
+
+- Correções preparadas na branch `fix/0-12-2-representative-management-errors`; sem merge ou deploy.
+- A listagem agora distingue carregamento, erro, sucesso vazio e resultados; falhas registram request ID, etapa, código SQL e SQLSTATE sem expor SQL ou PII.
+
 ## 0.12.1 — gestão administrativa de representantes
 
 - Em implementação na branch `fix/0-12-1-representative-management`; sem merge ou deploy.
