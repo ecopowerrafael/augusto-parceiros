@@ -2,14 +2,15 @@
 
 ## 0.13.0 — contratação pelo parceiro e pagamento por link
 
-- Implementação em andamento na branch `feature/0-13-0-partner-order-checkout`; sem merge ou deploy.
+- Publicada na `main` pelo fast-forward da branch `feature/0-13-0-partner-order-checkout`, commit `45562c6ecba9942f7255687602042da592087ad8`; rollback `rollback-before-0.13.0` aponta para `bef129bb5867b444e22642fba5f16add4f282c71`.
 - O parceiro pode iniciar uma contratação a partir de orçamento autorizado nos modos `PARTNER_CUSTOMER_PAYMENT_LINK` e `PARTNER_NET_PAYMENT`. A identificação do cliente é armazenada em snapshot, sem associação automática a uma conta apenas por CPF/CNPJ.
 - O modo por link usa token opaco com hash persistido, expiração, escopo do pedido e limite de requisições. O modo líquido registra a honorária externa sem creditar carteira ou ledger.
 - O pagamento, webhook, idempotência, ambiente TEST/LIVE e reconciliação reutilizam a integração existente. A comissão do representante permanece em snapshot e somente é liberada pelo fluxo operacional de `COMPLETED`.
 - A revisão da Migration 034 corrigiu o Verify para `information_schema.key_column_usage`, adicionou diagnóstico de tipos/charset/collation, FKs, composição efetiva dos índices e contagens históricas. O registro em `schema_migrations` só ocorre quando as cinco FKs e os três índices únicos esperados estão presentes; nenhuma recuperação parcial remove dados.
 - Os vínculos de pedido das tabelas de pagamento e honorária externa usam `ON DELETE RESTRICT`, preservando o histórico comercial/financeiro contra exclusão física do pedido. Cancelamentos, estornos e chargebacks de `PARTNER_NET_PAYMENT` marcam a liquidação externa para revisão, sem lançar ou reverter saldo do parceiro automaticamente.
 - Pedidos antigos permanecem com snapshots e comissões intactos; os defaults `NOT_APPLICABLE` só se aplicam a novas colunas quando ausentes e não recalculam créditos. A identificação do cliente continua sendo somente snapshot: o parceiro não recebe senha nem há associação automática por CPF/CNPJ; acompanhamento posterior depende de conta/fluxo autorizado.
-- A Migration 034 foi preparada com precheck, update e verify revisados, mas não foi executada remotamente. A compatibilidade SQL foi revisada para MariaDB; homologação real em MariaDB 12.3.4 e pagamentos TEST permanecem pendentes.
+- A Migration 034 foi importada manualmente e homologada pelo proprietário na Hostinger, em MariaDB 12.3.4: registro único, duas tabelas, 22 colunas, tipos/nulabilidade/defaults, cinco FKs, três índices únicos, `ON DELETE RESTRICT`, nenhuma duplicidade e preservação de cinco pedidos/nove pagamentos históricos.
+- A verificação online pós-push retornou HTTP 200 em `/api/health`, `/api/runtime-config` e `/manifest.json`, mas todos ainda informaram a versão `0.12.5`; a propagação do deploy `0.13.0` na Hostinger permanece não confirmada. Staging, `allowIndexing=false` e noindex permanecem preservados.
 
 ## 0.12.5 — refinamento da experiência premium
 

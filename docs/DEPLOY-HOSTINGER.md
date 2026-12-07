@@ -1,4 +1,12 @@
-# 0.11.5 — publicação definitiva
+# Deploy na Hostinger
+
+## 0.13.0 — publicada na main; deploy automático ainda não propagado
+
+- A branch `feature/0-13-0-partner-order-checkout` foi integrada por fast-forward no commit `45562c6ecba9942f7255687602042da592087ad8`; `rollback-before-0.13.0` aponta para `bef129bb5867b444e22642fba5f16add4f282c71`.
+- A Migration 034 foi importada manualmente e validada pelo proprietário na Hostinger (MariaDB 12.3.4). Não reexecutar e não executar SQL remoto.
+- Após o push, `/api/health`, `/api/runtime-config` e `/manifest.json` responderam HTTP 200, mas informaram `0.12.5`; a Hostinger ainda não confirmou a versão `0.13.0`. Staging, `allowIndexing=false`, noindex e cabeçalhos de segurança permanecem requisitos.
+
+## 0.11.5 — publicação definitiva
 
 - Branch `fix/0-11-5-branding-document-configuration`, commit publicado `bbcfe697c22b3d9d0153687fd965d0d9903ae7bb` na `main`; rollback `rollback-before-0.11.5` aponta para `3d600602d94b344909c9befe38691cf2ac4228fe`.
 - Migration 031 foi importada manualmente e validada pelo proprietário: `migration_031_count = 1`, 12/12 colunas presentes. Não reexecutar.

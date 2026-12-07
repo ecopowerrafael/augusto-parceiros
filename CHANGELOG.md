@@ -4,11 +4,12 @@
 
 - Preparada a contratação pelo parceiro a partir de orçamentos próprios, com modo de pagamento por link seguro ou pagamento líquido pelo parceiro.
 - Adicionados snapshots financeiros separados para valor bruto, honorária externa, valor devido à plataforma e comissão do representante, preservando a liberação de comissões somente após `COMPLETED`.
-- Incluídos controles idempotentes para links de pagamento e registros de honorárias externas; a Migration 034 aguarda importação manual e não foi executada remotamente.
+- Incluídos controles idempotentes para links de pagamento e registros de honorárias externas; a Migration 034 foi importada manualmente e homologada pelo proprietário na Hostinger (MariaDB 12.3.4).
 - Mantidos Mercado Pago TEST, staging, noindex e a homologação financeira real pendente.
 - Revisados os scripts da Migration 034: Verify agora usa `key_column_usage`/regras referenciais, o precheck informa compatibilidade e contagens históricas, e o registro da migration exige as cinco FKs e três índices únicos efetivos.
 - Honorárias de `PARTNER_NET_PAYMENT` aparecem como contabilização comercial fora da carteira; fechamento, cancelamento, estorno e chargeback não geram crédito duplicado do parceiro, preservando a comissão do representante conforme seu snapshot e conclusão operacional.
-- O vínculo de pedido foi protegido com `ON DELETE RESTRICT`; a homologação em MariaDB real e a validação financeira TEST continuam pendentes.
+- O vínculo de pedido foi protegido com `ON DELETE RESTRICT`; a homologação estrutural real foi confirmada, enquanto a validação financeira TEST permanece pendente.
+- A `main` foi publicada no commit `45562c6ecba9942f7255687602042da592087ad8`, com rollback `rollback-before-0.13.0` para `bef129bb5867b444e22642fba5f16add4f282c71`. Os endpoints online responderam HTTP 200, mas ainda exibiram `0.12.5`; o deploy automático da `0.13.0` não foi confirmado.
 
 ## 0.12.5
 
