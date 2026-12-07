@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.34
+
+- O reconhecimento padrão da CNH Digital passou a concentrar-se em nome completo e CPF; MRZ, RG, órgão emissor e UF não são mais processados nesse fluxo.
+- A consolidação preserva candidatos válidos do OCR frontal quando uma leitura regional falha e combina nome e CPF independentemente, marcando divergências para conferência.
+- O modelo inicial de procuração foi simplificado para nome, CPF, endereço, identificação veicular essencial e dados completos do procurador; CRLV e modelos específicos permanecem preservados.
+
 ## 0.11.33
 
 - Sanitização de bordas residuais no nome, validação semântica independente de RG, órgão emissor e UF, e tentativas CPF com PSM 7/13.

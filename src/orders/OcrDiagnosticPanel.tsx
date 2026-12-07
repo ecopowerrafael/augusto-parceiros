@@ -12,7 +12,7 @@ type OcrAttemptView = { originalUrl: string; processedUrl: string; region?: stri
 type Result = { final: ExtractedDocumentData; pdfText: string; ocrText: string; pdfFields: Record<string, string | undefined>; ocrFields: Record<string, string | undefined>; errors: string[]; positions: PositionedTextElement[]; candidates: StructuredCandidate[]; pages: number; crops: number; cropImages: Crop[]; attempts: OcrAttemptView[]; file: { type: string; size: number; name: string } }
 const codes: Array<{ value: DocumentCode; label: string }> = [{ value: 'VEHICLE_REGISTRATION', label: 'CRLV / documento do veículo' }, { value: 'OWNER_IDENTIFICATION', label: 'CNH / identificação do proprietário' }, { value: 'OTHER', label: 'Outro documento' }]
 const labels: Record<string, string> = { placa: 'Placa', renavam: 'RENAVAM', chassi: 'Chassi', marca_modelo: 'Marca e modelo', ano_fabricacao: 'Ano de fabricação', ano_modelo: 'Ano do modelo', nome: 'Nome completo', cpf: 'CPF', rg: 'RG ou identidade', orgaoExpedidor: 'Órgão emissor', ufExpedicao: 'UF de expedição' }
-const expected: Partial<Record<DocumentCode, string[]>> = { VEHICLE_REGISTRATION: ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo'], OWNER_IDENTIFICATION: ['nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao'] }
+const expected: Partial<Record<DocumentCode, string[]>> = { VEHICLE_REGISTRATION: ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo'], OWNER_IDENTIFICATION: ['nome', 'cpf'] }
 const size = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`
 
 export function OcrDiagnosticPanel({ orderId }: { orderId?: string }) {

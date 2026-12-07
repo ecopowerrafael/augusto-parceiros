@@ -103,7 +103,7 @@ function linesFor(value, font, size, width) {
 export async function generateTextDocumentPdf({ template, values } = {}) {
   const pdf = await PDFDocument.create(); const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   let page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); let y = PAGE_HEIGHT - MARGIN
-  const content = text(template.contentText).replace(/\*\*(.*?)\*\*/g, '$1').replace(/^\s*\*\s/gm, '').replace(/\{\{\s*([a-z0-9_.]+)\s*\}\}/gi, (_match, key) => ['procurador.email', 'procurador.telefone'].includes(String(key).toLowerCase()) ? '' : text(values?.[key]) || `{{${key}}}`)
+  const content = text(template.contentText).replace(/\*\*(.*?)\*\*/g, '$1').replace(/^\s*\*\s/gm, '').replace(/\{\{\s*([a-z0-9_.]+)\s*\}\}/gi, (_match, key) => text(values?.[key]))
   const paragraphs = content.split(/\r?\n/)
   const addPage = () => { page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]); y = PAGE_HEIGHT - MARGIN }
   for (const paragraph of paragraphs) {

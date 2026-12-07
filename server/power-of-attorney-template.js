@@ -2,16 +2,16 @@ export const INITIAL_POWER_OF_ATTORNEY_CODE = 'PROCURACAO_REGULARIZACAO_VEICULAR
 export const INITIAL_POWER_OF_ATTORNEY_NAME = 'Procuração para regularização veicular'
 export const INITIAL_POWER_OF_ATTORNEY_SERVICE_CODES = ['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS']
 export const INITIAL_POWER_OF_ATTORNEY_REQUIRED_FIELDS = [
-  'requerente.nome', 'requerente.cpf', 'requerente.rg', 'endereco.completo',
+  'requerente.nome', 'requerente.cpf', 'endereco.completo',
   'procurador.nome', 'procurador.nacionalidade', 'procurador.estado_civil', 'procurador.profissao', 'procurador.cpf', 'procurador.rg', 'procurador.orgao_expedidor', 'procurador.uf_expedicao', 'procurador.endereco',
-  'veiculo.marca_modelo', 'veiculo.placa', 'veiculo.renavam', 'veiculo.chassi', 'veiculo.ano_fabricacao', 'veiculo.ano_modelo',
+  'veiculo.marca_modelo', 'veiculo.placa', 'veiculo.renavam',
   'processo.cidade', 'processo.data'
 ]
 export const INITIAL_POWER_OF_ATTORNEY_CONTENT = `PROCURAÇÃO PARTICULAR
 
 PARA REPRESENTAÇÃO ADMINISTRATIVA E REGULARIZAÇÃO VEICULAR
 
-OUTORGANTE: {{requerente.nome}}, inscrito(a) no CPF sob o nº {{requerente.cpf}}, portador(a) do documento de identidade nº {{requerente.rg}}, residente e domiciliado(a) em {{endereco.completo}}.
+OUTORGANTE: {{requerente.nome}}, inscrito(a) no CPF sob o nº {{requerente.cpf}}, residente e domiciliado(a) em {{endereco.completo}}.
 
 OUTORGADO: {{procurador.nome}}, {{procurador.nacionalidade}}, {{procurador.estado_civil}}, {{procurador.profissao}}, inscrito no CPF sob o nº {{procurador.cpf}}, portador do RG nº {{procurador.rg}}, expedido por {{procurador.orgao_expedidor}}/{{procurador.uf_expedicao}}, residente e domiciliado em {{procurador.endereco}}.
 
@@ -22,10 +22,6 @@ Marca/Modelo: {{veiculo.marca_modelo}}
 Placa: {{veiculo.placa}}
 
 RENAVAM: {{veiculo.renavam}}
-
-Chassi: {{veiculo.chassi}}
-
-Ano de fabricação/modelo: {{veiculo.ano_fabricacao}}/{{veiculo.ano_modelo}}
 
 PODERES CONFERIDOS
 

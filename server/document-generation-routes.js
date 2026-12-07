@@ -125,7 +125,7 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     const [[representative]] = await pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1')
     if (!representative) return response.status(409).json({ error: 'DOCUMENT_REPRESENTATIVE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa configurar os dados do representante.' })
     const values = buildDocumentValues({ order, operationalData, representative })
-    const requiredValueKeys = ['requerente.nome', 'requerente.cpf', 'requerente.rg', 'veiculo.placa', 'veiculo.renavam', 'veiculo.chassi', 'veiculo.marca_modelo', 'veiculo.ano_fabricacao', 'veiculo.ano_modelo']
+    const requiredValueKeys = templateView(template).requiredFields || []
     const invalidFields = requiredValueKeys.filter((key) => values[key] && !documentFieldValid(key, values[key]))
     if (invalidFields.length) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_DATA_INVALID', fields: invalidFields, message: 'Confira os dados do proprietário e do veículo antes de gerar a procuração.' })
     const eligibility = checkDocumentEligibility({ template: templateView(template), order, operationalData, humanReviewStatus: 'CONFIRMED', values })

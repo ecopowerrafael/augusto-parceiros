@@ -4,7 +4,7 @@ import type { StructuredRegion } from './document-structured-parser'
 import './document-calibration.css'
 
 const fieldOptions: Record<DocumentCode, Array<{ value: string; label: string }>> = {
-  OWNER_IDENTIFICATION: [{ value: 'nome', label: 'Nome' }, { value: 'cpf', label: 'CPF' }, { value: 'rg_document', label: 'Documento de identidade — RG / órgão emissor / UF' }, { value: 'rg', label: 'RG' }, { value: 'orgaoExpedidor', label: 'Órgão emissor' }, { value: 'ufExpedicao', label: 'UF' }, { value: 'mrz', label: 'MRZ' }],
+  OWNER_IDENTIFICATION: [{ value: 'nome', label: 'Nome completo' }, { value: 'cpf', label: 'CPF' }],
   VEHICLE_REGISTRATION: [{ value: 'placa', label: 'Placa' }, { value: 'renavam', label: 'RENAVAM' }, { value: 'chassi', label: 'Chassi' }, { value: 'marca_modelo', label: 'Marca/modelo' }, { value: 'ano_fabricacao', label: 'Ano de fabricação' }, { value: 'ano_modelo', label: 'Ano-modelo' }],
   INSPECTION_REPORT: [{ value: 'numeroMotor', label: 'Número do motor' }],
   PROOF_OF_ADDRESS: [{ value: 'endereco', label: 'Endereço' }],

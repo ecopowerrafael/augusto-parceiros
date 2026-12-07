@@ -1,10 +1,24 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields, ocrConfiguration, selectPublishedRecognitionProfile } from './document-extraction'
+import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields, mergeRecognitionResults, ocrConfiguration, selectPublishedRecognitionProfile } from './document-extraction'
 import { documentRegions, interpretCalibratedPages, interpretStructuredPages, normalizedFieldValue, sanitizeNameForValidation, validateField } from './document-structured-parser'
 
 describe('extração documental local', () => {
+  it('preserva nome e CPF do OCR frontal quando a leitura regional não retorna campos', () => {
+    const initial = { fields: { nome: 'MARIA DA SILVA', cpf: '529.982.247-25' }, sources: { nome: { page: 1, method: 'OCR' as const }, cpf: { page: 1, method: 'OCR' as const } }, candidates: [] }
+    const regional = { fields: {}, sources: {}, candidates: [] }
+    expect(mergeRecognitionResults(initial, regional).fields).toEqual(initial.fields)
+  })
+
+  it('consolida nome e CPF independentemente e marca divergência real', () => {
+    const initial = { fields: { nome: 'MARIA DA SILVA' }, sources: { nome: { page: 1, method: 'OCR' as const } }, candidates: [] }
+    const regional = { fields: { cpf: '529.982.247-25', nome: 'MARIA SOUZA' }, sources: { cpf: { page: 1, method: 'OCR' as const }, nome: { page: 1, method: 'OCR' as const } }, candidates: [{ field: 'nome', value: 'MARIA SOUZA', source: 'OCR' as const, page: 1, valid: true }] }
+    const result = mergeRecognitionResults(initial, regional)
+    expect(result.fields.cpf).toBe('529.982.247-25')
+    expect(result.fields.nome).toBeUndefined()
+    expect(result.candidates[0].status).toBe('DIVERGENT')
+  })
   it('não aplica automaticamente perfil publicado sem critérios de compatibilidade', () => {
     const decision = evaluatePublishedProfileCompatibility({ compatibility: {} }, { text: 'PLACA ABC1D23', positionedPages: [] })
     expect(decision.matches).toBe(false)
@@ -139,10 +153,10 @@ describe('extração documental local', () => {
     expect(result.candidates.some((candidate) => candidate.value.includes('SECRETARIA'))).toBe(false)
   })
 
-  it('reconhece a terceira linha da MRZ brasileira sem transformar identificadores em nome, CPF ou RG', () => {
+  it('não usa a MRZ no fluxo padrão simplificado da CNH', () => {
     const result = interpretStructuredPages([{ page: 1, text: 'I<BRAX123456789<<<<<<<<<<<<<<<<<\n1234567890<<<<<<<<<<<<<<<<<<<<<<\nSILVA<<MARIA<DA<SILVA<<<<<<<<<<<<<<', width: 1000, height: 700, source: 'OCR', elements: [] }], 'OWNER_IDENTIFICATION')
-    expect(result.fields.nome).toBe('SILVA MARIA DA SILVA')
-    expect(result.sources.nome?.method).toBe('MRZ')
+    expect(result.fields.nome).toBeUndefined()
+    expect(result.sources.nome).toBeUndefined()
     expect(result.fields.cpf).toBeUndefined()
     expect(result.fields.rg).toBeUndefined()
   })
@@ -219,14 +233,14 @@ describe('extração documental local', () => {
 
   it('define regiões individuais da CNH sem tratar o QR Code como fonte de dados', () => {
     const regions = documentRegions('OWNER_IDENTIFICATION')
-    expect(regions.map((region) => region.id)).toEqual(['owner-name', 'owner-cpf', 'owner-rg', 'owner-mrz', 'owner-qr'])
+    expect(regions.map((region) => region.id)).toEqual(['owner-name', 'owner-cpf'])
     expect(regions.filter((region) => region.fields.length).every((region) => region.x >= 0 && region.y >= 0 && region.x + region.width <= 1 && region.y + region.height <= 1)).toBe(true)
-    expect(regions.find((region) => region.id === 'owner-qr')?.fields).toEqual([])
+    expect(regions.every((region) => !/qr|mrz|identidade|órgão|uf/i.test(region.label))).toBe(true)
   })
 
   it('lê uma fixture PDF real de identificação com rótulos compostos', async () => {
     const pdf = await PDFDocument.create(); const page = pdf.addPage([595, 842]); page.drawText('NOME COMPLETO', { x: 40, y: 760 }); page.drawText('MARIA DA SILVA', { x: 40, y: 740 }); page.drawText('CPF: 529.982.247-25', { x: 40, y: 700 }); page.drawText('DOC. IDENTIDADE: 12.345.678', { x: 40, y: 660 }); page.drawText('ÓRG. EMISSOR: SSP UF: SP', { x: 40, y: 620 });
     const file = fileFromPdf(await pdf.save(), 'cnh-ficticia.pdf'); const result = await extractDocumentData(file, undefined, undefined, 'OWNER_IDENTIFICATION');
-    expect(result.fields.nome).toBe('MARIA DA SILVA'); expect(result.fields.cpf).toBe('529.982.247-25'); expect(result.fields.rg).toBe('12.345.678')
+    expect(result.fields.nome).toBe('MARIA DA SILVA'); expect(result.fields.cpf).toBe('529.982.247-25'); expect(result.fields.rg).toBeUndefined()
   }, 30_000)
 })

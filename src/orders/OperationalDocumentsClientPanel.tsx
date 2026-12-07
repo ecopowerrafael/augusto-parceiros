@@ -27,13 +27,9 @@ function EcvGuidance({ description }: { description?: string | null }) {
 const reviewFields = [
   { key: 'nome', label: 'Nome completo do requerente', group: 'Identificação' },
   { key: 'cpf', label: 'CPF', group: 'Identificação' },
-  { key: 'rg', label: 'RG ou identificação oficial', group: 'Identificação' },
   { key: 'placa', label: 'Placa', group: 'Veículo' },
   { key: 'renavam', label: 'RENAVAM', group: 'Veículo' },
-  { key: 'chassi', label: 'Chassi', group: 'Veículo' },
   { key: 'marca_modelo', label: 'Marca e modelo', group: 'Veículo' },
-  { key: 'ano_fabricacao', label: 'Ano de fabricação', group: 'Veículo' },
-  { key: 'ano_modelo', label: 'Ano do modelo', group: 'Veículo' }
 ] as const
 const fieldLabel = (key: string) => reviewFields.find((field) => field.key === key)?.label || key
 const fieldErrorLabel = (key: string) => ({

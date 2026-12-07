@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.11.34 — simplificação do reconhecimento documental
+
+- O fluxo padrão da CNH apresenta e valida somente nome completo e CPF; o endereço é aproveitado da ficha do pedido e não é extraído por OCR.
+- Regiões históricas de RG, órgão emissor, UF e MRZ não são destruídas, mas ficam fora do processamento padrão; o diagnóstico administrativo continua permitindo testes explícitos legados.
+- A procuração inicial foi preparada para exigir nome, CPF, endereço, placa, RENAVAM, marca/modelo, procurador e dados do processo, sem exigir RG, chassi ou anos universais. Versões publicadas existentes não são alteradas automaticamente; o administrador deve criar e publicar uma nova versão pelo gerenciador.
+- Homologação com documentos reais e geração online de PDF continuam pendentes do proprietário. O CRLV de seis campos não foi alterado.
+
 ## 0.11.33 — validação de campos da CNH Digital
 
 - A validação agora remove apenas resíduos externos do nome e rejeita RG, órgão emissor e UF sem estrutura documental; candidatos inválidos não são preenchidos automaticamente.
