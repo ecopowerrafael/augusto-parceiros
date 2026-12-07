@@ -3,6 +3,7 @@ import type { PDFPageProxy } from 'pdfjs-dist/types/src/display/api'
 export type EmbeddedImageClassification = 'QR_CODE' | 'INSTITUTIONAL' | 'DOCUMENT_IMAGE_CANDIDATE' | 'UNKNOWN'
 export type EmbeddedImageMetadata = {
   id: string
+  sourceId?: string
   page: number
   width: number
   height: number
@@ -61,8 +62,12 @@ export async function extractEmbeddedImages(page: PDFPageProxy, pageNumber: numb
     if (rendered) items.push({ id: args[0], width: rendered.width, height: rendered.height, transform, blob: rendered.blob })
   }
   const maxArea = Math.max(...items.map((item) => item.width * item.height), 1)
-  return items.map((item) => {
-    const metadata: EmbeddedImageMetadata = { id: item.id, page: pageNumber, width: item.width, height: item.height, aspectRatio: item.width / item.height, areaRatio: (item.width * item.height) / maxArea, transform: item.transform, classification: classifyEmbeddedImageShape(item.width, item.height, maxArea), confidence: 'uncertain' }
+  const classified = items.map((item) => ({ ...item, classification: classifyEmbeddedImageShape(item.width, item.height, maxArea) }))
+  const occurrence = new Map<EmbeddedImageClassification, number>()
+  return classified.map((item) => {
+    const index = (occurrence.get(item.classification) || 0) + 1
+    occurrence.set(item.classification, index)
+    const metadata: EmbeddedImageMetadata = { id: `document-image-p${pageNumber}-${item.classification.toLowerCase()}-${index}`, sourceId: item.id, page: pageNumber, width: item.width, height: item.height, aspectRatio: item.width / item.height, areaRatio: (item.width * item.height) / maxArea, transform: item.transform, classification: item.classification, confidence: 'uncertain' }
     return { metadata, blob: item.blob }
   })
 }

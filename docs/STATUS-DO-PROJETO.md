@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.11.31 — integração de superfícies documentais ao calibrador
+
+- O calibrador operacional e o gerenciador de perfis exibem e selecionam página completa e imagens documentais incorporadas, mantendo regiões independentes por superfície.
+- O extrator resolve a superfície por identidade semântica com compatibilidade para identificadores de origem antigos, recorta a região correspondente e expõe o recorte processado pelo Tesseract.
+- Regiões sem superfície correspondente são reportadas nominalmente e não contam como aplicadas; a homologação real da CNH Digital e a precisão dos campos continuam pendentes do proprietário. O CRLV versão 4 permanece preservado.
+
 ## 0.11.30 — calibração sobre imagens originais da CNH
 
 - O diagnóstico administrativo permite selecionar imagens documentais incorporadas pelo PDF.js, com dimensões, classificação e pré-visualização isolada.

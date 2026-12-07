@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.31
+
+- O calibrador e o gerenciador de perfis recebem as superfícies documentais incorporadas, com seleção de página, frente, verso e MRZ sem reescrever regiões existentes.
+- Regiões preservam `scope` e `surfaceId`; testes regionais exibem recortes efetivamente enviados ao Tesseract e reportam superfícies não resolvidas sem sucesso falso.
+- A identidade semântica das imagens incorporadas permite reutilizar perfis em documentos compatíveis; o fluxo CRLV e perfis legados de página permanecem preservados.
+
 ## 0.11.30
 
 - Adicionada seleção administrativa de superfícies documentais para imagens incorporadas da CNH Digital.
