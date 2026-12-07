@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.13.0 — contratação pelo parceiro e pagamento por link
+
+- Implementação em andamento na branch `feature/0-13-0-partner-order-checkout`; sem merge ou deploy.
+- O parceiro pode iniciar uma contratação a partir de orçamento autorizado nos modos `PARTNER_CUSTOMER_PAYMENT_LINK` e `PARTNER_NET_PAYMENT`. A identificação do cliente é armazenada em snapshot, sem associação automática a uma conta apenas por CPF/CNPJ.
+- O modo por link usa token opaco com hash persistido, expiração, escopo do pedido e limite de requisições. O modo líquido registra a honorária externa sem creditar carteira ou ledger.
+- O pagamento, webhook, idempotência, ambiente TEST/LIVE e reconciliação reutilizam a integração existente. A comissão do representante permanece em snapshot e somente é liberada pelo fluxo operacional de `COMPLETED`.
+- A Migration 034 foi preparada com precheck, update, verify e instalação inicial, mas não foi executada remotamente. Homologação com MariaDB/mercado de pagamentos reais permanece pendente.
+
 ## 0.12.5 — refinamento da experiência premium
 
 - Implementação em andamento na branch `fix/0-12-5-premium-interface-polish`; sem merge ou deploy.

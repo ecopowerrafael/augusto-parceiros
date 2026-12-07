@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0
+
+- Preparada a contratação pelo parceiro a partir de orçamentos próprios, com modo de pagamento por link seguro ou pagamento líquido pelo parceiro.
+- Adicionados snapshots financeiros separados para valor bruto, honorária externa, valor devido à plataforma e comissão do representante, preservando a liberação de comissões somente após `COMPLETED`.
+- Incluídos controles idempotentes para links de pagamento e registros de honorárias externas; a Migration 034 aguarda importação manual e não foi executada remotamente.
+- Mantidos Mercado Pago TEST, staging, noindex e a homologação financeira real pendente.
+
 ## 0.12.5
 
 - Refinada a composição das jornadas do representante com um único cabeçalho semântico por página.

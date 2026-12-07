@@ -1,0 +1,12 @@
+-- Verify da Migration 034. Somente leitura; executar após o SQL principal.
+USE `u891593158_doc`;
+SELECT DATABASE() AS selected_database;
+SELECT COUNT(*) AS migration_034_count FROM `u891593158_doc`.`schema_migrations` WHERE name = '034_partner_order_checkout.sql';
+SELECT table_name, IF(COUNT(*) = 1, 'PRESENT', 'MISSING') AS table_state FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('order_payment_links', 'order_external_settlements') GROUP BY table_name ORDER BY table_name;
+SELECT table_name, column_name, IF(COUNT(*) = 1, 'PRESENT', 'MISSING') AS column_state FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND ((table_name = 'service_orders' AND column_name IN ('contracting_mode', 'customer_snapshot', 'financial_snapshot', 'partner_remuneration_status', 'representative_commission_status')) OR (table_name = 'order_payment_links' AND column_name IN ('order_id', 'token_hash', 'expires_at', 'revoked_at')) OR (table_name = 'order_external_settlements' AND column_name IN ('order_id', 'amount_cents', 'status', 'idempotency_key', 'declared_by'))) GROUP BY table_name, column_name ORDER BY table_name, column_name;
+SELECT COUNT(*) AS duplicate_payment_link_tokens FROM (SELECT token_hash FROM `u891593158_doc`.`order_payment_links` GROUP BY token_hash HAVING COUNT(*) > 1) duplicates;
+SELECT COUNT(*) AS duplicate_external_settlements FROM (SELECT order_id FROM `u891593158_doc`.`order_external_settlements` GROUP BY order_id HAVING COUNT(*) > 1) duplicates;
+SELECT tc.table_name, tc.constraint_name, tc.referenced_table_name, IF(tc.constraint_name IS NULL, 'MISSING', 'PRESENT') AS fk_state
+FROM (SELECT 'order_payment_links' AS table_name, 'fk_order_payment_link_order' AS constraint_name, 'service_orders' AS referenced_table_name UNION ALL SELECT 'order_payment_links', 'fk_order_payment_link_creator', 'users' UNION ALL SELECT 'order_external_settlements', 'fk_order_external_settlement_order', 'service_orders' UNION ALL SELECT 'order_external_settlements', 'fk_order_external_settlement_partner', 'partner_companies' UNION ALL SELECT 'order_external_settlements', 'fk_order_external_settlement_declarer', 'users') expected
+LEFT JOIN information_schema.table_constraints tc ON tc.constraint_schema = 'u891593158_doc' AND tc.table_name = expected.table_name AND tc.constraint_name = expected.constraint_name AND tc.constraint_type = 'FOREIGN KEY'
+ORDER BY tc.table_name, tc.constraint_name;

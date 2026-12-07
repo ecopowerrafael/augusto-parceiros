@@ -1,7 +1,7 @@
 /* global process */
 
 import { describe, expect, it } from 'vitest'
-import { deriveOrderCommercialNumber, paymentConfiguration, productionPaymentsAllowed } from './orders.js'
+import { buildPartnerFinancialSnapshot, deriveOrderCommercialNumber, paymentConfiguration, productionPaymentsAllowed } from './orders.js'
 
 describe('configuração de pagamentos dos pedidos', () => {
   it('usa o ambiente persistido para o registro e a chamada do provedor', () => {
@@ -31,5 +31,38 @@ describe('numeração comercial derivada do orçamento', () => {
   it('rejeita números legados incompatíveis antes da persistência', () => {
     expect(() => deriveOrderCommercialNumber('DM-2026-42')).toThrow('BUDGET_COMMERCIAL_NUMBER_INVALID')
     expect(() => deriveOrderCommercialNumber('')).toThrow('BUDGET_COMMERCIAL_NUMBER_INVALID')
+  })
+})
+
+describe('contratação comercial pelo parceiro', () => {
+  const budget = {
+    total_cents: 160000,
+    commission_snapshot: JSON.stringify({ commissionCents: 48000, representative: { amountCents: 7500 } }),
+  }
+
+  it('preserva o bruto e calcula a honorária externa no pagamento líquido', () => {
+    expect(buildPartnerFinancialSnapshot({ budget, mode: 'PARTNER_NET_PAYMENT' })).toMatchObject({
+      contractingMode: 'PARTNER_NET_PAYMENT',
+      grossCommercialCents: 160000,
+      partnerHonorariaCents: 48000,
+      externallyRetainedCents: 48000,
+      platformDueCents: 112000,
+      platformReceivedCents: 0,
+      representativeCommissionCents: 7500,
+      environment: 'TEST',
+    })
+  })
+
+  it('cobra o bruto pelo link do cliente sem expor a honorária como desconto', () => {
+    expect(buildPartnerFinancialSnapshot({ budget, mode: 'PARTNER_CUSTOMER_PAYMENT_LINK' })).toMatchObject({
+      grossCommercialCents: 160000,
+      partnerHonorariaCents: 48000,
+      externallyRetainedCents: 0,
+      platformDueCents: 160000,
+    })
+  })
+
+  it('recusa honorária maior que o valor bruto', () => {
+    expect(() => buildPartnerFinancialSnapshot({ budget: { ...budget, total_cents: 1000, commission_snapshot: JSON.stringify({ commissionCents: 1001 }) }, mode: 'PARTNER_NET_PAYMENT' })).toThrow('PARTNER_NET_MODE_UNAVAILABLE')
   })
 })

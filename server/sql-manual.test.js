@@ -44,6 +44,9 @@ const manualFiles = [
   'database/updates/024_partner_wallet_environments_precheck.sql',
   'database/updates/024_partner_wallet_environments.sql',
   'database/updates/024_partner_wallet_environments_verify.sql',
+  'database/updates/034_partner_order_checkout_precheck.sql',
+  'database/updates/034_partner_order_checkout.sql',
+  'database/updates/034_partner_order_checkout_verify.sql',
   'database/updates/026_group_a_modifications_homologation_precheck.sql',
   'database/updates/026_group_a_modifications_homologation.sql',
   'database/updates/026_group_a_modifications_homologation_verify.sql',
@@ -160,6 +163,18 @@ describe('SQL manual da Hostinger', () => {
       const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
       expect(sql).not.toMatch(/\b(?:PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
       expect(sql).not.toContain('``u891593158_doc`')
+      expect(sql).toMatch(/table_schema\s*=\s*'u891593158_doc'/i)
+    }
+  })
+
+  it('valida a Migration 034 de contratação pelo parceiro sem execução remota', () => {
+    const output = execFileSync(process.execPath, ['scripts/validate-migration-inserts.mjs', 'migrations/034_partner_order_checkout.sql'], { cwd: root, encoding: 'utf8' })
+    expect(output).toContain('ordem de criação e uso das tabelas aprovada.')
+    const install = fs.readFileSync(path.join(root, 'database/install.sql'), 'utf8')
+    expect(install).toContain('034_partner_order_checkout.sql')
+    for (const relativePath of ['database/updates/034_partner_order_checkout_precheck.sql', 'database/updates/034_partner_order_checkout.sql', 'database/updates/034_partner_order_checkout_verify.sql']) {
+      const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
+      expect(sql).not.toMatch(/\b(?:DROP|TRUNCATE|PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
       expect(sql).toMatch(/table_schema\s*=\s*'u891593158_doc'/i)
     }
   })

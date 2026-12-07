@@ -39,6 +39,7 @@ import { CommercialRepresentativeAdminPage, RepresentativeDashboardPage, Represe
 import { RepresentativeAdminPage } from '../orders/RepresentativeAdminPage'
 import { OperationalCenterPage } from '../orders/OperationalCenterPage'
 import { AdminOrderDetailPage } from '../orders/AdminOrderDetailPage'
+import { PartnerBudgetActions } from './PartnerBudgetActions'
 export type User = { id: string; role: string; status: string; name: string; email: string }
 type AdminSummary = { users?: Record<string, string | number>; partners?: Record<string, string | number> }
 
@@ -176,8 +177,9 @@ function BudgetListPage({ user }: { user: User }) {
         <div className="admin-order-data"><strong>{String(item.commercialNumber || 'Orçamento')}</strong><span>{String(item.serviceName || 'Serviço')} · {(({ AVAILABLE: 'Disponível', ANALYSIS_REQUIRED: 'Em análise', EXPIRED: 'Expirado', CANCELLED: 'Cancelado', CONVERTED: 'Contratado' } as Record<string, string>)[String(item.status)] || 'Em acompanhamento')}</span><span>{item.vehiclePlate ? `Placa: ${String(item.vehiclePlate)} · ` : ''}{item.totalCents === null || item.totalCents === undefined ? 'A confirmar' : `R$ ${(Number(item.totalCents) / 100).toFixed(2).replace('.', ',')}`}</span><span>{linkedOrder.id ? `Financeiro: ${financialStatusLabel(linkedOrder.financialStatus)} · Operacional: ${commercialOperationalStatusLabel(linkedOrder.financialStatus, linkedOrder.operationalStatus)}` : 'Ainda não contratado'}</span></div>
         <div className="admin-order-actions"><div className="admin-order-action-buttons">
           {orderHref && <a className="auth-button auth-button-small auth-button-link order-primary-action" href={orderHref}>Ver pedido</a>}
-          <a className="auth-button auth-button-small auth-button-link order-secondary-action" href={`/cliente/orcamento/${encodeURIComponent(String(item.id))}`}>Ver orçamento</a>
+          <a className="auth-button auth-button-small auth-button-link order-secondary-action" href={user.role === 'PARTNER' ? `/parceiro/orcamento/${encodeURIComponent(String(item.id))}` : `/cliente/orcamento/${encodeURIComponent(String(item.id))}`}>Ver orçamento</a>
           <button className="auth-button auth-button-small order-secondary-action" type="button" onClick={() => void share(String(item.id))}>Compartilhar</button>
+          {user.role === 'PARTNER' && !linkedOrder.id && <PartnerBudgetActions budgetId={String(item.id)} />}
         </div>{links[String(item.id)] && <a className="text-link" href={links[String(item.id)]}>Abrir link compartilhado</a>}</div>
       </article>
     })}</div>

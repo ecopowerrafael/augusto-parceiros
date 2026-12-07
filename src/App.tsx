@@ -34,6 +34,7 @@ const BudgetDetailPage = lazy(() => import('./orders/OrderPages').then((module) 
 const ContractReviewPage = lazy(() => import('./orders/OrderPages').then((module) => ({ default: module.ContractReviewPage })))
 const OrderTrackingPage = lazy(() => import('./orders/OrderPages').then((module) => ({ default: module.OrderTrackingPage })))
 const PaymentPage = lazy(() => import('./orders/OrderPages').then((module) => ({ default: module.PaymentPage })))
+const PublicPaymentPage = lazy(() => import('./orders/PublicPaymentPage').then((module) => ({ default: module.PublicPaymentPage })))
 const LegalPage = lazy(() => import('./legal/LegalPages').then((module) => ({ default: module.LegalPage })))
 const PartnerGrowthPage = lazy(() => import('./commercial/PartnerGrowthPages').then((module) => ({ default: module.PartnerGrowthPage })))
 const PublicConsultationPage = lazy(() => import('./consultations/ConsultationPages').then((module) => ({ default: module.PublicConsultationPage })))
@@ -81,6 +82,8 @@ function App() {
   if (path === '/aguardando-aprovacao') return <RouteBoundary><PartnerStatusPage /></RouteBoundary>
   if (path === '/acesso-nao-autorizado') return <RouteBoundary><StatusPage title="Acesso não autorizado." text="Seu perfil não possui permissão para esta área." href="/" /></RouteBoundary>
   if (path === '/admin' || path.startsWith('/admin/')) return <RouteBoundary><DashboardPage role="ADMINISTRATOR" /></RouteBoundary>
+  if (path.startsWith('/parceiro/pedido/') && path.endsWith('/pagamento')) return <RouteBoundary><PaymentPage orderId={path.split('/')[3] || ''} /></RouteBoundary>
+  if (path.startsWith('/parceiro/orcamento/')) return <RouteBoundary><BudgetDetailPage budgetId={path.slice('/parceiro/orcamento/'.length)} partnerMode /></RouteBoundary>
   if (path === '/parceiro' || path.startsWith('/parceiro/')) return <RouteBoundary><DashboardPage role="PARTNER" /></RouteBoundary>
   if (path === '/representante' || path.startsWith('/representante/')) return <RouteBoundary><DashboardPage role="REPRESENTATIVE" /></RouteBoundary>
   if (path === '/area-do-parceiro') return <RouteBoundary><PartnerAreaPage /></RouteBoundary>
@@ -111,6 +114,7 @@ function App() {
   if (path === '/orcamento/suspensao') return <RouteBoundary><PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." /></RouteBoundary>
   if (path === '/orcamento/outras-modificacoes') return <RouteBoundary><PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo." /></RouteBoundary>
   if (path.startsWith('/orcamento/recuperar/')) return <RouteBoundary><BudgetRecoveryPage token={decodeURIComponent(path.split('/').pop() || '')} /></RouteBoundary>
+  if (path.startsWith('/pagamento/')) return <RouteBoundary><PublicPaymentPage token={decodeURIComponent(path.slice('/pagamento/'.length))} /></RouteBoundary>
   return <RouteBoundary><CommercialHomePage /></RouteBoundary>
 }
 

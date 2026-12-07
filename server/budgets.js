@@ -108,7 +108,7 @@ function privateView(row, role) {
     documentsSnapshot: jsonParse(row.documents_snapshot, []),
     observations: row.observations ? jsonParse(row.observations, row.observations) : [],
     commissionSnapshot: role === 'ADMINISTRATOR' || role === 'PARTNER' ? jsonParse(row.commission_snapshot, null) : undefined,
-    linkedOrder: ['ADMINISTRATOR', 'CLIENT'].includes(role) && row.order_id ? { id: row.order_id, commercialNumber: row.order_commercial_number, financialStatus: row.order_financial_status, operationalStatus: row.order_operational_status, paymentMethod: row.order_payment_method } : undefined,
+    linkedOrder: ['ADMINISTRATOR', 'CLIENT', 'PARTNER'].includes(role) && row.order_id ? { id: row.order_id, commercialNumber: row.order_commercial_number, financialStatus: row.order_financial_status, operationalStatus: row.order_operational_status, paymentMethod: row.order_payment_method } : undefined,
   }
 }
 
