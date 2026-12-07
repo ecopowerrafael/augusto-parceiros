@@ -1440,3 +1440,7 @@ Implementação em branch dedicada. A validação visual responsiva e a homologa
 
 - Interface compacta do cliente refinada na branch `fix/0-11-38-client-navigation-polish`.
 - Homologação visual em navegador real ainda pendente.
+# 0.11.39 — experiência de regularizações do cliente
+
+- Em desenvolvimento na branch `fix/0-11-39-client-navigation-polish`: listagem em cards, indicadores, ações de pendência e navegação persistente no acompanhamento.
+- Publicação na `main` e homologação visual online ainda pendentes.

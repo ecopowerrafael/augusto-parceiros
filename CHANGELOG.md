@@ -1267,3 +1267,8 @@
 - Separa o endereço em uma seção própria e reduz a lista de documentos recebidos.
 - Ajusta a navegação do pedido para Resumo, Documentos, Andamento e Mais.
 
+# 0.11.39
+
+- Refinada a experiência de regularizações do cliente com cards, indicadores, ações contextuais e navegação inferior persistente no acompanhamento.
+- Corrigida a contagem de pendências para não duplicar a procuração gerada e adicionadas estatísticas agregadas de acompanhamento.
+

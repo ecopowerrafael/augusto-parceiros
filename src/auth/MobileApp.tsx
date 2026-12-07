@@ -89,7 +89,8 @@ export function MobileNavigationDrawer({ role, open, onClose, onLogout }: { role
 }
 
 export function MobileBottomNavigation({ role, onMore }: { role: MobileRole; onMore: () => void }) {
-  return <nav className="mobile-app-bottom-nav" aria-label="Navegação inferior">{bottomNavigation(role).map(({ href, label, icon: Icon, action }) => action === 'open-drawer' ? <button type="button" onClick={onMore} key={label}><Icon size={19} /><span>{label}</span></button> : <a className={window.location.pathname === href ? 'is-active' : ''} href={href} key={label}><Icon size={19} /><span>{label}</span></a>)}</nav>
+  const clientServiceRoute = role === 'CLIENT' && (window.location.pathname.startsWith('/cliente/pedido/') || window.location.pathname === '/cliente/regularizacoes')
+  return <nav className="mobile-app-bottom-nav" aria-label="Navegação inferior">{bottomNavigation(role).map(({ href, label, icon: Icon, action }) => action === 'open-drawer' ? <button type="button" onClick={onMore} key={label}><Icon size={19} /><span>{label}</span></button> : <a className={href === '/servicos' && clientServiceRoute || window.location.pathname === href ? 'is-active' : ''} href={href} key={label}><Icon size={19} /><span>{label}</span></a>)}</nav>
 }
 
 export function DashboardShortcutGrid({ children }: { children: ReactNode }) {

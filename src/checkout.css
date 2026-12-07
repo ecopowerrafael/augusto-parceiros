@@ -247,3 +247,23 @@
 .client-order-more-option:hover, .client-order-more-option:focus-visible { border-color: var(--dm-blue); color: var(--dm-blue); }
 .document-journey-signature-pending { margin: 8px 0; padding: 10px 0; border-block: 1px solid var(--dm-line); }
 @media (max-width: 640px) { .client-order-summary-compact { grid-template-columns: 1fr; } .client-order-next-action { align-items: stretch; flex-direction: column; } }
+.client-order-app-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -2px 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--dm-line); color: var(--dm-muted); font-size: .86rem; }
+.client-order-back-link { color: var(--dm-blue); font-weight: 700; text-decoration: none; }
+.client-regularizations-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 12px; margin: 18px 0; }
+.client-regularization-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+.client-regularization-summary > div { display: grid; gap: 3px; padding: 12px 14px; border: 1px solid var(--dm-line); border-radius: 12px; background: var(--dm-card); }
+.client-regularization-summary strong { color: var(--dm-blue); font-size: 1.45rem; }
+.client-regularization-summary span { color: var(--dm-muted); font-size: .82rem; }
+.client-regularization-grid { display: grid; gap: 12px; }
+.client-regularization-card { display: grid; gap: 12px; padding: 15px; border: 1px solid var(--dm-line); border-radius: 14px; background: var(--dm-card); box-shadow: 0 3px 12px rgba(20, 42, 90, .06); }
+.client-regularization-card-heading, .client-regularization-card-meta, .client-regularization-progress, .client-regularization-card-footer { display: flex; align-items: center; gap: 10px; }
+.client-regularization-card-heading > div { display: grid; gap: 2px; min-width: 0; }
+.client-regularization-card-heading strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.client-regularization-card-heading small, .client-regularization-card-footer small { color: var(--dm-muted); }
+.client-regularization-icon { display: grid; width: 38px; height: 38px; place-items: center; flex: 0 0 auto; border-radius: 10px; background: var(--dm-blue-soft); color: var(--dm-blue); }
+.client-regularization-chevron { margin-left: auto; color: var(--dm-muted); font-size: 1.35rem; }
+.client-regularization-card-meta, .client-regularization-progress { justify-content: space-between; font-size: .9rem; }
+.client-regularization-card-meta strong.is-confirmed { color: #087f3d; }
+.client-regularization-progress { padding-top: 10px; border-top: 1px solid var(--dm-line); color: var(--dm-muted); }
+.client-regularization-card-footer { justify-content: space-between; padding-top: 2px; }
+@media (max-width: 640px) { .client-regularizations-toolbar { grid-template-columns: 1fr; } .client-regularization-summary { gap: 6px; } .client-regularization-summary > div { padding: 10px; } .client-regularization-summary strong { font-size: 1.2rem; } .client-regularization-summary span { font-size: .72rem; } .client-regularization-card-meta, .client-regularization-progress { align-items: flex-start; flex-direction: column; gap: 4px; } .client-regularization-card-footer { align-items: stretch; flex-direction: column; } .client-regularization-card-footer .auth-button { text-align: center; } }
