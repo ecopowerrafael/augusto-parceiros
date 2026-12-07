@@ -24,7 +24,7 @@ describe('MercadoPagoCardBrick', () => {
   })
 
   it('organiza o pedido em seções internas e calcula a pendência documental real', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({
       order: { commercialNumber: 'OS-2026-000001', serviceName: 'Regularização de motor', vehiclePlate: 'ABC1D23', operationalStatus: 'IN_ANALYSIS', financialStatus: 'PAID', totalCents: 16000 },
       requestedDocuments: [{ documentCode: 'CRLV', name: 'CRLV', requirementType: 'REQUIRED' }],
       operationalRequests: [{ id: 'request-1', documentCode: 'CRLV', documentName: 'CRLV', status: 'PENDING', requirementType: 'REQUIRED' }],
@@ -33,9 +33,9 @@ describe('MercadoPagoCardBrick', () => {
     render(<OrderTrackingPage orderId="order-1" />)
     await waitFor(() => expect(screen.getByText('Resumo do pedido')).toBeTruthy())
     expect(screen.getByRole('tab', { name: /Documentos/ }).textContent).toContain('1')
-    expect(screen.queryByText('Orçamento contratado')).toBeNull()
-    fireEvent.click(screen.getByRole('tab', { name: /Orçamento/ }))
-    expect(screen.getByText('Orçamento contratado')).toBeTruthy()
-    expect(screen.queryByText('Resumo do pedido')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Orçamento contratado' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: /Mais/ }))
+    expect(screen.getByRole('heading', { name: 'Orçamento contratado' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Resumo do pedido' })).toBeNull()
   })
 })

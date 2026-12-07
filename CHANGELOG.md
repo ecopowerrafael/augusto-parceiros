@@ -1257,3 +1257,9 @@
 - Mantém a conferência documental manual acessível após leitura parcial ou falha do OCR.
 - Ajusta o layout compacto dos PDFs de procuração, preservando conteúdo e assinatura.
 
+## 0.11.37
+
+- Compacta a central documental e apresenta a procuração conforme o estado persistido.
+- Separa o endereço em uma seção própria e reduz a lista de documentos recebidos.
+- Ajusta a navegação do pedido para Resumo, Documentos, Andamento e Mais.
+

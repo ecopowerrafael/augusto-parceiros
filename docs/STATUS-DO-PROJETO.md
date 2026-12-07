@@ -1433,3 +1433,6 @@ A versão foi atualizada para `0.11.13` no pacote, lockfile e manifest. A homolo
 ## 0.11.36 — jornada do cliente e apresentação documental
 
 Implementação em branch dedicada. A validação visual autenticada e a confirmação online permanecem pendentes.
+## 0.11.37 — central documental compacta
+
+Implementação em branch dedicada. A validação visual responsiva e a homologação online permanecem pendentes.
