@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.38
+
+- Refinada a jornada compacta do cliente: abas isoladas, menu Mais por opção, pendências documentais coerentes e ações de procuração reorganizadas.
+
 ## 0.11.35
 
 - Corrigido o erro de geração de procuração do cliente: documentos gerados agora registram corretamente o usuário responsável no campo `uploaded_by`, conforme o contrato da Migration 028.

@@ -236,3 +236,14 @@
 .compact-address-form input { width: 100%; box-sizing: border-box; }
 .client-order-more { display: grid; gap: 12px; }
 @media (max-width: 640px) { .client-order-journey { width: min(100% - 16px, 960px); } .client-order-journey > .checkout-card { padding: 12px; } .client-order-heading { display: grid; gap: 8px; } .client-order-status { min-width: 0; display: flex; justify-content: space-between; gap: 8px; } .client-order-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .client-order-tabs button { justify-content: center; padding-inline: 4px; font-size: .75rem; } .client-order-tab-badge { min-width: 17px; height: 17px; } .document-review-grid { grid-template-columns: 1fr; } .document-journey-actions .auth-button { flex: 1 1 auto; } .compact-document-row { align-items: flex-start; } .compact-document-row .auth-button { font-size: .78rem; padding-inline: 8px; } .compact-address-form > div:first-child { grid-template-columns: 1fr; } }
+
+.client-order-summary-compact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.client-order-summary-compact > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--dm-line); border-radius: 10px; background: var(--dm-bg); }
+.client-order-summary-compact span { color: var(--dm-muted); font-size: .78rem; }
+.client-order-next-action { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 10px 12px; border-left: 3px solid var(--dm-blue); background: var(--dm-blue-soft); }
+.client-order-more-menu { display: grid; gap: 8px; margin-top: 10px; }
+.client-order-more-option { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--dm-line); border-radius: 10px; background: var(--dm-card); color: var(--dm-text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.client-order-more-option::after { content: '›'; color: var(--dm-blue); font-size: 1.25rem; }
+.client-order-more-option:hover, .client-order-more-option:focus-visible { border-color: var(--dm-blue); color: var(--dm-blue); }
+.document-journey-signature-pending { margin: 8px 0; padding: 10px 0; border-block: 1px solid var(--dm-line); }
+@media (max-width: 640px) { .client-order-summary-compact { grid-template-columns: 1fr; } .client-order-next-action { align-items: stretch; flex-direction: column; } }

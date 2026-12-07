@@ -42,6 +42,12 @@ export const orderEventLabels: Record<string, string> = {
   PAYMENT_CHARGEBACK: 'Pagamento contestado',
   STATUS_CHANGED: 'Atualização de andamento',
   DOCUMENT_RECEIVED: 'Documento recebido',
+  DOCUMENT_SENT: 'Documento enviado para análise',
+  DOCUMENT_APPROVED: 'Documento aprovado',
+  DOCUMENT_REPLACEMENT_REQUIRED: 'Solicitação de substituição',
+  DOCUMENT_REJECTED: 'Documento recusado',
+  DOCUMENT_REQUESTED: 'Documento solicitado',
+  POWER_OF_ATTORNEY_GENERATED: 'Procuração gerada',
 }
 
 export function financialStatusLabel(value: unknown) {

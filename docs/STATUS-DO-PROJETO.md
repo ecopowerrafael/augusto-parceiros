@@ -1436,3 +1436,7 @@ Implementação em branch dedicada. A validação visual autenticada e a confirm
 ## 0.11.37 — central documental compacta
 
 Implementação em branch dedicada. A validação visual responsiva e a homologação online permanecem pendentes.
+# Status da versão 0.11.38
+
+- Interface compacta do cliente refinada na branch `fix/0-11-38-client-navigation-polish`.
+- Homologação visual em navegador real ainda pendente.

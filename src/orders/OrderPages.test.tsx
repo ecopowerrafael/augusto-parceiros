@@ -35,7 +35,26 @@ describe('MercadoPagoCardBrick', () => {
     expect(screen.getByRole('tab', { name: /Documentos/ }).textContent).toContain('1')
     expect(screen.queryByRole('heading', { name: 'Orçamento contratado' })).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: /Mais/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Orçamento contratado' }))
     expect(screen.getByRole('heading', { name: 'Orçamento contratado' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Resumo do pedido' })).toBeNull()
+  })
+
+  it('mantém a pendência da procuração assinada e não exibe conclusão documental indevida', async () => {
+    const payload = {
+      order: { commercialNumber: 'OS-2026-000002', serviceName: 'Regularização de motor', vehiclePlate: 'ABC1D23', operationalStatus: 'IN_ANALYSIS', financialStatus: 'PAID', totalCents: 16000 },
+      requestedDocuments: [],
+      operationalRequests: [{ id: 'signature-1', documentCode: 'POWER_OF_ATTORNEY_SIGNED', documentName: 'Procuração assinada', status: 'PENDING', requirementType: 'REQUIRED' }],
+      operationalData: { data: { endereco: { cep: '01001000', logradouro: 'Praça da Sé', numero: '1', bairro: 'Sé', municipio: 'São Paulo', uf: 'SP' } } },
+      documents: [{ id: 'generated-1', documentCode: 'POWER_OF_ATTORNEY', documentName: 'Procuração', status: 'GENERATED', direction: 'ADMIN_TO_USER' }],
+      events: [],
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    render(<OrderTrackingPage orderId="order-2" />)
+    await waitFor(() => expect(screen.getByText('Resumo do pedido')).toBeTruthy())
+    fireEvent.click(screen.getByRole('tab', { name: /Documentos/ }))
+    await waitFor(() => expect(screen.getByText('Falta enviar sua procuração assinada.')).toBeTruthy())
+    expect(screen.queryByText('Todos os documentos necessários foram enviados.')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Assinar pelo Gov.br' })).toBeTruthy()
   })
 })
