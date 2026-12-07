@@ -79,5 +79,8 @@ SELECT COUNT(*) AS existing_payments FROM `u891593158_doc`.`order_payments`;
 SELECT COUNT(*) AS existing_ledger_entries FROM `u891593158_doc`.`wallet_ledger`;
 SELECT COUNT(*) AS existing_wallets FROM `u891593158_doc`.`partner_wallet_balances`;
 SELECT COUNT(*) AS existing_withdrawals FROM `u891593158_doc`.`withdrawal_requests`;
-SELECT COUNT(*) AS existing_external_settlements FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'order_external_settlements';
+SELECT IF(COUNT(*) = 1, 'PRESENT', 'MISSING') AS external_settlements_table_state
+FROM information_schema.tables
+WHERE table_schema = 'u891593158_doc'
+  AND table_name = 'order_external_settlements';
 SELECT 'No new tables or financial rows are modified by this precheck.' AS safety_note;

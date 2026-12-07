@@ -23,15 +23,16 @@ SELECT expected.table_name,
        COALESCE(actual.column_type, 'MISSING') AS actual_type,
        COALESCE(actual.is_nullable, 'MISSING') AS actual_nullable,
        COALESCE(actual.column_default, 'MISSING') AS actual_default,
+       COALESCE(actual.normalized_default, 'SQL_NULL') AS normalized_default,
        CASE
          WHEN actual.column_name IS NULL THEN 'MISSING'
          WHEN expected.type_family = 'JSON' AND LOWER(actual.column_type) NOT IN ('longtext', 'json') THEN 'TYPE_MISMATCH'
          WHEN expected.type_family <> 'JSON' AND expected.type_family = 'BIGINT_UNSIGNED' AND LOWER(actual.column_type) NOT LIKE 'bigint%unsigned' THEN 'TYPE_MISMATCH'
          WHEN expected.type_family NOT IN ('JSON', 'BIGINT_UNSIGNED') AND LOWER(actual.column_type) <> expected.expected_type THEN 'TYPE_MISMATCH'
          WHEN actual.is_nullable <> expected.expected_nullable THEN 'NULLABILITY_MISMATCH'
-         WHEN expected.expected_default IS NULL AND actual.column_default IS NOT NULL THEN 'DEFAULT_MISMATCH'
-         WHEN expected.expected_default = 'CURRENT_TIMESTAMP' AND UPPER(REPLACE(COALESCE(actual.column_default, ''), '()', '')) <> 'CURRENT_TIMESTAMP' THEN 'DEFAULT_MISMATCH'
-         WHEN expected.expected_default IS NOT NULL AND expected.expected_default <> 'CURRENT_TIMESTAMP' AND COALESCE(actual.column_default, '') <> expected.expected_default THEN 'DEFAULT_MISMATCH'
+         WHEN expected.expected_default IS NULL AND actual.normalized_default IS NOT NULL THEN 'DEFAULT_MISMATCH'
+         WHEN expected.expected_default = 'CURRENT_TIMESTAMP' AND COALESCE(actual.normalized_default, '') <> 'CURRENT_TIMESTAMP' THEN 'DEFAULT_MISMATCH'
+         WHEN expected.expected_default IS NOT NULL AND expected.expected_default <> 'CURRENT_TIMESTAMP' AND COALESCE(actual.normalized_default, '') <> UPPER(expected.expected_default) THEN 'DEFAULT_MISMATCH'
          ELSE 'PRESENT'
        END AS column_state
 FROM (
@@ -58,7 +59,15 @@ FROM (
   UNION ALL SELECT 'order_external_settlements', 'declared_at', 'datetime', 'DATETIME', 'NO', 'CURRENT_TIMESTAMP'
   UNION ALL SELECT 'order_external_settlements', 'created_at', 'datetime', 'DATETIME', 'NO', 'CURRENT_TIMESTAMP'
 ) expected
-LEFT JOIN information_schema.columns actual
+LEFT JOIN (
+  SELECT table_schema, table_name, column_name, column_type, is_nullable, column_default,
+         CASE
+           WHEN column_default IS NULL OR UPPER(TRIM(column_default)) = 'NULL' THEN NULL
+           ELSE REPLACE(REPLACE(REPLACE(REPLACE(UPPER(TRIM(column_default)), CHAR(39), ''), CHAR(34), ''), CHAR(96), ''), '()', '')
+         END AS normalized_default
+  FROM information_schema.columns
+  WHERE table_schema = 'u891593158_doc'
+) actual
   ON actual.table_schema = 'u891593158_doc'
  AND actual.table_name = expected.table_name
  AND actual.column_name = expected.column_name
