@@ -68,6 +68,19 @@ describe('revisão da procuração no cliente', () => {
     expect(screen.queryByText(/Novos dados foram identificados/i)).toBeNull()
   })
 
+  it('preserva dados já confirmados quando uma leitura posterior retorna outro valor', async () => {
+    vi.mocked(extractDocumentData)
+      .mockResolvedValueOnce({ fields: { nome: 'Nome OCR diferente', marca_modelo: 'VW GOL' }, sources: {}, text: '', method: 'PDF_TEXT' })
+      .mockResolvedValueOnce({ fields: { nome: 'Outro nome OCR', renavam: '12345678901' }, sources: {}, text: '', method: 'PDF_TEXT' })
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response)
+    render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} existingData={{ partes: { nome: 'Nome confirmado' } }} onGenerated={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
+    await waitFor(() => expect(screen.getByDisplayValue('Nome confirmado')).toBeTruthy())
+    expect(screen.queryByDisplayValue('Outro nome OCR')).toBeNull()
+    expect(screen.getByDisplayValue('VW GOL')).toBeTruthy()
+    expect(screen.getByDisplayValue('12345678901')).toBeTruthy()
+  })
+
   it('normaliza o CPF no payload e mostra erro de banco sem perder os dados', async () => {
     vi.mocked(extractDocumentData).mockResolvedValue({ fields: { nome: 'Maria da Silva', cpf: '52998224725', placa: 'ABC1D23', renavam: '12345678901', marca_modelo: 'VW GOL' }, sources: {}, text: '', method: 'PDF_TEXT' })
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
