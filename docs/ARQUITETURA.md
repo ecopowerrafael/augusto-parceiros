@@ -1,5 +1,11 @@
 # Arquitetura
 
+# 0.14.7 — calibração PDF_FORM e assinatura Gov.br
+
+- Novas calibrações de `PDF_FORM` persistem `baseline` normalizado em origem superior, enquanto campos antigos sem baseline seguem uma conversão legada explícita. O gerador usa as dimensões reais da página, métricas da fonte e ajuste de texto antes de desenhar; versões publicadas não são reescritas automaticamente.
+- O editor administrativo compartilha a mesma geometria normalizada do gerador, oferece zoom, fonte, alinhamento, ajuste fino, redimensionamento e alerta de sobreposição. A prévia definitiva continua sendo produzida pelo endpoint do gerador, não por uma camada visual paralela.
+- Os cards de procuração e declaração reutilizam o componente documental compartilhado e o asset `public/assets/assinar-govbr.png`; somente a apresentação do CTA mudou, mantendo o destino `https://assinador.iti.br/`.
+
 ## 0.14.6 — ficha operacional compartilhada e edição documental
 
 `ClientOrderAddressPanel` e `OperationalDocumentsClientPanel` compõem uma jornada única para CLIENT, PARTNER e colaboradores autorizados. O endereço é uma ficha operacional canônica: a primeira etapa consulta somente o CEP, a segunda permite revisar todos os campos e o backend persiste a confirmação em `service_order_operational_data` com `source_metadata_json`, `updated_by` e auditoria. O painel documental recebe uma atualização explícita após o salvamento, sem duplicar estado de endereço.

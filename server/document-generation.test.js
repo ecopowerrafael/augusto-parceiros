@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import { PDFDocument } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
-import { buildDocumentValues, checkDocumentEligibility, documentConsistencyIssues, generateBaseDocumentPdf, generateTextDocumentPdf } from './document-generation.js'
+import { buildDocumentValues, calculatePdfFieldBaselineY, checkDocumentEligibility, documentConsistencyIssues, formatPdfFieldValue, generateBaseDocumentPdf, generateTextDocumentPdf } from './document-generation.js'
 import { OFFICIAL_ENGINE_DECLARATION_ASSET_PATH, OFFICIAL_ENGINE_DECLARATION_FIELDS, OFFICIAL_ENGINE_DECLARATION_REQUIRED_FIELDS } from './official-document-templates.js'
 
 describe('geração documental', () => {
@@ -136,6 +136,13 @@ describe('geração documental', () => {
     expect(generated.equals(baseBytes)).toBe(false)
     expect(OFFICIAL_ENGINE_DECLARATION_REQUIRED_FIELDS).not.toContain('veiculo.renavam')
     expect(values['motor.numero_instalado']).toBe('MOTOR123')
+  })
+
+  it('usa baseline explícito, métricas de fonte e ano com dois dígitos no formulário oficial', () => {
+    const pageSize = { width: 595.28, height: 841.89 }
+    expect(formatPdfFieldValue('2026', { transform: 'YEAR_LAST_TWO' })).toBe('26')
+    expect(calculatePdfFieldBaselineY({ baseline: 0.25 }, pageSize, 0, 20, 10)).toBeCloseTo(pageSize.height * 0.75, 6)
+    expect(OFFICIAL_ENGINE_DECLARATION_FIELDS.every((field) => field.baseline !== undefined && field.height < 0.02)).toBe(true)
   })
 
   it('retém divergências materiais para revisão administrativa', () => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.7
+
+- O editor de formulários `PDF_FORM` agora usa baseline explícito, métricas reais da fonte, ajuste de ano para dois dígitos, controles de zoom/alinhamento/fonte e resize com coordenadas normalizadas. Modelos legados continuam usando o caminho de compatibilidade e modelos publicados não são alterados automaticamente.
+- A configuração inicial da declaração oficial Detran-SP foi recalibrada com caixas proporcionais, demonstração fictícia e prévia gerada pelo mesmo motor do documento final. O asset de assinatura Gov.br foi incorporado aos cards compartilhados de procuração e declaração, preservando o redirecionamento existente.
+- A validação visual final do PDF no ambiente online permanece pendente; não houve migration, SQL remoto, pagamento real ou alteração financeira.
+
 ## 0.14.6
 
 - A jornada documental mantém CLIENT, PARTNER e colaboradores autorizados no mesmo painel e na mesma política de dependências. O endereço agora começa somente pelo CEP, permite consulta explícita, fallback manual e confirmação única com número ou `S/N`.

@@ -6,6 +6,7 @@ import path from 'node:path'
 import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
 import { isEngineServiceCode, isNoInvoiceServiceCode } from './service-codes.js'
 import { formatCpf } from './cpf.js'
+import { normalizePdfFieldGeometry } from '../shared/pdf-form-layout.js'
 
 const PAGE_WIDTH = 595.28
 const PAGE_HEIGHT = 841.89
@@ -173,21 +174,35 @@ function fitPdfFieldText(value, font, field) {
   let size = Math.max(4, Number(field.fontSize) || 10)
   const minimum = Math.min(size, Math.max(4, Number(field.minFontSize) || 6))
   const maxWidth = Math.max(1, Number(field.width) || 1)
-  while (size > minimum && font.widthOfTextAtSize(clean, size) > maxWidth) size = Math.max(minimum, size - 0.25)
-  if (font.widthOfTextAtSize(clean, size) > maxWidth + 0.1) return null
+  const maxHeight = Math.max(1, Number(field.height) || 1)
+  while (size > minimum && (font.widthOfTextAtSize(clean, size) > maxWidth || font.heightAtSize(size) > maxHeight)) size = Math.max(minimum, size - 0.25)
+  if (font.widthOfTextAtSize(clean, size) > maxWidth + 0.1 || font.heightAtSize(size) > maxHeight + 0.1) return null
   return { clean, size }
+}
+
+export function formatPdfFieldValue(value, field = {}) {
+  const raw = text(value)
+  if (field.transform === 'YEAR_LAST_TWO' || field.dateTransform === 'YEAR_LAST_TWO') return /^\d{4}$/.test(raw) ? raw.slice(-2) : raw
+  return raw
+}
+
+export function calculatePdfFieldBaselineY(field, pageSize, boxTop, boxHeight, fontSize) {
+  if (Number.isFinite(Number(field.baseline))) return Math.max(0, Math.min(pageSize.height, pageSize.height - (Number(field.baseline) + (Number(field.verticalOffset) || 0)) * pageSize.height))
+  // Legacy templates did not persist a baseline. Keep their conversion stable while all new/default fields use the explicit baseline path.
+  const legacyOffsetPoints = 8
+  return pageSize.height - (pageSize.height - boxTop - boxHeight + Math.max(0, (boxHeight - fontSize) / 2) + legacyOffsetPoints)
 }
 
 export async function overlayPdfFields({ pdf, values = {}, pdfFields = [] } = {}) {
   const pages = pdf.getPages(); const embeddedFont = await pdf.embedFont(StandardFonts.Helvetica)
   for (const field of pdfFields) {
-      const value = values?.[field.key]
+      const value = formatPdfFieldValue(values?.[field.key], field)
       if (value === undefined || value === null || !text(value)) continue
       const page = pages[Math.max(0, Number(field.page) || 0)]
       if (!page) throw Object.assign(new Error('DOCUMENT_TEMPLATE_PAGE_NOT_FOUND'), { code: 'DOCUMENT_TEMPLATE_PAGE_NOT_FOUND', field: field.key })
-      const pageSize = page.getSize(); const boxWidth = Math.max(1, Math.min(pageSize.width, Number(field.width) * pageSize.width)); const boxHeight = Math.max(1, Math.min(pageSize.height, Number(field.height) * pageSize.height)); const boxX = Math.max(0, Math.min(pageSize.width - boxWidth, Number(field.x) * pageSize.width)); const boxTop = Math.max(0, Math.min(pageSize.height - boxHeight, Number(field.y) * pageSize.height)); const fitted = fitPdfFieldText(value, embeddedFont, { ...field, width: boxWidth });
+      const pageSize = page.getSize(); const geometry = normalizePdfFieldGeometry(field); const boxWidth = Math.max(1, Math.min(pageSize.width, Number(geometry.width) * pageSize.width)); const boxHeight = Math.max(1, Math.min(pageSize.height, Number(geometry.height) * pageSize.height)); const boxX = Math.max(0, Math.min(pageSize.width - boxWidth, Number(geometry.x) * pageSize.width)); const boxTop = Math.max(0, Math.min(pageSize.height - boxHeight, Number(geometry.y) * pageSize.height)); const fitted = fitPdfFieldText(value, embeddedFont, { ...geometry, width: boxWidth, height: boxHeight });
       if (!fitted) throw Object.assign(new Error('DOCUMENT_PDF_FIELD_OVERFLOW'), { code: 'DOCUMENT_PDF_FIELD_OVERFLOW', field: field.key })
-      const textWidth = embeddedFont.widthOfTextAtSize(fitted.clean, fitted.size); const align = field.align === 'right' ? 'right' : field.align === 'center' ? 'center' : 'left'; const x = align === 'right' ? boxX + boxWidth - textWidth : align === 'center' ? boxX + (boxWidth - textWidth) / 2 : boxX; const y = pageSize.height - boxTop - boxHeight + Math.max(0, (boxHeight - fitted.size) / 2) + 8;
+      const textWidth = embeddedFont.widthOfTextAtSize(fitted.clean, fitted.size); const align = geometry.align === 'right' ? 'right' : geometry.align === 'center' ? 'center' : 'left'; const x = align === 'right' ? boxX + boxWidth - textWidth : align === 'center' ? boxX + (boxWidth - textWidth) / 2 : boxX; const y = calculatePdfFieldBaselineY(geometry, pageSize, boxTop, boxHeight, fitted.size);
       page.drawText(fitted.clean, { x, y, size: fitted.size, font: embeddedFont, color: rgb(0.05, 0.05, 0.05), maxWidth: boxWidth })
   }
   return pdf

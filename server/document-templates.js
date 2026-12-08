@@ -11,6 +11,7 @@ import { buildDocumentValues, generateDocumentPdf } from './document-generation.
 import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
 import { OFFICIAL_ENGINE_DECLARATION_ASSET_PATH, OFFICIAL_ENGINE_DECLARATION_CODE, OFFICIAL_ENGINE_DECLARATION_NAME, OFFICIAL_ENGINE_DECLARATION_REQUIRED_FIELDS, OFFICIAL_ENGINE_DECLARATION_SERVICE_CODES, OFFICIAL_ENGINE_DECLARATION_UF, officialEngineDeclarationConfig, parsePdfTemplateConfig, PDF_FORM_FORMAT } from './official-document-templates.js'
 import { INITIAL_POWER_OF_ATTORNEY_CODE, INITIAL_POWER_OF_ATTORNEY_CONTENT, INITIAL_POWER_OF_ATTORNEY_NAME, INITIAL_POWER_OF_ATTORNEY_REQUIRED_FIELDS, INITIAL_POWER_OF_ATTORNEY_SERVICE_CODES, INITIAL_POWER_OF_ATTORNEY_SERVICE_LABELS } from './power-of-attorney-template.js'
+import { normalizePdfFieldGeometry } from '../shared/pdf-form-layout.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const statuses = new Set(['DRAFT', 'PUBLISHED', 'INACTIVE'])
@@ -22,8 +23,26 @@ const pdfConfigFromRow = (row) => parsePdfTemplateConfig(row.variables_json)
 const view = (row) => { const pdfConfig = pdfConfigFromRow(row); return { id: row.id, code: row.code, name: row.name, documentType: row.document_type, serviceCodes: parseJson(row.service_codes_json), ufCode: row.uf_code, contentText: row.content_text, format: pdfConfig?.format || 'TEXT', variables: Array.isArray(pdfConfig?.variables) ? pdfConfig.variables : (Array.isArray(pdfConfig) ? pdfConfig : parseJson(row.variables_json)), pdfFields: Array.isArray(pdfConfig?.fields) ? pdfConfig.fields : [], pdfSource: pdfConfig?.source || null, baseFileStorageKey: row.base_file_storage_key || null, requiredFields: parseJson(row.required_fields_json), version: Number(row.version_no), status: row.status, createdAt: row.created_at, updatedAt: row.updated_at, publishedAt: row.published_at } }
 const representativeView = (row) => row ? ({ id: row.id, fullName: row.full_name, cpf: row.cpf, rg: row.rg, address: row.address, profession: row.profession, maritalStatus: row.marital_status, nationality: row.nationality, issuingAuthority: row.issuing_authority, issuingUf: row.issuing_uf, cep: row.cep, street: row.street, addressNumber: row.address_number, complement: row.complement, neighborhood: row.neighborhood, municipality: row.municipality, addressUf: row.address_uf, email: row.email, phone: row.phone, isActive: Boolean(row.is_active), updatedAt: row.updated_at }) : null
 const initialServiceOptions = INITIAL_POWER_OF_ATTORNEY_SERVICE_CODES.map((code) => ({ code, name: INITIAL_POWER_OF_ATTORNEY_SERVICE_LABELS[code] || code }))
-const previewValues = buildDocumentValues({ order: { service_code: 'ENGINE_REGISTRATION', service_name: 'Cadastro de motor', vehicle_plate: 'ABC1D23' }, operationalData: { partes: { nome: 'Maria Exemplo', cpf: '529.982.247-25', rg: '12.345.678-9' }, endereco: { logradouro: 'Rua dos Exemplos', numero: '100', bairro: 'Centro', municipio: 'São Paulo', uf: 'SP', cep: '01000-000' }, veiculo: { marca: 'Marca Exemplo', modelo: 'Modelo Demonstrativo', placa: 'ABC1D23', renavam: '12345678901', chassi: '9BWZZZ377VT004251', ano_fabricacao: '2020', ano_modelo: '2021' } }, representative: { full_name: 'Representante Exemplo', cpf: '111.444.777-35', rg: '98.765.432-1', nationality: 'Brasileiro', marital_status: 'Casado', profession: 'Despachante', issuing_authority: 'SSP', issuing_uf: 'SP', address: 'Avenida Institucional, nº 200, São Paulo/SP' }, process: { cidade: 'São Paulo', data: '1º de janeiro de 2026' } })
-const normalizePdfFields = (fields) => Array.isArray(fields) ? fields.map((field) => ({ key: String(field.key || '').trim(), label: String(field.label || field.key || '').trim().slice(0, 120), page: Math.max(0, Number(field.page) || 0), x: Math.min(1, Math.max(0, Number(field.x) || 0)), y: Math.min(1, Math.max(0, Number(field.y) || 0)), width: Math.min(1, Math.max(0.005, Number(field.width) || 0.005)), height: Math.min(1, Math.max(0.005, Number(field.height) || 0.005)), fontSize: Math.min(48, Math.max(4, Number(field.fontSize) || 10)), minFontSize: Math.min(24, Math.max(4, Number(field.minFontSize) || 6)), align: ['left', 'center', 'right'].includes(String(field.align)) ? String(field.align) : 'left', applicable: field.applicable ? String(field.applicable).slice(0, 40) : null })).filter((field) => allowedVariables.has(field.key)) : []
+const previewValues = buildDocumentValues({ order: { service_code: 'ENGINE_REGISTRATION', service_name: 'Cadastro de motor', vehicle_plate: 'ABC1D23' }, operationalData: { partes: { nome: 'João Augusto da Silva', cpf: '000.000.000-00', rg: '12.345.678-9', orgao_expedidor: 'SSP/SP' }, endereco: { logradouro: 'Rua das Flores', numero: '1402', complemento: 'Sala 2', bairro: 'Centro', municipio: 'Barueri', uf: 'SP', cep: '06400-000' }, veiculo: { marca: 'Volkswagen', modelo: 'Gol 1.0', placa: 'ABC1D23', renavam: '12345678901', chassi: '9BWZZZ377VT004251', ano_fabricacao: '2020', ano_modelo: '2021' }, motor: { numero_instalado: 'MOTOR ABC123' } }, representative: { full_name: 'Representante Exemplo', cpf: '111.444.777-35', rg: '98.765.432-1', nationality: 'Brasileiro', marital_status: 'Casado', profession: 'Despachante', issuing_authority: 'SSP', issuing_uf: 'SP', address: 'Avenida Institucional, nº 200, São Paulo/SP' }, process: { cidade: 'Barueri', data: '2026-12-08' } })
+const normalizePdfFields = (fields) => Array.isArray(fields) ? fields.map((field) => {
+  const geometry = normalizePdfFieldGeometry(field)
+  return {
+    key: String(field.key || '').trim(),
+    label: String(field.label || field.key || '').trim().slice(0, 120),
+    page: Math.max(0, Number(field.page) || 0),
+    x: geometry.x,
+    y: geometry.y,
+    width: geometry.width,
+    height: geometry.height,
+    fontSize: Math.min(48, Math.max(4, Number(field.fontSize) || 10)),
+    minFontSize: Math.min(24, Math.max(4, Number(field.minFontSize) || 6)),
+    align: ['left', 'center', 'right'].includes(String(field.align)) ? String(field.align) : 'left',
+    ...(geometry.baseline === undefined ? {} : { baseline: geometry.baseline }),
+    ...(geometry.verticalOffset === undefined ? {} : { verticalOffset: geometry.verticalOffset }),
+    ...(['YEAR_LAST_TWO'].includes(String(field.transform || field.dateTransform)) ? { transform: 'YEAR_LAST_TWO' } : {}),
+    applicable: field.applicable ? String(field.applicable).slice(0, 40) : null
+  }
+}).filter((field) => allowedVariables.has(field.key)) : []
 export function normalizeDocumentTemplateInput(input = {}) {
   const format = String(input.format || 'TEXT').toUpperCase()
   const isPdfForm = format === PDF_FORM_FORMAT

@@ -9,7 +9,7 @@ export const OFFICIAL_ENGINE_DECLARATION_SERVICE_CODES = ['ENGINE_REGISTRATION',
 export const OFFICIAL_ENGINE_DECLARATION_ASSET_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'assets', 'declaracao-procedencia-licita-detran-sp.pdf')
 
 // Coordinates use a normalized top-left origin so the same mapping works at any PDF resolution.
-export const OFFICIAL_ENGINE_DECLARATION_FIELDS = [
+const officialEngineDeclarationRawFields = [
   { key: 'requerente.nome', label: 'Nome completo', x: 0.09, y: 0.218, width: 0.84, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
   { key: 'requerente.nome_social', label: 'Nome social (opcional)', x: 0.24, y: 0.249, width: 0.70, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
   { key: 'requerente.rg', label: 'RG', x: 0.19, y: 0.266, width: 0.27, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
@@ -33,6 +33,19 @@ export const OFFICIAL_ENGINE_DECLARATION_FIELDS = [
   { key: 'processo.mes', label: 'Mês', x: 0.60, y: 0.775, width: 0.24, height: 0.032, fontSize: 10, minFontSize: 6, align: 'center' },
   { key: 'processo.ano', label: 'Ano', x: 0.83, y: 0.775, width: 0.10, height: 0.032, fontSize: 10, minFontSize: 6, align: 'center' }
 ]
+
+// The initial official mapping stores the text baseline explicitly. This keeps the editor's top-left coordinates and pdf-lib's bottom-left coordinates in one versioned contract.
+export const OFFICIAL_ENGINE_DECLARATION_FIELDS = officialEngineDeclarationRawFields.map((field) => ({
+  ...field,
+  ...(field.key === 'endereco.numero' ? { x: 0.10 } : {}),
+  ...(field.key === 'endereco.municipio' ? { x: 0.18 } : {}),
+  ...(field.key === 'veiculo.marca_modelo' ? { x: 0.20 } : {}),
+  ...(field.key === 'veiculo.chassi' ? { x: 0.12 } : {}),
+  ...(field.key === 'processo.ano' ? { x: 0.825, width: 0.06, align: 'left', transform: 'YEAR_LAST_TWO' } : {}),
+  ...(field.key === 'processo.mes' ? { x: 0.60, width: 0.20, align: 'left' } : {}),
+  height: 0.019,
+  baseline: Number((field.y + (Number(field.fontSize) <= 9 ? 0.009 : 0.010)).toFixed(6))
+}))
 
 export const OFFICIAL_ENGINE_DECLARATION_REQUIRED_FIELDS = [
   'requerente.nome',

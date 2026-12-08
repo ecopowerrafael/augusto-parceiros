@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.14.7 — calibração precisa de formulários PDF oficiais
+
+- Implementação na branch `fix/0-14-7-pdf-form-calibration`; sem merge na `main`, deploy ou SQL remoto nesta etapa.
+- O gerador `PDF_FORM` usa baseline explícito para novas calibrações, métricas de altura da fonte e ajuste `YEAR_LAST_TWO` para o campo do ano impresso após o prefixo `20`. Templates antigos sem baseline permanecem no caminho de compatibilidade e versões publicadas continuam imutáveis.
+- O editor administrativo oferece prévia com/sem guias, zoom, coordenadas com precisão interna, fonte mínima, alinhamento, ajuste fino, resize, aviso de sobreposição e valores fictícios alinhados ao gerador. A prévia definitiva continua sendo o PDF produzido pelo endpoint administrativo.
+- O botão textual de assinatura foi substituído pelo asset `public/assets/assinar-govbr.png` no componente compartilhado de documentos, para cliente e parceiro, com alt text, hover e responsividade.
+- Validação visual autenticada com o formulário oficial e homologação online permanecem pendentes; não foram executados SQLs, migrations, pagamentos ou APIs pagas.
+
 ## 0.14.6 — endereço e dados documentais compartilhados
 
 - Implementação na branch `fix/0-14-6-document-workflow-shared`; sem merge na `main`, deploy ou SQL remoto nesta etapa.
