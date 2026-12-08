@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.14.8 — refinamento dos CTAs documentais e do calibrador
+
+- Publicação preparada na branch `fix/0-14-7-document-cta-calibration-polish`, derivada da versão 0.14.7.
+- O botão Gov.br é o CTA principal quando disponível, com arte proporcional no desktop/mobile; os demais controles usam hierarquia secundária e composição responsiva compartilhada por CLIENT/PARTNER.
+- O calibrador usa contornos visuais menores e de baixo impacto, preservando a geometria salva e o caminho de compatibilidade dos modelos antigos.
+- Não houve alteração de regras, OCR, pagamentos, migrations, SQL remoto, credenciais ou dados históricos.
+
 ## 0.14.7 — calibração precisa de formulários PDF oficiais
 
 - Implementação na branch `fix/0-14-7-pdf-form-calibration`; sem merge na `main`, deploy ou SQL remoto nesta etapa.

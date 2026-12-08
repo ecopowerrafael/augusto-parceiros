@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.8
+
+- Refinamento visual dos cards documentais: o CTA Gov.br ganhou destaque principal e escala proporcional, enquanto visualizar, baixar, editar e enviar assinatura ficaram em hierarquia secundária responsiva.
+- O overlay do calibrador PDF ficou mais fino e discreto sem alterar coordenadas persistidas, modelos publicados, histórico ou compatibilidade legada.
+- Não houve alteração de regras documentais/financeiras, OCR, migrations, SQL remoto, credenciais ou pagamentos.
+
 ## 0.14.7
 
 - O editor de formulários `PDF_FORM` agora usa baseline explícito, métricas reais da fonte, ajuste de ano para dois dígitos, controles de zoom/alinhamento/fonte e resize com coordenadas normalizadas. Modelos legados continuam usando o caminho de compatibilidade e modelos publicados não são alterados automaticamente.
