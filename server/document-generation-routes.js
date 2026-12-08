@@ -8,6 +8,7 @@ import { buildDocumentValues, checkDocumentEligibility, generateDocumentPdf, isL
 import { assertPrivateStoragePath, privateDocumentsRoot } from './private-storage.js'
 import { formatCpf } from './cpf.js'
 import { isPartnerOperationalOrder } from './operational-access.js'
+import { documentGenerationAvailability, operationalDocumentJourney } from './operational-documents.js'
 import { PDF_FORM_FORMAT, parsePdfTemplateConfig } from './official-document-templates.js'
 import { validateInstalledEngineNumber } from '../shared/document-field-rules.js'
 
@@ -50,6 +51,12 @@ async function loadAuthorizedRecipients(pool, order) {
 async function hasAcceptedEcv(pool, orderId) {
   const [[row]] = await pool.execute("SELECT d.id FROM service_order_documents d LEFT JOIN service_order_document_requests r ON r.id = d.request_id WHERE d.order_id = ? AND d.document_code IN ('ECV_REPORT', 'INSPECTION_REPORT') AND d.direction = 'CLIENT_TO_TEAM' AND d.status IN ('RECEIVED', 'APPROVED') AND (r.id IS NULL OR r.status IN ('RECEIVED', 'APPROVED')) ORDER BY d.created_at DESC LIMIT 1", [orderId])
   return Boolean(row)
+}
+
+async function loadOperationalDocumentJourney(pool, order) {
+  const [requests] = await pool.execute('SELECT document_code, requirement_type, status FROM service_order_document_requests WHERE order_id = ?', [order.id])
+  const [documents] = await pool.execute('SELECT document_code, status, direction FROM service_order_documents WHERE order_id = ?', [order.id])
+  return operationalDocumentJourney({ order, requests, documents })
 }
 
 async function loadAuthorizedClientOrder(pool, request, orderId) {
@@ -171,6 +178,9 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     if (order.financial_status !== 'PAID' || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_NOT_AVAILABLE' })
     if (!POWER_OF_ATTORNEY_SERVICES.has(String(order.service_code || '').toUpperCase())) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_SERVICE_NOT_ELIGIBLE' })
+    const journey = await runGenerationDbStep(request, 'check_document_dependencies', () => loadOperationalDocumentJourney(pool, order))
+    const dependency = documentGenerationAvailability({ documentType: 'POWER_OF_ATTORNEY', journey })
+    if (!dependency.available) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_DEPENDENCIES_PENDING', missing: dependency.missing, message: 'Envie o CRLV e o documento de identificação antes de gerar a procuração.' })
     const [publishedTemplates] = await runGenerationDbStep(request, 'load_published_template', () => pool.execute("SELECT * FROM document_templates WHERE document_type = 'POWER_OF_ATTORNEY' AND status = 'PUBLISHED' ORDER BY version_no DESC, published_at DESC"))
     const template = publishedTemplates.find((candidate) => { const serviceCodes = parseJson(candidate.service_codes_json, []); return !serviceCodes.length || serviceCodes.includes(order.service_code) })
     if (!template) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar um modelo publicado compatível com este serviço.' })
@@ -222,6 +232,9 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     if (order.financial_status !== 'PAID' || ['COMPLETED', 'CANCELLED'].includes(String(order.operational_status || '').toUpperCase())) return response.status(409).json({ error: 'LEGAL_DECLARATION_NOT_AVAILABLE' })
     if (!ORIGIN_DECLARATION_SERVICES.has(String(order.service_code || '').toUpperCase())) return response.status(422).json({ error: 'LEGAL_DECLARATION_SERVICE_NOT_ELIGIBLE' })
+    const journey = await runGenerationDbStep(request, 'check_document_dependencies', () => loadOperationalDocumentJourney(pool, order))
+    const dependency = documentGenerationAvailability({ documentType: 'LEGAL_DECLARATION', journey })
+    if (!dependency.available) return response.status(409).json({ error: 'LEGAL_DECLARATION_DEPENDENCIES_PENDING', missing: dependency.missing, message: 'Envie o CRLV, o documento de identificação e o laudo ECV antes de gerar a declaração.' })
     const [publishedTemplates] = await runGenerationDbStep(request, 'load_published_template', () => pool.execute("SELECT * FROM document_templates WHERE document_type = 'LEGAL_DECLARATION' AND status = 'PUBLISHED' ORDER BY version_no DESC, published_at DESC"))
     const template = publishedTemplates.find((candidate) => { const serviceCodes = parseJson(candidate.service_codes_json, []); return !serviceCodes.length || serviceCodes.includes(order.service_code) })
     if (!template) return response.status(409).json({ error: 'LEGAL_DECLARATION_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar um modelo publicado de declaração de procedência lícita compatível com este serviço.' })

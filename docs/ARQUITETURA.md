@@ -1,5 +1,11 @@
 # Arquitetura
 
+## 0.14.5 — jornada documental compartilhada por dependências
+
+`server/operational-documents.js` concentra a política `operationalDocumentJourney`, separando exigência persistida, etapa liberada, pendência executável e conclusão. As rotas de acompanhamento e geração consultam essa mesma política; o frontend não libera uma etapa apenas por ocultação visual.
+
+`OperationalDocumentsClientPanel` é o componente compartilhado de CLIENT, PARTNER e colaboradores autorizados. `CLIENT_CHECKOUT`, `PARTNER_CUSTOMER_PAYMENT_LINK` e `PARTNER_NET_PAYMENT` percorrem as mesmas dependências; somente autorização, navegação e linguagem distinguem os perfis. CRLV e identificação liberam a procuração, e CRLV, identificação e ECV liberam a declaração. `ENGINE_INVOICE` permanece imediato quando a condição contratada exigir. Exigências futuras continuam persistidas no checklist, sem inflar o contador de ações disponíveis.
+
 ## 0.11.6 — automação documental sem nova estrutura
 
 A procuração reutiliza `service_order_document_requests`, `service_order_documents`, `document_templates`, `document_representatives`, `document_generation_records`, eventos, auditoria e `service_order_tasks`. A reconciliação ocorre ao consultar o pedido e é idempotente; não há executor de migration no startup. O detalhe administrativo dedicado apenas organiza os painéis existentes em guias, preservando a autoridade do backend.

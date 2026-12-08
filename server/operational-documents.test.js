@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { documentRequestView, normalizeDocumentPurpose, normalizeDocumentRequest, normalizeOperationalData, operationalChecklist, operationalDocumentGroups } from './operational-documents.js'
+import { documentGenerationAvailability, documentRequestView, normalizeDocumentPurpose, normalizeDocumentRequest, normalizeOperationalData, operationalChecklist, operationalDocumentGroups, operationalDocumentJourney, operationalNextAction } from './operational-documents.js'
 
 describe('centro documental operacional', () => {
   it('aceita apenas finalidades documentais conhecidas', () => {
@@ -34,5 +34,60 @@ describe('centro documental operacional', () => {
 
   it('mantém a ficha operacional separada e limitada aos grupos previstos', () => {
     expect(normalizeOperationalData({ data: { veiculo: { placa: 'AAA0000' }, segredo: { token: 'x' } }, sourceMetadata: { veiculo: { source: 'CRLV' } } })).toEqual({ data: { veiculo: { placa: 'AAA0000' } }, sourceMetadata: { veiculo: { source: 'CRLV' } } })
+  })
+
+  it('mantém exigências futuras no checklist, mas só conta etapas executáveis', () => {
+    const requests = [
+      { documentCode: 'VEHICLE_REGISTRATION', status: 'PENDING', requirementType: 'REQUIRED' },
+      { documentCode: 'OWNER_IDENTIFICATION', status: 'PENDING', requirementType: 'REQUIRED' },
+      { documentCode: 'POWER_OF_ATTORNEY', status: 'PENDING', requirementType: 'REQUIRED' },
+      { documentCode: 'ENGINE_ORIGIN_DECLARATION', status: 'PENDING', requirementType: 'REQUIRED' },
+      { documentCode: 'ECV_REPORT', status: 'PENDING', requirementType: 'REQUIRED' },
+    ]
+    const journey = operationalDocumentJourney({ order: { financial_status: 'PAID' }, configuredDocuments: requests, requests, documents: [] })
+    expect(journey).toMatchObject({ pendingCount: 3, futurePendingCount: 2, powerOfAttorney: { available: false }, declaration: { available: false } })
+    expect(operationalChecklist({ configuredDocuments: requests, requests, journey })).toMatchObject({ requiredCount: 5, pendingCount: 3, internalPendingCount: 5, futurePendingCount: 2, complete: false })
+    expect(operationalNextAction({ order: { financial_status: 'PAID' }, checklist: { pendingCount: 3 }, requests, journey })).toMatchObject({ code: 'DOCUMENTS' })
+  })
+
+  it('libera procuração após CRLV e identificação, mas mantém declaração bloqueada até ECV', () => {
+    const requests = [
+      { documentCode: 'VEHICLE_REGISTRATION', status: 'RECEIVED', requirementType: 'REQUIRED' },
+      { documentCode: 'OWNER_IDENTIFICATION', status: 'RECEIVED', requirementType: 'REQUIRED' },
+      { documentCode: 'POWER_OF_ATTORNEY', status: 'PENDING', requirementType: 'REQUIRED' },
+      { documentCode: 'ENGINE_ORIGIN_DECLARATION', status: 'PENDING', requirementType: 'REQUIRED' },
+      { documentCode: 'ECV_REPORT', status: 'PENDING', requirementType: 'REQUIRED' },
+    ]
+    const documents = [{ documentCode: 'VEHICLE_REGISTRATION', status: 'RECEIVED' }, { documentCode: 'OWNER_IDENTIFICATION', status: 'RECEIVED' }]
+    const journey = operationalDocumentJourney({ order: { financial_status: 'PAID' }, configuredDocuments: requests, requests, documents })
+    expect(journey.powerOfAttorney.available).toBe(true)
+    expect(journey.declaration.available).toBe(false)
+    expect(journey.availableRequestCodes).toContain('POWER_OF_ATTORNEY')
+    expect(journey.blockedRequestCodes).toContain('ENGINE_ORIGIN_DECLARATION')
+  })
+
+  it('libera a declaração após os três documentos e não cria dependência de endereço para upload', () => {
+    const requests = [
+      { documentCode: 'VEHICLE_REGISTRATION', status: 'RECEIVED', requirementType: 'REQUIRED' },
+      { documentCode: 'OWNER_IDENTIFICATION', status: 'RECEIVED', requirementType: 'REQUIRED' },
+      { documentCode: 'ECV_REPORT', status: 'RECEIVED', requirementType: 'REQUIRED' },
+      { documentCode: 'POWER_OF_ATTORNEY', status: 'PENDING', requirementType: 'REQUIRED' },
+      { documentCode: 'ENGINE_ORIGIN_DECLARATION', status: 'PENDING', requirementType: 'REQUIRED' },
+    ]
+    const documents = requests.slice(0, 3).map(({ documentCode, status }) => ({ documentCode, status }))
+    const journey = operationalDocumentJourney({ order: { financial_status: 'PAID' }, configuredDocuments: requests, requests, documents })
+    expect(journey.powerOfAttorney.available).toBe(true)
+    expect(journey.declaration.available).toBe(true)
+    expect(journey.availableRequestCodes).toEqual(expect.arrayContaining(['POWER_OF_ATTORNEY', 'ENGINE_ORIGIN_DECLARATION']))
+    expect(documentGenerationAvailability({ documentType: 'POWER_OF_ATTORNEY', journey }).available).toBe(true)
+    expect(documentGenerationAvailability({ documentType: 'LEGAL_DECLARATION', journey }).available).toBe(true)
+  })
+
+  it('não cria declaração para pedido com nota fiscal', () => {
+    const requests = [{ documentCode: 'ENGINE_INVOICE', status: 'PENDING', requirementType: 'REQUIRED' }, { documentCode: 'POWER_OF_ATTORNEY', status: 'PENDING', requirementType: 'REQUIRED' }]
+    const journey = operationalDocumentJourney({ order: { financial_status: 'PAID' }, configuredDocuments: requests, requests, documents: [] })
+    expect(journey.declaration.requested).toBe(false)
+    expect(journey.availableRequestCodes).toContain('ENGINE_INVOICE')
+    expect(journey.blockedRequestCodes).not.toContain('ENGINE_ORIGIN_DECLARATION')
   })
 })

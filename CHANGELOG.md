@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.5
+
+- A jornada documental progressiva agora usa uma política única no backend para cliente, parceiro e colaboradores autorizados nos modos `CLIENT_CHECKOUT`, `PARTNER_CUSTOMER_PAYMENT_LINK` e `PARTNER_NET_PAYMENT`.
+- CRLV e identificação ficam disponíveis primeiro; a procuração só aparece após ambos serem recebidos, e a declaração só aparece após CRLV, identificação e ECV quando aplicável. A nota fiscal continua imediata quando prevista no orçamento.
+- O checklist preserva exigências futuras, enquanto contadores e próxima ação mostram apenas pendências executáveis. Uploads atualizam a jornada sem recarregar o documento da página.
+- Não houve migration, SQL remoto, alteração financeira, pagamento real ou mudança nos motores OCR/documentais homologados.
+
 ## 0.14.4
 
 - O calibrador documental agora mantém cada página renderizada como superfície independente, inicia na página 1 e oferece navegação Anterior/Próxima, indicador Página X de Y e seleção direta.

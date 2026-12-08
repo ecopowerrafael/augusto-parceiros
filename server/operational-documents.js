@@ -71,30 +71,86 @@ export function operationalDocumentGroups({ requests = [], documents = [] } = {}
 const pendingOperationalStatuses = new Set(['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'])
 const receivedOperationalStatuses = new Set(['RECEIVED', 'APPROVED'])
 
-export function operationalChecklist({ configuredDocuments = [], requests = [] } = {}) {
+const documentCodeOf = (item) => String(item?.documentCode || item?.document_code || '').toUpperCase()
+const documentStatusOf = (item) => String(item?.status || '').toUpperCase()
+const isReceivedOperationalDocument = (item) => item && String(item.direction || '').toUpperCase() !== 'ADMIN_TO_USER' && receivedOperationalStatuses.has(documentStatusOf(item))
+
+/**
+ * A single server-side policy for the progressive client/partner document journey.
+ * Persisted requests remain complete even when a step is not yet actionable.
+ */
+export function operationalDocumentJourney({ order = {}, configuredDocuments = [], requests = [], documents = [] } = {}) {
+  const paid = String(order.financial_status || order.financialStatus || '').toUpperCase() === 'PAID'
+  const requestCodes = new Set([...configuredDocuments, ...requests].map(documentCodeOf).filter(Boolean))
+  const hasReceived = (code) => {
+    const normalized = String(code).toUpperCase()
+    const request = requests.find((item) => documentCodeOf(item) === normalized)
+    return documents.some((item) => documentCodeOf(item) === normalized && isReceivedOperationalDocument(item) && (!request || receivedOperationalStatuses.has(documentStatusOf(request))))
+  }
+  const missingBase = [
+    !hasReceived('VEHICLE_REGISTRATION') ? 'VEHICLE_REGISTRATION' : null,
+    !hasReceived('OWNER_IDENTIFICATION') ? 'OWNER_IDENTIFICATION' : null,
+  ].filter(Boolean)
+  const hasEcv = hasReceived('ECV_REPORT') || hasReceived('INSPECTION_REPORT')
+  const powerOfAttorneyAvailable = paid && missingBase.length === 0
+  const declarationAvailable = paid && missingBase.length === 0 && hasEcv
+  const visibleStep = (code) => {
+    if (code === 'POWER_OF_ATTORNEY') return powerOfAttorneyAvailable
+    if (code === 'ENGINE_ORIGIN_DECLARATION') return declarationAvailable
+    return true
+  }
+  const pendingRequests = requests.filter((item) => pendingOperationalStatuses.has(documentStatusOf(item)) && String(item.requirementType || item.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED')
+  const availableRequestCodes = pendingRequests.filter((item) => visibleStep(documentCodeOf(item))).map(documentCodeOf)
+  const blockedRequestCodes = pendingRequests.filter((item) => !visibleStep(documentCodeOf(item))).map(documentCodeOf)
+  const requiredRequests = requests.filter((item) => String(item.requirementType || item.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED')
+  const complete = requiredRequests.length > 0 && requiredRequests.every((item) => receivedOperationalStatuses.has(documentStatusOf(item)))
+  return {
+    powerOfAttorney: { requested: requestCodes.has('POWER_OF_ATTORNEY'), available: powerOfAttorneyAvailable, missing: missingBase },
+    declaration: { requested: requestCodes.has('ENGINE_ORIGIN_DECLARATION'), available: declarationAvailable, missing: [...missingBase, ...(!hasEcv ? ['ECV_REPORT'] : [])] },
+    availableRequestCodes,
+    blockedRequestCodes,
+    pendingCount: availableRequestCodes.length,
+    futurePendingCount: blockedRequestCodes.length,
+    requiredCount: requiredRequests.length,
+    complete,
+  }
+}
+
+export function documentGenerationAvailability({ documentType, journey } = {}) {
+  const declaration = String(documentType || '').toUpperCase() === 'LEGAL_DECLARATION'
+  const dependency = declaration ? journey?.declaration : journey?.powerOfAttorney
+  return { available: dependency?.available === true, missing: dependency?.missing || [] }
+}
+
+export function operationalChecklist({ configuredDocuments = [], requests = [], journey = null } = {}) {
   const requiredRequests = requests.filter((request) => String(request.requirement_type || request.requirementType || 'REQUIRED').toUpperCase() === 'REQUIRED')
   const pendingRequests = requiredRequests.filter((request) => pendingOperationalStatuses.has(String(request.status || '').toUpperCase()))
   const receivedRequests = requiredRequests.filter((request) => receivedOperationalStatuses.has(String(request.status || '').toUpperCase()))
   const rejectedRequests = requiredRequests.filter((request) => String(request.status || '').toUpperCase() === 'REJECTED')
+  const availableCodes = journey ? new Set(journey.availableRequestCodes || []) : null
+  const availablePendingRequests = availableCodes ? pendingRequests.filter((request) => availableCodes.has(documentCodeOf(request))) : pendingRequests
   const hasRequirements = configuredDocuments.length > 0
   const complete = hasRequirements && requiredRequests.length > 0 && pendingRequests.length === 0 && rejectedRequests.length === 0 && receivedRequests.length === requiredRequests.length
   return {
     state: !hasRequirements ? 'NOT_REQUIRED' : requiredRequests.length === 0 ? 'UNAVAILABLE' : complete ? 'COMPLETE' : 'PENDING',
     hasRequirements,
     requiredCount: requiredRequests.length,
-    pendingCount: pendingRequests.length,
+    pendingCount: availablePendingRequests.length,
+    internalPendingCount: pendingRequests.length,
+    futurePendingCount: Math.max(0, pendingRequests.length - availablePendingRequests.length),
     receivedCount: receivedRequests.length,
     rejectedCount: rejectedRequests.length,
     complete,
   }
 }
 
-export function operationalNextAction({ order = {}, checklist = {}, requests = [], documents = [], address = {} } = {}) {
+export function operationalNextAction({ order = {}, checklist = {}, requests = [], documents = [], address = {}, journey = null } = {}) {
   const financialStatus = String(order.financial_status || order.financialStatus || '').toUpperCase()
   const operationalStatus = String(order.operational_status || order.operationalStatus || '').toUpperCase()
   if (operationalStatus === 'COMPLETED') return { code: 'COMPLETED', label: 'Serviço concluído', detail: 'A regularização foi concluída pela equipe.' }
   if (financialStatus !== 'PAID') return { code: 'PAYMENT', label: 'Aguardando confirmação do pagamento', detail: 'Após a confirmação, as próximas etapas documentais serão liberadas.' }
-  const pending = requests.filter((request) => ['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'].includes(String(request.status || '').toUpperCase()) && String(request.requirementType || request.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED')
+  const availableCodes = journey ? new Set(journey.availableRequestCodes || []) : null
+  const pending = requests.filter((request) => ['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'].includes(String(request.status || '').toUpperCase()) && String(request.requirementType || request.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED' && (!availableCodes || availableCodes.has(documentCodeOf(request))) )
   const rejected = requests.filter((request) => ['REJECTED', 'REPLACEMENT_REQUIRED'].includes(String(request.status || '').toUpperCase()) && String(request.requirementType || request.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED')
   if (rejected.length) return { code: 'DOCUMENT_REPLACEMENT', label: 'Corrija os documentos solicitados', detail: 'A equipe pediu a substituição de um ou mais documentos.' }
   const signature = pending.find((request) => String(request.documentCode || '').toUpperCase().endsWith('_SIGNED'))

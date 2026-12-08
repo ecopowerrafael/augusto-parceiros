@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('./document-extraction', () => ({ extractDocumentData: vi.fn() }))
 
 import { extractDocumentData } from './document-extraction'
-import { OriginDeclarationClientCard, PowerOfAttorneyClientCard } from './OperationalDocumentsClientPanel'
+import { OperationalDocumentsClientPanel, OriginDeclarationClientCard, PowerOfAttorneyClientCard } from './OperationalDocumentsClientPanel'
 
 const documents = [
   { id: 'vehicle', documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV-e.pdf', status: 'RECEIVED', contentType: 'application/pdf' },
@@ -92,5 +92,27 @@ describe('revisão da procuração no cliente', () => {
     render(<OriginDeclarationClientCard orderId="order-1" documents={documents} requests={[{ id: 'declaration', documentCode: 'ENGINE_ORIGIN_DECLARATION', documentName: 'Declaração de procedência lícita', status: 'PENDING', requirementType: 'REQUIRED' }]} addressReady={true} onGenerated={vi.fn()} />)
     expect(screen.getByText('Disponível após o envio do laudo de vistoria veicular.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Ler documentos e revisar dados' })).toBeNull()
+  })
+
+  it('usa o mesmo painel compartilhado no parceiro e oculta etapas futuras antes das dependências', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      order: { commercialNumber: 'OS-1', serviceName: 'Cadastro de motor', financialStatus: 'PAID', operationalStatus: 'DOCUMENTATION_PENDING' },
+      documents: [],
+      operationalRequests: [
+        { id: 'crlv', documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV', status: 'PENDING', requirementType: 'REQUIRED' },
+        { id: 'cnh', documentCode: 'OWNER_IDENTIFICATION', documentName: 'CNH', status: 'PENDING', requirementType: 'REQUIRED' },
+        { id: 'poa', documentCode: 'POWER_OF_ATTORNEY', documentName: 'Procuração para regularização', status: 'PENDING', requirementType: 'REQUIRED' },
+        { id: 'declaration', documentCode: 'ENGINE_ORIGIN_DECLARATION', documentName: 'Declaração de procedência lícita', status: 'PENDING', requirementType: 'REQUIRED' },
+      ],
+      journey: { powerOfAttorney: { requested: true, available: false, missing: ['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'] }, declaration: { requested: true, available: false, missing: ['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'ECV_REPORT'] }, availableRequestCodes: ['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'], blockedRequestCodes: ['POWER_OF_ATTORNEY', 'ENGINE_ORIGIN_DECLARATION'], pendingCount: 2, futurePendingCount: 2, requiredCount: 4, complete: false },
+      operationalChecklist: { state: 'PENDING', complete: false, requiredCount: 4, pendingCount: 2, futurePendingCount: 2, receivedCount: 0, rejectedCount: 0 },
+      operationalData: { data: { endereco: {} } },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    render(<OperationalDocumentsClientPanel orderId="order-1" partnerMode />)
+    await waitFor(() => expect(screen.getByText('Documentos do serviço')).toBeTruthy())
+    expect(screen.getByText('Envie e acompanhe os documentos do cliente nesta empresa parceira.')).toBeTruthy()
+    expect(screen.queryByText('Procuração para regularização')).toBeNull()
+    expect(screen.queryByText('Declaração de procedência lícita')).toBeNull()
+    expect(screen.getAllByText('Enviar arquivo')).toHaveLength(2)
   })
 })

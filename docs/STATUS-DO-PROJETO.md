@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.14.5 — jornada documental progressiva compartilhada
+
+- Implementação na branch `fix/0-14-5-progressive-document-workflow`; sem merge na `main`, deploy ou SQL remoto nesta etapa.
+- `server/operational-documents.js` é a fonte única da disponibilidade documental. CLIENT, PARTNER e colaboradores autorizados reutilizam `OperationalDocumentsClientPanel`, com permissões e textos de orientação como únicas diferenças de perfil.
+- A procuração permanece invisível até CRLV e identificação recebidos; a declaração permanece invisível até CRLV, identificação e ECV quando aplicável. A nota fiscal é exibida imediatamente quando `engine.has_invoice` exige `ENGINE_INVOICE`.
+- O backend bloqueia chamadas diretas de geração e ajuda quando as dependências ainda não estão atendidas. O checklist mantém exigências futuras, mas `pendingCount` e `nextAction` consideram apenas etapas liberadas.
+- Validação direcionada concluída: 51 testes em 5 arquivos, executados em processos independentes com um worker, além de lint, typecheck, build, branding guard, sintaxe Node.js e `git diff --check`. O build mantém apenas o aviso já conhecido de chunks grandes; homologação visual e autenticada permanece pendente.
+
 ## 0.14.4 — calibrador multipágina
 
 - Implementação na branch `fix/0-14-4-multipage-document-calibration`; ainda sem merge na `main`, deploy ou SQL remoto.
