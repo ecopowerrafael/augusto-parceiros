@@ -1,0 +1,70 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const PDF_FORM_FORMAT = 'PDF_FORM'
+export const OFFICIAL_ENGINE_DECLARATION_CODE = 'DECLARACAO_PROCEDENCIA_LICITA_MOTOR_DETRAN_SP'
+export const OFFICIAL_ENGINE_DECLARATION_NAME = 'Declaração de Procedência Lícita do Motor — Detran-SP'
+export const OFFICIAL_ENGINE_DECLARATION_UF = 'SP'
+export const OFFICIAL_ENGINE_DECLARATION_SERVICE_CODES = ['ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE']
+export const OFFICIAL_ENGINE_DECLARATION_ASSET_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'assets', 'declaracao-procedencia-licita-detran-sp.pdf')
+
+// Coordinates use a normalized top-left origin so the same mapping works at any PDF resolution.
+export const OFFICIAL_ENGINE_DECLARATION_FIELDS = [
+  { key: 'requerente.nome', label: 'Nome completo', x: 0.09, y: 0.218, width: 0.84, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'requerente.nome_social', label: 'Nome social (opcional)', x: 0.24, y: 0.249, width: 0.70, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'requerente.rg', label: 'RG', x: 0.19, y: 0.266, width: 0.27, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'requerente.orgao_expedidor', label: 'Órgão expedidor', x: 0.575, y: 0.266, width: 0.145, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'requerente.cpf', label: 'CPF', x: 0.76, y: 0.266, width: 0.19, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'requerente.pessoa_juridica_admin', label: 'Administrador de pessoa jurídica', x: 0.875, y: 0.309, width: 0.09, height: 0.032, fontSize: 9, minFontSize: 6, align: 'left', applicable: 'LEGAL_ENTITY' },
+  { key: 'requerente.cnpj', label: 'CNPJ', x: 0.255, y: 0.337, width: 0.70, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left', applicable: 'LEGAL_ENTITY' },
+  { key: 'requerente.razao_social', label: 'Razão social', x: 0.125, y: 0.368, width: 0.82, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left', applicable: 'LEGAL_ENTITY' },
+  { key: 'endereco.logradouro', label: 'Logradouro', x: 0.20, y: 0.362, width: 0.72, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'endereco.numero', label: 'Número', x: 0.08, y: 0.391, width: 0.14, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'endereco.complemento', label: 'Complemento', x: 0.34, y: 0.391, width: 0.22, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'endereco.bairro', label: 'Bairro', x: 0.545, y: 0.391, width: 0.40, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'endereco.municipio', label: 'Município', x: 0.13, y: 0.420, width: 0.45, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'endereco.cep', label: 'CEP', x: 0.70, y: 0.420, width: 0.20, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'motor.numero_instalado', label: 'Número do motor instalado', x: 0.17, y: 0.500, width: 0.50, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'veiculo.marca_modelo', label: 'Marca/modelo', x: 0.18, y: 0.533, width: 0.54, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'veiculo.placa', label: 'Placa', x: 0.79, y: 0.533, width: 0.20, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'veiculo.chassi', label: 'Chassi', x: 0.08, y: 0.562, width: 0.63, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'processo.cidade', label: 'Município da declaração', x: 0.15, y: 0.775, width: 0.30, height: 0.032, fontSize: 10, minFontSize: 6, align: 'left' },
+  { key: 'processo.dia', label: 'Dia', x: 0.52, y: 0.775, width: 0.08, height: 0.032, fontSize: 10, minFontSize: 6, align: 'center' },
+  { key: 'processo.mes', label: 'Mês', x: 0.60, y: 0.775, width: 0.24, height: 0.032, fontSize: 10, minFontSize: 6, align: 'center' },
+  { key: 'processo.ano', label: 'Ano', x: 0.83, y: 0.775, width: 0.10, height: 0.032, fontSize: 10, minFontSize: 6, align: 'center' }
+]
+
+export const OFFICIAL_ENGINE_DECLARATION_REQUIRED_FIELDS = [
+  'requerente.nome',
+  'requerente.rg',
+  'requerente.orgao_expedidor',
+  'requerente.cpf',
+  'endereco.logradouro',
+  'endereco.numero',
+  'endereco.bairro',
+  'endereco.municipio',
+  'endereco.cep',
+  'motor.numero_instalado',
+  'veiculo.marca_modelo',
+  'veiculo.placa',
+  'veiculo.chassi',
+  'processo.cidade',
+  'processo.dia',
+  'processo.mes',
+  'processo.ano'
+]
+
+export function officialEngineDeclarationConfig(source = null) {
+  return {
+    format: PDF_FORM_FORMAT,
+    fields: OFFICIAL_ENGINE_DECLARATION_FIELDS.map((field) => ({ ...field })),
+    variables: OFFICIAL_ENGINE_DECLARATION_FIELDS.map((field) => field.key),
+    source: source || null
+  }
+}
+
+export function parsePdfTemplateConfig(value) {
+  let parsed = value
+  try { parsed = typeof value === 'string' ? JSON.parse(value) : value } catch { return null }
+  return parsed && !Array.isArray(parsed) && parsed.format === PDF_FORM_FORMAT ? parsed : null
+}

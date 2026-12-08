@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.14.1 — modelos oficiais documentais em PDF
+
+- Implementação na branch `feature/0-14-1-official-pdf-templates`; sem merge na `main` ou deploy.
+- O painel `/admin/modelos-documentos` preserva modelos textuais e permite carregar a matriz oficial `Declaração de Procedência Lícita do Motor — Anexo III — Detran-SP` como `DRAFT`. O PDF original é armazenado no espaço privado e recebe somente overlays; publicação continua explícita e auditada.
+- A calibração usa coordenadas normalizadas, pré-visualização local do PDF e os campos do formulário oficial: identificação do requerente, endereço, número do motor instalado, marca/modelo, placa, chassi e data/local da declaração. Nome social e dados de pessoa jurídica são opcionais; RENAVAM não faz parte deste modelo.
+- A geração reutiliza dados confirmados do pedido e bloqueia divergências materiais de placa, proprietário, tipo de veículo ou número do motor para revisão administrativa. Não foi criada migration, não houve SQL remoto, pagamento real ou uso de pedidos reais.
+- Homologação visual da matriz e validação com pedido real permanecem pendentes; a plataforma continua em staging/TEST.
+
 ## 0.14.0 — checklist condicional de procedência do motor
 
 - Implementação na branch `feature/0-14-0-automatic-origin-declaration`; sem merge na `main` ou deploy.

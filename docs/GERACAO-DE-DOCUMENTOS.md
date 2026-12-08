@@ -1,5 +1,15 @@
 # Geração de resultados e documentos
 
+## 0.14.1 — matriz oficial da declaração de procedência
+
+O modelo `DECLARACAO_PROCEDENCIA_LICITA_MOTOR_DETRAN_SP` é um formulário `PDF_FORM` baseado no PDF oficial fornecido pelo proprietário (`server/assets/declaracao-procedencia-licita-detran-sp.pdf`). O arquivo original não é reconstruído: a geração aplica uma camada de texto com coordenadas normalizadas e preserva a página, identidade visual e conteúdo jurídico da matriz.
+
+No painel `/admin/modelos-documentos`, o administrador usa `Carregar declaração oficial Detran-SP`, revisa o rascunho, anexa/substitui a matriz quando necessário, ajusta os campos sobre a prévia, testa o preenchimento e publica a versão. A rota administrativa usa o armazenamento privado existente; o navegador não expõe o arquivo para o cliente final. A configuração não exige migration nova.
+
+Campos do Anexo III: nome completo, nome social opcional, RG, órgão expedidor, CPF, dados opcionais de pessoa jurídica, endereço, número do motor instalado, marca/modelo, placa, chassi e município/data da declaração. RENAVAM e informações de origem não são adicionados ao documento.
+
+Antes da geração, o backend reutiliza os dados de CNH, CRLV, endereço e ficha operacional confirmados. Quando houver dados autoritativos conflitantes, a geração é bloqueada com indicação de revisão; não são inventados valores nem removidas divergências silenciosamente. A homologação visual do PDF preenchido e a validação com pedido real ainda dependem do proprietário.
+
 ## 0.14.0 — procedência condicional do motor
 
 O checklist de pedidos de motor usa a resposta `engine.has_invoice` persistida no orçamento contratado. Quando a resposta é `YES`, a solicitação obrigatória é `ENGINE_INVOICE`, com o texto: `Envie a nota fiscal de aquisição do motor instalado no veículo. O documento será analisado pela nossa equipe.` Quando a resposta é `NO`, a solicitação é `ENGINE_ORIGIN_DECLARATION` e a nota fiscal não é solicitada. O código histórico `ENGINE_NO_INVOICE` é tratado como sem nota quando não existe resposta conflitante.

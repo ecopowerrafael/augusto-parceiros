@@ -1,6 +1,8 @@
+import fs from 'node:fs/promises'
 import { PDFDocument } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
-import { buildDocumentValues, checkDocumentEligibility, generateTextDocumentPdf } from './document-generation.js'
+import { buildDocumentValues, checkDocumentEligibility, documentConsistencyIssues, generateBaseDocumentPdf, generateTextDocumentPdf } from './document-generation.js'
+import { OFFICIAL_ENGINE_DECLARATION_ASSET_PATH, OFFICIAL_ENGINE_DECLARATION_FIELDS, OFFICIAL_ENGINE_DECLARATION_REQUIRED_FIELDS } from './official-document-templates.js'
 
 describe('geração documental', () => {
   const template = { code: 'PROC_TESTE', documentType: 'POWER_OF_ATTORNEY', contentText: 'Outorgante: {{requerente.nome}}\nVeículo: {{veiculo.placa}}', requiredFields: ['requerente.nome', 'veiculo.placa'], version: 3 }
@@ -93,5 +95,36 @@ describe('geração documental', () => {
   it('normaliza CPF sem pontuação antes de gerar os valores documentais', () => {
     const values = buildDocumentValues({ operationalData: { partes: { nome: 'Maria da Silva', cpf: '52998224725' } } })
     expect(values['requerente.cpf']).toBe('529.982.247-25')
+  })
+
+  it('preenche a matriz oficial sem reconstruir sua página ou exigir RENAVAM', async () => {
+    const baseBytes = await fs.readFile(OFFICIAL_ENGINE_DECLARATION_ASSET_PATH)
+    const values = buildDocumentValues({
+      order: { service_code: 'ENGINE_NO_INVOICE', vehicle_plate: 'ABC1D23', customer_cpf: '529.982.247-25' },
+      operationalData: {
+        partes: { nome: 'Maria da Silva', cpf: '529.982.247-25', rg: '12.345.678', orgao_expedidor: 'SSP' },
+        endereco: { logradouro: 'Rua das Flores', numero: '10', bairro: 'Centro', municipio: 'São Paulo', cep: '01000-000' },
+        veiculo: { placa: 'ABC1D23', marca_modelo: 'VW Gol 1.0', chassi: '9BWZZZ377VT004251' },
+        motor: { numero_instalado: 'MOTOR123' },
+        processo: { cidade: 'São Paulo', data: '2026-12-07' }
+      }
+    })
+    const generated = await generateBaseDocumentPdf({ baseBytes, values, pdfFields: OFFICIAL_ENGINE_DECLARATION_FIELDS })
+    const original = await PDFDocument.load(baseBytes)
+    const result = await PDFDocument.load(generated)
+    expect(result.getPageCount()).toBe(original.getPageCount())
+    expect(result.getPage(0).getSize()).toEqual(original.getPage(0).getSize())
+    expect(generated.equals(baseBytes)).toBe(false)
+    expect(OFFICIAL_ENGINE_DECLARATION_REQUIRED_FIELDS).not.toContain('veiculo.renavam')
+    expect(values['motor.numero_instalado']).toBe('MOTOR123')
+  })
+
+  it('retém divergências materiais para revisão administrativa', () => {
+    const issues = documentConsistencyIssues({
+      order: { vehicle_plate: 'ABC1D23', customer_snapshot: JSON.stringify({ cpf: '529.982.247-25' }), vehicle_type: 'AUTOMOBILE', technical_snapshot: JSON.stringify({ motor: { numero_instalado: 'MOTOR123' } }) },
+      operationalData: { veiculo: { placa: 'XYZ9K88', tipo: 'MOTORCYCLE' }, partes: { cpf: '111.111.111-11' }, motor: { numero_instalado: 'MOTOR999' } },
+      values: { 'veiculo.placa': 'XYZ9K88', 'requerente.cpf': '111.111.111-11', 'motor.numero_instalado': 'MOTOR999' }
+    })
+    expect(issues.map((issue) => issue.code)).toEqual(expect.arrayContaining(['DOCUMENT_VEHICLE_PLATE_MISMATCH', 'DOCUMENT_OWNER_IDENTIFICATION_MISMATCH', 'DOCUMENT_VEHICLE_TYPE_MISMATCH', 'DOCUMENT_INSTALLED_ENGINE_MISMATCH']))
   })
 })

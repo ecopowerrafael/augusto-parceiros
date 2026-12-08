@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.1
+
+- Adicionado suporte a modelos documentais oficiais em PDF, preservando a matriz original e aplicando somente uma camada de preenchimento.
+- O painel `/admin/modelos-documentos` pode carregar a Declaração de Procedência Lícita do Motor — Anexo III — Detran-SP como rascunho, anexar/substituir o PDF privado, calibrar campos visualmente, gerar prévia e publicar mediante confirmação administrativa.
+- A declaração usa `LEGAL_DECLARATION`, UF `SP` e os serviços `ENGINE_REGISTRATION`/`ENGINE_NO_INVOICE`; não exige RENAVAM nem cria conteúdo jurídico novo. Não houve migration, SQL remoto ou pagamento real.
+- A geração confere placa, identificação do proprietário, tipo de veículo e número do motor quando houver dados autoritativos; divergências materiais permanecem para revisão humana.
+
 ## 0.14.0
 
 - O checklist documental do motor agora deriva a exigência condicional da resposta persistida no orçamento: `ENGINE_INVOICE` para motor com nota fiscal e `ENGINE_ORIGIN_DECLARATION` para motor sem nota fiscal, sem duplicar perguntas no envio.

@@ -8,6 +8,7 @@ import { buildDocumentValues, checkDocumentEligibility, generateDocumentPdf, new
 import { assertPrivateStoragePath, privateDocumentsRoot } from './private-storage.js'
 import { formatCpf } from './cpf.js'
 import { isPartnerOperationalOrder } from './operational-access.js'
+import { PDF_FORM_FORMAT, parsePdfTemplateConfig } from './official-document-templates.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const parseJson = (value, fallback = {}) => { try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback } catch { return fallback } }
@@ -26,7 +27,7 @@ const documentFieldValid = (key, value) => {
   if (key === 'veiculo.marca_modelo') return normalized.length >= 3
   return true
 }
-const templateView = (row) => ({ id: row.id, code: row.code, name: row.name, documentType: row.document_type, serviceCodes: parseJson(row.service_codes_json, []), ufCode: row.uf_code, requiredFields: parseJson(row.required_fields_json, []), variables: parseJson(row.variables_json, []), contentText: row.content_text, baseFileStorageKey: row.base_file_storage_key, version: Number(row.version_no), status: row.status })
+const templateView = (row) => { const pdfConfig = parsePdfTemplateConfig(row.variables_json); return { id: row.id, code: row.code, name: row.name, documentType: row.document_type, serviceCodes: parseJson(row.service_codes_json, []), ufCode: row.uf_code, requiredFields: parseJson(row.required_fields_json, []), variables: Array.isArray(pdfConfig?.variables) ? pdfConfig.variables : parseJson(row.variables_json, []), pdfFields: Array.isArray(pdfConfig?.fields) ? pdfConfig.fields : [], format: pdfConfig?.format || (row.base_file_storage_key ? PDF_FORM_FORMAT : 'TEXT'), contentText: row.content_text, baseFileStorageKey: row.base_file_storage_key, version: Number(row.version_no), status: row.status } }
 
 const runGenerationDbStep = async (request, stage, operation) => {
   request.documentGenerationStage = stage
@@ -123,11 +124,22 @@ function mergeConfirmedFields(data, fields) {
   if (fields?.ano_fabricacao) vehicle.ano_fabricacao = fields.ano_fabricacao
   if (fields?.ano_modelo) vehicle.ano_modelo = fields.ano_modelo
   if (fields?.nome) parts.nome = fields.nome
+  if (fields?.nomeSocial) parts.nome_social = fields.nomeSocial
   if (fields?.cpf) parts.cpf = fields.cpf
   if (fields?.rg) parts.rg = fields.rg
   if (fields?.orgaoExpedidor) parts.orgao_expedidor = fields.orgaoExpedidor
   if (fields?.ufExpedicao) parts.uf_expedicao = fields.ufExpedicao
+  if (fields?.cnpj) parts.cnpj = fields.cnpj
+  if (fields?.razaoSocial) parts.razao_social = fields.razaoSocial
+  if (fields?.pessoaJuridicaAdmin) parts.pessoa_juridica_admin = fields.pessoaJuridicaAdmin
   if (fields?.numeroMotor) motor.numero_instalado = fields.numeroMotor
+  if (fields?.marca_modelo) vehicle.marca_modelo = fields.marca_modelo
+  if (fields?.enderecoLogradouro) address.logradouro = fields.enderecoLogradouro
+  if (fields?.enderecoNumero) address.numero = fields.enderecoNumero
+  if (fields?.enderecoComplemento) address.complemento = fields.enderecoComplemento
+  if (fields?.enderecoBairro) address.bairro = fields.enderecoBairro
+  if (fields?.enderecoMunicipio) address.municipio = fields.enderecoMunicipio
+  if (fields?.enderecoCep) address.cep = fields.enderecoCep
   if (fields?.endereco) address.completo = fields.endereco
   return { ...next, veiculo: vehicle, partes: parts, motor, endereco: address }
 }
@@ -144,7 +156,7 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     const template = publishedTemplates.find((candidate) => { const serviceCodes = parseJson(candidate.service_codes_json, []); return !serviceCodes.length || serviceCodes.includes(order.service_code) })
     if (!template) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar um modelo publicado compatível com este serviço.' })
     const bodyFields = request.body?.confirmedFields && typeof request.body.confirmedFields === 'object' ? request.body.confirmedFields : {}
-    const allowedFields = ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'numeroMotor', 'endereco']
+    const allowedFields = ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'nomeSocial', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'cnpj', 'razaoSocial', 'pessoaJuridicaAdmin', 'numeroMotor', 'endereco', 'enderecoLogradouro', 'enderecoNumero', 'enderecoComplemento', 'enderecoBairro', 'enderecoMunicipio', 'enderecoCep']
     const confirmedFields = Object.fromEntries(allowedFields.map((key) => [key, key === 'cpf' ? formatCpf(bodyFields[key]) : String(bodyFields[key] || '').trim().slice(0, 180)]).filter(([, value]) => value))
     const [[operational]] = await runGenerationDbStep(request, 'load_operational_data', () => pool.execute('SELECT data_json, human_review_status FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id]))
     const operationalData = mergeConfirmedFields(parseJson(operational?.data_json, {}), confirmedFields)
@@ -206,7 +218,7 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     const invalidFields = requiredValueKeys.filter((key) => values[key] && !documentFieldValid(key, values[key]))
     if (invalidFields.length) return response.status(422).json({ error: 'LEGAL_DECLARATION_DATA_INVALID', fields: invalidFields, message: 'Confira os dados do proprietário e do veículo antes de gerar a declaração.' })
     const eligibility = checkDocumentEligibility({ template: templateData, order, budget, operationalData, humanReviewStatus: 'CONFIRMED', values })
-    if (!eligibility.eligible) return response.status(422).json({ error: eligibility.code || 'LEGAL_DECLARATION_DATA_INCOMPLETE', missing: eligibility.missing || [], message: eligibility.code === 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' ? 'A declaração só pode ser gerada quando o pedido registra que não há nota fiscal do motor.' : 'Confira os dados extraídos antes de gerar a declaração.' })
+    if (!eligibility.eligible) return response.status(422).json({ error: eligibility.code || 'LEGAL_DECLARATION_DATA_INCOMPLETE', missing: eligibility.missing || [], conflicts: eligibility.conflicts || [], message: eligibility.code === 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' ? 'A declaração só pode ser gerada quando o pedido registra que não há nota fiscal do motor.' : eligibility.code === 'DOCUMENT_DATA_CONFLICT' ? 'Há uma divergência material entre os dados confirmados e o pedido. Corrija os dados ou solicite análise administrativa.' : 'Confira os dados extraídos antes de gerar a declaração.' })
     const [[previous]] = await runGenerationDbStep(request, 'load_previous_generation', () => pool.execute("SELECT dgr.id AS generation_id, dgr.file_sha256, dgr.document_id, dgr.values_json, sod.request_id FROM document_generation_records dgr JOIN service_order_documents sod ON sod.id = dgr.document_id WHERE dgr.order_id = ? AND dgr.template_id = ? ORDER BY dgr.created_at DESC LIMIT 1", [order.id, template.id]))
     if (previous && sameValues(parseJson(previous.values_json, {}), values)) return response.json({ idempotent: true, document: { id: previous.document_id, requestId: previous.request_id }, generation: { id: previous.generation_id, sha256: previous.file_sha256 } })
     const baseBytes = await readBaseFile(template); const buffer = await generateDocumentPdf({ template: templateData, values, baseBytes }); const generationId = newGenerationId(); const storage = await writeGeneratedDocument({ orderId: order.id, generationId, buffer }); const documentId = randomUUID(); const requestId = randomUUID()

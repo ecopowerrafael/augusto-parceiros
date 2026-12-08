@@ -29,8 +29,15 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
   const motor = data.motor || {}
   const processData = data.processo || {}
   const vehicleModel = vehicle.marca_modelo || vehicle.marcaModelo || [vehicle.marca, vehicle.modelo].filter(Boolean).join(' / ')
+  const processDate = text(process.data || processData.data || new Date().toISOString().slice(0, 10))
+  const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(processDate)
+  const months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+  const processDay = text(process.dia || processData.dia || (dateParts ? dateParts[3] : ''))
+  const processMonth = text(process.mes || processData.mes || (dateParts ? months[Number(dateParts[2]) - 1] : ''))
+  const processYear = text(process.ano || processData.ano || (dateParts ? dateParts[1] : ''))
   const values = {
     'requerente.nome': text(parts.nome || parts.name),
+    'requerente.nome_social': text(parts.nome_social || parts.socialName),
     'requerente.nacionalidade': text(parts.nacionalidade || parts.nationality),
     'requerente.estado_civil': text(parts.estado_civil || parts.maritalStatus),
     'requerente.profissao': text(parts.profissao || parts.profession),
@@ -38,7 +45,16 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'requerente.rg': text(parts.rg),
     'requerente.orgao_expedidor': text(parts.orgao_expedidor || parts.issuingAuthority || parts.rg_orgao_expedidor),
     'requerente.uf_expedicao': text(parts.uf_expedicao || parts.issuingUf || parts.rg_uf_expedicao),
+    'requerente.pessoa_juridica_admin': parts.pessoa_juridica_admin || parts.isLegalRepresentative ? 'Sim' : '',
+    'requerente.cnpj': text(parts.cnpj),
+    'requerente.razao_social': text(parts.razao_social || parts.companyName),
     'endereco.completo': text(address.completo || address.full || formatAddress(address)),
+    'endereco.logradouro': text(address.logradouro || address.street),
+    'endereco.numero': text(address.numero || address.addressNumber),
+    'endereco.complemento': text(address.complemento || address.complement),
+    'endereco.bairro': text(address.bairro || address.neighborhood),
+    'endereco.municipio': text(address.municipio || address.city || address.municipality),
+    'endereco.cep': text(address.cep || address.zipCode),
     'veiculo.placa': text(vehicle.placa || vehicle.plate || order?.vehicle_plate),
     'veiculo.renavam': text(vehicle.renavam),
     'veiculo.chassi': text(vehicle.chassi || vehicle.vin),
@@ -65,11 +81,26 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'processo.servico': text(process.servico || process.service || order?.service_name || order?.service_code),
     'processo.finalidade': text(process.finalidade || process.purpose || processData.finalidade),
     'processo.poderes': text(process.poderes || process.powers || processData.poderes),
-    'processo.data': formatDocumentDate(process.data || processData.data || new Date().toISOString().slice(0, 10)),
+    'processo.data': formatDocumentDate(processDate),
     'processo.cidade': text(process.cidade || processData.cidade || address.municipio),
+    'processo.dia': processDay,
+    'processo.mes': processMonth,
+    'processo.ano': processYear,
     'processo.validade': text(process.validade || process.validity || processData.validade)
   }
   return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value || null]))
+}
+
+const comparableText = (value) => text(value).toLocaleUpperCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]/g, '')
+const comparableDigits = (value) => text(value).replace(/\D/g, '')
+const snapshotValue = (snapshot, paths) => { const parsed = parseJson(snapshot, {}); const roots = [parsed, parsed?.values, parsed?.input, parsed?.technical, parsed?.vehicle_target, parsed?.engine]; for (const pathKey of paths) { for (const root of roots) { if (!root || typeof root !== 'object') continue; if (root[pathKey] !== undefined && root[pathKey] !== null) return root[pathKey]; const value = pathKey.split('.').reduce((current, key) => current && typeof current === 'object' ? current[key] : undefined, root); if (value !== undefined && value !== null) return value } } return null }
+export function documentConsistencyIssues({ order = {}, budget = {}, operationalData = {}, values = {} } = {}) {
+  const issues = []; const vehicle = operationalData?.veiculo && typeof operationalData.veiculo === 'object' ? operationalData.veiculo : {}; const parts = operationalData?.partes && typeof operationalData.partes === 'object' ? operationalData.partes : {}
+  const orderPlate = order.vehicle_plate || snapshotValue(order.technical_snapshot, ['veiculo.placa', 'vehicle.plate', 'plate']) || snapshotValue(budget.input_snapshot, ['veiculo.placa', 'vehicle.plate', 'plate']); const documentPlate = vehicle.placa || vehicle.plate || values['veiculo.placa']; if (orderPlate && documentPlate && comparableText(orderPlate) !== comparableText(documentPlate)) issues.push({ code: 'DOCUMENT_VEHICLE_PLATE_MISMATCH', fields: ['veiculo.placa'] })
+  const customer = parseJson(order.customer_snapshot, {}); const expectedCpf = customer.cpf || customer.document || customer.documentNumber; const documentCpf = values['requerente.cpf'] || parts.cpf; if (expectedCpf && documentCpf && comparableDigits(expectedCpf) && comparableDigits(expectedCpf) !== comparableDigits(documentCpf)) issues.push({ code: 'DOCUMENT_OWNER_IDENTIFICATION_MISMATCH', fields: ['requerente.cpf'] })
+  const expectedType = order.vehicle_type || snapshotValue(order.technical_snapshot, ['veiculo.tipo', 'vehicle.type', 'vehicleType']) || snapshotValue(budget.input_snapshot, ['veiculo.tipo', 'vehicle.type', 'vehicleType']); const documentType = vehicle.tipo || vehicle.type || snapshotValue(operationalData, ['vehicle.type', 'vehicleType']); if (expectedType && documentType && comparableText(expectedType) !== comparableText(documentType)) issues.push({ code: 'DOCUMENT_VEHICLE_TYPE_MISMATCH', fields: ['veiculo.tipo'] })
+  const expectedMotor = snapshotValue(order.technical_snapshot, ['motor.numero_instalado', 'motor.installed_number', 'engine.installed_number']) || snapshotValue(budget.input_snapshot, ['motor.numero_instalado', 'motor.installed_number', 'engine.installed_number']) || snapshotValue(budget.result_snapshot, ['motor.numero_instalado', 'motor.installed_number', 'engine.installed_number']); const documentMotor = values['motor.numero_instalado'] || operationalData?.motor?.numero_instalado; if (expectedMotor && documentMotor && comparableText(expectedMotor) !== comparableText(documentMotor)) issues.push({ code: 'DOCUMENT_INSTALLED_ENGINE_MISMATCH', fields: ['motor.numero_instalado'] })
+  return issues
 }
 
 export function checkDocumentEligibility({ template, order, budget = {}, operationalData = {}, humanReviewStatus, values } = {}) {
@@ -82,6 +113,7 @@ export function checkDocumentEligibility({ template, order, budget = {}, operati
   if (templateUf && state && String(templateUf).toUpperCase() !== String(state).toUpperCase()) return { eligible: false, code: 'DOCUMENT_TEMPLATE_UF_NOT_ELIGIBLE' }
   if (type === 'LEGAL_DECLARATION') {
     if (!isEngineServiceCode(serviceCode)) return { eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' }
+    const consistencyIssues = documentConsistencyIssues({ order, budget, operationalData, values }); if (consistencyIssues.length) return { eligible: false, code: 'DOCUMENT_DATA_CONFLICT', conflicts: consistencyIssues, missing: consistencyIssues.flatMap((issue) => issue.fields || []) }
     const snapshots = [order?.input_snapshot, order?.technical_snapshot, order?.result_snapshot, budget?.input_snapshot, budget?.result_snapshot].map((snapshot) => parseJson(snapshot, snapshot || {}))
     const invoiceAnswers = [...new Set(snapshots.map((snapshot) => { const values = snapshot?.values && typeof snapshot.values === 'object' ? snapshot.values : snapshot; return values?.['engine.has_invoice'] ?? values?.engine?.has_invoice }).filter((value) => value !== undefined && value !== null).map((value) => String(value).toUpperCase()))]
     if (invoiceAnswers.includes('YES') || invoiceAnswers.some((value) => !['YES', 'NO'].includes(value)) || (invoiceAnswers.includes('YES') && invoiceAnswers.includes('NO'))) return { eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' }
@@ -119,15 +151,42 @@ export async function generateTextDocumentPdf({ template, values } = {}) {
   return Buffer.from(await pdf.save())
 }
 
-export async function generateBaseDocumentPdf({ baseBytes, values } = {}) {
-  const pdf = await PDFDocument.load(baseBytes); const form = pdf.getForm(); const fields = form.getFields();
+function fitPdfFieldText(value, font, field) {
+  const clean = text(value).replace(/\s+/g, ' ')
+  let size = Math.max(4, Number(field.fontSize) || 10)
+  const minimum = Math.min(size, Math.max(4, Number(field.minFontSize) || 6))
+  const maxWidth = Math.max(1, Number(field.width) || 1)
+  while (size > minimum && font.widthOfTextAtSize(clean, size) > maxWidth) size = Math.max(minimum, size - 0.25)
+  if (font.widthOfTextAtSize(clean, size) > maxWidth + 0.1) return null
+  return { clean, size }
+}
+
+export async function overlayPdfFields({ pdf, values = {}, pdfFields = [] } = {}) {
+  const pages = pdf.getPages(); const embeddedFont = await pdf.embedFont(StandardFonts.Helvetica)
+  for (const field of pdfFields) {
+      const value = values?.[field.key]
+      if (value === undefined || value === null || !text(value)) continue
+      const page = pages[Math.max(0, Number(field.page) || 0)]
+      if (!page) throw Object.assign(new Error('DOCUMENT_TEMPLATE_PAGE_NOT_FOUND'), { code: 'DOCUMENT_TEMPLATE_PAGE_NOT_FOUND', field: field.key })
+      const pageSize = page.getSize(); const boxWidth = Math.max(1, Math.min(pageSize.width, Number(field.width) * pageSize.width)); const boxHeight = Math.max(1, Math.min(pageSize.height, Number(field.height) * pageSize.height)); const boxX = Math.max(0, Math.min(pageSize.width - boxWidth, Number(field.x) * pageSize.width)); const boxTop = Math.max(0, Math.min(pageSize.height - boxHeight, Number(field.y) * pageSize.height)); const fitted = fitPdfFieldText(value, embeddedFont, { ...field, width: boxWidth });
+      if (!fitted) throw Object.assign(new Error('DOCUMENT_PDF_FIELD_OVERFLOW'), { code: 'DOCUMENT_PDF_FIELD_OVERFLOW', field: field.key })
+      const textWidth = embeddedFont.widthOfTextAtSize(fitted.clean, fitted.size); const align = field.align === 'right' ? 'right' : field.align === 'center' ? 'center' : 'left'; const x = align === 'right' ? boxX + boxWidth - textWidth : align === 'center' ? boxX + (boxWidth - textWidth) / 2 : boxX; const y = pageSize.height - boxTop - boxHeight + Math.max(0, (boxHeight - fitted.size) / 2) + 8;
+      page.drawText(fitted.clean, { x, y, size: fitted.size, font: embeddedFont, color: rgb(0.05, 0.05, 0.05), maxWidth: boxWidth })
+  }
+  return pdf
+}
+
+export async function generateBaseDocumentPdf({ baseBytes, values, pdfFields = [] } = {}) {
+  const pdf = await PDFDocument.load(baseBytes)
+  if (Array.isArray(pdfFields) && pdfFields.length) return Buffer.from(await (await overlayPdfFields({ pdf, values, pdfFields })).save())
+  const form = pdf.getForm(); const fields = form.getFields()
   if (!fields.length) throw Object.assign(new Error('DOCUMENT_TEMPLATE_BASE_MAPPING_REQUIRED'), { code: 'DOCUMENT_TEMPLATE_BASE_MAPPING_REQUIRED' })
   for (const field of fields) { const name = field.getName(); const value = values?.[name] ?? values?.[name.replace(/^docmotor\./, '')]; if (value === undefined || value === null) continue; if ('setText' in field) field.setText(text(value)) }
   return Buffer.from(await pdf.save())
 }
 
 export async function generateDocumentPdf({ template, values, baseBytes } = {}) {
-  return baseBytes ? generateBaseDocumentPdf({ baseBytes, values }) : generateTextDocumentPdf({ template, values })
+  return baseBytes ? generateBaseDocumentPdf({ baseBytes, values, pdfFields: template?.pdfFields || [] }) : generateTextDocumentPdf({ template, values })
 }
 
 export function generationStorageKey({ orderId, generationId }) { return path.posix.join('generated-documents', String(orderId), `${generationId}.pdf`) }
