@@ -29,6 +29,25 @@ describe('calibrador visual de layout documental', () => {
     expect((surface.querySelector('.ocr-calibration-region') as HTMLElement).style.left).toBe(firstLeft)
   })
 
+  it('inicia na primeira página, navega entre páginas e vincula a nova região à página visível', () => {
+    const onRegionsChange = vi.fn()
+    render(<DocumentLayoutCalibration documentCode="ECV_REPORT" sourceFile={new File(['pdf'], 'laudo.pdf')} surfaces={[{ id: 'page-1', label: 'Página 1', previewUrl: 'blob:page-1', width: 800, height: 1100, classification: 'PDF_PAGE', page: 1 }, { id: 'page-2', label: 'Página 2', previewUrl: 'blob:page-2', width: 800, height: 1100, classification: 'PDF_PAGE', page: 2 }]} onTest={vi.fn()} onRegionsChange={onRegionsChange} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ativar calibração' }))
+    expect(screen.getByText('Página 1 de 2')).toBeTruthy()
+    fireEvent.load(screen.getByAltText('Documento original renderizado para calibração'))
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima' }))
+    expect(screen.getByText('Página 2 de 2')).toBeTruthy()
+    fireEvent.load(screen.getByAltText('Documento original renderizado para calibração'))
+    const surface = screen.getByTestId('ocr-calibration-surface')
+    vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 550, right: 400, bottom: 550, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
+    fireEvent.pointerDown(surface.querySelector('img') as HTMLImageElement, { clientX: 20, clientY: 20, pointerId: 1 })
+    fireEvent.pointerMove(surface, { clientX: 120, clientY: 120, pointerId: 1 })
+    fireEvent.pointerUp(surface, { clientX: 120, clientY: 120, pointerId: 1 })
+    const region = onRegionsChange.mock.calls.at(-1)?.[0]?.[0]
+    expect(region.page).toBe(2)
+    expect(region.scope).toBe('page')
+  })
+
   it('move, redimensiona, exclui e importa todas as regiões do perfil', async () => {
     render(<DocumentLayoutCalibration documentCode="VEHICLE_REGISTRATION" sourceFile={new File(['pdf'], 'crlv.pdf')} previewUrl="blob:preview" onTest={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ativar calibração' }))

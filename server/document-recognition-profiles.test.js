@@ -25,6 +25,12 @@ describe('perfis de reconhecimento documental', () => {
     expect(payload.strategy).toEqual({ pdfPriority: true, ocrFallback: true })
   })
 
+  it('preserva a página da região e mantém compatibilidade com regiões legadas', () => {
+    const profile = normalizeDocumentRecognitionProfileInput({ name: 'ECV multipágina', documentType: 'ECV_REPORT', regions: [{ ...regions[0], id: 'motor-page-2', fields: ['numeroMotor'], page: 2 }, { ...regions[0], id: 'legacy', fields: ['placa'] }] })
+    expect(profile.regions.find((region) => region.id === 'motor-page-2')?.page).toBe(2)
+    expect(profile.regions.find((region) => region.id === 'legacy')?.page).toBeUndefined()
+  })
+
   it('marca como operacional somente o payload com critérios e regiões', () => {
     const profile = normalizeDocumentRecognitionProfileInput({ name: 'CRLV padrão', documentType: 'VEHICLE_REGISTRATION', regions, compatibility: { requiredTextPatterns: ['PLACA', 'RENAVAM'] }, strategy: { defaultForDocumentType: true } })
     expect(profile.compatibility.requiredTextPatterns).toEqual(['PLACA', 'RENAVAM'])

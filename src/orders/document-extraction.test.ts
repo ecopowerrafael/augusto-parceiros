@@ -140,6 +140,16 @@ describe('extração documental local', () => {
     expect(result.positionedPages?.[0].elements.length).toBeGreaterThan(8); expect(result.sources.placa.method).toBe('PDF_TEXT')
   }, 30_000)
 
+  it('aplica uma região calibrada somente à página configurada e informa sua origem', async () => {
+    const pdf = await PDFDocument.create(); const first = pdf.addPage([595, 842]); const second = pdf.addPage([595, 842]);
+    first.drawText('PLACA PAGINA UM', { x: 40, y: 760 }); second.drawText('XYZ9A88', { x: 40, y: 760 });
+    const file = fileFromPdf(await pdf.save(), 'crlv-duas-paginas.pdf'); const region = { id: 'plate-page-2', label: 'Placa', x: 0, y: 0, width: 1, height: 1, fields: ['placa'], scope: 'page' as const, page: 2 }
+    const result = await extractDocumentData(file, undefined, undefined, 'VEHICLE_REGISTRATION', undefined, region)
+    expect(result.fields.placa).toBe('XYZ9A88')
+    expect(result.sources.placa.page).toBe(2)
+    expect(result.calibrationResults?.[0].page).toBe(2)
+  }, 30_000)
+
   it('não aceita /VERSÃO como marca/modelo e registra o candidato rejeitado', () => {
     const result = interpretStructuredPages([{ page: 1, text: 'MARCA / MODELO /VERSÃO', width: 595, height: 842, source: 'PDF_TEXT', elements: [{ page: 1, text: 'MARCA / MODELO', x: 10, y: 10, width: 100, height: 10, source: 'PDF_TEXT' }, { page: 1, text: '/VERSÃO', x: 120, y: 10, width: 50, height: 10, source: 'PDF_TEXT' }] }], 'VEHICLE_REGISTRATION');
     expect(result.fields.marca_modelo).toBeUndefined(); expect(result.candidates.some((candidate) => candidate.field === 'marca_modelo' && !candidate.valid)).toBe(true)

@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.14.4 — calibrador multipágina
+
+- Implementação na branch `fix/0-14-4-multipage-document-calibration`; ainda sem merge na `main`, deploy ou SQL remoto.
+- A pré-visualização administrativa deixou de ser sobrescrita pela última página renderizada. Páginas PDF são superfícies `PDF_PAGE` independentes, com página 1 selecionada inicialmente e navegação compacta. Regiões novas guardam o número da página e permanecem separadas ao alternar a visualização.
+- O extrator compartilhado filtra regiões por página, preserva a prioridade do PDF.js e usa OCR apenas no recorte/página aplicável. Regiões legadas sem `page` mantêm o comportamento retroativo.
+- Validação local concluída: 4 arquivos e 45 testes direcionados aprovados com worker único, além de lint, typecheck, build, branding guard, sintaxe Node.js e `git diff --check`. O build mantém apenas o aviso já conhecido de chunks grandes; homologação visual com laudo ECV real permanece pendente do proprietário.
+
 ## 0.14.3 — publicação de perfil ECV e validação do número do motor
 
 - Implementação somente na branch `fix/0-14-3-ecv-profile-publishing-validation`; sem merge na `main`, deploy ou SQL remoto.

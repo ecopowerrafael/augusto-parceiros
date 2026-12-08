@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.4
+
+- O calibrador documental agora mantém cada página renderizada como superfície independente, inicia na página 1 e oferece navegação Anterior/Próxima, indicador Página X de Y e seleção direta.
+- Regiões de página persistem `page` junto das coordenadas normalizadas; regiões antigas sem esse campo continuam compatíveis e são aplicadas como antes. A extração e o diagnóstico exibem a página de origem e não aplicam uma região calibrada a outra página.
+- A implementação permanece somente na branch dedicada, sem migration, SQL remoto, pagamento real ou deploy nesta etapa.
+
 ## 0.14.3
 
 - Perfis documentais agora devolvem respostas HTTP específicas e mensagens em português para falhas de validação, publicação, rascunho e versão, sem transformar erros de domínio em `INTERNAL_ERROR`.

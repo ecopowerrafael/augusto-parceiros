@@ -39,6 +39,7 @@ export function normalizeDocumentRecognitionProfileInput(body = {}) {
     x: Number(region.x), y: Number(region.y), width: Number(region.width), height: Number(region.height),
     fields: Array.isArray(region.fields) ? region.fields.map(String).filter((field) => fields.has(field)).slice(0, 4) : [],
     scope: region.scope ? String(region.scope).slice(0, 40) : undefined,
+    ...(Number.isInteger(Number(region.page)) && Number(region.page) >= 1 ? { page: Number(region.page) } : {}),
   }))
   if (normalizedRegions.some((region) => !region.label || region.fields.length === 0 || [region.x, region.y, region.width, region.height].some((value) => !Number.isFinite(value) || value < 0) || region.x + region.width > 1 || region.y + region.height > 1)) throw Object.assign(new Error('DOCUMENT_PROFILE_REGION_INVALID'), { code: 'DOCUMENT_PROFILE_REGION_INVALID' })
   const rawStrategy = body.strategy && typeof body.strategy === 'object' ? body.strategy : {}

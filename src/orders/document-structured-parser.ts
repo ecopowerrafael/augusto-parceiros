@@ -3,7 +3,7 @@ import { validateInstalledEngineNumber } from '../../shared/document-field-rules
 
 export type PositionedTextElement = { page: number; text: string; x: number; y: number; width: number; height: number; source: ExtractionMethod; confidence?: number; transform?: number[]; regionId?: string }
 export type StructuredPage = { page: number; text: string; width: number; height: number; elements: PositionedTextElement[]; source: ExtractionMethod; confidence?: number; regionId?: string }
-export type StructuredRegion = { id: string; label: string; x: number; y: number; width: number; height: number; fields: string[]; scope?: 'document-image' | 'page'; surfaceId?: string; absolute?: { x: number; y: number; width: number; height: number } }
+export type StructuredRegion = { id: string; label: string; x: number; y: number; width: number; height: number; fields: string[]; scope?: 'document-image' | 'page'; surfaceId?: string; page?: number; absolute?: { x: number; y: number; width: number; height: number } }
 export type CandidateStatus = 'VALID' | 'INVALID' | 'UNCERTAIN' | 'DIVERGENT' | 'ABSENT' | 'SELECTED'
 export type StructuredCandidate = { field: string; value: string; source: ExtractionMethod | 'MRZ'; page: number; confidence?: number; distance?: number; valid: boolean; status?: CandidateStatus; reason?: string; rawValue?: string; sanitizedValue?: string; element?: PositionedTextElement; regionId?: string }
 
