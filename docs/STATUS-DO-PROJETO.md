@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.14.2 — OCR do laudo ECV e declaração condicional
+
+- Implementação somente na branch `feature/0-14-2-ecv-ocr-origin-declaration`; sem merge na `main` ou deploy.
+- O catálogo documental reconhece `ECV_REPORT` e permite calibrar/publicar perfis por layout no mesmo gerenciador existente. O cliente e o parceiro leem o laudo recebido localmente e somente então podem confirmar o número do motor e gerar a declaração.
+- A declaração exige ECV recebido/aprovado, preserva a revisão humana e nunca reaproveita automaticamente o número antigo do CRLV. Pedidos sem laudo permanecem com a pendência documental e podem solicitar ajuda.
+- O formulário separa identificação, pessoa jurídica condicional, nome social opcional, endereço, veículo e motor. O backend filtra CNPJ/razão social/administrador quando pessoa física e o PDF oficial permanece inalterado.
+- Validação local concluída: 101 arquivos e 650 testes Vitest aprovados cumulativamente com um worker, além de lint, typecheck, build, sintaxe Node.js e `git diff --check`. Não foi criada migration, não houve SQL remoto, pagamento real ou uso de pedidos reais. Perfis ECV, homologação visual e testes online continuam pendentes de validação pelo proprietário em staging/TEST.
+
 ## 0.14.1 — modelos oficiais documentais em PDF
 
 - Implementação na branch `feature/0-14-1-official-pdf-templates`; sem merge na `main` ou deploy.

@@ -19,7 +19,7 @@ describe('revisão da procuração no cliente', () => {
     vi.mocked(extractDocumentData).mockRejectedValue(new Error('Falha de leitura local'))
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response)
     render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Ler meus documentos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Nome completo do requerente' })).toBeTruthy())
     expect(screen.getByText(/A leitura automática falhou/)).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Confirmar dados e gerar procuração' }) as HTMLButtonElement).disabled).toBe(true)
@@ -34,7 +34,7 @@ describe('revisão da procuração no cliente', () => {
       return { ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response
     })
     render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Ler meus documentos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
     await waitFor(() => expect(screen.getByDisplayValue('VW GOL')).toBeTruthy())
     expect((screen.getByRole('textbox', { name: 'Chassi' }) as HTMLInputElement).value).toBe('9BWZZZ377VT004251')
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar ajuda da equipe' }))
@@ -46,7 +46,7 @@ describe('revisão da procuração no cliente', () => {
     vi.mocked(extractDocumentData).mockImplementation(() => new Promise(() => undefined))
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response)
     render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Ler meus documentos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cancelar leitura' })).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar leitura' }))
     expect(screen.getByText(/Leitura cancelada/)).toBeTruthy()
@@ -57,7 +57,7 @@ describe('revisão da procuração no cliente', () => {
     vi.mocked(extractDocumentData).mockResolvedValue({ fields: {}, sources: {}, text: '', method: 'PDF_TEXT' })
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response)
     render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} vehiclePlate="ABC1D23" onGenerated={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Ler meus documentos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
     await waitFor(() => expect(screen.getByText(/não identificou campos novos/i)).toBeTruthy())
     expect(screen.queryByText(/Novos dados foram identificados/i)).toBeNull()
   })
@@ -69,7 +69,7 @@ describe('revisão da procuração no cliente', () => {
       return { ok: true, blob: async () => new Blob(['pdf'], { type: 'application/pdf' }) } as Response
     })
     render(<PowerOfAttorneyClientCard orderId="order-1" documents={documents} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Ler meus documentos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ler documentos e revisar dados' }))
     await waitFor(() => expect(screen.getByDisplayValue('529.982.247-25')).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar dados e gerar procuração' }))
     await waitFor(() => expect(screen.getByText(/Não foi possível gerar a procuração agora/)).toBeTruthy())
@@ -79,9 +79,18 @@ describe('revisão da procuração no cliente', () => {
     expect(screen.getByRole('button', { name: 'Solicitar ajuda da equipe' })).toBeTruthy()
   })
 
-  it('apresenta a declaração somente quando o checklist do motor sem nota a solicita', () => {
+  it('apresenta a declaração somente quando o checklist do motor sem nota a solicita', async () => {
+    vi.mocked(extractDocumentData).mockResolvedValue({ fields: {}, sources: {}, text: '', method: 'PDF_TEXT' })
+    const documentsWithEcv = [...documents, { id: 'ecv', documentCode: 'ECV_REPORT', documentName: 'Laudo ECV.pdf', status: 'RECEIVED', contentType: 'application/pdf' }]
+    render(<OriginDeclarationClientCard orderId="order-1" documents={documentsWithEcv} requests={[{ id: 'ecv-request', documentCode: 'ECV_REPORT', documentName: 'Laudo de vistoria veicular (ECV)', status: 'RECEIVED', requirementType: 'REQUIRED' }, { id: 'declaration', documentCode: 'ENGINE_ORIGIN_DECLARATION', documentName: 'Declaração de procedência lícita', status: 'PENDING', requirementType: 'REQUIRED' }]} addressReady={true} onGenerated={vi.fn()} />)
+    await waitFor(() => expect(screen.getByText('Confira seus dados')).toBeTruthy())
+    expect(screen.getByLabelText('É pessoa jurídica?')).toBeTruthy()
+    expect(screen.getByText('Confira seus dados')).toBeTruthy()
+  })
+
+  it('bloqueia a declaração até o laudo ECV ser recebido', () => {
     render(<OriginDeclarationClientCard orderId="order-1" documents={documents} requests={[{ id: 'declaration', documentCode: 'ENGINE_ORIGIN_DECLARATION', documentName: 'Declaração de procedência lícita', status: 'PENDING', requirementType: 'REQUIRED' }]} addressReady={true} onGenerated={vi.fn()} />)
-    expect(screen.getByText('Declaração de procedência lícita')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Ler meus documentos' })).toBeTruthy()
+    expect(screen.getByText('Disponível após o envio do laudo de vistoria veicular.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ler documentos e revisar dados' })).toBeNull()
   })
 })

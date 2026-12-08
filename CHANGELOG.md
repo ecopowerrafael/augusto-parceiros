@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.2
+
+- Adicionado suporte ao perfil de reconhecimento `ECV_REPORT` no calibrador e no diagnóstico, reutilizando PDF.js/Tesseract locais para extrair o número do motor do laudo de vistoria.
+- A declaração de procedência lícita só é liberada após um ECV recebido/aprovado; o número do motor do CRLV não é usado automaticamente e a substituição do laudo exige nova conferência.
+- O formulário da declaração foi simplificado com identificação condicional de pessoa jurídica, nome social opcional, resumos de endereço/veículo e validação equivalente no backend. Campos empresariais ocultos não entram no PDF oficial.
+- A suíte local foi validada em 101 arquivos/650 testes, com um worker e sem paralelismo entre arquivos; lint, typecheck, build, sintaxe Node.js e `git diff --check` também passaram.
+- Mantidos o PDF oficial Detran-SP, modelos publicados, documentos históricos, regras financeiras e ambiente de teste. Não houve migration, SQL remoto, pedido real ou pagamento real.
+
 ## 0.14.1
 
 - Adicionado suporte a modelos documentais oficiais em PDF, preservando a matriz original e aplicando somente uma camada de preenchimento.

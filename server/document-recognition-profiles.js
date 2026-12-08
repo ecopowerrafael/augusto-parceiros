@@ -4,7 +4,7 @@ import { getDatabasePool, withTransaction } from './database.js'
 import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
-const documentTypes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'OTHER'])
+const documentTypes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'ECV_REPORT', 'OTHER'])
 const fields = new Set(['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'numeroMotor'])
 const asJson = (value, fallback) => { try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback } catch { return fallback } }
 const profileView = (row, includePrivate = true) => ({

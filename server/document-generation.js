@@ -17,6 +17,12 @@ const parseJson = (value, fallback = {}) => {
   try { return value ? JSON.parse(String(value)) : fallback } catch { return fallback }
 }
 const text = (value) => String(value ?? '').trim()
+const isTrue = (value) => value === true || ['1', 'TRUE', 'YES', 'SIM', 'PJ'].includes(String(value ?? '').trim().toUpperCase())
+export function isLegalEntityData(parts = {}) {
+  const explicit = parts.pessoa_juridica ?? parts.pessoaJuridica ?? parts.isLegalEntity ?? parts.tipo_pessoa ?? parts.personType
+  if (explicit !== undefined && explicit !== null && String(explicit).trim() !== '') return isTrue(explicit)
+  return Boolean(text(parts.cnpj) && text(parts.razao_social || parts.companyName))
+}
 const formatAddress = (address = {}) => [address.logradouro, address.numero && `nº ${address.numero}`, address.complemento, address.bairro, address.municipio, address.uf, address.cep].filter(Boolean).join(', ')
 const representativeAddress = (representative = {}) => representative.address || formatAddress({ logradouro: representative.street, numero: representative.address_number || representative.addressNumber, complemento: representative.complement, bairro: representative.neighborhood, municipio: representative.municipality, uf: representative.address_uf || representative.addressUf, cep: representative.cep })
 const formatDocumentDate = (value) => { const raw = text(value); const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw); if (!match) return raw; const months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']; return `${Number(match[3])} de ${months[Number(match[2]) - 1]} de ${match[1]}` }
@@ -29,6 +35,8 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
   const motor = data.motor || {}
   const processData = data.processo || {}
   const vehicleModel = vehicle.marca_modelo || vehicle.marcaModelo || [vehicle.marca, vehicle.modelo].filter(Boolean).join(' / ')
+  const legalEntity = isLegalEntityData(parts)
+  const hasSocialName = parts.possui_nome_social ?? parts.possuiNomeSocial
   const processDate = text(process.data || processData.data || new Date().toISOString().slice(0, 10))
   const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(processDate)
   const months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -37,7 +45,7 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
   const processYear = text(process.ano || processData.ano || (dateParts ? dateParts[1] : ''))
   const values = {
     'requerente.nome': text(parts.nome || parts.name),
-    'requerente.nome_social': text(parts.nome_social || parts.socialName),
+    'requerente.nome_social': hasSocialName === false || String(hasSocialName).toLowerCase() === 'false' ? '' : text(parts.nome_social || parts.socialName),
     'requerente.nacionalidade': text(parts.nacionalidade || parts.nationality),
     'requerente.estado_civil': text(parts.estado_civil || parts.maritalStatus),
     'requerente.profissao': text(parts.profissao || parts.profession),
@@ -45,9 +53,9 @@ export function buildDocumentValues({ order, operationalData = {}, representativ
     'requerente.rg': text(parts.rg),
     'requerente.orgao_expedidor': text(parts.orgao_expedidor || parts.issuingAuthority || parts.rg_orgao_expedidor),
     'requerente.uf_expedicao': text(parts.uf_expedicao || parts.issuingUf || parts.rg_uf_expedicao),
-    'requerente.pessoa_juridica_admin': parts.pessoa_juridica_admin || parts.isLegalRepresentative ? 'Sim' : '',
-    'requerente.cnpj': text(parts.cnpj),
-    'requerente.razao_social': text(parts.razao_social || parts.companyName),
+    'requerente.pessoa_juridica_admin': legalEntity && isTrue(parts.pessoa_juridica_admin ?? parts.pessoaJuridicaAdmin ?? parts.isLegalRepresentative) ? 'Sim' : '',
+    'requerente.cnpj': legalEntity ? text(parts.cnpj) : '',
+    'requerente.razao_social': legalEntity ? text(parts.razao_social || parts.companyName) : '',
     'endereco.completo': text(address.completo || address.full || formatAddress(address)),
     'endereco.logradouro': text(address.logradouro || address.street),
     'endereco.numero': text(address.numero || address.addressNumber),
@@ -103,7 +111,7 @@ export function documentConsistencyIssues({ order = {}, budget = {}, operational
   return issues
 }
 
-export function checkDocumentEligibility({ template, order, budget = {}, operationalData = {}, humanReviewStatus, values } = {}) {
+export function checkDocumentEligibility({ template, order, budget = {}, operationalData = {}, humanReviewStatus, values, ecvUploaded = true } = {}) {
   const type = String(template?.documentType || template?.document_type || '')
   const serviceCode = String(order?.service_code || order?.serviceCode || '')
   if (!ALLOWED_DOCUMENT_TYPES.has(type)) return { eligible: false, code: 'DOCUMENT_TEMPLATE_TYPE_NOT_ALLOWED' }
@@ -113,6 +121,7 @@ export function checkDocumentEligibility({ template, order, budget = {}, operati
   if (templateUf && state && String(templateUf).toUpperCase() !== String(state).toUpperCase()) return { eligible: false, code: 'DOCUMENT_TEMPLATE_UF_NOT_ELIGIBLE' }
   if (type === 'LEGAL_DECLARATION') {
     if (!isEngineServiceCode(serviceCode)) return { eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' }
+    if (!ecvUploaded) return { eligible: false, code: 'LEGAL_DECLARATION_ECV_REQUIRED', missing: ['ECV_REPORT'] }
     const consistencyIssues = documentConsistencyIssues({ order, budget, operationalData, values }); if (consistencyIssues.length) return { eligible: false, code: 'DOCUMENT_DATA_CONFLICT', conflicts: consistencyIssues, missing: consistencyIssues.flatMap((issue) => issue.fields || []) }
     const snapshots = [order?.input_snapshot, order?.technical_snapshot, order?.result_snapshot, budget?.input_snapshot, budget?.result_snapshot].map((snapshot) => parseJson(snapshot, snapshot || {}))
     const invoiceAnswers = [...new Set(snapshots.map((snapshot) => { const values = snapshot?.values && typeof snapshot.values === 'object' ? snapshot.values : snapshot; return values?.['engine.has_invoice'] ?? values?.engine?.has_invoice }).filter((value) => value !== undefined && value !== null).map((value) => String(value).toUpperCase()))]
@@ -122,8 +131,15 @@ export function checkDocumentEligibility({ template, order, budget = {}, operati
   }
   const required = Array.isArray(template?.requiredFields) ? template.requiredFields : parseJson(template?.required_fields_json, [])
   const optionalContactFields = new Set(['procurador.email', 'procurador.telefone', 'procurador.complemento', 'endereco.complemento'])
-  const missing = required.filter((key) => !optionalContactFields.has(String(key)) && !text(values?.[key]))
-  return missing.length ? { eligible: false, code: 'DOCUMENT_DATA_INCOMPLETE', missing } : { eligible: true, missing: [] }
+  const missing = required.filter((key) => !optionalContactFields.has(String(key)) && !(type === 'LEGAL_DECLARATION' && ['requerente.nome_social', 'requerente.cnpj', 'requerente.razao_social', 'requerente.pessoa_juridica_admin'].includes(String(key)) && !isLegalEntityData(operationalData?.partes || {})) && !text(values?.[key]))
+  if (type === 'LEGAL_DECLARATION') {
+    const parts = operationalData?.partes || {}
+    if (isLegalEntityData(parts)) {
+      for (const key of ['requerente.cnpj', 'requerente.razao_social', 'requerente.pessoa_juridica_admin']) if (!text(values?.[key])) missing.push(key)
+    }
+  }
+  const distinctMissing = [...new Set(missing)]
+  return distinctMissing.length ? { eligible: false, code: 'DOCUMENT_DATA_INCOMPLETE', missing: distinctMissing } : { eligible: true, missing: [] }
 }
 
 function linesFor(value, font, size, width) {

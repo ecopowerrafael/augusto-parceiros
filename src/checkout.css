@@ -218,6 +218,9 @@
 .document-journey-actions .auth-button { width: auto; min-height: 40px; }
 .document-journey-details { padding-top: 4px; color: var(--dm-muted); font-size: .85rem; }
 .document-journey-details summary { color: var(--dm-blue); cursor: pointer; font-weight: 700; }
+.document-review-options { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--dm-line); border-radius: 10px; background: var(--dm-bg); }
+.document-review-options label { display: flex; align-items: flex-start; gap: 8px; color: var(--dm-text); font-size: .88rem; }
+.document-review-options input { margin-top: 2px; accent-color: var(--dm-blue); }
 .document-review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 .compact-documents-panel { padding: 0; }
 .compact-document-group { display: grid; gap: 0; margin: 14px 0; }

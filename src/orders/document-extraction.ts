@@ -3,7 +3,7 @@ import { extractEmbeddedImages, type EmbeddedImage, type EmbeddedImageMetadata }
 import { documentRegions, expectedDocumentFields, interpretCalibratedPages, interpretStructuredPages, validateField, type PositionedTextElement, type StructuredCandidate, type StructuredPage, type StructuredRegion } from './document-structured-parser'
 
 export type ExtractionMethod = 'PDF_TEXT' | 'OCR'
-export type DocumentCode = 'VEHICLE_REGISTRATION' | 'OWNER_IDENTIFICATION' | 'INSPECTION_REPORT' | 'PROOF_OF_ADDRESS' | 'ATPV_RECEIPT' | 'OTHER'
+export type DocumentCode = 'VEHICLE_REGISTRATION' | 'OWNER_IDENTIFICATION' | 'ECV_REPORT' | 'INSPECTION_REPORT' | 'PROOF_OF_ADDRESS' | 'ATPV_RECEIPT' | 'OTHER'
 export type RecognitionProfileApplication = { mode: 'AUTO' | 'MANUAL' | 'CALIBRATION' | 'NONE'; id?: string; name?: string; version?: number; status?: string; regions: number; compatible: boolean; reason: string; criteria?: string[]; profilesReceived?: number; defaultProfileId?: string }
 export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[]; calibrationResults?: Array<{ regionId: string; label: string; field: string; textDigital: string; textOcr: string; value?: string; source?: ExtractionMethod | 'MRZ'; confidence?: number; valid: boolean; reason?: string }>; resolvedCalibrationRegions?: number; unresolvedCalibrationRegions?: string[]; embeddedImages?: EmbeddedImageMetadata[]; embeddedImageSources?: EmbeddedImage[]; recognitionProfile?: RecognitionProfileApplication }
 type Progress = (value: number, message: string) => void
@@ -68,7 +68,7 @@ function fieldPatterns(documentCode: DocumentCode): Record<string, RegExp> {
     orgaoExpedidor: /(?:[ÓO]RG\.?\s*EMISSOR|[ÓO]RG[ÃA]O\s*EXPEDIDOR|EMISSOR)\s*[:-]?\s*([A-Z0-9./ -]{2,30}?)(?=\s+(?:UF|CPF|RG)\b|$)/i,
     ufExpedicao: /(?:UF\s*(?:DE\s*)?(?:EXPEDI[CÇ][AÃ]O|EMISSOR)|UF)\s*[:-]?\s*([A-Z]{2})\b/i
   }
-  if (documentCode === 'INSPECTION_REPORT') return { numeroMotor: /(?:N[ÚU]MERO\s+DO\s+MOTOR|MOTOR\s+INSTALADO)\s*[:-]?\s*([A-Z0-9.-]{5,30})/i }
+  if (documentCode === 'ECV_REPORT' || documentCode === 'INSPECTION_REPORT') return { numeroMotor: /(?:N[ÚU]MERO\s+DO\s+MOTOR|MOTOR\s+INSTALADO)\s*[:-]?\s*([A-Z0-9.-]{5,30})/i }
   if (documentCode === 'PROOF_OF_ADDRESS') return { endereco: /(?:ENDERE[CÇ]O|LOGRADOURO)\s*[:-]?\s*([^\n]{8,180})/i }
   if (documentCode === 'ATPV_RECEIPT') return { comprador: /(?:COMPRADOR|ADQUIRENTE)\s*[:-]?\s*([^\n]{4,120})/i, transferencia: /(?:TRANSFER[ÊE]NCIA|ATPVE?)\s*[:-]?\s*([^\n]{4,120})/i }
   return {

@@ -64,6 +64,25 @@ describe('geração documental', () => {
     expect(checkDocumentEligibility({ template: legalTemplate, order: { service_code: 'LOWERED_SUSPENSION', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }, humanReviewStatus: 'REVIEWED', values: { 'requerente.nome': 'Maria' } })).toMatchObject({ eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' })
   })
 
+  it('exige ECV recebido antes da declaração e não leva dados PJ ocultos para pessoa física', () => {
+    const legalTemplate = { ...template, documentType: 'LEGAL_DECLARATION', requiredFields: ['requerente.nome'] }
+    const order = { service_code: 'ENGINE_NO_INVOICE', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }
+    expect(checkDocumentEligibility({ template: legalTemplate, order, humanReviewStatus: 'REVIEWED', ecvUploaded: false, values: { 'requerente.nome': 'Maria da Silva' } })).toMatchObject({ eligible: false, code: 'LEGAL_DECLARATION_ECV_REQUIRED', missing: ['ECV_REPORT'] })
+    const values = buildDocumentValues({ order, operationalData: { partes: { nome: 'Maria da Silva', cnpj: '12.345.678/0001-95', razao_social: 'Empresa oculta', pessoa_juridica: false, nome_social: 'Maria' } } })
+    expect(values['requerente.cnpj']).toBeNull()
+    expect(values['requerente.razao_social']).toBeNull()
+    expect(values['requerente.nome_social']).toBe('Maria')
+  })
+
+  it('exige CNPJ, razão social e representação quando a declaração é de pessoa jurídica', () => {
+    const legalTemplate = { ...template, documentType: 'LEGAL_DECLARATION', requiredFields: ['requerente.nome'] }
+    const order = { service_code: 'ENGINE_NO_INVOICE', input_snapshot: JSON.stringify({ 'engine.has_invoice': 'NO' }) }
+    const operationalData = { partes: { nome: 'Ana Souza', pessoa_juridica: true, cnpj: '12.345.678/0001-95', razao_social: 'Oficina Exemplo Ltda' } }
+    const values = buildDocumentValues({ order, operationalData })
+    expect(values).toMatchObject({ 'requerente.cnpj': '12.345.678/0001-95', 'requerente.razao_social': 'Oficina Exemplo Ltda' })
+    expect(checkDocumentEligibility({ template: legalTemplate, order, operationalData, humanReviewStatus: 'REVIEWED', ecvUploaded: true, values })).toMatchObject({ eligible: false, code: 'DOCUMENT_DATA_INCOMPLETE', missing: expect.arrayContaining(['requerente.pessoa_juridica_admin']) })
+  })
+
   it('usa a resposta do orçamento quando o pedido preserva apenas o snapshot técnico', () => {
     const legalTemplate = { ...template, documentType: 'LEGAL_DECLARATION', requiredFields: ['requerente.nome'] }
     const budget = { input_snapshot: JSON.stringify({ values: { engine: { has_invoice: 'NO' } } }) }

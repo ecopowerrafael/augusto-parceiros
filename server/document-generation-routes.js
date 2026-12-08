@@ -3,8 +3,8 @@ import express from 'express'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import { getDatabasePool, withTransaction } from './database.js'
-import { isCpf, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
-import { buildDocumentValues, checkDocumentEligibility, generateDocumentPdf, newGenerationId, writeGeneratedDocument } from './document-generation.js'
+import { isCpf, isCnpj, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
+import { buildDocumentValues, checkDocumentEligibility, generateDocumentPdf, isLegalEntityData, newGenerationId, writeGeneratedDocument } from './document-generation.js'
 import { assertPrivateStoragePath, privateDocumentsRoot } from './private-storage.js'
 import { formatCpf } from './cpf.js'
 import { isPartnerOperationalOrder } from './operational-access.js'
@@ -18,6 +18,7 @@ const documentFieldValid = (key, value) => {
   const normalized = String(value || '').trim()
   if (!normalized) return false
   if (key === 'requerente.cpf') return isCpf(normalized)
+  if (key === 'requerente.cnpj') return isCnpj(normalized)
   if (key === 'veiculo.placa') return /^[A-Z]{3}\s*\d[A-Z0-9]\s*\d{2}$/i.test(normalized)
   if (key === 'veiculo.renavam') return /^\d{9,11}$/.test(digits(normalized))
   if (key === 'veiculo.chassi') return /^[A-HJ-NPR-Z0-9]{17}$/i.test(normalized.replace(/\s/g, ''))
@@ -44,6 +45,11 @@ async function loadAuthorizedRecipients(pool, order) {
   return rows
 }
 
+async function hasAcceptedEcv(pool, orderId) {
+  const [[row]] = await pool.execute("SELECT d.id FROM service_order_documents d LEFT JOIN service_order_document_requests r ON r.id = d.request_id WHERE d.order_id = ? AND d.document_code IN ('ECV_REPORT', 'INSPECTION_REPORT') AND d.direction = 'CLIENT_TO_TEAM' AND d.status IN ('RECEIVED', 'APPROVED') AND (r.id IS NULL OR r.status IN ('RECEIVED', 'APPROVED')) ORDER BY d.created_at DESC LIMIT 1", [orderId])
+  return Boolean(row)
+}
+
 async function loadAuthorizedClientOrder(pool, request, orderId) {
   if (request.auth.user.role === 'CLIENT') {
     const [[row]] = await pool.execute('SELECT * FROM service_orders WHERE id = ? AND client_user_id = ? LIMIT 1', [orderId, request.auth.user.id])
@@ -68,7 +74,7 @@ async function loadGenerationContext(pool, orderId, templateId) {
   const [[representative]] = await pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1')
   const operationalData = parseJson(operational?.data_json, {})
   const values = buildDocumentValues({ order, operationalData, representative: representative || {} })
-  const eligibility = checkDocumentEligibility({ template: templateView(template), order, budget, operationalData, humanReviewStatus: operational?.human_review_status, values })
+  const eligibility = checkDocumentEligibility({ template: templateView(template), order, budget, operationalData, humanReviewStatus: operational?.human_review_status, values, ecvUploaded: await hasAcceptedEcv(pool, order.id) })
   if (!eligibility.eligible) throw Object.assign(new Error(eligibility.code), { code: eligibility.code, missing: eligibility.missing })
   return { order, template, budget, operationalData, representative, values, humanReviewStatus: operational?.human_review_status, recipients: await loadAuthorizedRecipients(pool, order) }
 }
@@ -124,14 +130,18 @@ function mergeConfirmedFields(data, fields) {
   if (fields?.ano_fabricacao) vehicle.ano_fabricacao = fields.ano_fabricacao
   if (fields?.ano_modelo) vehicle.ano_modelo = fields.ano_modelo
   if (fields?.nome) parts.nome = fields.nome
+  if (Object.prototype.hasOwnProperty.call(fields || {}, 'possuiNomeSocial')) parts.possui_nome_social = Boolean(fields.possuiNomeSocial)
   if (fields?.nomeSocial) parts.nome_social = fields.nomeSocial
+  if (Object.prototype.hasOwnProperty.call(fields || {}, 'possuiNomeSocial') && !fields.possuiNomeSocial) delete parts.nome_social
   if (fields?.cpf) parts.cpf = fields.cpf
   if (fields?.rg) parts.rg = fields.rg
   if (fields?.orgaoExpedidor) parts.orgao_expedidor = fields.orgaoExpedidor
   if (fields?.ufExpedicao) parts.uf_expedicao = fields.ufExpedicao
+  if (Object.prototype.hasOwnProperty.call(fields || {}, 'pessoaJuridica')) parts.pessoa_juridica = Boolean(fields.pessoaJuridica)
   if (fields?.cnpj) parts.cnpj = fields.cnpj
   if (fields?.razaoSocial) parts.razao_social = fields.razaoSocial
-  if (fields?.pessoaJuridicaAdmin) parts.pessoa_juridica_admin = fields.pessoaJuridicaAdmin
+  if (Object.prototype.hasOwnProperty.call(fields || {}, 'pessoaJuridicaAdmin')) parts.pessoa_juridica_admin = Boolean(fields.pessoaJuridicaAdmin)
+  if (Object.prototype.hasOwnProperty.call(fields || {}, 'pessoaJuridica') && !fields.pessoaJuridica) { delete parts.cnpj; delete parts.razao_social; delete parts.pessoa_juridica_admin }
   if (fields?.numeroMotor) motor.numero_instalado = fields.numeroMotor
   if (fields?.marca_modelo) vehicle.marca_modelo = fields.marca_modelo
   if (fields?.enderecoLogradouro) address.logradouro = fields.enderecoLogradouro
@@ -143,6 +153,13 @@ function mergeConfirmedFields(data, fields) {
   if (fields?.endereco) address.completo = fields.endereco
   return { ...next, veiculo: vehicle, partes: parts, motor, endereco: address }
 }
+
+const booleanConfirmedFields = new Set(['pessoaJuridica', 'pessoaJuridicaAdmin', 'possuiNomeSocial'])
+const normalizeConfirmedFields = (bodyFields, allowedFields) => Object.fromEntries(allowedFields.map((key) => {
+  if (booleanConfirmedFields.has(key)) return [key, ['true', '1', 'yes', 'sim'].includes(String(bodyFields[key]).trim().toLowerCase())]
+  const value = key === 'cpf' ? formatCpf(bodyFields[key]) : String(bodyFields[key] || '').trim().slice(0, 180)
+  return [key, value]
+}).filter(([key, value]) => booleanConfirmedFields.has(key) || value))
 
 export function createClientDocumentGenerationRouter({ databaseRequired }) {
   const router = express.Router()
@@ -156,8 +173,8 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     const template = publishedTemplates.find((candidate) => { const serviceCodes = parseJson(candidate.service_codes_json, []); return !serviceCodes.length || serviceCodes.includes(order.service_code) })
     if (!template) return response.status(409).json({ error: 'POWER_OF_ATTORNEY_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar um modelo publicado compatível com este serviço.' })
     const bodyFields = request.body?.confirmedFields && typeof request.body.confirmedFields === 'object' ? request.body.confirmedFields : {}
-    const allowedFields = ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'nomeSocial', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'cnpj', 'razaoSocial', 'pessoaJuridicaAdmin', 'numeroMotor', 'endereco', 'enderecoLogradouro', 'enderecoNumero', 'enderecoComplemento', 'enderecoBairro', 'enderecoMunicipio', 'enderecoCep']
-    const confirmedFields = Object.fromEntries(allowedFields.map((key) => [key, key === 'cpf' ? formatCpf(bodyFields[key]) : String(bodyFields[key] || '').trim().slice(0, 180)]).filter(([, value]) => value))
+    const allowedFields = ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'nomeSocial', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'cnpj', 'razaoSocial', 'pessoaJuridica', 'pessoaJuridicaAdmin', 'possuiNomeSocial', 'numeroMotor', 'endereco', 'enderecoLogradouro', 'enderecoNumero', 'enderecoComplemento', 'enderecoBairro', 'enderecoMunicipio', 'enderecoCep']
+    const confirmedFields = normalizeConfirmedFields(bodyFields, allowedFields)
     const [[operational]] = await runGenerationDbStep(request, 'load_operational_data', () => pool.execute('SELECT data_json, human_review_status FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id]))
     const operationalData = mergeConfirmedFields(parseJson(operational?.data_json, {}), confirmedFields)
     const [[representative]] = await runGenerationDbStep(request, 'load_representative', () => pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1'))
@@ -165,6 +182,7 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     const values = buildDocumentValues({ order, operationalData, representative })
     const requiredValueKeys = templateView(template).requiredFields || []
     const invalidFields = requiredValueKeys.filter((key) => values[key] && !documentFieldValid(key, values[key]))
+    if (isLegalEntityData(operationalData?.partes || {}) && values['requerente.cnpj'] && !documentFieldValid('requerente.cnpj', values['requerente.cnpj'])) invalidFields.push('requerente.cnpj')
     if (invalidFields.length) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_DATA_INVALID', fields: invalidFields, message: 'Confira os dados do proprietário e do veículo antes de gerar a procuração.' })
     const eligibility = checkDocumentEligibility({ template: templateView(template), order, operationalData, humanReviewStatus: 'CONFIRMED', values })
     if (!eligibility.eligible) return response.status(422).json({ error: 'POWER_OF_ATTORNEY_DATA_INCOMPLETE', missing: eligibility.missing || [], message: 'Confira os dados extraídos antes de gerar sua procuração.' })
@@ -206,19 +224,20 @@ export function createClientDocumentGenerationRouter({ databaseRequired }) {
     const template = publishedTemplates.find((candidate) => { const serviceCodes = parseJson(candidate.service_codes_json, []); return !serviceCodes.length || serviceCodes.includes(order.service_code) })
     if (!template) return response.status(409).json({ error: 'LEGAL_DECLARATION_TEMPLATE_NOT_CONFIGURED', message: 'Nossa equipe ainda precisa disponibilizar um modelo publicado de declaração de procedência lícita compatível com este serviço.' })
     const bodyFields = request.body?.confirmedFields && typeof request.body.confirmedFields === 'object' ? request.body.confirmedFields : {}
-    const allowedFields = ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'numeroMotor', 'endereco']
-    const confirmedFields = Object.fromEntries(allowedFields.map((key) => [key, key === 'cpf' ? formatCpf(bodyFields[key]) : String(bodyFields[key] || '').trim().slice(0, 180)]).filter(([, value]) => value))
+    const allowedFields = ['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'nomeSocial', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'cnpj', 'razaoSocial', 'pessoaJuridica', 'pessoaJuridicaAdmin', 'possuiNomeSocial', 'numeroMotor', 'endereco', 'enderecoLogradouro', 'enderecoNumero', 'enderecoComplemento', 'enderecoBairro', 'enderecoMunicipio', 'enderecoCep']
+    const confirmedFields = normalizeConfirmedFields(bodyFields, allowedFields)
     const [[operational]] = await runGenerationDbStep(request, 'load_operational_data', () => pool.execute('SELECT data_json, human_review_status FROM service_order_operational_data WHERE order_id = ? LIMIT 1', [order.id]))
     const [[budget]] = await runGenerationDbStep(request, 'load_budget_snapshot', () => pool.execute('SELECT input_snapshot, result_snapshot FROM budgets WHERE id = ? LIMIT 1', [order.budget_id]))
     const operationalData = mergeConfirmedFields(parseJson(operational?.data_json, {}), confirmedFields)
+    const ecvUploaded = await runGenerationDbStep(request, 'check_ecv_document', () => hasAcceptedEcv(pool, order.id))
     const [[representative]] = await runGenerationDbStep(request, 'load_representative', () => pool.execute('SELECT * FROM document_representatives WHERE is_active = 1 ORDER BY updated_at DESC LIMIT 1'))
     const values = buildDocumentValues({ order, operationalData, representative: representative || {} })
     const templateData = templateView(template)
     const requiredValueKeys = templateData.requiredFields || []
     const invalidFields = requiredValueKeys.filter((key) => values[key] && !documentFieldValid(key, values[key]))
     if (invalidFields.length) return response.status(422).json({ error: 'LEGAL_DECLARATION_DATA_INVALID', fields: invalidFields, message: 'Confira os dados do proprietário e do veículo antes de gerar a declaração.' })
-    const eligibility = checkDocumentEligibility({ template: templateData, order, budget, operationalData, humanReviewStatus: 'CONFIRMED', values })
-    if (!eligibility.eligible) return response.status(422).json({ error: eligibility.code || 'LEGAL_DECLARATION_DATA_INCOMPLETE', missing: eligibility.missing || [], conflicts: eligibility.conflicts || [], message: eligibility.code === 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' ? 'A declaração só pode ser gerada quando o pedido registra que não há nota fiscal do motor.' : eligibility.code === 'DOCUMENT_DATA_CONFLICT' ? 'Há uma divergência material entre os dados confirmados e o pedido. Corrija os dados ou solicite análise administrativa.' : 'Confira os dados extraídos antes de gerar a declaração.' })
+    const eligibility = checkDocumentEligibility({ template: templateData, order, budget, operationalData, humanReviewStatus: 'CONFIRMED', values, ecvUploaded })
+    if (!eligibility.eligible) return response.status(422).json({ error: eligibility.code || 'LEGAL_DECLARATION_DATA_INCOMPLETE', missing: eligibility.missing || [], conflicts: eligibility.conflicts || [], message: eligibility.code === 'LEGAL_DECLARATION_ECV_REQUIRED' ? 'Envie o laudo de vistoria veicular antes de gerar a declaração.' : eligibility.code === 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' ? 'A declaração só pode ser gerada quando o pedido registra que não há nota fiscal do motor.' : eligibility.code === 'DOCUMENT_DATA_CONFLICT' ? 'Há uma divergência material entre os dados confirmados e o pedido. Corrija os dados ou solicite análise administrativa.' : 'Confira os dados extraídos antes de gerar a declaração.' })
     const [[previous]] = await runGenerationDbStep(request, 'load_previous_generation', () => pool.execute("SELECT dgr.id AS generation_id, dgr.file_sha256, dgr.document_id, dgr.values_json, sod.request_id FROM document_generation_records dgr JOIN service_order_documents sod ON sod.id = dgr.document_id WHERE dgr.order_id = ? AND dgr.template_id = ? ORDER BY dgr.created_at DESC LIMIT 1", [order.id, template.id]))
     if (previous && sameValues(parseJson(previous.values_json, {}), values)) return response.json({ idempotent: true, document: { id: previous.document_id, requestId: previous.request_id }, generation: { id: previous.generation_id, sha256: previous.file_sha256 } })
     const baseBytes = await readBaseFile(template); const buffer = await generateDocumentPdf({ template: templateData, values, baseBytes }); const generationId = newGenerationId(); const storage = await writeGeneratedDocument({ orderId: order.id, generationId, buffer }); const documentId = randomUUID(); const requestId = randomUUID()
