@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { isSessionRequired, SessionRequiredNotice, sessionMessage } from '../auth/SessionRequiredNotice'
 import { extractDocumentData } from './document-extraction'
 import { formatCpfCnpj } from '../formats'
+import { validateInstalledEngineNumber } from '../../shared/document-field-rules.js'
 
 type RequestItem = { id: string; documentCode: string; documentName: string; description?: string | null; status: string; requirementType?: string; requiresSignature?: boolean }
 type DocumentItem = { id: string; requestId?: string | null; documentCode: string; documentName: string; status: string; direction?: string; rejectionReason?: string | null; dueAt?: string | null; uploadedAt?: string | null; requiresSignature?: boolean; contentType?: string }
@@ -84,7 +85,7 @@ const isValidField = (key: string, value: string) => {
   if (key === 'chassi') return /^[A-HJ-NPR-Z0-9]{17}$/i.test(normalized.replace(/\s/g, ''))
   if (key === 'ano_fabricacao' || key === 'ano_modelo') return /^(19|20)\d{2}$/.test(normalized)
   if (key === 'nome') return normalized.split(/\s+/).length >= 2 && normalized.length >= 5
-  if (key === 'numeroMotor') return normalized.length >= 3
+  if (key === 'numeroMotor') return validateInstalledEngineNumber(normalized).valid
   if (key === 'rg') return /^[A-Z0-9][A-Z0-9.\-/ ]{4,17}$/i.test(normalized)
   if (key === 'marca_modelo') return normalized.length >= 3
   return true

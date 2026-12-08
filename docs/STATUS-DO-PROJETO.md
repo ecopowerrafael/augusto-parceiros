@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.14.3 — publicação de perfil ECV e validação do número do motor
+
+- Implementação somente na branch `fix/0-14-3-ecv-profile-publishing-validation`; sem merge na `main`, deploy ou SQL remoto.
+- Erros de domínio do gerenciador de perfis agora são convertidos em respostas HTTP 400/404/409 com mensagens acionáveis. Critérios de compatibilidade continuam obrigatórios para publicação, com revisão manual a partir de rótulos encontrados na amostra.
+- O número do motor do laudo usa validação contextual compartilhada entre extração calibrada e geração documental. Frases de divergência, rótulos, observações e texto institucional não são aceitos; valores alfanuméricos com separadores são preservados quando plausíveis.
+- O proprietário deve testar a publicação de um perfil `ECV_REPORT`, o reprocessamento do laudo do pedido `OS-2026-000030` e a geração da declaração em staging/TEST. Nenhum pedido real ou pagamento foi utilizado.
+
 ## 0.14.2 — OCR do laudo ECV e declaração condicional
 
 - Implementação somente na branch `feature/0-14-2-ecv-ocr-origin-declaration`; sem merge na `main` ou deploy.

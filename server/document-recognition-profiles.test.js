@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeDocumentRecognitionProfileInput } from './document-recognition-profiles.js'
+import { normalizeDocumentRecognitionProfileInput, profileDomainErrors } from './document-recognition-profiles.js'
+import { validateInstalledEngineNumber } from '../shared/document-field-rules.js'
 
 const regions = [{ id: 'plate', label: 'Placa', x: 0.1, y: 0.1, width: 0.2, height: 0.1, fields: ['placa'] }]
 
@@ -33,5 +34,19 @@ describe('perfis de reconhecimento documental', () => {
 
   it('rejeita regiões fora dos limites normalizados', () => {
     expect(() => normalizeDocumentRecognitionProfileInput({ name: 'Inválido', documentType: 'VEHICLE_REGISTRATION', regions: [{ ...regions[0], x: 0.9, width: 0.2 }] })).toThrow('DOCUMENT_PROFILE_REGION_INVALID')
+  })
+
+  it('expõe respostas HTTP específicas para erros de domínio da publicação', () => {
+    expect(profileDomainErrors.DOCUMENT_PROFILE_COMPATIBILITY_REQUIRED).toMatchObject({ status: 400 })
+    expect(profileDomainErrors.DOCUMENT_PROFILE_NOT_FOUND).toMatchObject({ status: 404 })
+    expect(profileDomainErrors.DOCUMENT_PROFILE_DRAFT_REQUIRED).toMatchObject({ status: 409 })
+    expect(profileDomainErrors.DOCUMENT_PROFILE_COMPATIBILITY_REQUIRED.message).toContain('critério')
+  })
+
+  it('aceita numerações de motor variadas e rejeita texto de observação', () => {
+    for (const value of ['ABC123456', 'MTR-00045', 'A/12.3-09', '0000XYZ']) expect(validateInstalledEngineNumber(value).valid).toBe(true)
+    expect(validateInstalledEngineNumber('do veículo não confere com os dados da consulta').valid).toBe(false)
+    expect(validateInstalledEngineNumber('Número do motor instalado:').valid).toBe(false)
+    expect(validateInstalledEngineNumber('').valid).toBe(false)
   })
 })

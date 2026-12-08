@@ -44,6 +44,13 @@ describe('extração documental local', () => {
     expect(fields.numeroMotor).toBe('ABC123456')
   })
 
+  it('não classifica observação de divergência como número do motor', () => {
+    const fields = identifyExtractedFields('NÚMERO DO MOTOR: do veículo não confere com os dados da consulta', 'ECV_REPORT')
+    expect(fields.numeroMotor).toBeUndefined()
+    expect(validateField('numeroMotor', 'MTR-00045').valid).toBe(true)
+    expect(validateField('numeroMotor', 'do veículo não confere com os dados da consulta').valid).toBe(false)
+  })
+
   it('aplica padrões específicos ao documento e rejeita CPF inválido', () => {
     const fields = identifyExtractedFields('PLACA: ABC1D23 RENAVAM: 12345678901 CHASSI: 9BWZZZ377VT004251 CPF: 111.111.111-11', 'VEHICLE_REGISTRATION')
     expect(fields.placa).toBe('ABC1D23')

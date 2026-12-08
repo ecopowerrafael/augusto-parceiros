@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.3
+
+- Perfis documentais agora devolvem respostas HTTP específicas e mensagens em português para falhas de validação, publicação, rascunho e versão, sem transformar erros de domínio em `INTERNAL_ERROR`.
+- O painel de perfis permite revisar critérios de compatibilidade identificados na amostra, preserva a confirmação manual e interrompe a publicação se os critérios não forem persistidos.
+- A leitura do número do motor valida contexto e rejeita observações, rótulos, divergências e texto institucional; o backend também bloqueia geração documental com valor inválido.
+- Não houve migration, SQL remoto, pagamento real ou deploy nesta branch; a homologação do ECV e do pedido `OS-2026-000030` permanece pendente.
+
 ## 0.14.2
 
 - Adicionado suporte ao perfil de reconhecimento `ECV_REPORT` no calibrador e no diagnóstico, reutilizando PDF.js/Tesseract locais para extrair o número do motor do laudo de vistoria.

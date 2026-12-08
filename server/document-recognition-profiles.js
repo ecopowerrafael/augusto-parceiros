@@ -3,7 +3,19 @@ import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 
-const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
+export const profileDomainErrors = {
+  DOCUMENT_PROFILE_NAME_REQUIRED: { status: 400, message: 'Informe um nome para o perfil documental.' },
+  DOCUMENT_PROFILE_TYPE_INVALID: { status: 400, message: 'Selecione um tipo documental válido.' },
+  DOCUMENT_PROFILE_REGIONS_REQUIRED: { status: 400, message: 'Configure pelo menos uma região de reconhecimento.' },
+  DOCUMENT_PROFILE_REGION_INVALID: { status: 400, message: 'Revise as regiões: cada uma precisa estar dentro dos limites do documento e associada a um campo.' },
+  DOCUMENT_PROFILE_COMPATIBILITY_REQUIRED: { status: 400, message: 'Para publicar este perfil, configure pelo menos um critério de identificação do documento e uma região de reconhecimento.' },
+  DOCUMENT_PROFILE_NOT_FOUND: { status: 404, message: 'Perfil documental não encontrado.' },
+  DOCUMENT_PROFILE_DRAFT_REQUIRED: { status: 409, message: 'Somente um rascunho pode ser publicado.' },
+  DOCUMENT_PROFILE_PUBLISHED_IMMUTABLE: { status: 409, message: 'Perfis publicados são imutáveis. Duplique o perfil para criar uma nova versão.' },
+  DOCUMENT_PROFILE_PUBLISHED_REQUIRED: { status: 409, message: 'A operação exige um perfil publicado.' },
+  DOCUMENT_PROFILE_DRAFT_ONLY: { status: 409, message: 'A operação exige um rascunho.' },
+}
+const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch((error) => { const code = String(error?.code || error?.message || ''); const detail = profileDomainErrors[code]; if (detail) return response.status(detail.status).json({ error: code, message: detail.message }); return next(error) })
 const documentTypes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'ECV_REPORT', 'OTHER'])
 const fields = new Set(['placa', 'renavam', 'chassi', 'marca_modelo', 'ano_fabricacao', 'ano_modelo', 'nome', 'cpf', 'rg', 'orgaoExpedidor', 'ufExpedicao', 'numeroMotor'])
 const asJson = (value, fallback) => { try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback } catch { return fallback } }

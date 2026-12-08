@@ -9,6 +9,7 @@ import { assertPrivateStoragePath, privateDocumentsRoot } from './private-storag
 import { formatCpf } from './cpf.js'
 import { isPartnerOperationalOrder } from './operational-access.js'
 import { PDF_FORM_FORMAT, parsePdfTemplateConfig } from './official-document-templates.js'
+import { validateInstalledEngineNumber } from '../shared/document-field-rules.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const parseJson = (value, fallback = {}) => { try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback } catch { return fallback } }
@@ -24,6 +25,7 @@ const documentFieldValid = (key, value) => {
   if (key === 'veiculo.chassi') return /^[A-HJ-NPR-Z0-9]{17}$/i.test(normalized.replace(/\s/g, ''))
   if (['veiculo.ano_fabricacao', 'veiculo.ano_modelo'].includes(key)) return /^(19|20)\d{2}$/.test(normalized)
   if (key === 'requerente.nome') return normalized.split(/\s+/).length >= 2 && normalized.length >= 5
+  if (key === 'motor.numero_instalado') return validateInstalledEngineNumber(normalized).valid
   if (key === 'requerente.rg') return /^[A-Z0-9][A-Z0-9.\-/ ]{4,17}$/i.test(normalized)
   if (key === 'veiculo.marca_modelo') return normalized.length >= 3
   return true
