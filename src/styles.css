@@ -803,12 +803,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pdf-template-layout-surface{background:#eef3ff;border:1px solid #cbd8ff;border-radius:8px;box-shadow:0 8px 22px rgb(15 23 42 / 8%);max-width:100%;overflow:hidden;position:relative;touch-action:none}
 .pdf-template-layout-surface canvas{display:block;height:auto;max-width:100%;width:100%}
 .pdf-template-layout-surface.without-guides{background:#fff}
-.pdf-template-field-overlay{background:rgb(25 66 232 / 4%);border:1px solid #1942e8;border-radius:2px;box-sizing:border-box;color:#111e39;cursor:move;display:block;line-height:1;overflow:visible;padding:0;position:absolute;touch-action:none;z-index:2}
-.pdf-template-field-overlay.is-selected{background:rgb(25 66 232 / 10%);box-shadow:0 0 0 2px rgb(25 66 232 / 28%);z-index:3}
-.pdf-template-field-overlay.has-overlap{border-color:#b45309;border-style:dashed}
-.pdf-template-field-label{background:#1942e8;color:#fff;font-size:10px;left:-1px;line-height:1.2;padding:2px 4px;position:absolute;top:-17px;white-space:nowrap;z-index:4}
-.pdf-template-field-sample{display:block;overflow:hidden;padding:0 2px;text-overflow:clip;white-space:nowrap;width:100%}
-.pdf-template-field-resize{background:#1942e8;border:2px solid #fff;border-radius:50%;bottom:-7px;cursor:nwse-resize;height:10px;position:absolute;right:-7px;width:10px;z-index:5}
+.pdf-template-field-overlay{appearance:none;background:transparent;border:0;border-radius:4px;box-sizing:border-box;color:#111e39;cursor:move;display:block;line-height:1;overflow:visible;padding:0;position:absolute;touch-action:none;z-index:2}
+.pdf-template-field-overlay::before{background:rgb(25 66 232 / 2%);border:1px solid rgb(25 66 232 / 58%);border-radius:3px;content:"";inset:2px 0;pointer-events:none;position:absolute;transition:background .12s ease,box-shadow .12s ease}
+.pdf-template-field-overlay.is-selected{z-index:3}
+.pdf-template-field-overlay.is-selected::before{background:rgb(25 66 232 / 7%);box-shadow:0 0 0 2px rgb(25 66 232 / 24%)}
+.pdf-template-field-overlay.has-overlap::before{border-color:#b45309;border-style:dashed}
+.pdf-template-field-label{background:rgb(25 66 232 / 92%);border-radius:3px;color:#fff;font-size:8px;left:0;line-height:1.15;padding:2px 4px;position:absolute;top:-14px;white-space:nowrap;z-index:4}
+.pdf-template-field-sample{display:block;overflow:hidden;padding:1px 2px 0;text-overflow:clip;white-space:nowrap;width:100%}
+.pdf-template-field-resize{background:#1942e8;border:2px solid #fff;border-radius:50%;bottom:-5px;cursor:nwse-resize;height:8px;position:absolute;right:-5px;width:8px;z-index:5}
 .pdf-template-layout-controls{background:#fff;border:1px solid #dbe5ff;border-radius:10px;display:grid;gap:9px;padding:12px}
 .pdf-template-layout-controls label{color:#52627b;display:grid;font-size:11px;font-weight:700;gap:4px}
 .pdf-template-layout-controls input,.pdf-template-layout-controls select{background:#fff;border:1px solid #cbd5e1;border-radius:7px;box-sizing:border-box;font:inherit;min-height:34px;padding:6px 8px;width:100%}

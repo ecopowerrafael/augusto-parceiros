@@ -4,6 +4,7 @@
 
 - O editor de formulários `PDF_FORM` agora usa baseline explícito, métricas reais da fonte, ajuste de ano para dois dígitos, controles de zoom/alinhamento/fonte e resize com coordenadas normalizadas. Modelos legados continuam usando o caminho de compatibilidade e modelos publicados não são alterados automaticamente.
 - A configuração inicial da declaração oficial Detran-SP foi recalibrada com caixas proporcionais, demonstração fictícia e prévia gerada pelo mesmo motor do documento final. O asset de assinatura Gov.br foi incorporado aos cards compartilhados de procuração e declaração, preservando o redirecionamento existente.
+- O CTA Gov.br recebeu destaque principal e escala proporcional no desktop/mobile; visualizar, baixar, editar e enviar assinatura ficaram como ações secundárias com espaçamento e hierarquia mais leves. O overlay do calibrador ficou visualmente mais fino sem alterar coordenadas persistidas ou o caminho legado.
 - A validação visual final do PDF no ambiente online permanece pendente; não houve migration, SQL remoto, pagamento real ou alteração financeira.
 
 ## 0.14.6

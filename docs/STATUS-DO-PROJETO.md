@@ -6,6 +6,7 @@
 - O gerador `PDF_FORM` usa baseline explícito para novas calibrações, métricas de altura da fonte e ajuste `YEAR_LAST_TWO` para o campo do ano impresso após o prefixo `20`. Templates antigos sem baseline permanecem no caminho de compatibilidade e versões publicadas continuam imutáveis.
 - O editor administrativo oferece prévia com/sem guias, zoom, coordenadas com precisão interna, fonte mínima, alinhamento, ajuste fino, resize, aviso de sobreposição e valores fictícios alinhados ao gerador. A prévia definitiva continua sendo o PDF produzido pelo endpoint administrativo.
 - O botão textual de assinatura foi substituído pelo asset `public/assets/assinar-govbr.png` no componente compartilhado de documentos, para cliente e parceiro, com alt text, hover e responsividade.
+- Refinamento adicional: o CTA Gov.br agora ocupa a posição visual principal com escala proporcional; ações de visualizar, baixar, editar e enviar assinatura usam hierarquia secundária/terciária. As caixas do calibrador usam contorno visual insetado e mais discreto, preservando a geometria salva e a compatibilidade legada.
 - Validação visual autenticada com o formulário oficial e homologação online permanecem pendentes; não foram executados SQLs, migrations, pagamentos ou APIs pagas.
 
 ## 0.14.6 — endereço e dados documentais compartilhados

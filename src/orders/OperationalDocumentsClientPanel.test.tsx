@@ -201,6 +201,9 @@ describe('revisão da procuração no cliente', () => {
   it('permite editar uma versão gerada antes do envio assinado', async () => {
     render(<PowerOfAttorneyClientCard orderId="order-1" documents={[...documents, { id: 'generated', documentCode: 'POWER_OF_ATTORNEY', documentName: 'Procuração', status: 'RECEIVED', direction: 'ADMIN_TO_USER', createdAt: '2026-12-08T12:00:00Z' }]} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
     expect(screen.getByText('Procuração para regularização pronta')).toBeTruthy()
+    const govLink = screen.getByRole('link', { name: 'Assinar gratuitamente com Gov.br' })
+    expect(govLink.getAttribute('href')).toBe('https://assinador.iti.br/')
+    expect(govLink.querySelector('img')?.getAttribute('src')).toBe('/assets/assinar-govbr.png')
     fireEvent.click(screen.getByRole('button', { name: 'Editar dados' }))
     expect(screen.getByText(/Confira os dados confirmados antes de gerar uma nova versão/)).toBeTruthy()
   })
