@@ -146,4 +146,16 @@ describe('geração documental', () => {
     })
     expect(issues.map((issue) => issue.code)).toEqual(expect.arrayContaining(['DOCUMENT_VEHICLE_PLATE_MISMATCH', 'DOCUMENT_OWNER_IDENTIFICATION_MISMATCH', 'DOCUMENT_VEHICLE_TYPE_MISMATCH', 'DOCUMENT_INSTALLED_ENGINE_MISMATCH']))
   })
+
+  it('aplica a mesma barreira de consistência à procuração antes da geração', () => {
+    const result = checkDocumentEligibility({
+      template: { ...template, documentType: 'POWER_OF_ATTORNEY' },
+      order: { service_code: 'ENGINE_REGISTRATION', vehicle_plate: 'ABC1D23', customer_snapshot: JSON.stringify({ cpf: '529.982.247-25' }) },
+      humanReviewStatus: 'CONFIRMED',
+      operationalData: { partes: { cpf: '111.111.111-11' }, veiculo: { placa: 'XYZ9K88' } },
+      values: { 'requerente.nome': 'Maria da Silva', 'requerente.cpf': '111.111.111-11', 'veiculo.placa': 'XYZ9K88' }
+    })
+    expect(result).toMatchObject({ eligible: false, code: 'DOCUMENT_DATA_CONFLICT' })
+    expect(result.conflicts?.map((issue) => issue.code)).toEqual(expect.arrayContaining(['DOCUMENT_VEHICLE_PLATE_MISMATCH', 'DOCUMENT_OWNER_IDENTIFICATION_MISMATCH']))
+  })
 })

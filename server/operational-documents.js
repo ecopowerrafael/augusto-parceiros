@@ -57,6 +57,8 @@ export function operationalDocumentView(row) {
     dueAt: row.due_at,
     uploadedAt: row.uploaded_at,
     reviewedAt: row.reviewed_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   }
 }
 

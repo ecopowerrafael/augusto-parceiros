@@ -116,13 +116,14 @@ export function checkDocumentEligibility({ template, order, budget = {}, operati
   const serviceCode = String(order?.service_code || order?.serviceCode || '')
   if (!ALLOWED_DOCUMENT_TYPES.has(type)) return { eligible: false, code: 'DOCUMENT_TEMPLATE_TYPE_NOT_ALLOWED' }
   if (humanReviewStatus && !['REVIEWED', 'CONFIRMED'].includes(String(humanReviewStatus).toUpperCase())) return { eligible: false, code: humanReviewStatus === 'CONFLICT' ? 'DOCUMENT_DATA_CONFLICT' : 'DOCUMENT_DATA_NOT_REVIEWED' }
+  const consistencyIssues = documentConsistencyIssues({ order, budget, operationalData, values })
+  if (consistencyIssues.length) return { eligible: false, code: 'DOCUMENT_DATA_CONFLICT', conflicts: consistencyIssues, missing: consistencyIssues.flatMap((issue) => issue.fields || []) }
   const state = operationalData?.veiculo?.uf || operationalData?.veiculo?.state || operationalData?.['vehicle_target.state'] || order?.vehicle_state
   const templateUf = template?.ufCode || template?.uf_code
   if (templateUf && state && String(templateUf).toUpperCase() !== String(state).toUpperCase()) return { eligible: false, code: 'DOCUMENT_TEMPLATE_UF_NOT_ELIGIBLE' }
   if (type === 'LEGAL_DECLARATION') {
     if (!isEngineServiceCode(serviceCode)) return { eligible: false, code: 'DOCUMENT_TEMPLATE_SERVICE_NOT_ELIGIBLE' }
     if (!ecvUploaded) return { eligible: false, code: 'LEGAL_DECLARATION_ECV_REQUIRED', missing: ['ECV_REPORT'] }
-    const consistencyIssues = documentConsistencyIssues({ order, budget, operationalData, values }); if (consistencyIssues.length) return { eligible: false, code: 'DOCUMENT_DATA_CONFLICT', conflicts: consistencyIssues, missing: consistencyIssues.flatMap((issue) => issue.fields || []) }
     const snapshots = [order?.input_snapshot, order?.technical_snapshot, order?.result_snapshot, budget?.input_snapshot, budget?.result_snapshot].map((snapshot) => parseJson(snapshot, snapshot || {}))
     const invoiceAnswers = [...new Set(snapshots.map((snapshot) => { const values = snapshot?.values && typeof snapshot.values === 'object' ? snapshot.values : snapshot; return values?.['engine.has_invoice'] ?? values?.engine?.has_invoice }).filter((value) => value !== undefined && value !== null).map((value) => String(value).toUpperCase()))]
     if (invoiceAnswers.includes('YES') || invoiceAnswers.some((value) => !['YES', 'NO'].includes(value)) || (invoiceAnswers.includes('YES') && invoiceAnswers.includes('NO'))) return { eligible: false, code: 'DOCUMENT_DECLARATION_NOT_ELIGIBLE' }

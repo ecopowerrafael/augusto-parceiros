@@ -5,12 +5,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('./document-extraction', () => ({ extractDocumentData: vi.fn() }))
 
 import { extractDocumentData } from './document-extraction'
-import { OperationalDocumentsClientPanel, OriginDeclarationClientCard, PowerOfAttorneyClientCard } from './OperationalDocumentsClientPanel'
+import { ClientOrderAddressPanel, OperationalDocumentsClientPanel, OriginDeclarationClientCard, PowerOfAttorneyClientCard } from './OperationalDocumentsClientPanel'
 
 const documents = [
   { id: 'vehicle', documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV-e.pdf', status: 'RECEIVED', contentType: 'application/pdf' },
   { id: 'identity', documentCode: 'OWNER_IDENTIFICATION', documentName: 'CNH Digital.pdf', status: 'RECEIVED', contentType: 'application/pdf' }
 ]
+
+const orderPayload = (address: Record<string, string> = {}) => ({
+  order: { commercialNumber: 'OS-1', serviceName: 'Cadastro de motor', financialStatus: 'PAID', operationalStatus: 'DOCUMENTATION_PENDING' },
+  documents: [],
+  operationalData: { data: { endereco: address } },
+})
 
 describe('revisão da procuração no cliente', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); sessionStorage.clear() })
@@ -114,5 +120,75 @@ describe('revisão da procuração no cliente', () => {
     expect(screen.queryByText('Procuração para regularização')).toBeNull()
     expect(screen.queryByText('Declaração de procedência lícita')).toBeNull()
     expect(screen.getAllByText('Enviar arquivo')).toHaveLength(2)
+  })
+
+  it('mantém a etapa de CEP sem exibir campos enquanto a busca está pendente', async () => {
+    let resolveCep!: (response: Response) => void
+    const cepResponse = new Promise<Response>((resolve) => { resolveCep = resolve })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).includes('viacep.com.br')) return cepResponse
+      return new Response(JSON.stringify(orderPayload()), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    })
+    render(<ClientOrderAddressPanel orderId="order-1" />)
+    await waitFor(() => expect(screen.getByLabelText('CEP')).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('CEP'), { target: { value: '01001000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar endereço' }))
+    expect(screen.getAllByText('Buscando endereço…').length).toBeGreaterThan(0)
+    expect(screen.queryByLabelText('Logradouro')).toBeNull()
+    resolveCep(new Response(JSON.stringify({ logradouro: 'Praça da Sé', bairro: 'Sé', localidade: 'São Paulo', uf: 'SP' }), { status: 200 }))
+    await waitFor(() => expect(screen.getByLabelText('Logradouro')).toBeTruthy())
+    expect((screen.getByLabelText('Logradouro') as HTMLInputElement).value).toBe('Praça da Sé')
+  })
+
+  it('cai para preenchimento manual quando o CEP não é encontrado e aceita S/N', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input).includes('viacep.com.br')) return new Response(JSON.stringify({ erro: true }), { status: 200 })
+      if (init?.method === 'PATCH') return new Response(JSON.stringify({ ok: true }), { status: 200 })
+      return new Response(JSON.stringify(orderPayload()), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    })
+    render(<ClientOrderAddressPanel orderId="order-1" />)
+    await waitFor(() => expect(screen.getByLabelText('CEP')).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('CEP'), { target: { value: '01001000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar endereço' }))
+    await waitFor(() => expect(screen.getByText(/Preencha o endereço manualmente/)).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('Logradouro'), { target: { value: 'Rua Manual' } })
+    fireEvent.change(screen.getByLabelText('Bairro'), { target: { value: 'Centro' } })
+    fireEvent.change(screen.getByLabelText('Município'), { target: { value: 'São Paulo' } })
+    fireEvent.change(screen.getByLabelText('UF'), { target: { value: 'SP' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Endereço sem número' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar endereço' }))
+    await waitFor(() => expect(screen.getByText('Endereço salvo.')).toBeTruthy())
+    const patchCall = fetchMock.mock.calls.find(([, options]) => options?.method === 'PATCH')
+    expect(JSON.parse(String(patchCall?.[1]?.body))).toMatchObject({ numero: 'S/N', complemento: '' })
+  })
+
+  it('ignora a resposta de um CEP antigo quando outra busca já foi iniciada', async () => {
+    let resolveFirst!: (response: Response) => void
+    let resolveSecond!: (response: Response) => void
+    const first = new Promise<Response>((resolve) => { resolveFirst = resolve })
+    const second = new Promise<Response>((resolve) => { resolveSecond = resolve })
+    let lookupCount = 0
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).includes('viacep.com.br')) { lookupCount += 1; return lookupCount === 1 ? first : second }
+      return new Response(JSON.stringify(orderPayload()), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    })
+    render(<ClientOrderAddressPanel orderId="order-1" />)
+    await waitFor(() => expect(screen.getByLabelText('CEP')).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('CEP'), { target: { value: '01001000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar endereço' }))
+    fireEvent.change(screen.getByLabelText('CEP'), { target: { value: '20040002' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar endereço' }))
+    resolveFirst(new Response(JSON.stringify({ logradouro: 'Rua antiga', bairro: 'Antigo', localidade: 'Cidade antiga', uf: 'AA' }), { status: 200 }))
+    resolveSecond(new Response(JSON.stringify({ logradouro: 'Rua atual', bairro: 'Centro', localidade: 'Rio de Janeiro', uf: 'RJ' }), { status: 200 }))
+    await waitFor(() => expect(screen.getByLabelText('Logradouro')).toBeTruthy())
+    expect((screen.getByLabelText('Logradouro') as HTMLInputElement).value).toBe('Rua atual')
+    expect(screen.queryByDisplayValue('Rua antiga')).toBeNull()
+  })
+
+  it('permite editar uma versão gerada antes do envio assinado', async () => {
+    render(<PowerOfAttorneyClientCard orderId="order-1" documents={[...documents, { id: 'generated', documentCode: 'POWER_OF_ATTORNEY', documentName: 'Procuração', status: 'RECEIVED', direction: 'ADMIN_TO_USER', createdAt: '2026-12-08T12:00:00Z' }]} requests={[]} addressReady={true} onGenerated={vi.fn()} />)
+    expect(screen.getByText('Procuração para regularização pronta')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar dados' }))
+    expect(screen.getByText(/Confira os dados confirmados antes de gerar uma nova versão/)).toBeTruthy()
   })
 })

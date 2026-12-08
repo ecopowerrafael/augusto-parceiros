@@ -1,5 +1,11 @@
 # Arquitetura
 
+## 0.14.6 — ficha operacional compartilhada e edição documental
+
+`ClientOrderAddressPanel` e `OperationalDocumentsClientPanel` compõem uma jornada única para CLIENT, PARTNER e colaboradores autorizados. O endereço é uma ficha operacional canônica: a primeira etapa consulta somente o CEP, a segunda permite revisar todos os campos e o backend persiste a confirmação em `service_order_operational_data` com `source_metadata_json`, `updated_by` e auditoria. O painel documental recebe uma atualização explícita após o salvamento, sem duplicar estado de endereço.
+
+`server/document-generation-routes.js` grava os campos confirmados antes de gerar a procuração ou a declaração, preserva fontes anteriores e reutiliza a solicitação de assinatura pendente. Uma nova geração só cria nova versão quando os valores mudam; `document_generation_records` e os arquivos privados preservam o histórico. O envio de documento assinado bloqueia nova edição pelo fluxo do cliente/parceiro. `checkDocumentEligibility` aplica a mesma verificação de consistência material aos dois documentos e devolve os conflitos para revisão administrativa.
+
 ## 0.14.5 — jornada documental compartilhada por dependências
 
 `server/operational-documents.js` concentra a política `operationalDocumentJourney`, separando exigência persistida, etapa liberada, pendência executável e conclusão. As rotas de acompanhamento e geração consultam essa mesma política; o frontend não libera uma etapa apenas por ocultação visual.

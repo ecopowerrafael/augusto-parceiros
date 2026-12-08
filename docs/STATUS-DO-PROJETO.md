@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.14.6 — endereço e dados documentais compartilhados
+
+- Implementação na branch `fix/0-14-6-document-workflow-shared`; sem merge na `main`, deploy ou SQL remoto nesta etapa.
+- O endereço do pedido usa fluxo em duas etapas: CEP e busca explícita, seguida de revisão/edição dos campos, complemento opcional e número ou `S/N`. Requisições CEP antigas não podem sobrescrever uma edição posterior.
+- A ficha operacional completa é devolvida a CLIENT/PARTNER autorizados, e os dados confirmados durante a conferência são persistidos com metadados de origem e auditoria. Procuração e declaração reutilizam esses dados; novas versões preservam o histórico, e documentos já enviados assinados ficam bloqueados para edição.
+- Foram adicionados testes direcionados para falha/edição manual, busca pendente, resposta CEP obsoleta, edição pré-assinatura e conflito documental. A validação visual autenticada e a execução com banco real permanecem pendentes; não houve migration nem pagamento real.
+
 ## 0.14.5 — jornada documental progressiva compartilhada
 
 - Implementação na branch `fix/0-14-5-progressive-document-workflow`; sem merge na `main`, deploy ou SQL remoto nesta etapa.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.6
+
+- A jornada documental mantém CLIENT, PARTNER e colaboradores autorizados no mesmo painel e na mesma política de dependências. O endereço agora começa somente pelo CEP, permite consulta explícita, fallback manual e confirmação única com número ou `S/N`.
+- Dados confirmados na conferência documental são persistidos na ficha operacional canônica com origem e auditoria, reaproveitados entre procuração e declaração e protegidos contra substituição por valores vazios ou divergentes.
+- Procuração e declaração podem ser editadas antes do envio assinado, gerando nova versão sem apagar histórico nem duplicar a solicitação de assinatura; após envio assinado, a alteração fica bloqueada.
+- A geração documental passou a rejeitar divergências materiais de identificação, veículo e motor nos dois fluxos. Não houve migration, SQL remoto, pagamento real ou alteração de regras financeiras.
+
 ## 0.14.5
 
 - A jornada documental progressiva agora usa uma política única no backend para cliente, parceiro e colaboradores autorizados nos modos `CLIENT_CHECKOUT`, `PARTNER_CUSTOMER_PAYMENT_LINK` e `PARTNER_NET_PAYMENT`.
