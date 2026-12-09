@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.18 — acompanhamento de saques
+
+- Parceiros e representantes acompanham solicitações pela mesma projeção paginada de `withdrawal_requests`, com status, etapas, chave Pix mascarada, datas e motivos de recusa/cancelamento.
+- Acompanhamento leve atualiza saques em andamento sem WebSocket; o ledger continua sendo apenas a fonte das movimentações contábeis.
+- A central administrativa sincroniza a aba, indicadores e mensagem após aprovação, pagamento, recusa ou cancelamento, sem alterar a máquina financeira.
+
 ## 0.14.16 — sistema definitivo de saques manuais
 
 - TEST e PRODUCTION usam o mesmo fluxo manual de solicitação, reserva, aprovação, confirmação, recusa e cancelamento, preservando a origem financeira apenas para segregação e auditoria.

@@ -48,7 +48,7 @@ describe('dashboard e carteira compartilhados', () => {
   it('pagina sem baixar todo o histórico e permite alternar o extrato', async () => {
     const fetcher = respond(); render(<PartnerFinancialDashboard user={user} view="wallet" />)
     await screen.findByTestId('earned-total')
-    fireEvent.click(screen.getByRole('button', { name: 'Próxima' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Próxima' }).at(-1) as HTMLElement)
     await waitFor(() => expect(String(fetcher.mock.calls.at(-1)?.[0])).toContain('page=2'))
     await screen.findByLabelText('Tipo de movimentação')
     fireEvent.change(screen.getByLabelText('Tipo de movimentação'), { target: { value: 'ledger' } })

@@ -16,7 +16,7 @@ describe('painel administrativo de saques', () => {
       summary: { total: 1, requested: 0, approved: 1, paid: 0, released: 0, reserved_cents: 5000, paid_cents: 0 }
     }), { status: 200 }))
     render(<AdminWithdrawalsPage user={user} />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Aguardando pagamento' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Aguardando pagamento/ }))
     expect(await screen.findByRole('button', { name: 'Confirmar pagamento' })).toBeTruthy()
     expect(screen.getByText(/origem financeira preservada/)).toBeTruthy()
     expect(screen.getAllByText(/TEST/).length).toBeGreaterThan(0)

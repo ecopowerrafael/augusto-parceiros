@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { consumeRateLimit, hashPassword, inferDocumentType, isCnpj, isCpf, normalizeDocument, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 import { validateWithdrawalRequest } from './withdrawal-validation.js'
+import { listWithdrawalHistory } from './withdrawal-history.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const activeAccount = (request, response, next) => request.auth?.user.status === 'ACTIVE' ? next() : response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
@@ -44,7 +45,7 @@ export function createRepresentativeRouter({ databaseRequired }) {
     const environment = process.env.APP_ENV === 'production' ? 'PRODUCTION' : 'TEST'; const pool = getDatabasePool(); const [[wallet]] = await pool.execute('SELECT available_cents, reserved_cents FROM partner_wallet_balances WHERE beneficiary_user_id = ? AND financial_environment = ? LIMIT 1', [request.auth.user.id, environment]); const [items] = await pool.execute('SELECT entry_type, amount_cents, description, order_id, created_at FROM wallet_ledger WHERE beneficiary_user_id = ? AND financial_environment = ? ORDER BY created_at DESC LIMIT 100', [request.auth.user.id, environment]); response.json({ environment, wallet: { available_cents: Number(wallet?.available_cents || 0), reserved_cents: Number(wallet?.reserved_cents || 0) }, items })
   }))
   router.get('/api/representative/withdrawals', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
-    const environment = process.env.APP_ENV === 'production' ? 'PRODUCTION' : 'TEST'; const pool = getDatabasePool(); const [items] = await pool.execute('SELECT id, amount_cents, status, financial_environment, created_at, reviewed_at, paid_at, rejection_reason FROM withdrawal_requests WHERE beneficiary_user_id = ? AND financial_environment = ? ORDER BY created_at DESC LIMIT 50', [request.auth.user.id, environment]); response.json({ items, environment })
+    const environment = process.env.APP_ENV === 'production' ? 'PRODUCTION' : 'TEST'; const history = await listWithdrawalHistory(getDatabasePool(), { ownerColumn: 'beneficiary_user_id', ownerId: request.auth.user.id, environment, query: request.query }); response.json({ ...history, environment })
   }))
   router.get('/api/representative/partner-document-check', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
     const document = normalizeDocument(request.query?.cpfCnpj)

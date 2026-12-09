@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.14.18 — acompanhamento de saques e sincronização
+
+- Branch `fix/0-14-18-withdrawal-status-tracking`, baseada na main `7adf32a8d1f68978f773a317aa6da07548e12f55`; publicação somente na branch dedicada.
+- O backend expõe histórico paginado e filtrável de `withdrawal_requests` para o parceiro e o representante, sempre limitado ao beneficiário autenticado e ao ambiente financeiro atual.
+- O componente compartilhado mostra “Meus saques”, andamento solicitado → aprovado → pago, chave mascarada, datas e justificativas; saques ativos são atualizados periodicamente sem WebSocket.
+- A aprovação administrativa muda a aba para “Aguardando pagamento” e atualiza indicadores após recarregar a fonte persistida. Nenhum saldo, ledger, comissão, honorário ou estado financeiro foi alterado por esta versão.
+
 ## 0.14.16 — sistema definitivo de saques manuais
 
 - Branch de trabalho: `fix/0-14-16-manual-withdrawal-engine`, baseada na main `c7d7de908fa10e90e32828828b83c279d2b09163`; publicação somente na branch dedicada até autorização posterior.
