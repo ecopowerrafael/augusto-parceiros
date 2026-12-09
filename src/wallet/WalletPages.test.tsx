@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdminWithdrawalsPage } from './WalletPages'
 
@@ -16,8 +16,9 @@ describe('painel administrativo de saques', () => {
       summary: { total: 1, requested: 0, approved: 1, paid: 0, released: 0, reserved_cents: 5000, paid_cents: 0 }
     }), { status: 200 }))
     render(<AdminWithdrawalsPage user={user} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Aguardando pagamento' }))
     expect(await screen.findByRole('button', { name: 'Confirmar pagamento' })).toBeTruthy()
-    expect(screen.getByText(/ambiente financeiro de origem permanece identificado/)).toBeTruthy()
+    expect(screen.getByText(/origem financeira preservada/)).toBeTruthy()
     expect(screen.getAllByText(/TEST/).length).toBeGreaterThan(0)
   })
 

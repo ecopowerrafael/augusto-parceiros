@@ -1674,3 +1674,10 @@ Implementação em branch dedicada. A validação visual responsiva e a homologa
 - Implementação em andamento na branch `feature/0-12-0-commercial-representatives`.
 - Migration 033 preparada, ainda não executada; homologação financeira e importação manual permanecem pendentes.
 - O representante usa a carteira/ledger existentes; não há pagamentos ou saques reais.
+# 0.14.17 — central premium de saques e correção CSRF
+
+- Branch: `fix/0-14-17-withdrawal-admin-csrf`, baseada em `40fd822154d60893ed35aa456ac2f85814487afd`.
+- O fluxo administrativo reutiliza o cliente HTTP canônico; `CSRF_INVALID` renova o token pela sessão e repete somente a requisição rejeitada pelo middleware.
+- Parceiros e representantes usam o mesmo modal, com tipo de chave Pix obrigatório e validação frontend/backend.
+- A central `/admin/saques` mantém ambiente e auditoria, com decisões manuais, filtros, abas, indicadores e paginação.
+- A coluna legada `proof_storage_key` foi preservada e apenas é indicada quando já houver comprovante; não foi criada migration ou upload paralelo.

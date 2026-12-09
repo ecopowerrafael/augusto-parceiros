@@ -1,6 +1,7 @@
 const messages: Record<string, string> = {
   FINANCIAL_PERIOD_INVALID: 'Confira o período informado. A data inicial deve ser anterior ou igual à data final.',
   PARTNER_COMPANY_REQUIRED: 'Seu acesso financeiro exige vínculo com uma empresa parceira ativa.',
+  WITHDRAWAL_PIX_KEY_INVALID: 'Confira o tipo e o formato da chave Pix informados.',
   ORDER_PAYMENT_NOT_CONFIRMED: 'Confirme o pagamento antes de concluir.',
   ORDER_COMPLETION_CONFIRMATION_REQUIRED: 'Confirme expressamente a conclusão do pedido para continuar.',
   ORDER_TRANSITION_INVALID: 'O andamento mudou ou essa transição não é permitida. Atualize o pedido.',
@@ -23,7 +24,7 @@ const messages: Record<string, string> = {
   INVALID_CREDENTIALS: 'E-mail ou senha incorretos.',
   AUTHENTICATION_REQUIRED: 'Entre na sua conta para continuar.',
   SESSION_EXPIRED: 'Sua sessão expirou. Entre novamente para continuar com segurança.',
-  CSRF_INVALID: 'A proteção da sessão expirou. Atualize a página e tente gerar o orçamento novamente.',
+  CSRF_INVALID: 'A proteção da sessão expirou. Atualize a página e tente novamente.',
   ORIGIN_NOT_ALLOWED: 'Esta origem não está autorizada para realizar a operação.',
   FORBIDDEN: 'Você não possui permissão para realizar esta operação.',
   ACCOUNT_NOT_ACTIVE: 'Seu cadastro ainda não está ativo para acessar esta função.',

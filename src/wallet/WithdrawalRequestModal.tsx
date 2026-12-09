@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { api } from '../auth/api'
-import { Button, FieldInput, Toast } from '../components/ui/DesignSystem'
+import { formatCpfCnpj, formatPhone } from '../formats'
+import { Button, FieldInput, FieldSelect, Toast } from '../components/ui/DesignSystem'
 
 type WithdrawalRequestModalProps = {
   open: boolean
@@ -9,12 +10,16 @@ type WithdrawalRequestModalProps = {
   onRequested: () => void
   submitPath: string
   availableCents: number
-  environment: string
 }
 
 const money = (cents: number) => (Number(cents || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const pixKeyOptions = [['CPF', 'CPF'], ['CNPJ', 'CNPJ'], ['EMAIL', 'E-mail'], ['PHONE', 'Telefone celular'], ['RANDOM', 'Chave aleatória']] as const
+const digits = (value: string) => value.replace(/\D/g, '')
+const validCpf = (value: string) => { const raw = digits(value); if (raw.length !== 11 || /^(\d)\1+$/.test(raw)) return false; const check = (length: number) => { let sum = 0; for (let index = 0; index < length; index += 1) sum += Number(raw[index]) * (length + 1 - index); const digit = (sum * 10) % 11; return digit === 10 ? 0 : digit }; return check(9) === Number(raw[9]) && check(10) === Number(raw[10]) }
+const validCnpj = (value: string) => { const raw = digits(value); if (raw.length !== 14 || /^(\d)\1+$/.test(raw)) return false; const check = (length: number) => { let factor = length - 7; let sum = 0; for (let index = 0; index < length; index += 1) { sum += Number(raw[index]) * factor; factor = factor === 2 ? 9 : factor - 1 } const digit = 11 - (sum % 11); return digit >= 10 ? 0 : digit }; return check(12) === Number(raw[12]) && check(13) === Number(raw[13]) }
+const validPixKey = (type: string, value: string) => { const raw = value.trim(); if (type === 'CPF') return validCpf(raw); if (type === 'CNPJ') return validCnpj(raw); if (type === 'EMAIL') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw); if (type === 'PHONE') return /^(?:55)?[1-9]\d{10}$/.test(digits(raw)); if (type === 'RANDOM') return /^(?:[a-f0-9]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(raw.replace(/\s/g, '')); return false }
 
-export function WithdrawalRequestModal({ open, onClose, onRequested, submitPath, availableCents, environment }: WithdrawalRequestModalProps) {
+export function WithdrawalRequestModal({ open, onClose, onRequested, submitPath, availableCents }: WithdrawalRequestModalProps) {
   const [amount, setAmount] = useState('')
   const [pixKeyType, setPixKeyType] = useState('')
   const [pixKey, setPixKey] = useState('')
@@ -51,9 +56,9 @@ export function WithdrawalRequestModal({ open, onClose, onRequested, submitPath,
     event.preventDefault()
     if (busy || submitted || spendable <= 0) return
     const amountCents = Math.round(Number(amount.replace(',', '.')) * 100)
-    if (!Number.isSafeInteger(amountCents) || amountCents <= 0 || amountCents > spendable || !pixKey.trim() || !beneficiaryName.trim()) {
+    if (!pixKeyType || !validPixKey(pixKeyType, pixKey) || !Number.isSafeInteger(amountCents) || amountCents <= 0 || amountCents > spendable || !beneficiaryName.trim()) {
       setFailed(true)
-      setMessage('Informe um valor dentro do saldo disponível e os dados de recebimento.')
+      setMessage('Informe um valor dentro do saldo disponível e uma chave Pix válida para o tipo selecionado.')
       return
     }
     setBusy(true)
@@ -78,14 +83,13 @@ export function WithdrawalRequestModal({ open, onClose, onRequested, submitPath,
       <span className="dm-eyebrow">CARTEIRA</span>
       <h2 id="withdrawal-modal-title">Solicitar saque</h2>
       <p className="withdrawal-modal-balance">Saldo disponível: <strong>{money(spendable)}</strong></p>
-      {environment && <small className="withdrawal-modal-environment">Origem financeira: {environment}</small>}
       {submitted ? <>
         <Toast tone="success">{message}</Toast>
         <Button type="button" onClick={onClose}>Fechar</Button>
       </> : <form className="withdrawal-modal-form" onSubmit={(event) => void submit(event)}>
         <FieldInput label="Valor do saque (R$)" name="amount" type="text" inputMode="decimal" placeholder="R$ 0,00" value={amount} onChange={(event) => setAmount(event.target.value)} max={spendable / 100} required disabled={busy || spendable <= 0} />
-        <FieldInput label="Tipo de chave Pix" name="pixKeyType" placeholder="CPF, e-mail, telefone ou aleatória" value={pixKeyType} onChange={(event) => setPixKeyType(event.target.value)} disabled={busy || spendable <= 0} />
-        <FieldInput label="Chave Pix" name="pixKey" value={pixKey} onChange={(event) => setPixKey(event.target.value)} maxLength={180} required disabled={busy || spendable <= 0} />
+        <FieldSelect label="Tipo de chave Pix" name="pixKeyType" value={pixKeyType} onChange={(event) => { setPixKeyType(event.target.value); setPixKey('') }} required disabled={busy || spendable <= 0}><option value="">Selecione</option>{pixKeyOptions.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</FieldSelect>
+        <FieldInput label="Chave Pix" name="pixKey" value={pixKey} onChange={(event) => { const value = event.target.value; setPixKey(pixKeyType === 'CPF' || pixKeyType === 'CNPJ' ? formatCpfCnpj(value) : pixKeyType === 'PHONE' ? formatPhone(value) : value) }} maxLength={pixKeyType === 'CPF' ? 14 : pixKeyType === 'CNPJ' ? 18 : pixKeyType === 'PHONE' ? 15 : 180} type={pixKeyType === 'EMAIL' ? 'email' : 'text'} inputMode={pixKeyType === 'CPF' || pixKeyType === 'CNPJ' || pixKeyType === 'PHONE' ? 'numeric' : undefined} required disabled={busy || spendable <= 0} />
         <FieldInput label="Nome do beneficiário" name="beneficiary" value={beneficiaryName} onChange={(event) => setBeneficiaryName(event.target.value)} maxLength={180} required disabled={busy || spendable <= 0} />
         {message && <Toast tone={failed ? 'error' : 'info'}>{message}</Toast>}
         <Button type="submit" disabled={busy || spendable <= 0}>{busy ? 'Enviando…' : 'Confirmar solicitação'}</Button>

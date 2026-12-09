@@ -1473,3 +1473,10 @@
 - Checklist de conclusão compartilhado entre prévia e validação transacional, com pendências específicas, atalhos e reconhecimento do recebimento externo conferido. Confirmação explícita exigida também na API.
 - Modal compacto com foco, Escape, campos premium, situação atual, novo andamento e consequências. Comissões e honorários mantêm snapshots, transação e idempotência existentes.
 
+# 0.14.17 — central premium de saques e correção CSRF
+
+- Correção do cliente HTTP administrativo para renovar o CSRF apenas após rejeição do middleware, sem desabilitar a proteção ou repetir mutações sem essa confirmação.
+- Modal compartilhado com seletor obrigatório e validação de tipo de chave Pix para parceiros e representantes.
+- Central `/admin/saques` reorganizada com abas, filtros, indicadores, paginação local e modais de decisão.
+- TEST continua segregado e identificado somente na administração; nenhum pagamento bancário é disparado.
+
