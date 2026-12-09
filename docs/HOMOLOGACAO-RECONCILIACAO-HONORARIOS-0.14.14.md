@@ -6,6 +6,10 @@
 
 `OS-2026-000029` já possui crédito de R$ 160,00 na carteira e comissão de representante de R$ 75,00. A comissão do representante não participa da recuperação externa.
 
+## Homologação administrativa confirmada
+
+O proprietário confirmou no MariaDB real uma liquidação `EXTERNAL_SETTLED` de 16000 centavos para `OS-2026-000030`, com `source = AUTOMATIC_RECOVERY`, data original preservada e status do pedido `EXTERNAL_SETTLED`. A conferência visual do dashboard confirmou R$ 320,00 em ganhos, R$ 160,00 externos e R$ 160,00 disponíveis para saque. O erro 2014 exibido pelo phpMyAdmin após a execução não invalida essas confirmações independentes; o Verify final ainda deve ser executado pelo administrador.
+
 ## Estados de remuneração
 
 - `PENDING_PLATFORM`: estado inicial de contratação com pagamento pela plataforma; após crédito confirmado, o fluxo sincroniza para `PLATFORM_PAID`.

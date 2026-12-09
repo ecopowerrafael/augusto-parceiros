@@ -4,9 +4,9 @@
 
 - Branch `fix/0-14-14-external-settlement-reconciliation`, baseada na main `e33a1ee05ca867da72f8ed2bbd786154b3ce3264`.
 - Diagnóstico real confirmou `OS-2026-000030` como `MISSING_EXTERNAL_SETTLEMENT`: pedido pago em `PARTNER_NET_PAYMENT`, snapshot de R$ 160,00 retidos, ambiente TEST, sem crédito indevido na carteira e com comissão do representante preservada.
-- A recuperação valida pagamento aprovado/processado, BRL, valor do snapshot, empresa, ambiente e ausência de cancelamento/liquidação. A data declarada vem de `order_payments.updated_at`; o momento de recuperação permanece em `created_at` e auditoria.
-- Os três SQLs manuais não são migration e não foram executados pelo agente: `database/updates/0.14.14_external_settlement_reconciliation_precheck.sql`, `database/updates/0.14.14_external_settlement_reconciliation.sql` e `database/updates/0.14.14_external_settlement_reconciliation_verify.sql`.
-- Homologação funcional e execução do recovery no MariaDB real permanecem pendentes do proprietário; nenhum pagamento, saque, crédito ou SQL remoto foi executado nesta etapa.
+- A recuperação valida pagamento aprovado/processado, BRL, valor do snapshot, empresa, ambiente e ausência de cancelamento/liquidação. A data declarada usa `order_events.PAYMENT_CONFIRMED.created_at`; o momento de recuperação permanece em `created_at` e auditoria.
+- O proprietário confirmou no MariaDB real uma liquidação `EXTERNAL_SETTLED` de 16000 centavos, `AUTOMATIC_RECOVERY`, pedido `OS-2026-000030` em `EXTERNAL_SETTLED`, dashboard com R$ 320,00 em ganhos, R$ 160,00 externos e R$ 160,00 disponíveis. O erro 2014 exibido pelo phpMyAdmin após a execução não impediu essas confirmações independentes.
+- A conferência final pelo Verify permanece registrada como etapa pendente. O recovery específico de importação única está em `database/updates/0.14.14_external_settlement_reconciliation_os_2026_000030.sql`; os três SQLs genéricos continuam manuais e não foram executados pelo agente.
 
 ## 0.14.13 — dashboard financeiro do parceiro
 
