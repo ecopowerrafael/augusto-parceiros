@@ -20,3 +20,9 @@
 4. Executar `0.14.14_external_settlement_reconciliation_verify.sql` na mesma sessão, antes de fechá-la, para conferir exatamente o lote temporário e não todos os registros históricos `AUTOMATIC_RECOVERY`.
 
 O recovery usa `partner-net-honoraria:<order_id>`, grava `EXTERNAL_SETTLED`, usa exclusivamente `order_events.PAYMENT_CONFIRMED.created_at` em `declared_at`, registra evento/auditoria apenas para o lote congelado e não cria lançamento nem altera saldo da carteira. O dashboard deverá então somar R$ 160,00 em carteira + R$ 160,00 externos = R$ 320,00 em ganhos.
+
+## Variante de importação única — OS-2026-000030
+
+Quando o phpMyAdmin usar conexões diferentes entre importação e consultas, usar exclusivamente `database/updates/0.14.14_external_settlement_reconciliation_os_2026_000030.sql`. Ela não depende de tabela temporária nem de transação aberta entre abas: valida o pedido `9db35ae4-58b7-4437-9161-884ee49bf35b`, TEST, total/pagamento de 118580, honorários de 16000 e `PAYMENT_CONFIRMED` em `2026-12-07 20:48:55` dentro de um bloco `BEGIN NOT ATOMIC`.
+
+O bloco usa `DECLARE EXIT HANDLER FOR SQLEXCEPTION`, executa `ROLLBACK` e propaga o erro em qualquer falha ou divergência. Só executa `COMMIT` depois de validar snapshot, pagamento, evento, `UNIQUE(order_id)`, idempotência e igualdade dos baselines de ledger/carteira antes e depois. Não exige `CREATE PROCEDURE` e não cria objetos persistentes. Importar o arquivo completo, sem separar as consultas; se o phpMyAdmin não aceitar o delimitador do bloco, não adaptar manualmente nem executar por partes: usar o recovery genérico com confirmação manual ou solicitar execução por cliente MariaDB compatível.
