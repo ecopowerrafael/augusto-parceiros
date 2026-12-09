@@ -21,8 +21,8 @@ export type WithdrawalTrackingItem = {
 type HistoryResponse = { items?: WithdrawalTrackingItem[]; page?: number; totalPages?: number; total?: number; hasActive?: boolean }
 type Filter = 'ACTIVE' | 'PAID' | 'REJECTED' | 'CANCELLED' | ''
 
-const filters: Array<[Filter, string]> = [['ACTIVE', 'Em andamento'], ['PAID', 'Pagos'], ['REJECTED', 'Recusados'], ['CANCELLED', 'Cancelados'], ['', 'Todos']]
-const statusLabels: Record<string, string> = { REQUESTED: 'Aguardando aprovação', APPROVED: 'Aprovado — aguardando pagamento', PAID: 'Pagamento confirmado', REJECTED: 'Saque recusado', CANCELLED: 'Saque cancelado' }
+const filters: Array<[Filter, string]> = [['ACTIVE', 'Em andamento'], ['PAID', 'Concluídos'], ['REJECTED', 'Recusados'], ['CANCELLED', 'Cancelados'], ['', 'Todos']]
+const statusLabels: Record<string, string> = { REQUESTED: 'Aguardando aprovação', APPROVED: 'Em processamento — solicitação legada', PAID: 'Saque concluído', REJECTED: 'Saque recusado', CANCELLED: 'Saque cancelado' }
 const typeLabels: Record<string, string> = { CPF: 'CPF', CNPJ: 'CNPJ', EMAIL: 'E-mail', PHONE: 'Telefone celular', RANDOM: 'Chave aleatória' }
 
 const money = (value: number) => `R$ ${(Number(value || 0) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
@@ -31,11 +31,10 @@ const maskPix = (value?: string) => { if (!value) return 'Chave não informada';
 const statusTone = (status: string) => status === 'PAID' ? 'success' as const : ['REJECTED', 'CANCELLED'].includes(status) ? 'error' as const : status === 'APPROVED' ? 'info' as const : 'warning' as const
 
 function Flow({ status }: { status: string }) {
-  const finished = status === 'PAID'
   const rejected = ['REJECTED', 'CANCELLED'].includes(status)
   return <div className="withdrawal-tracking-flow" aria-label={`Andamento: ${statusLabels[status] || status}`}>
     <span className={status !== 'REQUESTED' ? 'is-done' : 'is-current'}><CheckCircle2 size={14} />Solicitado</span>
-    {!rejected && <><ArrowRight size={13} aria-hidden="true" /><span className={status === 'APPROVED' || finished ? 'is-done' : 'is-pending'}><CheckCircle2 size={14} />Aprovado</span><ArrowRight size={13} aria-hidden="true" /><span className={finished ? 'is-done' : 'is-pending'}><CheckCircle2 size={14} />Pago</span></>}
+    {!rejected && <><ArrowRight size={13} aria-hidden="true" /><span className={status === 'PAID' ? 'is-done' : status === 'APPROVED' ? 'is-current' : 'is-pending'}><CheckCircle2 size={14} />{status === 'APPROVED' ? 'Em processamento' : 'Concluído'}</span></>}
     {rejected && <><ArrowRight size={13} aria-hidden="true" /><span className="is-final"><CheckCircle2 size={14} />{status === 'REJECTED' ? 'Recusado' : 'Cancelado'}</span></>}
   </div>
 }

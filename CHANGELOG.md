@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.19 — conclusão direta de saques
+
+- O administrador conclui novas solicitações em uma única ação (`REQUESTED → PAID`) e pode concluir solicitações legadas em `APPROVED`, sem transferência automática.
+- A baixa da reserva, lançamento `WITHDRAWAL_PAID`, data, responsável e auditoria continuam atômicos, idempotentes e segregados por ambiente.
+- O painel usa as abas Pendentes, Concluídos, Recusados, Cancelados e Todos; parceiro e representante visualizam Solicitação → Concluído, com legado aprovado identificado como em processamento.
+
 ## 0.14.18 — acompanhamento de saques
 
 - Parceiros e representantes acompanham solicitações pela mesma projeção paginada de `withdrawal_requests`, com status, etapas, chave Pix mascarada, datas e motivos de recusa/cancelamento.

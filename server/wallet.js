@@ -16,7 +16,7 @@ function normalizeFinancialEnvironment(value) { return value === 'PRODUCTION' ? 
 
 export function canTransitionWithdrawal(currentStatus, nextStatus) {
   if (nextStatus === 'APPROVED') return currentStatus === 'REQUESTED'
-  if (nextStatus === 'PAID') return currentStatus === 'APPROVED'
+  if (nextStatus === 'PAID') return ['REQUESTED', 'APPROVED'].includes(currentStatus)
   if (nextStatus === 'REJECTED' || nextStatus === 'CANCELLED') return ['REQUESTED', 'APPROVED'].includes(currentStatus)
   return false
 }

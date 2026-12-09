@@ -7,7 +7,7 @@ describe('carteira de parceiro', () => {
     expect(canTransitionWithdrawal('APPROVED', 'PAID')).toBe(true)
     expect(canTransitionWithdrawal('APPROVED', 'CANCELLED')).toBe(true)
     expect(canTransitionWithdrawal('PAID', 'PAID')).toBe(false)
-    expect(canTransitionWithdrawal('REQUESTED', 'PAID')).toBe(false)
+    expect(canTransitionWithdrawal('REQUESTED', 'PAID')).toBe(true)
   })
 
   it('extrai somente comissão inteira positiva do snapshot', () => {

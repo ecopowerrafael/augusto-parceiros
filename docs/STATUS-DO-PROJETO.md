@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.14.19 — conclusão direta de saques
+
+- Branch `fix/0-14-19-withdrawal-direct-completion`, baseada no commit `2cda2df473312dc7f61c64530dd84d8d126ff49f`; publicação somente na branch dedicada até autorização posterior.
+- A central administrativa usa uma única ação de liquidação manual: `REQUESTED → PAID`; registros legados `APPROVED` continuam pendentes e podem ser concluídos individualmente. Recusa/cancelamento permanecem disponíveis com justificativa.
+- A baixa da reserva, débito disponível, lançamento `WITHDRAWAL_PAID`, responsável, data e auditoria ocorrem na transação já existente, com `FOR UPDATE` e idempotência. Nenhuma transferência bancária é acionada.
+- O acompanhamento compartilhado reduz o fluxo visual para Solicitação → Concluído; o status legado é apresentado como “Em processamento — solicitação legada”. Nenhum pedido ou saque real foi alterado nesta implementação.
+
 ## 0.14.18 — acompanhamento de saques e sincronização
 
 - Branch `fix/0-14-18-withdrawal-status-tracking`, baseada na main `7adf32a8d1f68978f773a317aa6da07548e12f55`; publicação somente na branch dedicada.
