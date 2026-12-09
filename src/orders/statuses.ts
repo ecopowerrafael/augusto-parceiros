@@ -41,6 +41,7 @@ export const orderEventLabels: Record<string, string> = {
   PAYMENT_REFUNDED: 'Pagamento estornado',
   PAYMENT_CHARGEBACK: 'Pagamento contestado',
   STATUS_CHANGED: 'Atualização de andamento',
+  STATUS_RECONCILED: 'Andamento sincronizado com pagamento confirmado',
   DOCUMENT_RECEIVED: 'Documento recebido',
   DOCUMENT_SENT: 'Documento enviado para análise',
   DOCUMENT_APPROVED: 'Documento aprovado',

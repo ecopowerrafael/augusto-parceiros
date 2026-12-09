@@ -40,10 +40,11 @@ export { privateStoragePath }
 export const OPERATIONAL_STATUSES = new Set(['AWAITING_PAYMENT', 'PAID', 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', 'IN_ANALYSIS', 'IN_PROCESSING', 'AWAITING_INSPECTION', 'AWAITING_CSV', 'PROTOCOLLED', 'COMPLETED', 'SUSPENDED', 'DENIED', 'CANCELLED'])
 
 // Financial confirmation is authoritative; operational actions cannot undo it.
-export function operationalTransitions(order) {
+export function operationalTransitions(order, { administrative = false } = {}) {
   const current = String(order.operational_status || '')
   if (['COMPLETED', 'CANCELLED'].includes(current)) return []
   if (order.financial_status !== 'PAID') return ['CANCELLED']
+  if (administrative) return [...OPERATIONAL_STATUSES].filter((status) => !['AWAITING_PAYMENT', 'PAID', current].includes(status))
   const transitions = {
     AWAITING_PAYMENT: ['DOCUMENTATION_PENDING'], PAID: ['DOCUMENTATION_PENDING'],
     DOCUMENTATION_PENDING: ['DOCUMENTS_RECEIVED', 'SUSPENDED', 'CANCELLED'],
@@ -56,6 +57,24 @@ export function operationalTransitions(order) {
     SUSPENDED: ['IN_ANALYSIS', 'DOCUMENTATION_PENDING', 'CANCELLED'], DENIED: ['IN_ANALYSIS', 'CANCELLED'],
   }
   return transitions[current] || []
+}
+
+export function orderCompletionRequirements({ order, requests = [], tasks = [], externalEvents = [] }) {
+  const configured = operationalDocumentsForOrder({ serviceCode: order.service_code, snapshot: order.documents_snapshot, technicalSnapshot: order.technical_snapshot, resultSnapshot: order.technical_snapshot })
+  const effective = collapseEquivalentOperationalRequests({ serviceCode: order.service_code, requests: requests.filter((row) => row.status !== 'CANCELLED') })
+  const completionCode = (code) => ['POWER_OF_ATTORNEY', 'ENGINE_ORIGIN_DECLARATION'].includes(code) ? `${code}_SIGNED` : code
+  const required = new Map([...configured, ...effective].filter((item) => item.requirementType === 'REQUIRED').map((item) => [completionCode(item.documentCode), item]))
+  const external = new Set(externalEvents.filter((event) => effective.some((row) => row.id === event.requestId && row.status === 'APPROVED')).map((event) => completionCode(event.documentCode)))
+  const requirements = [{ code: 'PAYMENT', label: 'Pagamento confirmado', satisfied: order.financial_status === 'PAID', section: 'financial' }]
+  for (const [code, item] of required) {
+    const name = item.documentName || item.name || 'Documento obrigatório'
+    const signature = code.endsWith('_SIGNED') && !String(name).toLowerCase().includes('assinad') ? ' — versão assinada' : ''
+    requirements.push({ code, label: `${name}${signature} conferido e aprovado`, satisfied: external.has(code) || effective.some((row) => row.documentCode === code && row.status === 'APPROVED'), section: 'documents' })
+  }
+  const pendingTasks = tasks.filter((task) => !['DONE', 'CANCELLED'].includes(task.status))
+  if (!pendingTasks.length) requirements.push({ code: 'TASKS', label: 'Tarefas operacionais encerradas', satisfied: true, section: 'tasks' })
+  for (const task of pendingTasks) requirements.push({ code: `TASK:${task.id}`, label: `Encerrar tarefa: ${task.title || 'Tarefa operacional pendente'}`, satisfied: false, section: 'tasks' })
+  return { ready: requirements.every((item) => item.satisfied), requirements }
 }
 const ECV_EQUIVALENT_CODES = new Set(['INSPECTION_REPORT', 'ECV_REPORT'])
 

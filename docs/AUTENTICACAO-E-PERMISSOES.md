@@ -1,5 +1,11 @@
 # Autenticação e permissões
 
+## 0.14.12 — saltos administrativos e confirmação de conclusão
+
+Administradores ativos podem escolher diretamente as etapas operacionais de pedidos pagos e não encerrados. Essa autorização é explícita na política de transições e não é usada pelos avanços automáticos. A ação não permite editar o financeiro nem reabrir estados terminais.
+
+Concluir exige sessão administrativa, CSRF e `confirmCompletion=true`, além da conferência transacional de pagamento, documentos/assinaturas (inclusive recebimento externo aprovado) e tarefas. A mesma política fornece os requisitos à interface e bloqueia chamadas diretas inconsistentes. A recuperação do estado operacional atrasado é condicional e auditada; não cria crédito nem conclui pedidos.
+
 ## 0.14.11 — administração operacional do pedido
 
 - As rotas administrativas de pedidos exigem administrador ativo, sessão e CSRF nas mutações. CLIENT, PARTNER e REPRESENTATIVE não podem concluir pedidos nem atestar recebimento externo.

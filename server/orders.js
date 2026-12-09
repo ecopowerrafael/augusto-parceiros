@@ -18,7 +18,7 @@ import { documentGenerationAvailability, documentRequestView, normalizeDocumentR
 import { canAccessOperationalRow, operationalRequestRecipientUserId } from './operational-access.js'
 import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
 import { creditPartnerForCompletedOrder, creditRepresentativeForCompletedOrder, reversePartnerCommissionForOrder, reverseRepresentativeCommissionForOrder } from './wallet.js'
-import { operationalTransitions } from './order-documents.js'
+import { operationalTransitions, orderCompletionRequirements } from './order-documents.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const contractSchema = z.object({ acceptTerms: z.literal(true), idempotencyKey: z.string().min(16).max(180).optional(), termsVersion: z.string().min(1).max(80).optional(), privacyVersion: z.string().min(1).max(80).optional() }).strict()
@@ -147,6 +147,15 @@ export async function recoverPartnerExternalHonoraria({ orderId, actorUserId = n
   return withTransaction((connection) => settlePartnerExternalHonoraria({ connection, orderId, source: 'AUTOMATIC_RECOVERY', actorUserId }))
 }
 
+export async function reconcilePaidOperationalStatus(connection, { orderId, actorUserId = null, source = 'PAYMENT_CONFIRMATION' }) {
+  const [result] = await connection.execute("UPDATE service_orders SET operational_status = 'DOCUMENTATION_PENDING', updated_at = UTC_TIMESTAMP() WHERE id = ? AND financial_status = 'PAID' AND operational_status = 'AWAITING_PAYMENT'", [orderId])
+  if (result.affectedRows !== 1) return { reconciled: false }
+  const metadata = { from: 'AWAITING_PAYMENT', to: 'DOCUMENTATION_PENDING', source }
+  await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, ?, ?)', [randomUUID(), orderId, 'STATUS_RECONCILED', actorUserId, JSON.stringify(metadata)])
+  await writeAuditWithExecutor(connection, actorUserId, 'ORDER_OPERATIONAL_STATUS_RECONCILED', 'service_order', orderId, metadata)
+  return { reconciled: true, status: 'DOCUMENTATION_PENDING' }
+}
+
 export async function reconcileOrderPayment({ pool, orderId, paymentId = null }) {
   const [[payment]] = await pool.execute(`SELECT p.*, o.total_cents AS order_total_cents, o.financial_status AS order_financial_status
     , o.contracting_mode AS order_contracting_mode
@@ -170,7 +179,8 @@ export async function reconcileOrderPayment({ pool, orderId, paymentId = null })
   await withTransaction(async (connection) => {
     await connection.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [statusConfirmed ? 'APPROVED' : paymentStatusLabel(provider.status), provider.statusDetail, snapshot, payment.id])
     if (!statusConfirmed) return
-    const [orderResult] = await connection.execute("UPDATE service_orders SET financial_status = 'PAID', operational_status = CASE WHEN operational_status = 'AWAITING_PAYMENT' THEN 'DOCUMENTATION_PENDING' ELSE operational_status END, updated_at = UTC_TIMESTAMP() WHERE id = ? AND (financial_status <> 'PAID' OR operational_status = 'AWAITING_PAYMENT')", [orderId])
+    const [orderResult] = await connection.execute("UPDATE service_orders SET financial_status = 'PAID', updated_at = UTC_TIMESTAMP() WHERE id = ? AND (financial_status <> 'PAID' OR operational_status = 'AWAITING_PAYMENT')", [orderId])
+    await reconcilePaidOperationalStatus(connection, { orderId })
     if (payment.order_contracting_mode === 'PARTNER_NET_PAYMENT') externalHonoraria = await settlePartnerExternalHonoraria({ connection, orderId, source: 'AUTOMATIC_PAYMENT' })
     const [confirmationEvents] = await connection.execute("SELECT id FROM order_events WHERE order_id = ? AND event_type = 'PAYMENT_CONFIRMED' LIMIT 1", [orderId])
     if (!confirmationEvents?.[0]) await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, ?, NULL, ?)', [randomUUID(), orderId, 'PAYMENT_CONFIRMED', JSON.stringify({ provider: 'MERCADO_PAGO', orderId: provider.id, paymentId: provider.paymentId, status: provider.status, statusDetail: provider.statusDetail, recoveredFromFinancialStatus: orderResult.affectedRows !== 1 })])
@@ -650,24 +660,20 @@ export function createOrderRouter({ databaseRequired }) {
   }))
   router.patch('/:id/status', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
     const status = String(request.body?.status || '').toUpperCase(); const notes = String(request.body?.notes || '').trim().slice(0, 1000) || null; if (!OPERATIONAL_STATUSES.has(status)) return response.status(400).json({ error: 'OPERATIONAL_STATUS_INVALID' })
+    if (status === 'COMPLETED' && request.body?.confirmCompletion !== true) return response.status(400).json({ error: 'ORDER_COMPLETION_CONFIRMATION_REQUIRED' })
     try {
       const result = await withTransaction(async (connection) => {
         const [[order]] = await connection.execute('SELECT * FROM service_orders WHERE id = ? FOR UPDATE', [request.params.id])
         if (!order) throw Object.assign(new Error('ORDER_NOT_FOUND'), { code: 'ORDER_NOT_FOUND' })
         if (order.operational_status === status) return { status, previousStatus: status, reused: true }
         if (status === 'COMPLETED' && order.financial_status !== 'PAID') throw Object.assign(new Error('ORDER_PAYMENT_NOT_CONFIRMED'), { code: 'ORDER_PAYMENT_NOT_CONFIRMED' })
-        if (!operationalTransitions(order).includes(status)) throw Object.assign(new Error('ORDER_TRANSITION_INVALID'), { code: 'ORDER_TRANSITION_INVALID' })
+        if (!operationalTransitions(order, { administrative: true }).includes(status)) throw Object.assign(new Error('ORDER_TRANSITION_INVALID'), { code: 'ORDER_TRANSITION_INVALID' })
         if (status === 'COMPLETED') {
-          const configured = operationalDocumentsForOrder({ serviceCode: order.service_code, snapshot: order.documents_snapshot, technicalSnapshot: order.technical_snapshot, resultSnapshot: order.technical_snapshot })
           const [rows] = await connection.execute(`${documentRequestSelect} FOR UPDATE`, [order.id])
-          const requests = collapseEquivalentOperationalRequests({ serviceCode: order.service_code, requests: rows.filter((row) => row.status !== 'CANCELLED').map((row) => requestViewForOrder(order, row)) })
-          const completionCode = (code) => ['POWER_OF_ATTORNEY', 'ENGINE_ORIGIN_DECLARATION'].includes(code) ? `${code}_SIGNED` : code
-          const requiredCodes = new Set([...configured, ...requests].filter((item) => item.requirementType === 'REQUIRED').map((item) => completionCode(item.documentCode)))
           const [externalEvents] = await connection.execute("SELECT metadata FROM order_events WHERE order_id = ? AND event_type = 'DOCUMENT_EXTERNAL_APPROVED'", [order.id])
-          const externallyApproved = new Set(externalEvents.map((event) => parseJson(event.metadata, {})).filter((event) => requests.some((row) => row.id === event.requestId && row.status === 'APPROVED')).map((event) => completionCode(event.documentCode)))
-          if ([...requiredCodes].some((code) => !externallyApproved.has(code) && !requests.some((row) => row.documentCode === code && row.status === 'APPROVED'))) throw Object.assign(new Error('ORDER_DOCUMENTS_NOT_APPROVED'), { code: 'ORDER_DOCUMENTS_NOT_APPROVED' })
-          const [tasks] = await connection.execute("SELECT id FROM service_order_tasks WHERE order_id = ? AND status NOT IN ('DONE', 'CANCELLED') FOR UPDATE", [order.id])
-          if (tasks.length) throw Object.assign(new Error('ORDER_TASKS_PENDING'), { code: 'ORDER_TASKS_PENDING' })
+          const [tasks] = await connection.execute("SELECT id, title, status FROM service_order_tasks WHERE order_id = ? AND status NOT IN ('DONE', 'CANCELLED') FOR UPDATE", [order.id])
+          const completion = orderCompletionRequirements({ order, requests: rows.map((row) => requestViewForOrder(order, row)), tasks, externalEvents: externalEvents.map((event) => parseJson(event.metadata, {})) })
+          if (!completion.ready) { const details = completion.requirements.filter((item) => !item.satisfied); const code = details.some((item) => item.section === 'documents') ? 'ORDER_DOCUMENTS_NOT_APPROVED' : 'ORDER_TASKS_PENDING'; throw Object.assign(new Error(code), { code, details }) }
         }
         await connection.execute('UPDATE service_orders SET operational_status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, order.id])
         if (status === 'CANCELLED' && order.contracting_mode === 'PARTNER_NET_PAYMENT') {
@@ -679,7 +685,7 @@ export function createOrderRouter({ databaseRequired }) {
         const wallet = status === 'COMPLETED' ? { partner: await creditPartnerForCompletedOrder(connection, { order, actorUserId: request.auth.user.id }), representative: await creditRepresentativeForCompletedOrder(connection, { order, actorUserId: request.auth.user.id }) } : { partner: { credited: false, amountCents: 0 }, representative: { credited: false, amountCents: 0 } }
         return { status, previousStatus: order.operational_status, wallet }
       }); return response.json(result)
-    } catch (error) { if (error.code === 'ORDER_NOT_FOUND') return response.status(404).json({ error: error.code }); if (['ORDER_PAYMENT_NOT_CONFIRMED', 'ORDER_TRANSITION_INVALID', 'ORDER_DOCUMENTS_NOT_APPROVED', 'ORDER_TASKS_PENDING'].includes(error.code)) return response.status(409).json({ error: error.code }); throw error }
+    } catch (error) { if (error.code === 'ORDER_NOT_FOUND') return response.status(404).json({ error: error.code }); if (['ORDER_PAYMENT_NOT_CONFIRMED', 'ORDER_TRANSITION_INVALID', 'ORDER_DOCUMENTS_NOT_APPROVED', 'ORDER_TASKS_PENDING'].includes(error.code)) return response.status(409).json({ error: error.code, details: error.details }); throw error }
   }))
   router.get('/client/list', requireAuth, requireRole('CLIENT'), asyncRoute(async (request, response) => {
     const page = Math.min(1000, Math.max(1, Number.parseInt(String(request.query.page || '1'), 10) || 1)); const pageSize = Math.min(50, Math.max(1, Number.parseInt(String(request.query.pageSize || '10'), 10) || 10)); const q = String(request.query.q || '').trim().slice(0, 80); const params = [request.auth.user.id]; const filters = ['o.client_user_id = ?', "o.financial_status <> 'PENDING'"]
@@ -720,6 +726,11 @@ export function createOrderRouter({ databaseRequired }) {
   router.get('/admin/:id', requireAuth, requireRole('ADMINISTRATOR'), asyncRoute(async (request, response) => {
     const pool = getDatabasePool(); const [[order]] = await pool.execute('SELECT o.*, u.name AS client_name, u.email AS client_email FROM service_orders o LEFT JOIN users u ON u.id = o.client_user_id WHERE o.id = ? LIMIT 1', [request.params.id])
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
+    if (order.financial_status === 'PAID' && order.operational_status === 'AWAITING_PAYMENT') {
+      await withTransaction((connection) => reconcilePaidOperationalStatus(connection, { orderId: order.id, actorUserId: request.auth.user.id, source: 'ADMIN_ORDER_ACCESS' }))
+      const [[current]] = await pool.execute('SELECT operational_status FROM service_orders WHERE id = ?', [order.id])
+      order.operational_status = current.operational_status
+    }
     const [events] = await pool.execute('SELECT e.id, e.event_type, e.actor_user_id, e.metadata, e.created_at, u.name AS actor_name FROM order_events e LEFT JOIN users u ON u.id = e.actor_user_id WHERE e.order_id = ? ORDER BY e.created_at ASC', [order.id])
     const [payments] = await pool.execute('SELECT id, provider, environment, method, amount_cents, currency, status, status_detail, external_order_id, external_payment_id, expires_at, provider_snapshot, created_at, updated_at FROM order_payments WHERE order_id = ? ORDER BY created_at DESC', [order.id])
     let documents = []
@@ -736,7 +747,7 @@ export function createOrderRouter({ databaseRequired }) {
     const commissionSnapshot = parseJson(order.commission_snapshot, {})
     const representativeId = commissionSnapshot?.representative?.userId
     const [[representative]] = representativeId ? await pool.execute('SELECT id, name FROM users WHERE id = ?', [representativeId]) : [[]]
-    response.json({ order: { ...orderView(order), clientName: order.client_name, clientEmail: order.client_email, partner, representative, commissionSnapshot, customerSnapshot: parseJson(order.customer_snapshot, null), financialSnapshot: parseJson(order.financial_snapshot, null), partnerRemunerationStatus: order.partner_remuneration_status, representativeCommissionStatus: order.representative_commission_status }, events, payments, documents, requests, tasks, ledger, journey, checklist, transitions: operationalTransitions(order), operationalData: { data: parseJson(operational?.data_json, {}), sourceMetadata: parseJson(operational?.source_metadata_json, {}), humanReviewStatus: operational?.human_review_status || 'PENDING', updatedAt: operational?.updated_at || null }, nextAction: operationalNextAction({ order, requests, documents, checklist, journey, address: parseJson(operational?.data_json, {})?.endereco || {} }) })
+    response.json({ order: { ...orderView(order), clientName: order.client_name, clientEmail: order.client_email, partner, representative, commissionSnapshot, customerSnapshot: parseJson(order.customer_snapshot, null), financialSnapshot: parseJson(order.financial_snapshot, null), partnerRemunerationStatus: order.partner_remuneration_status, representativeCommissionStatus: order.representative_commission_status }, events, payments, documents, requests, tasks, ledger, journey, checklist, transitions: operationalTransitions(order, { administrative: true }), completion: orderCompletionRequirements({ order, requests, tasks, externalEvents: events.filter((event) => event.event_type === 'DOCUMENT_EXTERNAL_APPROVED').map((event) => parseJson(event.metadata, {})) }), operationalData: { data: parseJson(operational?.data_json, {}), sourceMetadata: parseJson(operational?.source_metadata_json, {}), humanReviewStatus: operational?.human_review_status || 'PENDING', updatedAt: operational?.updated_at || null }, nextAction: operationalNextAction({ order, requests, documents, checklist, journey, address: parseJson(operational?.data_json, {})?.endereco || {} }) })
   }))
   router.get('/:id', requireAuth, asyncRoute(async (request, response) => {
     const row = await authorizedOrder(getDatabasePool(), request, request.params.id)
@@ -813,7 +824,8 @@ export function createOrderRouter({ databaseRequired }) {
       const directPaymentConfirmed = paymentIsConfirmed(directStatus, directStatusDetail) && directAmountCents === Number(order.total_cents) && directPaidAmount !== null && Math.round(Number(directPaidAmount) * 100) === Number(order.total_cents)
       let externalHonoraria = null
       if (directPaymentConfirmed) externalHonoraria = await withTransaction(async (connection) => {
-        await connection.execute("UPDATE service_orders SET financial_status = 'PAID', operational_status = CASE WHEN operational_status = 'AWAITING_PAYMENT' THEN 'DOCUMENTATION_PENDING' ELSE operational_status END, financial_snapshot = CASE WHEN contracting_mode = 'PARTNER_NET_PAYMENT' THEN JSON_SET(COALESCE(financial_snapshot, JSON_OBJECT()), '$.platformReceivedCents', total_cents) ELSE financial_snapshot END, updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [order.id, order.total_cents])
+        await connection.execute("UPDATE service_orders SET financial_status = 'PAID', financial_snapshot = CASE WHEN contracting_mode = 'PARTNER_NET_PAYMENT' THEN JSON_SET(COALESCE(financial_snapshot, JSON_OBJECT()), '$.platformReceivedCents', total_cents) ELSE financial_snapshot END, updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [order.id, order.total_cents])
+        await reconcilePaidOperationalStatus(connection, { orderId: order.id })
         return settlePartnerExternalHonoraria({ connection, orderId: order.id, source: 'AUTOMATIC_PAYMENT' })
       })
       return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, statusDetail: provider.statusDetail, method: parsed.data.method, pixQrCode, pixQrCodeBase64, ticketUrl, expiresAt }, externalHonoraria, message: 'Pagamento criado em ambiente de teste.' })
@@ -823,7 +835,10 @@ export function createOrderRouter({ databaseRequired }) {
     const order = await authorizedOrder(getDatabasePool(), request, request.params.id)
     if (!order) return response.status(404).json({ error: 'ORDER_NOT_FOUND' })
     if (!['CLIENT', 'PARTNER', 'ADMINISTRATOR'].includes(request.auth.user.role)) return response.status(403).json({ error: 'FORBIDDEN' })
-    if (order.financial_status === 'PAID' && order.contracting_mode === 'PARTNER_NET_PAYMENT') return response.json({ reconciliation: { confirmed: true, recovered: true, externalHonoraria: await recoverPartnerExternalHonoraria({ orderId: order.id, actorUserId: request.auth.user.id }) } })
+    if (order.financial_status === 'PAID' && order.contracting_mode === 'PARTNER_NET_PAYMENT') {
+      await withTransaction((connection) => reconcilePaidOperationalStatus(connection, { orderId: order.id, actorUserId: request.auth.user.id, source: 'PAYMENT_RECONCILIATION' }))
+      return response.json({ reconciliation: { confirmed: true, recovered: true, externalHonoraria: await recoverPartnerExternalHonoraria({ orderId: order.id, actorUserId: request.auth.user.id }) } })
+    }
     try { return response.json({ reconciliation: await reconcileOrderPayment({ pool: getDatabasePool(), orderId: order.id, paymentId: request.body?.paymentId || null }) }) } catch (error) { if (['PAYMENT_NOT_FOUND', 'PAYMENT_PROVIDER_REFERENCE_MISSING'].includes(error.code)) return response.status(409).json({ error: error.code, message: 'Ainda não existe uma tentativa de pagamento consultável.' }); if (error.code === 'MERCADO_PAGO_CREDENTIAL_MISSING') return response.status(503).json({ error: error.code, message: 'A credencial de teste do Mercado Pago não está disponível.' }); throw error }
   }))
   router.post('/webhooks/mercado-pago', asyncRoute(async (request, response) => {
@@ -855,7 +870,8 @@ export function createOrderRouter({ databaseRequired }) {
       await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [paymentStatus, provider.statusDetail, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail }), linked.id])
       await pool.execute('UPDATE payment_events SET status = ?, status_detail = ? WHERE provider = ? AND environment = ? AND external_event_id = ?', [paymentStatus, provider.statusDetail, 'MERCADO_PAGO', environment, eventId])
       if (paymentStatus === 'APPROVED') await withTransaction(async (connection) => {
-        await connection.execute("UPDATE service_orders SET financial_status = 'PAID', operational_status = CASE WHEN operational_status = 'AWAITING_PAYMENT' THEN 'DOCUMENTATION_PENDING' ELSE operational_status END, financial_snapshot = CASE WHEN contracting_mode = 'PARTNER_NET_PAYMENT' THEN JSON_SET(COALESCE(financial_snapshot, JSON_OBJECT()), '$.platformReceivedCents', total_cents) ELSE financial_snapshot END, updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [linked.order_id, linked.amount_cents])
+        await connection.execute("UPDATE service_orders SET financial_status = 'PAID', financial_snapshot = CASE WHEN contracting_mode = 'PARTNER_NET_PAYMENT' THEN JSON_SET(COALESCE(financial_snapshot, JSON_OBJECT()), '$.platformReceivedCents', total_cents) ELSE financial_snapshot END, updated_at = UTC_TIMESTAMP() WHERE id = ? AND total_cents = ?", [linked.order_id, linked.amount_cents])
+        await reconcilePaidOperationalStatus(connection, { orderId: linked.order_id })
         await settlePartnerExternalHonoraria({ connection, orderId: linked.order_id, source: 'AUTOMATIC_PAYMENT' })
       })
       if (['CANCELLED', 'REFUNDED', 'CHARGEBACK'].includes(paymentStatus)) {

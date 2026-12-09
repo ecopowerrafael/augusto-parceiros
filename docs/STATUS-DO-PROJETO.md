@@ -1,5 +1,16 @@
 # Status do projeto
 
+## 0.14.12 — autonomia administrativa de status
+
+- Branch `fix/0-14-12-admin-status-transitions`, baseada na main `492350a3fbd68cd052b598f0b6006bcb47a86207`. Entrega somente na branch, sem merge/deploy.
+- Causa confirmada: a matriz sequencial da 0.14.11 limitava o administrador ao próximo passo; pedidos pagos anteriores não eram reconciliados na consulta administrativa, e o atalho de reconciliação do pagamento líquido cuidava somente dos honorários externos.
+- A matriz administrativa permite saltos diretos dos pedidos pagos, incluindo `COMPLETED`; estados financeiros e terminais continuam protegidos. A política automática permanece separada.
+- `reconcilePaidOperationalStatus` altera somente `AWAITING_PAYMENT` com financeiro já `PAID`, registra evento/auditoria na mesma transação e é reutilizada na confirmação, webhook, conciliação e acesso ao detalhe administrativo. Pedidos existentes serão recuperados ao abrir o detalhe após publicação autorizada; nenhum pedido remoto foi alterado durante o desenvolvimento.
+- O checklist autoritativo de pagamento, documentos/assinaturas e tarefas é devolvido ao modal e revalidado sob lock na conclusão. Recebimentos externos aprovados são considerados; a API exige `confirmCompletion=true`. Os créditos existentes permanecem atômicos, baseados no snapshot e idempotentes.
+- Evidências e roteiro em `docs/HOMOLOGACAO-STATUS-ADMIN-0.14.12.md`. Preservadas as pendências anteriores, especialmente homologação financeira e execução com MariaDB real. Sem migration, SQL remoto, pagamento ou conclusão de pedidos reais.
+- Validação direcionada cumulativa: 79 testes únicos em oito arquivos aprovados, com worker único e sem paralelismo entre arquivos. Lint, typecheck, build, sintaxe Node.js e diff-check aprovados; o build mantém somente o aviso conhecido de chunks grandes. Modal e regras validados em testes locais; homologação visual autenticada permanece pendente.
+
+
 ## 0.14.11 — central administrativa de pedidos
 
 - Implementação validada na branch `feature/0-14-11-admin-order-management`, baseada na main confirmada `c1935a71b31f579af8ebd409c9472ade028de03f`. Publicação restrita à branch; sem merge/deploy autorizado.

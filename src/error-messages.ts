@@ -1,5 +1,6 @@
 const messages: Record<string, string> = {
   ORDER_PAYMENT_NOT_CONFIRMED: 'Confirme o pagamento antes de concluir.',
+  ORDER_COMPLETION_CONFIRMATION_REQUIRED: 'Confirme expressamente a conclusão do pedido para continuar.',
   ORDER_TRANSITION_INVALID: 'O andamento mudou ou essa transição não é permitida. Atualize o pedido.',
   ORDER_DOCUMENTS_NOT_APPROVED: 'Confira os documentos obrigatórios ou registre o recebimento externo antes de concluir.',
   ORDER_TASKS_PENDING: 'Conclua as tarefas operacionais pendentes primeiro.',

@@ -78,14 +78,15 @@ describe('reconciliação financeira do pedido', () => {
 
   it('recupera o evento financeiro quando o pedido já estava PAID sem duplicá-lo', async () => {
     state.token.mockResolvedValue('test-access-token'); state.fetch.mockResolvedValue({ id: 'mp-order-3', externalReference: 'order-3', status: 'processed', statusDetail: 'accredited', amount: 755.8, paidAmount: 755.8, currency: 'BRL', paymentId: 'mp-payment-3' })
-    const execute = vi.fn()
-      .mockResolvedValueOnce([{ affectedRows: 0 }])
-      .mockResolvedValueOnce([[]])
-      .mockResolvedValueOnce([{ affectedRows: 1 }])
+    const execute = vi.fn(async (sql) => {
+      if (sql.includes("SELECT id FROM order_events")) return [[]]
+      if (sql.includes("SET financial_status = 'PAID'")) return [{ affectedRows: 0 }]
+      return [{ affectedRows: 1 }]
+    })
     state.transaction.mockImplementation(async (callback) => callback({ execute }))
     const result = await reconcileOrderPayment({ pool: poolFor({ id: 'payment-3', order_id: 'order-3', external_order_id: 'mp-order-3', order_total_cents: 75580 }), orderId: 'order-3' })
     expect(result.confirmed).toBe(true)
-    expect(execute).toHaveBeenCalledTimes(4)
-    expect(execute.mock.calls[3][1][2]).toBe('PAYMENT_CONFIRMED')
+    expect(execute.mock.calls.filter(([, params]) => params?.[2] === 'PAYMENT_CONFIRMED')).toHaveLength(1)
+    expect(execute.mock.calls.filter(([, params]) => params?.[2] === 'STATUS_RECONCILED')).toHaveLength(1)
   })
 })

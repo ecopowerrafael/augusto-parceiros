@@ -14,6 +14,7 @@ vi.mock('./auth.js', () => ({
   requireAuth: (_request, _response, next) => next(),
   requireCsrf: (_request, _response, next) => next(),
   requireRole: () => (_request, _response, next) => next(),
+  writeAuditWithExecutor: vi.fn(),
 }))
 vi.mock('./integrations/mercado-pago.js', () => ({
   buildMercadoPagoOrderPayload: vi.fn(),
@@ -74,11 +75,13 @@ describe('webhook HTTP do Mercado Pago', () => {
     state.verify.mockReturnValue(true)
     state.resolveToken.mockResolvedValue('provider-token')
     state.fetch.mockResolvedValue({ id: 'mp-order-1', externalReference: 'order-1', amount: 975.8, paidAmount: 975.8, status: 'APPROVED', statusDetail: 'accredited' })
-    state.transaction.mockImplementation(async (callback) => callback({ execute: vi.fn().mockResolvedValueOnce([{ affectedRows: 1 }]).mockResolvedValueOnce([[{ id: 'order-1', contracting_mode: 'CLIENT_CHECKOUT', financial_status: 'PAID' }]]) }))
+    const execute = vi.fn(async (sql) => sql.includes('FROM service_orders WHERE id') ? [[{ id: 'order-1', contracting_mode: 'CLIENT_CHECKOUT', financial_status: 'PAID' }]] : [{ affectedRows: 1 }])
+    state.transaction.mockImplementation(async (callback) => callback({ execute }))
     const response = await invoke()
     expect(response.status).toBe(200)
     expect(response.body).toMatchObject({ received: true, verified: true, status: 'APPROVED' })
     expect(state.fetch).toHaveBeenCalledWith({ accessToken: 'provider-token', externalOrderId: 'mp-order-1' })
     expect(state.transaction).toHaveBeenCalledTimes(1)
+    expect(execute.mock.calls.some(([sql]) => sql.includes("operational_status = 'DOCUMENTATION_PENDING'"))).toBe(true)
   })
 })

@@ -1439,3 +1439,10 @@
 - Documentos agrupados logicamente com versões anteriores recolhidas e formulários expansíveis; geração administrativa permite escolher destinatário autorizado.
 - Preservados declaração oficial, baseline/calibrador, OCR, dados históricos, contratos e separação TEST/produção. Sem migration ou SQL remoto.
 
+## 0.14.12 — autonomia administrativa de status
+
+- Administradores ativos podem avançar diretamente entre etapas operacionais de pedidos pagos, incluindo conclusão, sem etapas intermediárias obrigatórias. As transições automáticas continuam restritas; o financeiro não é editável pela ação operacional.
+- Reconciliação condicional e auditada do estado legado `PAID`/`AWAITING_PAYMENT` ao abrir o detalhe e nos caminhos de confirmação financeira, sem concluir pedidos ou gerar créditos.
+- Checklist de conclusão compartilhado entre prévia e validação transacional, com pendências específicas, atalhos e reconhecimento do recebimento externo conferido. Confirmação explícita exigida também na API.
+- Modal compacto com foco, Escape, campos premium, situação atual, novo andamento e consequências. Comissões e honorários mantêm snapshots, transação e idempotência existentes.
+

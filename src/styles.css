@@ -855,3 +855,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .admin-process-grid fieldset { display: grid; gap: .7rem; border: 1px solid var(--dm-border, #e2e8f0); border-radius: 16px; padding: 1rem; min-width: 0; }
 .admin-order-management details summary { cursor: pointer; font-weight: 600; padding: .6rem 0; }
 @media (max-width: 700px) { .admin-process-grid, .admin-order-facts { grid-template-columns: minmax(0, 1fr); } .admin-order-overview { padding: 1rem; } .admin-order-management .admin-actions { flex-wrap: wrap; } }
+.admin-order-status-dialog { width: min(560px, calc(100% - 24px)); max-height: 90svh; overflow-y: auto; border: 1px solid var(--dm-line); border-radius: 20px; padding: 24px; color: var(--dm-text); background: var(--dm-card, #fff); box-shadow: var(--dm-shadow); }
+.admin-order-status-dialog::backdrop { background: rgb(11 18 32 / 48%); backdrop-filter: blur(3px); }
+.admin-order-status-dialog .auth-field { display: grid; gap: 6px; }
+.admin-order-status-dialog select, .admin-order-status-dialog textarea { box-sizing: border-box; width: 100%; border: 1px solid var(--dm-line); border-radius: 12px; padding: 10px 12px; background: #fff; color: var(--dm-text); font: inherit; }
+.admin-order-status-dialog textarea { min-height: 76px; resize: vertical; }
+.admin-order-status-dialog select:focus-visible, .admin-order-status-dialog textarea:focus-visible { outline: 2px solid var(--dm-blue); outline-offset: 2px; }
+.admin-order-status-dialog .admin-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.admin-completion-checklist { list-style: none; padding: 0; display: grid; gap: 10px; }
+.admin-completion-checklist li { display: grid; gap: 4px; padding: 10px; background: var(--dm-bg); border-radius: 10px; overflow-wrap: anywhere; }
+.admin-completion-checklist .text-link { justify-self: start; border: 0; padding: 0; background: transparent; text-align: left; }
