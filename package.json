@@ -19,9 +19,11 @@
     "provision-admin": "node scripts/provision-admin.mjs",
     "generate:pdf-examples": "vite-node scripts/generate-pdf-examples.ts",
     "test": "vitest run",
-    "check:branding": "node scripts/check-branding.mjs"
+    "check:branding": "node scripts/check-branding.mjs",
+    "verify:opencv": "node scripts/verify-opencv-runtime.mjs"
   },
   "dependencies": {
+    "@techstark/opencv-js": "5.0.0-release.1",
     "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-react": "^4.3.4",
     "bcryptjs": "^3.0.3",

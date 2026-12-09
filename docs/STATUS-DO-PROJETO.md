@@ -5,7 +5,8 @@
 - Branch `feature/0-15-0-intelligent-document-capture`, baseada na main `3abe344d77463bf631bc9d22ec759499a30115b9`; publicação somente na branch dedicada, sem merge ou deploy nesta etapa.
 - `DocumentCapture` oferece arquivo/galeria e câmera traseira sem áudio para administração e conferência documental. O acesso à câmera exige contexto seguro; quando indisponível, a jornada permanece utilizável por arquivo, galeria ou WhatsApp.
 - O extrator compartilhado continua sendo a única autoridade de reconhecimento. Imagens JPEG/PNG/WebP usam uma cópia de trabalho local com orientação decodificada, redimensionamento conservador e diagnóstico de brilho/contraste/nitidez; PDF.js, Tesseract, perfis calibrados e validações existentes permanecem inalterados.
-- Não há OpenCV.js instalado no projeto nesta etapa; a preparação Canvas é o fallback local verificável e não bloqueia uploads válidos. Benchmark com câmera real, documentos reais e navegador ainda depende de homologação manual.
+- `@techstark/opencv-js` `5.0.0-release.1` (Apache-2.0) foi adicionado com versão fixa e carregamento lazy. A pipeline tenta contornos, quadrilátero/perspectiva, CLAHE, Laplaciano e Otsu/adaptativo; Canvas permanece como fallback local verificável e não bloqueia uploads válidos.
+- A validação real do runtime OpenCV foi executada no Node.js; benchmark de OCR em câmera/documentos reais, comparação de acerto por campo e homologação visual ainda dependem de navegador e fixtures/documentos homologados.
 
 ## 0.14.19 — conclusão direta de saques
 

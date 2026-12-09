@@ -2,6 +2,8 @@
 
 ## 0.15.0 — captura documental inteligente local
 
+- Complementada com `@techstark/opencv-js` `5.0.0-release.1` (Apache-2.0), carregado sob demanda a partir do bundle local para imagens raster, sem CDN ou API externa.
+- O pipeline OpenCV tenta contornos/quadrilátero, correção de perspectiva, CLAHE, abertura morfológica, Laplaciano e escolhe Otsu ou binarização adaptativa conforme a leitura da imagem; toda matriz é liberada ao final e Canvas continua como fallback.
 - Adicionada captura compartilhada por arquivo/galeria e câmera traseira sem áudio para os fluxos documentais, com fallback manual, limpeza dos tracks e sem persistência local de documentos.
 - Imagens raster agora passam por preparação local conservadora antes do Tesseract: orientação decodificada pelo navegador, redimensionamento limitado e contraste suave somente quando necessário; o arquivo original continua sendo a evidência recebida.
 - O diagnóstico administrativo e a conferência de extração reutilizam o mesmo extrator, perfis, validações e OCR local já publicados. Não foram alterados PDF, regras financeiras, banco ou credenciais.

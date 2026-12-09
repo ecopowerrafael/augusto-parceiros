@@ -45,6 +45,7 @@ export function DocumentCapture({ onFile, disabled = false, label = 'Adicionar d
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraMessage, setCameraMessage] = useState('')
+  const [frameMessage, setFrameMessage] = useState('')
   const [quality, setQuality] = useState<Quality | null>(null)
 
   const stopCamera = () => {
@@ -55,6 +56,17 @@ export function DocumentCapture({ onFile, disabled = false, label = 'Adicionar d
   }
 
   useEffect(() => stopCamera, [])
+  useEffect(() => {
+    if (!cameraOpen) return
+    const timer = window.setInterval(() => {
+      const video = videoRef.current; const canvas = canvasRef.current
+      if (!video || !canvas || video.videoWidth === 0) return
+      canvas.width = 320; canvas.height = Math.max(1, Math.round(320 * video.videoHeight / video.videoWidth)); const context = canvas.getContext('2d'); if (!context) return
+      context.drawImage(video, 0, 0, canvas.width, canvas.height); const frame = inspectFrame(canvas)
+      setFrameMessage(frame.brightness < 45 ? 'A iluminação parece insuficiente.' : frame.brightness > 235 ? 'Evite reflexos ou luz direta.' : frame.sharpness < 7 ? 'Mantenha o documento estável e aproxime a câmera.' : 'Enquadramento e nitidez aceitáveis; capture quando o documento inteiro estiver visível.')
+    }, 350)
+    return () => window.clearInterval(timer)
+  }, [cameraOpen])
 
   const chooseFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -92,8 +104,9 @@ export function DocumentCapture({ onFile, disabled = false, label = 'Adicionar d
       {isCameraAvailable() && <button className="auth-button auth-button-small auth-secondary" type="button" disabled={disabled || cameraOpen} onClick={() => void openCamera()}>📷 Usar câmera</button>}
     </div>
     {cameraOpen && <div className="document-capture-camera" role="dialog" aria-label="Captura documental">
-      <video ref={videoRef} playsInline muted aria-label="Pré-visualização da câmera" />
+      <div className="document-capture-frame"><video ref={videoRef} playsInline muted aria-label="Pré-visualização da câmera" /><span className="document-capture-guide" aria-hidden="true" /></div>
       <canvas ref={canvasRef} hidden />
+      {frameMessage && <p className="auth-muted document-capture-frame-message" role="status">{frameMessage}</p>}
       <div className="document-capture-camera-actions"><button className="auth-button auth-button-small" type="button" onClick={captureFrame}>Capturar documento</button><button className="auth-button auth-button-small auth-secondary" type="button" onClick={stopCamera}>Cancelar</button></div>
     </div>}
     {cameraMessage && <p className="auth-muted document-capture-status" role="status">{cameraMessage}</p>}

@@ -1,4 +1,6 @@
-export type DocumentImageQuality = { width: number; height: number; brightness: number; contrast: number; sharpness: number; orientation: 'browser-decoded' | 'unavailable' }
+import { prepareWithOpenCv } from './opencv-document-processing'
+
+export type DocumentImageQuality = { width: number; height: number; brightness: number; contrast: number; sharpness: number; orientation: 'browser-decoded' | 'unavailable'; engine?: 'OPENCV' | 'CANVAS' }
 export type PreparedDocumentImage = { blob: Blob; quality: DocumentImageQuality; transformed: boolean; strategy: string }
 
 const clamp = (value: number) => Math.max(0, Math.min(255, value))
@@ -11,6 +13,8 @@ const clamp = (value: number) => Math.max(0, Math.min(255, value))
  */
 export async function prepareDocumentImage(source: Blob): Promise<PreparedDocumentImage> {
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return { blob: source, quality: { width: 0, height: 0, brightness: 0, contrast: 0, sharpness: 0, orientation: 'unavailable' }, transformed: false, strategy: 'original (Canvas indisponível)' }
+  const opencv = await prepareWithOpenCv(source)
+  if (opencv.analysis.opencv) return { blob: opencv.blob, quality: { width: opencv.analysis.width, height: opencv.analysis.height, brightness: 0, contrast: 0, sharpness: opencv.analysis.sharpness || 0, orientation: 'browser-decoded', engine: 'OPENCV' }, transformed: opencv.transformed, strategy: opencv.analysis.strategy }
   const bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' })
   const maxWidth = 2400
   const scale = Math.min(1, maxWidth / bitmap.width)
