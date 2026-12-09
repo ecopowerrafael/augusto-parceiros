@@ -792,7 +792,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .document-template-admin-page .premium-page-intro .result-actions{align-items:center;display:flex;flex-wrap:wrap;gap:8px}
 .pdf-template-source-panel{background:#f8faff;border:1px solid #dbe5ff;border-radius:12px;display:grid;gap:10px;padding:14px}
 .pdf-template-source-panel h3{margin:0}
-.pdf-template-layout-editor{align-items:start;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(220px,260px);margin-top:10px}
+.document-template-editor-toolbar{align-items:center;background:#f8faff;border:1px solid #dbe5ff;border-radius:10px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin:12px 0;padding:10px 12px}
+.document-template-editor-toolbar .auth-muted{margin:0}
+.document-template-editor-toolbar .result-actions{margin:0}
+.document-template-editor-toolbar .auth-button{margin:0;width:auto;min-height:40px}
+.pdf-template-layout-editor{align-items:start;display:grid;gap:16px;grid-template-columns:minmax(0,7fr) minmax(260px,3fr);margin-top:10px;width:100%}
 .pdf-template-layout-main{min-width:0}
 .pdf-template-layout-toolbar{align-items:center;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-bottom:8px}
 .pdf-template-layout-toolbar label{align-items:center;color:#52627b;display:flex;font-size:12px;font-weight:700;gap:7px}
@@ -800,8 +804,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pdf-template-layout-mode{display:flex;gap:5px;flex-wrap:wrap}
 .pdf-template-layout-mode button{background:#fff;border:1px solid #bfdbfe;border-radius:7px;color:#1942e8;font:inherit;font-size:12px;font-weight:700;padding:7px 10px}
 .pdf-template-layout-mode button.is-active{background:#1942e8;color:#fff}
-.pdf-template-layout-surface{background:#eef3ff;border:1px solid #cbd8ff;border-radius:8px;box-shadow:0 8px 22px rgb(15 23 42 / 8%);max-width:100%;overflow:hidden;position:relative;touch-action:none}
-.pdf-template-layout-surface canvas{display:block;height:auto;max-width:100%;width:100%}
+.pdf-template-layout-surface{background:#eef3ff;border:1px solid #cbd8ff;border-radius:8px;box-shadow:0 8px 22px rgb(15 23 42 / 8%);max-width:100%;overflow:auto;position:relative;touch-action:pan-x pan-y}
+.pdf-template-layout-stage{position:relative;touch-action:none}
+.pdf-template-layout-surface canvas{display:block;height:100%;max-width:none;width:100%}
 .pdf-template-layout-surface.without-guides{background:#fff}
 .pdf-template-field-overlay{appearance:none;background:transparent;border:0;border-radius:4px;box-sizing:border-box;color:#111e39;cursor:move;display:block;line-height:1;overflow:visible;padding:0;position:absolute;touch-action:none;z-index:2}
 .pdf-template-field-overlay::before{background:rgb(25 66 232 / 2%);border:1px solid rgb(25 66 232 / 58%);border-radius:3px;content:"";inset:2px 0;pointer-events:none;position:absolute;transition:background .12s ease,box-shadow .12s ease}
@@ -809,7 +814,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pdf-template-field-overlay.is-selected::before{background:rgb(25 66 232 / 7%);box-shadow:0 0 0 2px rgb(25 66 232 / 24%)}
 .pdf-template-field-overlay.has-overlap::before{border-color:#b45309;border-style:dashed}
 .pdf-template-field-label{background:rgb(25 66 232 / 92%);border-radius:3px;color:#fff;font-size:8px;left:0;line-height:1.15;padding:2px 4px;position:absolute;top:-14px;white-space:nowrap;z-index:4}
-.pdf-template-field-sample{display:block;overflow:hidden;padding:1px 2px 0;text-overflow:clip;white-space:nowrap;width:100%}
+.pdf-template-field-sample{display:block;left:0;overflow:hidden;padding:0 2px;position:absolute;text-overflow:clip;transform:translateY(-80%);white-space:nowrap;width:100%}
 .pdf-template-field-resize{background:#1942e8;border:2px solid #fff;border-radius:50%;bottom:-5px;cursor:nwse-resize;height:8px;position:absolute;right:-5px;width:8px;z-index:5}
 .pdf-template-layout-controls{background:#fff;border:1px solid #dbe5ff;border-radius:10px;display:grid;gap:9px;padding:12px}
 .pdf-template-layout-controls label{color:#52627b;display:grid;font-size:11px;font-weight:700;gap:4px}
@@ -821,4 +826,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pdf-template-nudge{align-items:center;display:grid;gap:4px;grid-template-columns:1fr repeat(4,32px)}
 .pdf-template-nudge span{color:#52627b;font-size:11px;font-weight:700}
 .pdf-template-nudge button{background:#fff;border:1px solid #bfdbfe;border-radius:5px;color:#1942e8;font-weight:800;height:30px}
-@media(max-width:760px){.document-template-admin-page .premium-page-intro .result-actions{align-items:stretch;display:grid}.pdf-template-layout-editor{grid-template-columns:1fr}.pdf-template-layout-toolbar{align-items:stretch}.pdf-template-layout-toolbar label{justify-content:space-between}.pdf-template-layout-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.pdf-template-layout-controls .auth-muted,.pdf-template-layout-controls .pdf-template-layout-instruction,.pdf-template-layout-controls .pdf-template-layout-warning,.pdf-template-layout-controls label:first-of-type,.pdf-template-layout-controls .pdf-template-field-status,.pdf-template-layout-controls .pdf-template-field-meta,.pdf-template-layout-controls .auth-button{grid-column:1/-1}.pdf-template-field-label{font-size:9px}}
+@media(max-width:760px){.document-template-admin-page .premium-page-intro .result-actions{align-items:stretch;display:grid}.document-template-editor-toolbar{align-items:stretch;display:grid}.document-template-editor-toolbar .result-actions{display:grid}.document-template-editor-toolbar .auth-button{width:100%}.pdf-template-layout-editor{grid-template-columns:1fr}.pdf-template-layout-toolbar{align-items:stretch}.pdf-template-layout-toolbar label{justify-content:space-between}.pdf-template-layout-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.pdf-template-layout-controls .auth-muted,.pdf-template-layout-controls .pdf-template-layout-instruction,.pdf-template-layout-controls .pdf-template-layout-warning,.pdf-template-layout-controls label:first-of-type,.pdf-template-layout-controls .pdf-template-field-status,.pdf-template-layout-controls .pdf-template-field-meta,.pdf-template-layout-controls .auth-button{grid-column:1/-1}.pdf-template-field-label{font-size:9px}}

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PDF_FORM_COORDINATE_SYSTEM } from '../shared/pdf-form-layout.js'
 
 export const PDF_FORM_FORMAT = 'PDF_FORM'
 export const OFFICIAL_ENGINE_DECLARATION_CODE = 'DECLARACAO_PROCEDENCIA_LICITA_MOTOR_DETRAN_SP'
@@ -70,6 +71,7 @@ export const OFFICIAL_ENGINE_DECLARATION_REQUIRED_FIELDS = [
 export function officialEngineDeclarationConfig(source = null) {
   return {
     format: PDF_FORM_FORMAT,
+    coordinateSystem: PDF_FORM_COORDINATE_SYSTEM,
     fields: OFFICIAL_ENGINE_DECLARATION_FIELDS.map((field) => ({ ...field })),
     variables: OFFICIAL_ENGINE_DECLARATION_FIELDS.map((field) => field.key),
     source: source || null
@@ -79,5 +81,5 @@ export function officialEngineDeclarationConfig(source = null) {
 export function parsePdfTemplateConfig(value) {
   let parsed = value
   try { parsed = typeof value === 'string' ? JSON.parse(value) : value } catch { return null }
-  return parsed && !Array.isArray(parsed) && parsed.format === PDF_FORM_FORMAT ? parsed : null
+  return parsed && !Array.isArray(parsed) && parsed.format === PDF_FORM_FORMAT ? { ...parsed, coordinateSystem: parsed.coordinateSystem || PDF_FORM_COORDINATE_SYSTEM } : null
 }

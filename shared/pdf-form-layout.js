@@ -1,5 +1,6 @@
 export const PDF_FORM_DEFAULT_PAGE_WIDTH = 595.28
 export const PDF_FORM_DEFAULT_PAGE_HEIGHT = 841.89
+export const PDF_FORM_COORDINATE_SYSTEM = 'NORMALIZED_TOP_LEFT'
 
 export const clampUnit = (value) => Math.min(1, Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0))
 export const clampFieldSize = (value) => Math.min(1, Math.max(0.005, Number.isFinite(Number(value)) ? Number(value) : 0.005))
@@ -17,6 +18,16 @@ export function normalizePdfFieldGeometry(field = {}) {
   if (field.baseline !== undefined && field.baseline !== null && Number.isFinite(Number(field.baseline))) normalized.baseline = clampUnit(field.baseline)
   if (field.verticalOffset !== undefined && field.verticalOffset !== null && Number.isFinite(Number(field.verticalOffset))) normalized.verticalOffset = Number(field.verticalOffset)
   return normalized
+}
+
+export function normalizePdfFormConfig(config = {}) {
+  const fields = Array.isArray(config.fields) ? config.fields.map((field) => normalizePdfFieldGeometry(field)) : []
+  return {
+    ...config,
+    format: config.format || 'PDF_FORM',
+    coordinateSystem: config.coordinateSystem || PDF_FORM_COORDINATE_SYSTEM,
+    fields
+  }
 }
 
 export function movePdfField(field, deltaX, deltaY) {

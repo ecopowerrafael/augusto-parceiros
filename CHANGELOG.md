@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.9
+
+- O calibrador PDF passa a declarar e reutilizar o sistema `NORMALIZED_TOP_LEFT`, usando a dimensão real da matriz na prévia e na geração. O zoom agora amplia o canvas dentro de uma superfície rolável, e a amostra respeita o baseline persistido.
+- O editor administrativo ganhou toolbar compacta, etiquetas discretas por padrão e ação para criar nova versão DRAFT com a calibração oficial corrigida, preservando versões publicadas e documentos históricos.
+- Não houve alteração de OCR, regras financeiras, pagamentos, migrations, credenciais ou SQL remoto. A validação visual online permanece pendente.
+
 ## 0.14.8
 
 - Refinamento visual dos cards documentais: o CTA Gov.br ganhou destaque principal e escala proporcional, enquanto visualizar, baixar, editar e enviar assinatura ficaram em hierarquia secundária responsiva.

@@ -55,7 +55,7 @@ describe('MercadoPagoCardBrick', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Documentos/ }))
     await waitFor(() => expect(screen.getByText('Falta enviar sua procuração assinada.')).toBeTruthy())
     expect(screen.queryByText('Todos os documentos necessários foram enviados.')).toBeNull()
-    expect(screen.getByRole('link', { name: 'Assinar pelo Gov.br' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Assinar gratuitamente com Gov.br' })).toBeTruthy()
   })
 
   it('usa o contexto de serviço do parceiro no acompanhamento', async () => {
