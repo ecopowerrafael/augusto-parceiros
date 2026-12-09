@@ -4,6 +4,7 @@
 
 USE `u891593158_doc`;
 SELECT DATABASE() AS selected_database;
+SELECT @@version AS mariadb_version, @@sql_mode AS sql_mode;
 
 SELECT table_name, column_name, column_type, is_nullable, column_default
 FROM information_schema.columns
@@ -11,8 +12,24 @@ WHERE table_schema = 'u891593158_doc'
   AND table_name IN ('service_orders', 'order_payments', 'order_external_settlements', 'order_events', 'wallet_ledger', 'partner_wallet_balances', 'audit_logs')
 ORDER BY table_name, ordinal_position;
 
--- Candidatos e motivos. A data efetiva proposta é o updated_at do pagamento
--- aprovado/processado mais recente; created_at só é fallback defensivo.
+-- Idempotência estrutural: deve existir UNIQUE(order_id), não apenas uma
+-- coluna order_id ou um índice parcial.
+SELECT
+  s.table_name,
+  s.index_name,
+  MAX(s.non_unique) AS non_unique,
+  GROUP_CONCAT(s.column_name ORDER BY s.seq_in_index SEPARATOR ',') AS index_columns,
+  CASE WHEN MAX(s.non_unique) = 0
+            AND GROUP_CONCAT(s.column_name ORDER BY s.seq_in_index SEPARATOR ',') = 'order_id'
+       THEN 'UNIQUE_ORDER_ID_OK' ELSE 'CHECK_UNIQUE_ORDER_ID' END AS unique_order_id_check
+FROM information_schema.statistics s
+WHERE s.table_schema = 'u891593158_doc'
+  AND s.table_name = 'order_external_settlements'
+  AND s.index_name = 'uq_order_external_settlement_order'
+GROUP BY s.table_name, s.index_name;
+
+-- Candidatos e motivos. A data efetiva proposta vem do evento
+-- PAYMENT_CONFIRMED; sem esse evento o pedido não é elegível.
 SELECT
   q.*,
   CASE
@@ -23,6 +40,7 @@ SELECT
     WHEN q.payment_amount_cents <> q.order_total_cents OR q.payment_currency <> 'BRL' THEN 'PAYMENT_SNAPSHOT_MISMATCH'
     WHEN q.payment_environment NOT IN ('TEST', 'PRODUCTION') THEN 'FINANCIAL_ENVIRONMENT_INVALID'
     WHEN q.snapshot_environment IS NOT NULL AND q.snapshot_environment <> q.payment_environment THEN 'FINANCIAL_ENVIRONMENT_MISMATCH'
+    WHEN q.payment_confirmation_event_at IS NULL THEN 'PAYMENT_CONFIRMATION_EVENT_MISSING'
     WHEN q.operational_status = 'CANCELLED' THEN 'ORDER_CANCELLED'
     WHEN q.settlement_id IS NOT NULL AND (q.settlement_partner_company_id IS NULL OR q.settlement_partner_company_id <> q.order_partner_company_id) THEN 'SETTLEMENT_COMPANY_MISMATCH'
     WHEN q.settlement_id IS NOT NULL AND q.settlement_amount_cents <> q.expected_honoraria_cents THEN 'SETTLEMENT_AMOUNT_MISMATCH'
@@ -50,6 +68,7 @@ FROM (
     UPPER(COALESCE(p.environment, '')) AS payment_environment,
     p.updated_at AS payment_confirmed_at,
     p.created_at AS payment_created_at,
+    pc.created_at AS payment_confirmation_event_at,
     e.id AS settlement_id,
     e.partner_company_id AS settlement_partner_company_id,
     e.amount_cents AS settlement_amount_cents,
@@ -68,6 +87,17 @@ FROM (
        AND (p2.updated_at > p.updated_at
          OR (p2.updated_at = p.updated_at AND p2.created_at > p.created_at)
          OR (p2.updated_at = p.updated_at AND p2.created_at = p.created_at AND p2.id > p.id))
+   )
+  LEFT JOIN `u891593158_doc`.`order_events` pc
+    ON pc.order_id = o.id
+   AND pc.event_type = 'PAYMENT_CONFIRMED'
+   AND NOT EXISTS (
+     SELECT 1
+     FROM `u891593158_doc`.`order_events` pc2
+     WHERE pc2.order_id = pc.order_id
+       AND pc2.event_type = 'PAYMENT_CONFIRMED'
+       AND (pc2.created_at < pc.created_at
+         OR (pc2.created_at = pc.created_at AND pc2.id < pc.id))
    )
   LEFT JOIN `u891593158_doc`.`order_external_settlements` e ON e.order_id = o.id
   WHERE o.contracting_mode = 'PARTNER_NET_PAYMENT'

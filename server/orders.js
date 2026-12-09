@@ -168,7 +168,12 @@ export async function recoverPartnerExternalHonoraria({ orderId, actorUserId = n
     const paymentEnvironment = String(payment.environment || '').toUpperCase()
     const snapshotEnvironment = snapshot?.environment === undefined || snapshot?.environment === null ? null : String(snapshot.environment).toUpperCase()
     if (!['TEST', 'PRODUCTION'].includes(paymentEnvironment) || (snapshotEnvironment && snapshotEnvironment !== paymentEnvironment)) return { settled: false, reason: 'FINANCIAL_ENVIRONMENT_MISMATCH' }
-    return settlePartnerExternalHonoraria({ connection, orderId, source: 'AUTOMATIC_RECOVERY', actorUserId, declaredAt: payment.updated_at || payment.created_at, order })
+    const [[confirmationEvent]] = await connection.execute(`SELECT id, created_at
+      FROM order_events
+      WHERE order_id = ? AND event_type = 'PAYMENT_CONFIRMED'
+      ORDER BY created_at ASC, id ASC LIMIT 1`, [orderId])
+    if (!confirmationEvent) return { settled: false, reason: 'PAYMENT_CONFIRMATION_EVENT_MISSING' }
+    return settlePartnerExternalHonoraria({ connection, orderId, source: 'AUTOMATIC_RECOVERY', actorUserId, declaredAt: confirmationEvent.created_at, order })
   })
 }
 

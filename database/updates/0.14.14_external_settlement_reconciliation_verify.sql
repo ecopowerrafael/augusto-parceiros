@@ -1,99 +1,115 @@
 -- Doc Motor 0.14.14 — verificação pós-recovery.
--- SOMENTE LEITURA. Não executar como migration e não altera dados.
+-- SOMENTE LEITURA. Executar na mesma sessão phpMyAdmin do recovery,
+-- enquanto tmp_0_14_14_external_recovery_candidates existir.
+-- Se a sessão foi encerrada, não inferir o lote por source: reexecute o
+-- recovery após novo precheck e valide antes do COMMIT manual.
 
 USE `u891593158_doc`;
 SELECT DATABASE() AS selected_database;
+SELECT @@version AS mariadb_version, @@sql_mode AS sql_mode;
+
+-- Confirma a proteção estrutural exigida pela idempotência.
+SELECT
+  s.table_name,
+  s.index_name,
+  MAX(s.non_unique) AS non_unique,
+  GROUP_CONCAT(s.column_name ORDER BY s.seq_in_index SEPARATOR ',') AS index_columns,
+  CASE WHEN MAX(s.non_unique) = 0
+            AND GROUP_CONCAT(s.column_name ORDER BY s.seq_in_index SEPARATOR ',') = 'order_id'
+       THEN 'UNIQUE_ORDER_ID_OK' ELSE 'CHECK_UNIQUE_ORDER_ID' END AS unique_order_id_check
+FROM information_schema.statistics s
+WHERE s.table_schema = 'u891593158_doc'
+  AND s.table_name = 'order_external_settlements'
+  AND s.index_name = 'uq_order_external_settlement_order'
+GROUP BY s.table_name, s.index_name;
+
+-- Deve haver correspondência exata entre o lote congelado e os registros
+-- recuperados; não consulta todos os AUTOMATIC_RECOVERY históricos.
+SELECT
+  COUNT(*) AS frozen_candidates,
+  SUM(e.id IS NOT NULL) AS settlements_present,
+  SUM(e.status = 'EXTERNAL_SETTLED' AND e.source = 'AUTOMATIC_RECOVERY') AS settlements_valid,
+  SUM(o.partner_remuneration_status = 'EXTERNAL_SETTLED') AS statuses_valid,
+  SUM(e.declared_at = c.confirmed_at) AS declared_dates_valid,
+  SUM(ev.event_count = 1) AS event_rows_valid,
+  SUM(au.audit_count = 1) AS audit_rows_valid,
+  CASE WHEN COUNT(*) = SUM(e.id IS NOT NULL)
+          AND COUNT(*) = SUM(e.status = 'EXTERNAL_SETTLED' AND e.source = 'AUTOMATIC_RECOVERY')
+          AND COUNT(*) = SUM(o.partner_remuneration_status = 'EXTERNAL_SETTLED')
+          AND COUNT(*) = SUM(e.declared_at = c.confirmed_at)
+          AND COUNT(*) = SUM(ev.event_count = 1)
+          AND COUNT(*) = SUM(au.audit_count = 1)
+       THEN 'RECOVERY_BATCH_OK' ELSE 'RECOVERY_BATCH_REVIEW' END AS recovery_batch_state
+FROM tmp_0_14_14_external_recovery_candidates c
+LEFT JOIN `u891593158_doc`.`order_external_settlements` e
+  ON e.id = c.settlement_id AND e.order_id = c.order_id
+JOIN `u891593158_doc`.`service_orders` o ON o.id = c.order_id
+LEFT JOIN (
+  SELECT order_id, COUNT(*) AS event_count
+  FROM `u891593158_doc`.`order_events`
+  WHERE event_type = 'PARTNER_HONORARIA_AUTO_SETTLED'
+  GROUP BY order_id
+) ev ON ev.order_id = c.order_id
+LEFT JOIN (
+  SELECT entity_id, COUNT(*) AS audit_count
+  FROM `u891593158_doc`.`audit_logs`
+  WHERE action = 'PARTNER_HONORARIA_AUTO_SETTLED'
+    AND entity_type = 'service_order'
+    AND JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.source')) = 'AUTOMATIC_RECOVERY'
+  GROUP BY entity_id
+) au ON au.entity_id = c.order_id;
 
 SELECT
-  e.order_id,
-  o.commercial_number,
-  o.partner_company_id,
-  o.contracting_mode,
-  o.financial_status,
-  o.operational_status,
-  o.partner_remuneration_status,
-  e.amount_cents,
-  e.status,
-  e.source,
-  e.idempotency_key,
+  c.order_id,
+  c.partner_company_id,
+  c.amount_cents,
+  c.confirmed_at,
+  e.id AS settlement_id,
   e.declared_at,
   e.created_at,
-  CASE WHEN e.declared_at <= e.created_at THEN 'EFFECTIVE_DATE_PRESERVED' ELSE 'CHECK_TIMESTAMP' END AS effective_date_check
-FROM `u891593158_doc`.`order_external_settlements` e
-JOIN `u891593158_doc`.`service_orders` o ON o.id = e.order_id
-WHERE e.source = 'AUTOMATIC_RECOVERY'
-ORDER BY e.created_at, e.order_id;
+  e.status,
+  e.source,
+  o.partner_remuneration_status,
+  ev.event_count,
+  au.audit_count,
+  CASE WHEN e.declared_at = c.confirmed_at THEN 'PAYMENT_CONFIRMED_DATE_OK' ELSE 'CHECK_DECLARED_AT' END AS declared_at_check
+FROM tmp_0_14_14_external_recovery_candidates c
+LEFT JOIN `u891593158_doc`.`order_external_settlements` e
+  ON e.id = c.settlement_id AND e.order_id = c.order_id
+JOIN `u891593158_doc`.`service_orders` o ON o.id = c.order_id
+LEFT JOIN (
+  SELECT order_id, COUNT(*) AS event_count
+  FROM `u891593158_doc`.`order_events`
+  WHERE event_type = 'PARTNER_HONORARIA_AUTO_SETTLED'
+  GROUP BY order_id
+) ev ON ev.order_id = c.order_id
+LEFT JOIN (
+  SELECT entity_id, COUNT(*) AS audit_count
+  FROM `u891593158_doc`.`audit_logs`
+  WHERE action = 'PARTNER_HONORARIA_AUTO_SETTLED'
+    AND entity_type = 'service_order'
+    AND JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.source')) = 'AUTOMATIC_RECOVERY'
+  GROUP BY entity_id
+) au ON au.entity_id = c.order_id
+ORDER BY c.order_id;
 
-SELECT
-  COUNT(*) AS recovered_settlements,
-  COUNT(DISTINCT e.order_id) AS recovered_orders,
-  COUNT(DISTINCT e.idempotency_key) AS distinct_idempotency_keys,
-  COALESCE(SUM(e.amount_cents), 0) AS recovered_amount_cents,
-  SUM(e.status <> 'EXTERNAL_SETTLED') AS non_settled_recovered_rows,
-  SUM(o.partner_remuneration_status <> 'EXTERNAL_SETTLED') AS status_not_synchronized
-FROM `u891593158_doc`.`order_external_settlements` e
-JOIN `u891593158_doc`.`service_orders` o ON o.id = e.order_id
-WHERE e.source = 'AUTOMATIC_RECOVERY';
-
-SELECT
-  e.order_id,
-  COUNT(*) AS settlement_rows,
-  COUNT(DISTINCT e.idempotency_key) AS idempotency_keys,
-  COUNT(DISTINCT oe.id) AS matching_events,
-  COUNT(DISTINCT al.id) AS matching_audits
-FROM `u891593158_doc`.`order_external_settlements` e
-LEFT JOIN `u891593158_doc`.`order_events` oe
-  ON oe.order_id = e.order_id AND oe.event_type = 'PARTNER_HONORARIA_AUTO_SETTLED'
-LEFT JOIN `u891593158_doc`.`audit_logs` al
-  ON al.entity_type = 'service_order'
- AND al.entity_id = e.order_id
- AND al.action = 'PARTNER_HONORARIA_AUTO_SETTLED'
- AND JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.source')) = 'AUTOMATIC_RECOVERY'
-WHERE e.source = 'AUTOMATIC_RECOVERY'
-GROUP BY e.order_id
-ORDER BY e.order_id;
-
--- Deve retornar zero: recovery externo não cria crédito na carteira.
+-- Deve retornar zero: o recovery não cria crédito na carteira nem altera saldo.
 SELECT
   COUNT(*) AS partner_wallet_ledger_rows_for_recovered_orders,
   COALESCE(SUM(l.amount_cents), 0) AS partner_wallet_ledger_amount_cents
 FROM `u891593158_doc`.`wallet_ledger` l
-JOIN `u891593158_doc`.`order_external_settlements` e ON e.order_id = l.order_id
-WHERE e.source = 'AUTOMATIC_RECOVERY'
-  AND l.partner_company_id IS NOT NULL
+JOIN tmp_0_14_14_external_recovery_candidates c ON c.order_id = l.order_id
+WHERE l.partner_company_id IS NOT NULL
   AND l.beneficiary_user_id IS NULL
   AND l.entry_type = 'COMMISSION_CREDIT';
 
--- Comissão de representante existente permanece separada e não é duplicada.
+-- A comissão de representante existente é apenas conferida, nunca criada.
 SELECT
-  l.order_id,
-  l.beneficiary_user_id,
-  l.financial_environment,
-  l.amount_cents,
-  l.idempotency_key,
-  l.entry_type
+  l.order_id, l.beneficiary_user_id, l.financial_environment,
+  l.amount_cents, l.idempotency_key, l.entry_type
 FROM `u891593158_doc`.`wallet_ledger` l
-JOIN `u891593158_doc`.`order_external_settlements` e ON e.order_id = l.order_id
-WHERE e.source = 'AUTOMATIC_RECOVERY'
-  AND l.beneficiary_user_id IS NOT NULL
+JOIN tmp_0_14_14_external_recovery_candidates c ON c.order_id = l.order_id
+WHERE l.beneficiary_user_id IS NOT NULL
 ORDER BY l.order_id, l.created_at, l.id;
 
--- Estados derivados normalizados de créditos de plataforma existentes.
-SELECT
-  o.id,
-  o.commercial_number,
-  o.contracting_mode,
-  o.partner_remuneration_status,
-  COUNT(l.id) AS wallet_credit_rows,
-  COALESCE(SUM(l.amount_cents), 0) AS wallet_credit_cents
-FROM `u891593158_doc`.`service_orders` o
-JOIN `u891593158_doc`.`wallet_ledger` l
-  ON l.order_id = o.id
- AND l.partner_company_id = o.partner_company_id
- AND l.beneficiary_user_id IS NULL
- AND l.entry_type = 'COMMISSION_CREDIT'
-WHERE o.partner_remuneration_status = 'PLATFORM_PAID'
-GROUP BY o.id, o.commercial_number, o.contracting_mode, o.partner_remuneration_status
-ORDER BY o.commercial_number, o.id;
-
-SELECT 'Compare wallet_ledger and partner_wallet_balances with the precheck output; this recovery must not change either structure.' AS preservation_note;
+SELECT 'Compare ledger_rows, ledger_amount_cents, available_cents and reserved_cents with the precheck baseline; any change is a blocker.' AS preservation_note;

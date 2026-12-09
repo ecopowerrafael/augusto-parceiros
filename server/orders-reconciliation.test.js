@@ -53,6 +53,7 @@ describe('reconciliação financeira do pedido', () => {
     const execute = vi.fn()
       .mockResolvedValueOnce([[{ id: 'order-net-4', total_cents: 11200, contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', partner_company_id: 'company-1', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800, externallyRetainedCents: 4800, environment: 'TEST' }), partner_remuneration_status: 'PENDING_EXTERNAL' }]])
       .mockResolvedValueOnce([[{ id: 'payment-net-4', amount_cents: 11200, currency: 'BRL', environment: 'TEST', updated_at: '2026-12-07 23:48:55', created_at: '2026-12-07 23:47:00' }]])
+      .mockResolvedValueOnce([[{ id: 'event-payment-net-4', created_at: '2026-12-07 23:48:55' }]])
       .mockResolvedValueOnce([[]])
       .mockResolvedValueOnce([{ affectedRows: 1 }])
       .mockResolvedValueOnce([{ affectedRows: 1 }])
@@ -60,7 +61,17 @@ describe('reconciliação financeira do pedido', () => {
     state.transaction.mockImplementation(async (callback) => callback({ execute }))
     const result = await recoverPartnerExternalHonoraria({ pool: {}, orderId: 'order-net-4', actorUserId: 'admin-1' })
     expect(result).toMatchObject({ settled: true, amountCents: 4800, declaredAt: '2026-12-07 23:48:55', idempotencyKey: 'partner-net-honoraria:order-net-4' })
-    expect(execute.mock.calls[3][1][4]).toBe('AUTOMATIC_RECOVERY')
+    expect(execute.mock.calls[4][1][4]).toBe('AUTOMATIC_RECOVERY')
+  })
+
+  it('não recupera quando falta o evento PAYMENT_CONFIRMED', async () => {
+    const execute = vi.fn()
+      .mockResolvedValueOnce([[{ id: 'order-net-event-missing', total_cents: 11200, contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', partner_company_id: 'company-1', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800, externallyRetainedCents: 4800, environment: 'TEST' }) }]])
+      .mockResolvedValueOnce([[{ amount_cents: 11200, currency: 'BRL', environment: 'TEST', updated_at: '2026-12-07 23:48:55' }]])
+      .mockResolvedValueOnce([[]])
+    state.transaction.mockImplementation(async (callback) => callback({ execute }))
+    await expect(recoverPartnerExternalHonoraria({ orderId: 'order-net-event-missing' })).resolves.toMatchObject({ settled: false, reason: 'PAYMENT_CONFIRMATION_EVENT_MISSING' })
+    expect(execute).toHaveBeenCalledTimes(3)
   })
 
   it('não recupera quando o pagamento confirmado diverge do total contratado', async () => {
