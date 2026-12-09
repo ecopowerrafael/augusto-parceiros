@@ -59,6 +59,9 @@ export const orderEventLabels: Record<string, string> = {
   DOCUMENT_ASSISTANCE_REQUESTED: 'Ajuda documental solicitada',
   POWER_OF_ATTORNEY_ASSISTANCE_REQUESTED: 'Ajuda com a procuração solicitada',
   LEGAL_DECLARATION_ASSISTANCE_REQUESTED: 'Ajuda com a declaração solicitada',
+  POWER_OF_ATTORNEY_HELP_REQUESTED: 'Ajuda com a procuração solicitada',
+  LEGAL_DECLARATION_HELP_REQUESTED: 'Ajuda com a declaração solicitada',
+  DOCUMENT_REMINDER: 'Lembrete de documentação',
   PARTNER_HONORARIA_AUTO_SETTLED: 'Honorários externos contabilizados',
   PAYMENT_CANCELLED: 'Pagamento cancelado',
 }
