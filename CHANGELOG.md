@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.10
+
+- O ciclo de calibração PDF agora persiste baseline explícito, sistema de coordenadas, geometria e transformações sem conversão Y adicional; versões legadas sem baseline continuam no caminho de compatibilidade.
+- A prévia administrativa pode renderizar a configuração atual do editor antes do salvamento, e a geração expõe diagnóstico técnico sem dados pessoais: modelo, versão, hashes, sistema e coordenadas efetivas.
+- A tela administrativa separa configurações gerais, ações e calibrador, com layout responsivo; a validação de round-trip verifica a posição do texto no PDF real, incluindo o ano em dois dígitos.
+- Não houve migration, SQL remoto, alteração de OCR, pagamentos, credenciais ou documentos assinados. A homologação visual autenticada e a execução com MariaDB real permanecem pendentes.
+
 ## 0.14.9
 
 - O calibrador PDF passa a declarar e reutilizar o sistema `NORMALIZED_TOP_LEFT`, usando a dimensão real da matriz na prévia e na geração. O zoom agora amplia o canvas dentro de uma superfície rolável, e a amostra respeita o baseline persistido.

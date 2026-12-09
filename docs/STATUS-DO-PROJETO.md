@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.14.10 — round-trip de calibração e geração PDF
+
+- Implementação preparada na branch `fix/0-14-10-pdf-calibration-roundtrip`; sem merge na `main`, deploy ou SQL remoto nesta etapa.
+- A normalização dos novos rascunhos grava `NORMALIZED_TOP_LEFT`, baseline explícito, transformações e geometria efetiva. Configurações antigas sem baseline continuam sendo lidas pelo caminho legado até nova edição.
+- A prévia administrativa usa a configuração corrente do editor sem persistir alterações; a geração administrativa e operacional retornam diagnóstico sanitizado com id, código, versão, sistema, hash da configuração, hash da matriz e coordenadas, sem valores pessoais.
+- O round-trip local alterou campos de topo, meio e rodapé, simulou persistência/publicação e conferiu posições no PDF real com PDF.js. Foram aprovados 28 testes direcionados em 5 arquivos; lint, typecheck, branding guard e build também passaram sobre o estado final.
+- A homologação com MariaDB real, navegador autenticado e documento real permanece pendente. Modelos publicados, documentos assinados/históricos, OCR, regras financeiras, staging, noindex e Mercado Pago TEST foram preservados.
+
 ## 0.14.9 — correção estrutural do calibrador PDF
 
 - Implementação preparada na branch `fix/0-14-9-pdf-calibration-coordinate-layout`, sem merge na `main`, deploy ou SQL remoto nesta etapa.
