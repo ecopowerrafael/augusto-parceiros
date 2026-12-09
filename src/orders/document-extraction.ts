@@ -168,7 +168,13 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
             }
           } else {
             if (!missingFields || (documentCode === 'OWNER_IDENTIFICATION' && embeddedImages.length)) continue
-            images.push({ page: item.page, image: rendered.blob, scale: 2 })
+            // Use OpenCV only for generic full-page OCR. Calibrated page
+            // regions keep the original PDF.js surface so normalized
+            // coordinates remain in the published coordinate space.
+            const prepared = await prepareDocumentImage(rendered.blob)
+            imageQuality = prepared.quality
+            diagnostics?.onImagePreprocessed?.(prepared.quality, prepared.strategy)
+            images.push({ page: item.page, image: prepared.blob, scale: 2 })
           }
           if (!calibrationRegion && !pageRegions.length && documentCode === 'OWNER_IDENTIFICATION' && !embeddedImages.length) {
             for (const region of documentRegions(documentCode).filter((candidate) => candidate.fields.length)) {
