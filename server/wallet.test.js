@@ -26,6 +26,7 @@ describe('carteira de parceiro', () => {
     const result = await creditPartnerForCompletedOrder(connection, { order: { id: 'order-3', commercial_number: 'OS-3', partner_company_id: 'company-1', commission_snapshot: { commissionCents: 16000 } }, actorUserId: 'admin-1' })
     expect(result).toMatchObject({ credited: true, environment: 'TEST', amountCents: 16000 })
     expect(calls.some((sql) => sql.includes('status IN (\'APPROVED\', \'PROCESSED\')'))).toBe(true)
+    expect(calls.some((sql) => sql.includes("partner_remuneration_status = 'PLATFORM_PAID'"))).toBe(true)
   })
 
   it('não credita honorária externa na carteira do parceiro no modo líquido', async () => {

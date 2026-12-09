@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.14.14 — reconciliação histórica de honorários externos
+
+- Branch `fix/0-14-14-external-settlement-reconciliation`, baseada na main `e33a1ee05ca867da72f8ed2bbd786154b3ce3264`.
+- Diagnóstico real confirmou `OS-2026-000030` como `MISSING_EXTERNAL_SETTLEMENT`: pedido pago em `PARTNER_NET_PAYMENT`, snapshot de R$ 160,00 retidos, ambiente TEST, sem crédito indevido na carteira e com comissão do representante preservada.
+- A recuperação valida pagamento aprovado/processado, BRL, valor do snapshot, empresa, ambiente e ausência de cancelamento/liquidação. A data declarada vem de `order_payments.updated_at`; o momento de recuperação permanece em `created_at` e auditoria.
+- Os três SQLs manuais não são migration e não foram executados pelo agente: `database/updates/0.14.14_external_settlement_reconciliation_precheck.sql`, `database/updates/0.14.14_external_settlement_reconciliation.sql` e `database/updates/0.14.14_external_settlement_reconciliation_verify.sql`.
+- Homologação funcional e execução do recovery no MariaDB real permanecem pendentes do proprietário; nenhum pagamento, saque, crédito ou SQL remoto foi executado nesta etapa.
+
 ## 0.14.13 — dashboard financeiro do parceiro
 
 - Branch `feature/0-14-13-partner-financial-dashboard`, baseada na main `1403abead93d9774f213a56d356b36f8a69fce75`. Publicação somente na branch, sem merge/deploy.

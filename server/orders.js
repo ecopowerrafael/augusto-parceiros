@@ -114,15 +114,18 @@ export function deriveOrderCommercialNumber(budgetCommercialNumber) {
   return value.replace(/^DM-/, 'OS-')
 }
 
-export async function settlePartnerExternalHonoraria({ connection, orderId, source = 'AUTOMATIC_PAYMENT', actorUserId = null }) {
-  const [[order]] = await connection.execute(`SELECT id, contracting_mode, financial_status, partner_company_id, financial_snapshot, partner_remuneration_status
+export async function settlePartnerExternalHonoraria({ connection, orderId, source = 'AUTOMATIC_PAYMENT', actorUserId = null, declaredAt = null, order: lockedOrder = null }) {
+  const [[order]] = lockedOrder ? [[lockedOrder]] : await connection.execute(`SELECT id, contracting_mode, financial_status, partner_company_id, financial_snapshot, partner_remuneration_status
     FROM service_orders WHERE id = ? FOR UPDATE`, [orderId])
   if (!order) throw Object.assign(new Error('ORDER_NOT_FOUND'), { code: 'ORDER_NOT_FOUND' })
   if (order.contracting_mode !== 'PARTNER_NET_PAYMENT') return { settled: false, reason: 'NOT_PARTNER_NET_PAYMENT' }
   if (String(order.financial_status || '').toUpperCase() !== 'PAID') return { settled: false, reason: 'PAYMENT_NOT_CONFIRMED' }
+  if (!order.partner_company_id) return { settled: false, reason: 'PARTNER_COMPANY_REQUIRED' }
   const snapshot = parseJson(order.financial_snapshot, {})
   const amountCents = Number(snapshot?.partnerHonorariaCents || 0)
   if (!Number.isSafeInteger(amountCents) || amountCents <= 0) return { settled: false, reason: 'NO_HONORARIA' }
+  const retainedCents = snapshot?.externallyRetainedCents
+  if (retainedCents !== undefined && retainedCents !== null && Number(retainedCents) !== amountCents) return { settled: false, reason: 'HONORARIA_SNAPSHOT_MISMATCH' }
   const idempotencyKey = `partner-net-honoraria:${order.id}`
   const [[existing]] = await connection.execute('SELECT id, amount_cents, status FROM order_external_settlements WHERE order_id = ? FOR UPDATE', [order.id])
   if (existing) {
@@ -134,17 +137,39 @@ export async function settlePartnerExternalHonoraria({ connection, orderId, sour
     return { settled: false, reused: true, status: existing.status, reason: 'EXTERNAL_SETTLEMENT_REQUIRES_REVIEW', settlementId: existing.id, amountCents, idempotencyKey }
   }
   const settlementId = randomUUID()
-  await connection.execute(`INSERT INTO order_external_settlements (id, order_id, partner_company_id, amount_cents, status, source, declared_by, idempotency_key)
-    VALUES (?, ?, ?, ?, 'EXTERNAL_SETTLED', ?, NULL, ?)`, [settlementId, order.id, order.partner_company_id, amountCents, source, idempotencyKey])
+  await connection.execute(`INSERT INTO order_external_settlements (id, order_id, partner_company_id, amount_cents, status, source, declared_by, idempotency_key, declared_at)
+    VALUES (?, ?, ?, ?, 'EXTERNAL_SETTLED', ?, NULL, ?, COALESCE(?, UTC_TIMESTAMP()))`, [settlementId, order.id, order.partner_company_id, amountCents, source, idempotencyKey, declaredAt])
   await connection.execute("UPDATE service_orders SET partner_remuneration_status = 'EXTERNAL_SETTLED', updated_at = UTC_TIMESTAMP() WHERE id = ?", [order.id])
   const [[event]] = await connection.execute("SELECT id FROM order_events WHERE order_id = ? AND event_type = 'PARTNER_HONORARIA_AUTO_SETTLED' LIMIT 1", [order.id])
-  if (!event) await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'PARTNER_HONORARIA_AUTO_SETTLED\', ?, ?)', [randomUUID(), order.id, actorUserId, JSON.stringify({ settlementId, amountCents, source, idempotencyKey })])
-  await writeAuditWithExecutor(connection, actorUserId, 'PARTNER_HONORARIA_AUTO_SETTLED', 'service_order', order.id, { settlementId, amountCents, source, idempotencyKey })
-  return { settled: true, reused: false, settlementId, amountCents, idempotencyKey }
+  const metadata = { settlementId, amountCents, source, idempotencyKey, effectiveDeclaredAt: declaredAt || null }
+  if (!event) await connection.execute('INSERT INTO order_events (id, order_id, event_type, actor_user_id, metadata) VALUES (?, ?, \'PARTNER_HONORARIA_AUTO_SETTLED\', ?, ?)', [randomUUID(), order.id, actorUserId, JSON.stringify(metadata)])
+  await writeAuditWithExecutor(connection, actorUserId, 'PARTNER_HONORARIA_AUTO_SETTLED', 'service_order', order.id, metadata)
+  return { settled: true, reused: false, settlementId, amountCents, idempotencyKey, declaredAt: declaredAt || null }
 }
 
 export async function recoverPartnerExternalHonoraria({ orderId, actorUserId = null }) {
-  return withTransaction((connection) => settlePartnerExternalHonoraria({ connection, orderId, source: 'AUTOMATIC_RECOVERY', actorUserId }))
+  return withTransaction(async (connection) => {
+    const [[order]] = await connection.execute(`SELECT id, total_cents, contracting_mode, financial_status, partner_company_id, financial_snapshot, partner_remuneration_status
+      FROM service_orders WHERE id = ? FOR UPDATE`, [orderId])
+    if (!order) throw Object.assign(new Error('ORDER_NOT_FOUND'), { code: 'ORDER_NOT_FOUND' })
+    if (order.contracting_mode !== 'PARTNER_NET_PAYMENT') return { settled: false, reason: 'NOT_PARTNER_NET_PAYMENT' }
+    if (String(order.financial_status || '').toUpperCase() !== 'PAID') return { settled: false, reason: 'PAYMENT_NOT_CONFIRMED' }
+    if (!order.partner_company_id) return { settled: false, reason: 'PARTNER_COMPANY_REQUIRED' }
+    const snapshot = parseJson(order.financial_snapshot, {})
+    const honorariaCents = Number(snapshot?.partnerHonorariaCents || 0)
+    const retainedCents = Number(snapshot?.externallyRetainedCents || 0)
+    if (!Number.isSafeInteger(honorariaCents) || honorariaCents <= 0 || retainedCents !== honorariaCents) return { settled: false, reason: 'HONORARIA_SNAPSHOT_MISMATCH' }
+    const [[payment]] = await connection.execute(`SELECT id, amount_cents, currency, environment, updated_at, created_at
+      FROM order_payments
+      WHERE order_id = ? AND status IN ('APPROVED', 'PROCESSED')
+      ORDER BY updated_at DESC, created_at DESC, id DESC LIMIT 1`, [orderId])
+    if (!payment) return { settled: false, reason: 'CONFIRMED_PAYMENT_NOT_FOUND' }
+    if (Number(payment.amount_cents) !== Number(order.total_cents) || String(payment.currency || '').toUpperCase() !== 'BRL') return { settled: false, reason: 'PAYMENT_SNAPSHOT_MISMATCH' }
+    const paymentEnvironment = String(payment.environment || '').toUpperCase()
+    const snapshotEnvironment = snapshot?.environment === undefined || snapshot?.environment === null ? null : String(snapshot.environment).toUpperCase()
+    if (!['TEST', 'PRODUCTION'].includes(paymentEnvironment) || (snapshotEnvironment && snapshotEnvironment !== paymentEnvironment)) return { settled: false, reason: 'FINANCIAL_ENVIRONMENT_MISMATCH' }
+    return settlePartnerExternalHonoraria({ connection, orderId, source: 'AUTOMATIC_RECOVERY', actorUserId, declaredAt: payment.updated_at || payment.created_at, order })
+  })
 }
 
 export async function reconcilePaidOperationalStatus(connection, { orderId, actorUserId = null, source = 'PAYMENT_CONFIRMATION' }) {

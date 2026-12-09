@@ -25,8 +25,12 @@ export async function creditPartnerForCompletedOrder(connection, { order, actorU
   const environment = await orderFinancialEnvironment(connection, order.id)
   await connection.execute('INSERT INTO partner_wallet_balances (id, partner_company_id, financial_environment, available_cents, reserved_cents) VALUES (?, ?, ?, 0, 0) ON DUPLICATE KEY UPDATE partner_company_id = partner_company_id', [randomUUID(), order.partner_company_id, environment])
   const [insert] = await connection.execute('INSERT IGNORE INTO wallet_ledger (id, partner_company_id, financial_environment, order_id, entry_type, amount_cents, idempotency_key, description, created_by) VALUES (?, ?, ?, ?, \'COMMISSION_CREDIT\', ?, ?, ?, ?)', [randomUUID(), order.partner_company_id, environment, order.id, amount, `ORDER_COMPLETION:${order.id}`, `Comissão do pedido ${order.commercial_number}`, actorUserId])
-  if (insert.affectedRows !== 1) return { credited: false, amountCents: amount, reused: true }
+  if (insert.affectedRows !== 1) {
+    await connection.execute("UPDATE service_orders SET partner_remuneration_status = 'PLATFORM_PAID', updated_at = UTC_TIMESTAMP() WHERE id = ? AND contracting_mode <> 'PARTNER_NET_PAYMENT' AND partner_remuneration_status <> 'PLATFORM_PAID'", [order.id])
+    return { credited: false, amountCents: amount, reused: true }
+  }
   await connection.execute('UPDATE partner_wallet_balances SET available_cents = available_cents + ?, updated_at = UTC_TIMESTAMP() WHERE partner_company_id = ? AND financial_environment = ?', [amount, order.partner_company_id, environment])
+  await connection.execute("UPDATE service_orders SET partner_remuneration_status = 'PLATFORM_PAID', updated_at = UTC_TIMESTAMP() WHERE id = ? AND contracting_mode <> 'PARTNER_NET_PAYMENT' AND partner_remuneration_status <> 'PLATFORM_PAID'", [order.id])
   return { credited: true, amountCents: amount, environment }
 }
 

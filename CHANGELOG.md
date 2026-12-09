@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.14 — reconciliação histórica de honorários externos
+
+- A recuperação histórica reutiliza `settlePartnerExternalHonoraria`, exige pedido `PARTNER_NET_PAYMENT` pago, empresa vinculada, pagamento BRL compatível com o snapshot, ambiente consistente e honorária retida positiva.
+- A data efetiva da liquidação usa a confirmação persistida do pagamento; `created_at`, eventos e auditoria preservam o momento da recuperação manual. Unicidade por pedido/idempotência e lock transacional impedem duplicidade.
+- Créditos de plataforma existentes passam a sincronizar `PLATFORM_PAID` sem alterar ledger ou saldo. Honorários externos continuam fora da carteira e comissões de representantes permanecem independentes.
+- Precheck, recovery e verify manuais estão em `database/updates/0.14.14_external_settlement_reconciliation_*.sql`. Nenhum SQL foi executado remotamente.
+
 ## 0.14.13 — dashboard financeiro do parceiro
 
 - Dashboard e carteira compartilham indicadores de ganhos, recebimentos externos, saldo atual, reservas, saques, serviços e honorários previstos; filtros em America/Sao_Paulo, gráficos locais e histórico paginado.

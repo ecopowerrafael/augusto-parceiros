@@ -30,7 +30,7 @@ describe('reconciliação financeira do pedido', () => {
     const result = await settlePartnerExternalHonoraria({ connection: { execute }, orderId: 'order-net-1' })
     expect(result).toMatchObject({ settled: true, reused: false, amountCents: 4800, idempotencyKey: 'partner-net-honoraria:order-net-1' })
     expect(execute.mock.calls[2][0]).toContain("'EXTERNAL_SETTLED'")
-    expect(execute.mock.calls[2][1]).toEqual([expect.any(String), 'order-net-1', 'company-1', 4800, 'AUTOMATIC_PAYMENT', 'partner-net-honoraria:order-net-1'])
+    expect(execute.mock.calls[2][1]).toEqual([expect.any(String), 'order-net-1', 'company-1', 4800, 'AUTOMATIC_PAYMENT', 'partner-net-honoraria:order-net-1', null])
   })
 
   it('não contabiliza honorária enquanto o pagamento estiver pendente', async () => {
@@ -42,7 +42,7 @@ describe('reconciliação financeira do pedido', () => {
 
   it('reutiliza a liquidação existente sem criar registro ou crédito duplicado', async () => {
     const execute = vi.fn()
-      .mockResolvedValueOnce([[{ id: 'order-net-3', contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800 }), partner_remuneration_status: 'EXTERNAL_SETTLED' }]])
+      .mockResolvedValueOnce([[{ id: 'order-net-3', contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', partner_company_id: 'company-1', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800 }), partner_remuneration_status: 'EXTERNAL_SETTLED' }]])
       .mockResolvedValueOnce([[{ id: 'settlement-3', amount_cents: 4800, status: 'EXTERNAL_SETTLED' }]])
     const result = await settlePartnerExternalHonoraria({ connection: { execute }, orderId: 'order-net-3' })
     expect(result).toMatchObject({ settled: true, reused: true, settlementId: 'settlement-3' })
@@ -51,16 +51,25 @@ describe('reconciliação financeira do pedido', () => {
 
   it('recupera pedido PAID anterior pelo fluxo de reconciliação sem exigir visita ao checkout', async () => {
     const execute = vi.fn()
-      .mockResolvedValueOnce([[{ id: 'order-net-4', contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', partner_company_id: 'company-1', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800 }), partner_remuneration_status: 'PENDING_EXTERNAL' }]])
+      .mockResolvedValueOnce([[{ id: 'order-net-4', total_cents: 11200, contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', partner_company_id: 'company-1', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800, externallyRetainedCents: 4800, environment: 'TEST' }), partner_remuneration_status: 'PENDING_EXTERNAL' }]])
+      .mockResolvedValueOnce([[{ id: 'payment-net-4', amount_cents: 11200, currency: 'BRL', environment: 'TEST', updated_at: '2026-12-07 23:48:55', created_at: '2026-12-07 23:47:00' }]])
       .mockResolvedValueOnce([[]])
       .mockResolvedValueOnce([{ affectedRows: 1 }])
       .mockResolvedValueOnce([{ affectedRows: 1 }])
       .mockResolvedValueOnce([[]])
-      .mockResolvedValueOnce([{ affectedRows: 1 }])
     state.transaction.mockImplementation(async (callback) => callback({ execute }))
     const result = await recoverPartnerExternalHonoraria({ pool: {}, orderId: 'order-net-4', actorUserId: 'admin-1' })
-    expect(result).toMatchObject({ settled: true, amountCents: 4800, idempotencyKey: 'partner-net-honoraria:order-net-4' })
-    expect(execute.mock.calls[2][1][4]).toBe('AUTOMATIC_RECOVERY')
+    expect(result).toMatchObject({ settled: true, amountCents: 4800, declaredAt: '2026-12-07 23:48:55', idempotencyKey: 'partner-net-honoraria:order-net-4' })
+    expect(execute.mock.calls[3][1][4]).toBe('AUTOMATIC_RECOVERY')
+  })
+
+  it('não recupera quando o pagamento confirmado diverge do total contratado', async () => {
+    const execute = vi.fn()
+      .mockResolvedValueOnce([[{ id: 'order-net-mismatch', total_cents: 11200, contracting_mode: 'PARTNER_NET_PAYMENT', financial_status: 'PAID', partner_company_id: 'company-1', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800, externallyRetainedCents: 4800, environment: 'TEST' }) }]])
+      .mockResolvedValueOnce([[{ amount_cents: 11201, currency: 'BRL', environment: 'TEST', updated_at: '2026-12-07 23:48:55' }]])
+    state.transaction.mockImplementation(async (callback) => callback({ execute }))
+    await expect(recoverPartnerExternalHonoraria({ orderId: 'order-net-mismatch' })).resolves.toMatchObject({ settled: false, reason: 'PAYMENT_SNAPSHOT_MISMATCH' })
+    expect(execute).toHaveBeenCalledTimes(2)
   })
 
   it('confirma processed/accredited somente com referência, BRL e valor efetivamente pago', async () => {
