@@ -54,12 +54,18 @@ describe('dashboard e carteira compartilhados', () => {
     fireEvent.change(screen.getByLabelText('Tipo de movimentação'), { target: { value: 'ledger' } })
     await waitFor(() => expect(String(fetcher.mock.calls.at(-1)?.[0])).toContain('kind=ledger'))
   })
-  it('TEST não disponibiliza saque nem transmite uma solicitação', async () => {
+  it('TEST permite solicitar saque simulado sem pagamento bancário', async () => {
     const fetcher = respond(); render(<PartnerFinancialDashboard user={user} view="wallet" />)
     await screen.findByTestId('earned-total')
-    expect((screen.getByRole('button', { name: 'Solicitar saque' }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText(/não permitem saques reais/)).toBeTruthy()
-    expect(fetcher.mock.calls.every(([, options]) => options?.method !== 'POST')).toBe(true)
+    const button = screen.getByRole('button', { name: 'Solicitar saque de teste' }) as HTMLButtonElement
+    expect(button.disabled).toBe(false)
+    expect(screen.getByText(/você pode simular solicitações de saque/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Valor (R$)'), { target: { value: '50' } })
+    fireEvent.change(screen.getByLabelText('Chave Pix'), { target: { value: 'pix@example.invalid' } })
+    fireEvent.change(screen.getByLabelText('Beneficiário'), { target: { value: 'Pessoa Fictícia' } })
+    fireEvent.click(button)
+    await waitFor(() => expect(fetcher.mock.calls.some(([url, options]) => url === '/api/wallet/withdrawals' && options?.method === 'POST')).toBe(true))
+    expect(screen.getByText(/pagamento simulado/)).toBeTruthy()
   })
   it('reserva e recebimentos externos não aumentam o limite do formulário de saque', async () => {
     const data = sample(); data.environment = 'PRODUCTION'; data.wallet = { balanceCents: 16000, reservedCents: 6000, spendableCents: 10000 }

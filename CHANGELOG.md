@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.15 — homologação do ciclo de saques
+
+- Saques TEST agora percorrem o ciclo completo de solicitação, reserva, aprovação, confirmação simulada, rejeição ou cancelamento; nenhuma transferência bancária ou API de pagamento é executada.
+- O ambiente financeiro continua sendo definido exclusivamente pelo backend, com isolamento TEST/PRODUCTION, locks, transições idempotentes, ledger de pagamento e auditoria transacional.
+- Parceiro, representante e administração exibem o ambiente e a ação correspondente; o painel administrativo ganhou filtros e indicadores de saques.
+- O Verify da reconciliação 0.14.14 foi tornado independente e somente leitura, sem tabela temporária ou dependência de sessão. O recovery não foi reexecutado e nenhum SQL remoto foi executado.
+
 ## 0.14.14 — reconciliação histórica de honorários externos
 
 - A recuperação histórica reutiliza `settlePartnerExternalHonoraria`, exige pedido `PARTNER_NET_PAYMENT` pago, empresa vinculada, pagamento BRL compatível com o snapshot, ambiente consistente e honorária retida positiva.

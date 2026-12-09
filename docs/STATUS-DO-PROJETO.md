@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.14.15 — homologação do ciclo de saques
+
+- Implementação em `feature/0-14-15-withdrawal-homologation`, baseada na main `142940f065e8db937a3c0f8190d955996f65ae02`; sem merge ou deploy nesta etapa.
+- A carteira TEST permite solicitar e reservar valores, e o administrador pode aprovar, rejeitar, cancelar ou confirmar pagamento simulado. O fluxo nunca chama banco, provedor de pagamento ou API externa; produção mantém confirmação manual.
+- Parceiros e representantes usam o ambiente retornado pelo backend, com filtragem de ambiente no histórico. O painel administrativo apresenta resumo, filtros, beneficiário, ambiente e ações específicas para TEST/produção.
+- A transição atualiza reserva, saldo e `WITHDRAWAL_PAID` em uma única transação, com lock da solicitação/carteira, chave idempotente, auditoria e proteção contra saldo negativo. Rejeição/cancelamento liberam somente a reserva.
+- O Verify 0.14.14 foi corrigido para consultas SELECT independentes, qualificadas e sem temporárias: `database/updates/0.14.14_external_settlement_reconciliation_verify.sql`. Não reexecutar o recovery nem SQL remoto.
+- Validação final e homologação visual/financeira online ainda pendentes nesta branch; TEST continua sem valor real.
+
 ## 0.14.14 — reconciliação histórica de honorários externos
 
 - Branch `fix/0-14-14-external-settlement-reconciliation`, baseada na main `e33a1ee05ca867da72f8ed2bbd786154b3ce3264`.

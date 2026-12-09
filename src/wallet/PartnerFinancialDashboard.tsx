@@ -46,23 +46,23 @@ function FinancialHistory({ report, onKind, onPage }: { report: FinancialReport;
 
 function WithdrawalForm({ report, onRequested }: { report: FinancialReport; onRequested: () => void }) {
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState(''); const [failed, setFailed] = useState(false)
-  const canWithdraw = report.environment === 'PRODUCTION' && report.wallet.spendableCents > 0
+  const canWithdraw = report.wallet.spendableCents > 0
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (busy || !canWithdraw) return
     const form = event.currentTarget; const data = new FormData(form)
     setBusy(true); setMessage(''); setFailed(false)
     try {
       await api('/api/wallet/withdrawals', { method: 'POST', body: JSON.stringify({ amountCents: Math.round(Number(data.get('amount')) * 100), pixKey: data.get('pixKey'), beneficiaryName: data.get('beneficiary') }) })
-      form.reset(); setMessage('Solicitação registrada para análise e pagamento manual.'); onRequested()
+      form.reset(); setMessage(report.environment === 'TEST' ? 'Solicitação de saque de teste registrada para análise e pagamento simulado.' : 'Solicitação registrada para análise e pagamento manual.'); onRequested()
     } catch (error) { setFailed(true); setMessage(error instanceof Error ? error.message : 'Não foi possível solicitar o saque.') }
     finally { setBusy(false) }
   }
-  return <Card><SectionHeader title="Solicitar saque" description="Somente o saldo disponível da carteira pode ser solicitado." />{report.environment !== 'PRODUCTION' && <Toast>Ambiente TEST: os valores são de teste e não permitem saques reais.</Toast>}
+  return <Card><SectionHeader title="Solicitar saque" description="Somente o saldo disponível da carteira pode ser solicitado." />{report.environment === 'TEST' && <Toast>Ambiente TEST: você pode simular solicitações de saque. Nenhum pagamento bancário real será realizado.</Toast>}
     <details className="pf-withdrawal"><summary>Dados da solicitação</summary><form onSubmit={(event) => void submit(event)}>
       <FieldInput label="Valor (R$)" name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" max={report.wallet.spendableCents / 100} required disabled={!canWithdraw || busy} />
       <FieldInput label="Chave Pix" name="pixKey" maxLength={180} required disabled={!canWithdraw || busy} />
       <FieldInput label="Beneficiário" name="beneficiary" maxLength={180} required disabled={!canWithdraw || busy} />
-      <Button type="submit" disabled={!canWithdraw || busy}>{busy ? 'Solicitando…' : 'Solicitar saque'}</Button>
+      <Button type="submit" disabled={!canWithdraw || busy}>{busy ? 'Solicitando…' : report.environment === 'TEST' ? 'Solicitar saque de teste' : 'Solicitar saque'}</Button>
     </form></details>{message && <Toast tone={failed ? 'error' : 'success'}>{message}</Toast>}</Card>
 }
 

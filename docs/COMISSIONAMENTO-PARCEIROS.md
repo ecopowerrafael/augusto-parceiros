@@ -28,4 +28,4 @@ Use os casos unitários em `server/commissions.test.js`. Antes de ativar qualque
 
 ## Segregação financeira por ambiente
 
-A carteira de homologação usa o ambiente `TEST`. Créditos TEST podem ser conferidos no extrato para validar a jornada, mas não podem ser sacados nem tratados como dinheiro real. A Migration 024 está instalada e verificada pelo proprietário, com `partner_wallet_balances` por empresa/ambiente e `financial_environment` no ledger e nos saques.
+A carteira de homologação usa o ambiente `TEST`. Créditos TEST podem ser conferidos no extrato e usados para solicitar saques simulados, mas nunca geram pagamento bancário, saque real ou tratamento como dinheiro real. A Migration 024 está instalada e verificada pelo proprietário, com `partner_wallet_balances` por empresa/ambiente e `financial_environment` no ledger e nos saques.

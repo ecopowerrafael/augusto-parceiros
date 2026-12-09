@@ -180,7 +180,7 @@ O Doc Motor presta serviços para regularizar veículos, inclusive quando a modi
 - A Migration 023 foi homologada manualmente na Hostinger pelo proprietário; não reexecutar.
 - A branch atual corrige atribuição por conta, concorrência, códigos escaláveis e separação de métricas entre `PARTNER_QUOTE` e `AFFILIATE_REFERRAL`.
 - A Migration 024 é necessária para separar carteiras TEST/PRODUCTION. Deve ser entregue com precheck, update, verify e `database/install.sql`, mas não executada remotamente pelo agente.
-- Créditos TEST podem ser exibidos para homologação, porém não podem gerar saques ou ser tratados como dinheiro real.
+- Créditos TEST podem ser exibidos e usados em solicitações de saque simuladas para homologação; nunca geram transferência bancária/API de pagamento nem são tratados como dinheiro real. O ambiente é sempre definido pelo backend.
 
 ## Fase 6.2 — orçamentos persistentes
 
