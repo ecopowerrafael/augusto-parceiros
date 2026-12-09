@@ -24,6 +24,8 @@ SELECT
     WHEN q.payment_environment NOT IN ('TEST', 'PRODUCTION') THEN 'FINANCIAL_ENVIRONMENT_INVALID'
     WHEN q.snapshot_environment IS NOT NULL AND q.snapshot_environment <> q.payment_environment THEN 'FINANCIAL_ENVIRONMENT_MISMATCH'
     WHEN q.operational_status = 'CANCELLED' THEN 'ORDER_CANCELLED'
+    WHEN q.settlement_id IS NOT NULL AND (q.settlement_partner_company_id IS NULL OR q.settlement_partner_company_id <> q.order_partner_company_id) THEN 'SETTLEMENT_COMPANY_MISMATCH'
+    WHEN q.settlement_id IS NOT NULL AND q.settlement_amount_cents <> q.expected_honoraria_cents THEN 'SETTLEMENT_AMOUNT_MISMATCH'
     WHEN q.settlement_id IS NOT NULL AND q.settlement_status = 'EXTERNAL_SETTLED' THEN 'ALREADY_SETTLED'
     WHEN q.settlement_id IS NOT NULL THEN 'EXISTING_SETTLEMENT_REQUIRES_REVIEW'
     ELSE 'RECOVERY_ELIGIBLE'
