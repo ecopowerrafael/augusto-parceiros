@@ -48,6 +48,19 @@ export const orderEventLabels: Record<string, string> = {
   DOCUMENT_REJECTED: 'Documento recusado',
   DOCUMENT_REQUESTED: 'Documento solicitado',
   POWER_OF_ATTORNEY_GENERATED: 'Procuração gerada',
+  DOCUMENT_GENERATED: 'Documento gerado',
+  DOCUMENT_EXTERNAL_RECEIVED: 'Documento recebido fora da plataforma',
+  DOCUMENT_EXTERNAL_APPROVED: 'Documento externo conferido e aprovado',
+  LEGAL_DECLARATION_GENERATED: 'Declaração de procedência gerada',
+  OPERATIONAL_ADDRESS_UPDATED: 'Endereço atualizado',
+  OPERATIONAL_DATA_UPDATED: 'Ficha operacional atualizada',
+  DOCUMENT_REQUEST_UPDATED: 'Orientações documentais atualizadas',
+  DOCUMENT_REQUEST_CANCELLED: 'Solicitação documental cancelada',
+  DOCUMENT_ASSISTANCE_REQUESTED: 'Ajuda documental solicitada',
+  POWER_OF_ATTORNEY_ASSISTANCE_REQUESTED: 'Ajuda com a procuração solicitada',
+  LEGAL_DECLARATION_ASSISTANCE_REQUESTED: 'Ajuda com a declaração solicitada',
+  PARTNER_HONORARIA_AUTO_SETTLED: 'Honorários externos contabilizados',
+  PAYMENT_CANCELLED: 'Pagamento cancelado',
 }
 
 export function financialStatusLabel(value: unknown) {

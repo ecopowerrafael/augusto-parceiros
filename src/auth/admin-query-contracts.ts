@@ -12,6 +12,10 @@ export type AdminOrderQuery = {
   pageSize: number
   search?: string
   financialStatus?: string
+  operationalStatus?: string
+  contractingMode?: string
+  pendingDocuments?: string
+  sort?: string
 }
 
 function appendIfPresent(params: URLSearchParams, key: string, value?: string) {
@@ -31,5 +35,9 @@ export function buildPremiumAdminOrdersUrl(query: AdminOrderQuery) {
   const params = new URLSearchParams({ page: String(query.page), pageSize: String(query.pageSize) })
   appendIfPresent(params, 'q', query.search)
   appendIfPresent(params, 'financialStatus', query.financialStatus)
+  appendIfPresent(params, 'operationalStatus', query.operationalStatus)
+  appendIfPresent(params, 'contractingMode', query.contractingMode)
+  appendIfPresent(params, 'pendingDocuments', query.pendingDocuments)
+  appendIfPresent(params, 'sort', query.sort)
   return `/api/orders/admin/list?${params.toString()}`
 }

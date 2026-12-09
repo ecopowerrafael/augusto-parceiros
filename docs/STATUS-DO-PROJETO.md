@@ -1,5 +1,15 @@
 # Status do projeto
 
+## 0.14.11 — central administrativa de pedidos
+
+- Implementação validada na branch `feature/0-14-11-admin-order-management`, baseada na main confirmada `c1935a71b31f579af8ebd409c9472ade028de03f`. Publicação restrita à branch; sem merge/deploy autorizado.
+- Causa confirmada da apresentação contraditória: os três caminhos de confirmação financeira alteravam `financial_status` sem avançar `AWAITING_PAYMENT`. Agora preservam estados posteriores e avançam o estado inicial para `DOCUMENTATION_PENDING`.
+- A conclusão usa a transação e os créditos de parceiro/representante existentes, com lock do pedido, transições válidas e retorno idempotente. Exige pagamento, requisitos documentais conferidos (inclusive versões assinadas) e tarefas encerradas.
+- Documentos recebidos fora da plataforma podem ser registrados e aprovados administrativamente com observação e confirmação da assinatura aplicável; usam solicitações, eventos e auditoria existentes, sem upload fictício ou alteração de schema.
+- Central administrativa conectada a checklist, tarefas, ficha operacional persistida, snapshots financeiros, pagamentos e extrato do pedido. Dados e valores ausentes são apresentados explicitamente sem inventar pagamentos/tarifas/margens.
+- 103 testes únicos em 13 arquivos aprovados cumulativamente com um worker; lint, typecheck, branding guard, build, sintaxe Node.js e diff-check aprovados. Capturas reais em Chrome com dados fictícios: desktop 1440×1100 e mobile 390×1000, sem overflow horizontal. Evidências e limitações em `docs/HOMOLOGACAO-ADMIN-PEDIDOS-0.14.11.md`. Todas as pendências financeiras, documentais e visuais anteriores continuam válidas; o pedido de referência não foi alterado remotamente.
+
+
 ## 0.14.10 — round-trip de calibração e geração PDF
 
 - Implementação preparada na branch `fix/0-14-10-pdf-calibration-roundtrip`; sem merge na `main`, deploy ou SQL remoto nesta etapa.

@@ -1,5 +1,12 @@
 # Autenticação e permissões
 
+## 0.14.11 — administração operacional do pedido
+
+- As rotas administrativas de pedidos exigem administrador ativo, sessão e CSRF nas mutações. CLIENT, PARTNER e REPRESENTATIVE não podem concluir pedidos nem atestar recebimento externo.
+- O registro externo exige observação administrativa e confirmação explícita da assinatura quando aplicável. Observações ficam na auditoria; o evento compartilhado contém somente referências documentais e origem externa.
+- Observações internas da ficha em `processo.observacoes_internas` são removidas da projeção compartilhada com cliente/parceiro. Snapshots e extrato administrativo não são adicionados a respostas públicas.
+
+
 ## 0.13.4 — documentos operacionais de parceiros
 
 Em pedidos com `PARTNER_NET_PAYMENT` ou `PARTNER_CUSTOMER_PAYMENT_LINK`, o membro ativo e autorizado da empresa parceira responsável pode consultar e operar as solicitações documentais sem `recipient_user_id` explícito. O vínculo é confirmado no backend por `company_members`, usuário ativo e empresa parceira ativa; o frontend não concede esse acesso.

@@ -38,6 +38,25 @@ export function documentStorageKey({ orderId, documentId, contentType }) {
 export { privateStoragePath }
 
 export const OPERATIONAL_STATUSES = new Set(['AWAITING_PAYMENT', 'PAID', 'DOCUMENTATION_PENDING', 'DOCUMENTS_RECEIVED', 'IN_ANALYSIS', 'IN_PROCESSING', 'AWAITING_INSPECTION', 'AWAITING_CSV', 'PROTOCOLLED', 'COMPLETED', 'SUSPENDED', 'DENIED', 'CANCELLED'])
+
+// Financial confirmation is authoritative; operational actions cannot undo it.
+export function operationalTransitions(order) {
+  const current = String(order.operational_status || '')
+  if (['COMPLETED', 'CANCELLED'].includes(current)) return []
+  if (order.financial_status !== 'PAID') return ['CANCELLED']
+  const transitions = {
+    AWAITING_PAYMENT: ['DOCUMENTATION_PENDING'], PAID: ['DOCUMENTATION_PENDING'],
+    DOCUMENTATION_PENDING: ['DOCUMENTS_RECEIVED', 'SUSPENDED', 'CANCELLED'],
+    DOCUMENTS_RECEIVED: ['IN_ANALYSIS', 'DOCUMENTATION_PENDING', 'SUSPENDED', 'CANCELLED'],
+    IN_ANALYSIS: ['IN_PROCESSING', 'DOCUMENTATION_PENDING', 'AWAITING_INSPECTION', 'AWAITING_CSV', 'DENIED', 'SUSPENDED', 'CANCELLED'],
+    IN_PROCESSING: ['PROTOCOLLED', 'AWAITING_INSPECTION', 'AWAITING_CSV', 'DOCUMENTATION_PENDING', 'COMPLETED', 'SUSPENDED', 'CANCELLED'],
+    AWAITING_INSPECTION: ['IN_ANALYSIS', 'IN_PROCESSING', 'SUSPENDED', 'CANCELLED'],
+    AWAITING_CSV: ['IN_ANALYSIS', 'IN_PROCESSING', 'SUSPENDED', 'CANCELLED'],
+    PROTOCOLLED: ['COMPLETED', 'DOCUMENTATION_PENDING', 'DENIED', 'SUSPENDED', 'CANCELLED'],
+    SUSPENDED: ['IN_ANALYSIS', 'DOCUMENTATION_PENDING', 'CANCELLED'], DENIED: ['IN_ANALYSIS', 'CANCELLED'],
+  }
+  return transitions[current] || []
+}
 const ECV_EQUIVALENT_CODES = new Set(['INSPECTION_REPORT', 'ECV_REPORT'])
 
 export function canonicalOperationalDocumentCode({ serviceCode, documentCode } = {}) {

@@ -1,0 +1,16 @@
+import { useState } from 'react'
+import { adminOrderApi, type AdminOrderDetail, type OrderRow } from './admin-order'
+
+const fields: Record<string, [string, string][]> = {
+  partes: [['nome', 'Nome do proprietário'], ['cpf', 'CPF'], ['rg', 'RG ou identificação'], ['orgao_expedidor', 'Órgão expedidor'], ['cnpj', 'CNPJ'], ['razao_social', 'Razão social']],
+  veiculo: [['placa', 'Placa'], ['renavam', 'RENAVAM'], ['chassi', 'Chassi'], ['marca_modelo', 'Marca/modelo'], ['ano_fabricacao', 'Ano de fabricação'], ['ano_modelo', 'Ano-modelo']],
+  motor: [['numero_original', 'Número do motor original'], ['numero_instalado', 'Número do motor instalado']],
+  endereco: [['cep', 'CEP'], ['logradouro', 'Logradouro'], ['numero', 'Número'], ['complemento', 'Complemento'], ['bairro', 'Bairro'], ['municipio', 'Município'], ['uf', 'UF']],
+  processo: [['protocolo', 'Protocolo'], ['andamento', 'Andamento administrativo'], ['observacoes_internas', 'Observações internas']],
+}
+const labels: Record<string, string> = { partes: 'Proprietário e identificação', veiculo: 'Veículo', motor: 'Motor', endereco: 'Endereço', processo: 'Processo e informações do serviço' }
+export function AdminOrderProcessPanel({ orderId, operationalData, onSaved }: { orderId: string; operationalData: AdminOrderDetail['operationalData']; onSaved: () => Promise<unknown> }) {
+  const [draft, setDraft] = useState<Record<string, OrderRow> | null>(null); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('')
+  const save = async () => { if (!draft) return; setBusy(true); try { await adminOrderApi(`/api/orders/${encodeURIComponent(orderId)}/operational-data`, { method: 'PATCH', body: JSON.stringify({ ...operationalData, data: draft, expectedUpdatedAt: operationalData.updatedAt, humanReviewStatus: 'REVIEWED' }) }); await onSaved(); setDraft(null); setMessage('Ficha operacional salva e auditada.') } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível salvar.') } finally { setBusy(false) } }
+  return <section className="dm-card"><h2>Ficha operacional do pedido</h2><p>Dados conferidos: {operationalData.humanReviewStatus === 'REVIEWED' ? 'Revisados pela equipe' : 'Aguardando conferência'}. A edição preserva documentos e contratos históricos.</p>{!draft && <button className="auth-button auth-secondary auth-button-small" onClick={() => setDraft(structuredClone(operationalData.data))}>Editar ficha operacional</button>}<div className="admin-process-grid">{Object.entries(fields).map(([group, items]) => <fieldset key={group}><legend>{labels[group]}</legend>{items.map(([key, name]) => <label className="auth-field" key={key}><span>{name}</span>{draft ? <input value={String(draft[group]?.[key] ?? '')} onChange={(event) => setDraft({ ...draft, [group]: { ...draft[group], [key]: event.target.value } })} /> : <strong>{String(operationalData.data[group]?.[key] ?? 'Não informado')}</strong>}</label>)}</fieldset>)}</div>{draft && <div className="admin-actions"><button className="auth-button auth-button-small" disabled={busy} onClick={() => void save()}>Salvar dados conferidos</button><button className="auth-button auth-secondary auth-button-small" disabled={busy} onClick={() => setDraft(null)}>Cancelar edição</button></div>}{message && <p role="status">{message}</p>}</section>
+}

@@ -1431,3 +1431,11 @@
 - Iniciada a rede de representantes comerciais com perfil separado, cadastro pendente, referência segura, vínculo administrativo a empresas parceiras e comissão independente registrada no snapshot do serviço.
 - Preparada a integração da comissão do representante ao ledger existente, com crédito somente na conclusão operacional e idempotência por pedido e beneficiário.
 
+## 0.14.11 — central administrativa de pedidos
+
+- Detalhe administrativo com resumo documental, tarefas, ficha operacional editável, demonstrativo dos snapshots e histórico traduzido; listagem com filtros de andamento, modalidade, pendências e ordenação.
+- Confirmação financeira avança somente o estado inicial para documentação; conclusão transacional valida pagamento, conferência documental e tarefas, reutilizando as comissões/ledger existentes e protegendo repetições.
+- Recebimento externo documental registrado pelo administrador com observação, confirmação de assinatura quando exigida, conferência posterior, eventos e auditoria; sem criar arquivos fictícios.
+- Documentos agrupados logicamente com versões anteriores recolhidas e formulários expansíveis; geração administrativa permite escolher destinatário autorizado.
+- Preservados declaração oficial, baseline/calibrador, OCR, dados históricos, contratos e separação TEST/produção. Sem migration ou SQL remoto.
+
