@@ -4,6 +4,7 @@
 
 - O calibrador PDF passa a declarar e reutilizar o sistema `NORMALIZED_TOP_LEFT`, usando a dimensão real da matriz na prévia e na geração. O zoom agora amplia o canvas dentro de uma superfície rolável, e a amostra respeita o baseline persistido.
 - O editor administrativo ganhou toolbar compacta, etiquetas discretas por padrão e ação para criar nova versão DRAFT com a calibração oficial corrigida, preservando versões publicadas e documentos históricos.
+- A calibração oficial reposiciona CEP e chassi após os rótulos impressos, com larguras ajustadas para os formatos completos sem sobreposição.
 - Não houve alteração de OCR, regras financeiras, pagamentos, migrations, credenciais ou SQL remoto. A validação visual online permanece pendente.
 
 ## 0.14.8

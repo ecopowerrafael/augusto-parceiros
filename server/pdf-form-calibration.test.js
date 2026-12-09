@@ -35,5 +35,7 @@ describe('prévia e geração calibrada do formulário oficial', () => {
     expect(result.getPage(0).getSize()).toEqual(original.getPage(0).getSize())
     expect(generated.equals(baseBytes)).toBe(false)
     expect(OFFICIAL_ENGINE_DECLARATION_FIELDS.find((field) => field.key === 'processo.ano')?.transform).toBe('YEAR_LAST_TWO')
+    expect(OFFICIAL_ENGINE_DECLARATION_FIELDS.find((field) => field.key === 'endereco.cep')).toMatchObject({ x: 0.78, width: 0.16 })
+    expect(OFFICIAL_ENGINE_DECLARATION_FIELDS.find((field) => field.key === 'veiculo.chassi')).toMatchObject({ x: 0.18, width: 0.52 })
   })
 })

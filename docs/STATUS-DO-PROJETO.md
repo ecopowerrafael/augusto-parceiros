@@ -6,7 +6,7 @@
 - Causa confirmada: o canvas era renderizado em escala de zoom, mas o CSS o reduzia novamente para `width: 100%`; adicionalmente, a prévia usava o topo da caixa enquanto a geração usa baseline explícito. O editor e o gerador agora compartilham `NORMALIZED_TOP_LEFT`, a página real do PDF e o mesmo baseline.
 - O botão de salvar foi movido para uma toolbar compacta; o editor usa coluna aproximada de 70/30, superfície rolável, zoom efetivo e etiquetas somente no campo selecionado por padrão.
 - A ação administrativa “Restaurar calibração oficial” cria uma nova versão DRAFT com a matriz atual e a configuração oficial corrigida; versões publicadas não são alteradas.
-- Foram aprovados testes direcionados de geometria, editor, templates e geração PDF. A renderização local da declaração oficial foi gerada em `tmp/pdfs/0-14-9-baseline/current.pdf` e inspecionada; a homologação visual autenticada na Hostinger permanece pendente.
+- A calibração oficial também fixa CEP em `x=0,78/largura=0,16` e chassi em `x=0,18/largura=0,52`, após os rótulos impressos. A demonstração foi regenerada em `docs/homologacao/0.14.9/declaracao-teste.pdf` e renderizada em PNG para inspeção local; a homologação visual autenticada na Hostinger permanece pendente.
 
 ## 0.14.8 — refinamento dos CTAs documentais e do calibrador
 
