@@ -10,14 +10,15 @@ const user = { id: 'admin-1', role: 'ADMINISTRATOR', status: 'ACTIVE', name: 'Ad
 afterEach(() => { cleanup(); vi.restoreAllMocks(); sessionStorage.clear() })
 
 describe('painel administrativo de saques', () => {
-  it('expõe TEST como simulado e a ação de confirmação correta', async () => {
+  it('expõe a origem TEST discretamente e a ação manual correta', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({
       items: [{ id: 'withdrawal-1', amount_cents: 5000, status: 'APPROVED', financial_environment: 'TEST', beneficiary_name: 'Pessoa Fictícia', pix_key: 'pix@example.invalid', created_at: '2026-12-09T12:00:00Z' }],
       summary: { total: 1, requested: 0, approved: 1, paid: 0, released: 0, reserved_cents: 5000, paid_cents: 0 }
     }), { status: 200 }))
     render(<AdminWithdrawalsPage user={user} />)
-    expect(await screen.findByRole('button', { name: 'Confirmar pagamento simulado' })).toBeTruthy()
-    expect(screen.getByText(/nenhum pagamento bancário é realizado/)).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Confirmar pagamento' })).toBeTruthy()
+    expect(screen.getByText(/ambiente financeiro de origem permanece identificado/)).toBeTruthy()
+    expect(screen.getAllByText(/TEST/).length).toBeGreaterThan(0)
   })
 
   it('aplica os filtros enviados pela administração', async () => {

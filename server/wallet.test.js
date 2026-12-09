@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { canTransitionWithdrawal, commissionFromSnapshot, creditPartnerForCompletedOrder, creditRepresentativeForCompletedOrder, isWithdrawalSimulation, reversePartnerCommissionForOrder, reverseRepresentativeCommissionForOrder } from './wallet.js'
+import { canTransitionWithdrawal, commissionFromSnapshot, creditPartnerForCompletedOrder, creditRepresentativeForCompletedOrder, reversePartnerCommissionForOrder, reverseRepresentativeCommissionForOrder } from './wallet.js'
 
 describe('carteira de parceiro', () => {
-  it('mantém o ambiente TEST isolado e permite somente transições administrativas válidas de saque', () => {
-    expect(isWithdrawalSimulation('TEST')).toBe(true)
-    expect(isWithdrawalSimulation('PRODUCTION')).toBe(false)
+  it('mantém a segregação financeira e permite somente transições administrativas válidas de saque', () => {
     expect(canTransitionWithdrawal('REQUESTED', 'APPROVED')).toBe(true)
     expect(canTransitionWithdrawal('APPROVED', 'PAID')).toBe(true)
     expect(canTransitionWithdrawal('APPROVED', 'CANCELLED')).toBe(true)

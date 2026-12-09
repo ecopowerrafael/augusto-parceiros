@@ -54,24 +54,27 @@ describe('dashboard e carteira compartilhados', () => {
     fireEvent.change(screen.getByLabelText('Tipo de movimentação'), { target: { value: 'ledger' } })
     await waitFor(() => expect(String(fetcher.mock.calls.at(-1)?.[0])).toContain('kind=ledger'))
   })
-  it('TEST permite solicitar saque simulado sem pagamento bancário', async () => {
+  it('TEST permite solicitar saque manual sem bloqueio do ambiente', async () => {
     const fetcher = respond(); render(<PartnerFinancialDashboard user={user} view="wallet" />)
     await screen.findByTestId('earned-total')
-    const button = screen.getByRole('button', { name: 'Solicitar saque de teste' }) as HTMLButtonElement
+    const button = screen.getByRole('button', { name: 'Solicitar saque' }) as HTMLButtonElement
     expect(button.disabled).toBe(false)
-    expect(screen.getByText(/você pode simular solicitações de saque/)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Valor (R$)'), { target: { value: '50' } })
-    fireEvent.change(screen.getByLabelText('Chave Pix'), { target: { value: 'pix@example.invalid' } })
-    fireEvent.change(screen.getByLabelText('Beneficiário'), { target: { value: 'Pessoa Fictícia' } })
     fireEvent.click(button)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Valor do saque (R$)'), { target: { value: '50' } })
+    fireEvent.change(screen.getByLabelText('Chave Pix'), { target: { value: 'pix@example.invalid' } })
+    fireEvent.change(screen.getByLabelText('Nome do beneficiário'), { target: { value: 'Pessoa Fictícia' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar solicitação' }))
     await waitFor(() => expect(fetcher.mock.calls.some(([url, options]) => url === '/api/wallet/withdrawals' && options?.method === 'POST')).toBe(true))
-    expect(screen.getByText(/pagamento simulado/)).toBeTruthy()
+    expect(screen.getByText(/Saque solicitado/)).toBeTruthy()
+    expect(screen.queryByText(/simulad/i)).toBeNull()
   })
   it('reserva e recebimentos externos não aumentam o limite do formulário de saque', async () => {
     const data = sample(); data.environment = 'PRODUCTION'; data.wallet = { balanceCents: 16000, reservedCents: 6000, spendableCents: 10000 }
     respond(data); render(<PartnerFinancialDashboard user={user} view="wallet" />)
     await screen.findByTestId('earned-total')
-    expect(screen.getByLabelText('Valor (R$)').getAttribute('max')).toBe('100')
+    fireEvent.click(screen.getByRole('button', { name: 'Solicitar saque' }))
+    expect(screen.getByLabelText('Valor do saque (R$)').getAttribute('max')).toBe('100')
     expect(screen.getByTestId('spendable-balance').textContent).toMatch(/100,00/)
   })
   it('colaborador conserva acesso financeiro existente, sem gerenciamento de equipe', async () => {
@@ -84,10 +87,11 @@ describe('dashboard e carteira compartilhados', () => {
     const data = sample(); data.environment = 'PRODUCTION'
     const fetcher = respond(data); render(<PartnerFinancialDashboard user={user} view="wallet" />)
     await screen.findByTestId('earned-total')
-    fireEvent.change(screen.getByLabelText('Valor (R$)'), { target: { value: '60.25' } })
-    fireEvent.change(screen.getByLabelText('Chave Pix'), { target: { value: 'pix@example.invalid' } })
-    fireEvent.change(screen.getByLabelText('Beneficiário'), { target: { value: 'Pessoa Fictícia' } })
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar saque' }))
+    fireEvent.change(screen.getByLabelText('Valor do saque (R$)'), { target: { value: '60.25' } })
+    fireEvent.change(screen.getByLabelText('Chave Pix'), { target: { value: 'pix@example.invalid' } })
+    fireEvent.change(screen.getByLabelText('Nome do beneficiário'), { target: { value: 'Pessoa Fictícia' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar solicitação' }))
     await waitFor(() => expect(fetcher.mock.calls.some(([url, init]) => url === '/api/wallet/withdrawals' && init?.method === 'POST')).toBe(true))
     const [, options] = fetcher.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect(JSON.parse(String(options?.body))).toEqual({ amountCents: 6025, pixKey: 'pix@example.invalid', beneficiaryName: 'Pessoa Fictícia' })
@@ -97,12 +101,13 @@ describe('dashboard e carteira compartilhados', () => {
     const data = sample(); data.environment = 'PRODUCTION'
     const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => new Response(JSON.stringify(init?.method === 'POST' ? { error: 'WITHDRAWAL_BALANCE_INSUFFICIENT' } : data), { status: init?.method === 'POST' ? 409 : 200 }))
     render(<PartnerFinancialDashboard user={user} view="wallet" />); await screen.findByTestId('earned-total')
-    fireEvent.change(screen.getByLabelText('Valor (R$)'), { target: { value: '60' } })
-    fireEvent.change(screen.getByLabelText('Chave Pix'), { target: { value: 'pix@example.invalid' } })
-    fireEvent.change(screen.getByLabelText('Beneficiário'), { target: { value: 'Pessoa Fictícia' } })
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar saque' }))
+    fireEvent.change(screen.getByLabelText('Valor do saque (R$)'), { target: { value: '60' } })
+    fireEvent.change(screen.getByLabelText('Chave Pix'), { target: { value: 'pix@example.invalid' } })
+    fireEvent.change(screen.getByLabelText('Nome do beneficiário'), { target: { value: 'Pessoa Fictícia' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar solicitação' }))
     await screen.findByRole('alert')
-    expect((screen.getByLabelText('Valor (R$)') as HTMLInputElement).value).toBe('60')
+    expect((screen.getByLabelText('Valor do saque (R$)') as HTMLInputElement).value).toBe('60')
     expect((screen.getByLabelText('Chave Pix') as HTMLInputElement).value).toBe('pix@example.invalid')
     expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1)
   })

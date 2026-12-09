@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.14.16 — sistema definitivo de saques manuais
+
+- Branch de trabalho: `fix/0-14-16-manual-withdrawal-engine`, baseada na main `c7d7de908fa10e90e32828828b83c279d2b09163`; publicação somente na branch dedicada até autorização posterior.
+- TEST não bloqueia a solicitação: parceiro e representante usam o mesmo modal, com saldo disponível, chave Pix, beneficiário e confirmação. TEST/PRODUCTION permanecem segregados no backend e identificados discretamente.
+- O administrador usa `/admin/saques` para aprovar, recusar, cancelar e confirmar o pagamento manual. Nenhuma ação chama banco, Mercado Pago ou API de transferência.
+- A reserva, liberação, baixa, locks, idempotência, auditoria e ledger existentes foram preservados; honorários externos continuam fora do saldo sacável e saques não reduzem ganhos históricos.
+
 ## 0.14.15 — homologação do ciclo de saques
 
 - Implementação em `feature/0-14-15-withdrawal-homologation`, baseada na main `142940f065e8db937a3c0f8190d955996f65ae02`; sem merge ou deploy nesta etapa.

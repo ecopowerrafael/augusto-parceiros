@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.16 — sistema definitivo de saques manuais
+
+- TEST e PRODUCTION usam o mesmo fluxo manual de solicitação, reserva, aprovação, confirmação, recusa e cancelamento, preservando a origem financeira apenas para segregação e auditoria.
+- Parceiros e representantes solicitam saques pelo mesmo modal compartilhado; o administrador processa o Pix externamente e registra a confirmação no painel `/admin/saques`, sem transferência automática.
+- Removida a linguagem de saque simulado, sem alterar locks, transações, idempotência, ledger, comissão, honorários externos ou isolamento TEST/PRODUCTION.
+
 ## 0.14.15 — homologação do ciclo de saques
 
 - Saques TEST agora percorrem o ciclo completo de solicitação, reserva, aprovação, confirmação simulada, rejeição ou cancelamento; nenhuma transferência bancária ou API de pagamento é executada.
