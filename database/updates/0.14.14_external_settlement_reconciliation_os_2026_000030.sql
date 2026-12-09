@@ -41,6 +41,7 @@ BEGIN NOT ATOMIC
   DECLARE v_event_count INT DEFAULT 0;
   DECLARE v_audit_count INT DEFAULT 0;
   DECLARE v_settlement_count INT DEFAULT 0;
+  DECLARE v_unique_order_index_count INT DEFAULT 0;
   DECLARE v_ledger_rows_before BIGINT DEFAULT 0;
   DECLARE v_ledger_amount_before DECIMAL(20,0) DEFAULT 0;
   DECLARE v_balance_rows_before BIGINT DEFAULT 0;
@@ -59,6 +60,21 @@ BEGIN NOT ATOMIC
   END;
 
   -- Validações obrigatórias antes de qualquer alteração.
+  SELECT COUNT(*) INTO v_unique_order_index_count
+  FROM (
+    SELECT s.index_name
+    FROM information_schema.statistics s
+    WHERE s.table_schema = 'u891593158_doc'
+      AND s.table_name = 'order_external_settlements'
+      AND s.index_name = 'uq_order_external_settlement_order'
+    GROUP BY s.index_name
+    HAVING MAX(s.non_unique) = 0
+       AND GROUP_CONCAT(s.column_name ORDER BY s.seq_in_index SEPARATOR ',') = 'order_id'
+  ) AS valid_order_indexes;
+  IF v_unique_order_index_count <> 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'order_external_settlements: UNIQUE(order_id) ausente ou composto incorretamente';
+  END IF;
+
   SELECT COUNT(*) INTO v_order_count
   FROM `u891593158_doc`.`service_orders`
   WHERE id = v_order_id;
