@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.14.13 — dashboard financeiro do parceiro
+
+- Branch `feature/0-14-13-partner-financial-dashboard`, baseada na main `1403abead93d9774f213a56d356b36f8a69fce75`. Publicação somente na branch, sem merge/deploy.
+- O proprietário informou homologação financeira em TEST: crédito do parceiro pelo link do cliente, retenção de honorários no pagamento líquido sem duplicar carteira e comissão do representante na conclusão. Essa evidência é do proprietário; nenhuma dessas operações foi executada remotamente pelo agente nesta missão.
+- `GET /api/wallet/report` projeta ledger, liquidações externas, saques e snapshots existentes, com agregações no backend, empresa resolvida pela sessão, ambiente efetivo do servidor e paginação. Não altera crédito, liquidação, comissão, pagamento ou estado do pedido.
+- Dashboard e carteira usam `PartnerFinancialDashboard`, design system compartilhado, gráficos locais e períodos em America/Sao_Paulo. Saldo sacável = saldo contábil menos reservas atuais; os honorários externos compõem ganhos e não saldo. Capturas fictícias demonstram R$ 320 ganhos e R$ 160 disponíveis.
+- Evidências, critérios de cálculo e limitações em `docs/HOMOLOGACAO-FINANCEIRO-PARCEIRO-0.14.13.md`. Sem alteração de banco; migrations 033/034 e todos os arquivos protegidos preservados. Homologação do novo demonstrativo com MariaDB/Hostinger e dados autenticados permanece pendente.
+- Validação cumulativa: 116 testes únicos em nove arquivos aprovados; lint, typecheck, branding guard, build, sintaxe Node.js e diff-check aprovados. Chrome local com fixtures em desktop 1440×1100 e mobile 390×1000, sem overflow horizontal. Agregações do banco simuladas, sem comprovação de execução MariaDB; permanece o aviso conhecido de chunks grandes no build.
+
 ## 0.14.12 — autonomia administrativa de status
 
 - Branch `fix/0-14-12-admin-status-transitions`, baseada na main `492350a3fbd68cd052b598f0b6006bcb47a86207`. Entrega somente na branch, sem merge/deploy.

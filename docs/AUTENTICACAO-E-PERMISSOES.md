@@ -1,5 +1,9 @@
 # Autenticação e permissões
 
+## 0.14.13 — demonstrativo financeiro do parceiro
+
+O relatório `/api/wallet/report` exige sessão, perfil PARTNER e conta ativa. Preserva a política atual da carteira: membros OWNER e COLLABORATOR de empresa ACTIVE possuem acesso financeiro à própria empresa. Não existe uma permissão financeira granular persistida na estrutura atual; esta versão não cria concessões nem amplia o acesso a empresas de terceiros. A empresa e o ambiente são resolvidos no backend e não podem ser escolhidos por parâmetros. A interface traduz os vínculos e conserva gerenciamento de equipe somente para o responsável. Saques TEST continuam bloqueados pelo endpoint existente.
+
 ## 0.14.12 — saltos administrativos e confirmação de conclusão
 
 Administradores ativos podem escolher diretamente as etapas operacionais de pedidos pagos e não encerrados. Essa autorização é explícita na política de transições e não é usada pelos avanços automáticos. A ação não permite editar o financeiro nem reabrir estados terminais.

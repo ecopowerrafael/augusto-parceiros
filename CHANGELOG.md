@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.13 — dashboard financeiro do parceiro
+
+- Dashboard e carteira compartilham indicadores de ganhos, recebimentos externos, saldo atual, reservas, saques, serviços e honorários previstos; filtros em America/Sao_Paulo, gráficos locais e histórico paginado.
+- A projeção de leitura soma os honorários externos confirmados aos créditos líquidos de estornos, sem criar lançamentos nem aumentar o saldo sacável. R$ 160 em carteira + R$ 160 externos representam R$ 320 em ganhos e R$ 160 disponíveis antes de reservas.
+- Atalhos operacionais preservados, detalhes cadastrais/equipe em seção secundária e códigos de vínculo traduzidos. Mantidas permissões existentes por empresa e segregação TEST/PRODUCTION.
+- O proprietário confirmou a homologação financeira TEST dos dois modos de recebimento e da comissão do representante na conclusão; esta entrega altera somente relatórios e interface. Sem migration, merge, deploy ou operação financeira remota.
+
 ## 0.14.10
 
 - O ciclo de calibração PDF agora persiste baseline explícito, sistema de coordenadas, geometria e transformações sem conversão Y adicional; versões legadas sem baseline continuam no caminho de compatibilidade.

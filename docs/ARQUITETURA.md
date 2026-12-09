@@ -1,5 +1,11 @@
 # Arquitetura
 
+## 0.14.13 — projeção financeira compartilhada do parceiro
+
+`server/partner-financial-reporting.js` é somente leitura e usa a transação existente para obter uma visão consistente de carteira, agregações e histórico. A empresa vem de `company_members`, nunca do parâmetro do cliente; cada fonte possui escopo de empresa e ambiente e exclui beneficiários representantes. Não cria ledger, liquidações, carteiras ou regras de remuneração paralelas.
+
+`PartnerFinancialDashboard` atende `/parceiro` e `/parceiro/carteira`, com o mesmo contrato de indicadores e filtros. O extrato usa projeções de fontes existentes, paginação no servidor e identificação de origem. Reservas/saques não entram na soma de ganhos. Ver `HOMOLOGACAO-FINANCEIRO-PARCEIRO-0.14.13.md` para semântica das datas e ressalvas.
+
 # 0.14.7 — calibração PDF_FORM e assinatura Gov.br
 
 - Novas calibrações de `PDF_FORM` persistem `baseline` normalizado em origem superior, enquanto campos antigos sem baseline seguem uma conversão legada explícita. O gerador usa as dimensões reais da página, métricas da fonte e ajuste de texto antes de desenhar; versões publicadas não são reescritas automaticamente.

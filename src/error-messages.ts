@@ -1,4 +1,6 @@
 const messages: Record<string, string> = {
+  FINANCIAL_PERIOD_INVALID: 'Confira o período informado. A data inicial deve ser anterior ou igual à data final.',
+  PARTNER_COMPANY_REQUIRED: 'Seu acesso financeiro exige vínculo com uma empresa parceira ativa.',
   ORDER_PAYMENT_NOT_CONFIRMED: 'Confirme o pagamento antes de concluir.',
   ORDER_COMPLETION_CONFIRMATION_REQUIRED: 'Confirme expressamente a conclusão do pedido para continuar.',
   ORDER_TRANSITION_INVALID: 'O andamento mudou ou essa transição não é permitida. Atualize o pedido.',

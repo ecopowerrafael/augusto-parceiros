@@ -1,0 +1,194 @@
+[
+  {
+    "name": "desktop",
+    "width": 1440,
+    "documentWidth": 1425,
+    "ready": true,
+    "elements": [
+      {
+        "name": "dashboard-content",
+        "width": 1165
+      },
+      {
+        "name": "pf-dashboard",
+        "width": 1053
+      },
+      {
+        "name": "pf-overview",
+        "width": 1053
+      },
+      {
+        "name": "dm-card pf-hero",
+        "width": 602.578125
+      },
+      {
+        "name": "dm-card pf-wallet-summary",
+        "width": 430.40625
+      },
+      {
+        "name": "pf-chart-grid",
+        "width": 1053
+      },
+      {
+        "name": "dm-card",
+        "width": 602.578125
+      },
+      {
+        "name": "dm-card",
+        "width": 430.40625
+      },
+      {
+        "name": "dm-card",
+        "width": 1053
+      },
+      {
+        "name": "dm-card",
+        "width": 1053
+      }
+    ]
+  },
+  {
+    "name": "mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "ready": true,
+    "elements": [
+      {
+        "name": "dashboard-content",
+        "width": 390
+      },
+      {
+        "name": "pf-dashboard",
+        "width": 366
+      },
+      {
+        "name": "pf-overview",
+        "width": 366
+      },
+      {
+        "name": "dm-card pf-hero",
+        "width": 366
+      },
+      {
+        "name": "dm-card pf-wallet-summary",
+        "width": 366
+      },
+      {
+        "name": "pf-chart-grid",
+        "width": 366
+      },
+      {
+        "name": "dm-card",
+        "width": 366
+      },
+      {
+        "name": "dm-card",
+        "width": 366
+      },
+      {
+        "name": "dm-card",
+        "width": 366
+      },
+      {
+        "name": "dm-card",
+        "width": 366
+      }
+    ]
+  },
+  {
+    "name": "wallet-desktop",
+    "width": 1440,
+    "documentWidth": 1425,
+    "ready": true,
+    "elements": [
+      {
+        "name": "dashboard-content",
+        "width": 1165
+      },
+      {
+        "name": "pf-dashboard",
+        "width": 1053
+      },
+      {
+        "name": "pf-overview",
+        "width": 1053
+      },
+      {
+        "name": "dm-card pf-hero",
+        "width": 602.578125
+      },
+      {
+        "name": "dm-card pf-wallet-summary",
+        "width": 430.40625
+      },
+      {
+        "name": "pf-chart-grid",
+        "width": 1053
+      },
+      {
+        "name": "dm-card",
+        "width": 602.578125
+      },
+      {
+        "name": "dm-card",
+        "width": 430.40625
+      },
+      {
+        "name": "dm-card",
+        "width": 1053
+      },
+      {
+        "name": "dm-card",
+        "width": 1053
+      }
+    ]
+  },
+  {
+    "name": "wallet-mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "ready": true,
+    "elements": [
+      {
+        "name": "dashboard-content",
+        "width": 390
+      },
+      {
+        "name": "pf-dashboard",
+        "width": 366
+      },
+      {
+        "name": "pf-overview",
+        "width": 366
+      },
+      {
+        "name": "dm-card pf-hero",
+        "width": 366
+      },
+      {
+        "name": "dm-card pf-wallet-summary",
+        "width": 366
+      },
+      {
+        "name": "pf-chart-grid",
+        "width": 366
+      },
+      {
+        "name": "dm-card",
+        "width": 366
+      },
+      {
+        "name": "dm-card",
+        "width": 366
+      },
+      {
+        "name": "dm-card",
+        "width": 366
+      },
+      {
+        "name": "dm-card",
+        "width": 366
+      }
+    ]
+  }
+]
