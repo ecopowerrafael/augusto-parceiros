@@ -2,6 +2,9 @@
 
 ## 0.15.0 — captura documental inteligente local
 
+- Correção adaptativa: a imagem original é reconhecida primeiro; OpenCV/Canvas só é carregado para campos ausentes, inválidos ou sem leitura suficiente. Resultados originais válidos são preservados e divergências alternativas ficam marcadas para conferência.
+- Corrigida a regressão do CRLV que promovia `9BWZZZ2377VT00425` em vez do chassi original válido; o benchmark corrigido recuperou 3/3 campos do CRLV PNG. O parser do laudo também separa o resíduo `DO` do rótulo “número do motor” sem remover prefixos legítimos.
+- Benchmark real em Chrome headless: 29/30 campos exatos nos 12 cenários sintéticos, sem incorretos ou falsos positivos; o único ausente continua sendo RG na CNH genérica, comportamento também observado na main e encaminhado para conferência/perfil calibrado.
 - Complementada com `@techstark/opencv-js` `5.0.0-release.1` (Apache-2.0), carregado sob demanda a partir do bundle local para imagens raster, sem CDN ou API externa.
 - O pipeline OpenCV tenta contornos/quadrilátero, correção de perspectiva, CLAHE, abertura morfológica, Laplaciano e escolhe Otsu ou binarização adaptativa conforme a leitura da imagem; toda matriz é liberada ao final e Canvas continua como fallback.
 - Adicionada captura compartilhada por arquivo/galeria e câmera traseira sem áudio para os fluxos documentais, com fallback manual, limpeza dos tracks e sem persistência local de documentos.

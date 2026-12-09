@@ -59,7 +59,7 @@ function fieldPatterns(documentCode: DocumentCode): Record<string, RegExp> {
     marca_modelo: /(?:MARCA\s*(?:\/|E)?\s*MODELO|MARCA\/MODELO|FABRICANTE\s*\/\s*MODELO)\s*[:-]?\s*([^\n]{3,100}?)(?=\s+(?:ANO|PLACA|RENAVAM|CHASSI|VIN)\b|$)/i,
     ano_fabricacao: /(?:ANO\s*(?:DE\s*)?FABRICA[CÇ][AÃ]O|ANO\s*FAB\.?|FABRICA[CÇ][AÃ]O)\s*[:-]?\s*((?:19|20)\d{2})/i,
     ano_modelo: /(?:ANO\s*(?:DO\s*)?MODELO|MODELO)\s*[:-]?\s*((?:19|20)\d{2})/i,
-    numeroMotor: /(?:N[ÚU]MERO\s+DO\s+MOTOR|MOTOR\s+INSTALADO)\s*[:-]?\s*([A-Z0-9.-]{5,30})/i
+    numeroMotor: /(?:N[ÚU]MERO\s+DO\s+MOTOR|MOTOR\s+INSTALADO)\s*[:-]?\s*([^\r\n]{2,80})/i
   }
   if (documentCode === 'OWNER_IDENTIFICATION') return {
     nome: /(?:NOME|PROPRIET[ÁA]RIO|CONDUTOR)\s*[:-]?\s*([A-ZÀ-Ú][A-ZÀ-Ú ]{4,100}?)(?=\s+(?:CPF|RG|IDENTIDADE)\b|$)/i,
@@ -68,7 +68,7 @@ function fieldPatterns(documentCode: DocumentCode): Record<string, RegExp> {
     orgaoExpedidor: /(?:[ÓO]RG\.?\s*EMISSOR|[ÓO]RG[ÃA]O\s*EXPEDIDOR|EMISSOR)\s*[:-]?\s*([A-Z0-9./ -]{2,30}?)(?=\s+(?:UF|CPF|RG)\b|$)/i,
     ufExpedicao: /(?:UF\s*(?:DE\s*)?(?:EXPEDI[CÇ][AÃ]O|EMISSOR)|UF)\s*[:-]?\s*([A-Z]{2})\b/i
   }
-  if (documentCode === 'ECV_REPORT' || documentCode === 'INSPECTION_REPORT') return { numeroMotor: /(?:N[ÚU]MERO\s+DO\s+MOTOR|MOTOR\s+INSTALADO)\s*[:-]?\s*([A-Z0-9.-]{5,30})/i }
+  if (documentCode === 'ECV_REPORT' || documentCode === 'INSPECTION_REPORT') return { numeroMotor: /(?:N[ÚU]MERO\s+DO\s+MOTOR|MOTOR\s+INSTALADO)\s*[:-]?\s*([^\r\n]{2,80})/i }
   if (documentCode === 'PROOF_OF_ADDRESS') return { endereco: /(?:ENDERE[CÇ]O|LOGRADOURO)\s*[:-]?\s*([^\n]{8,180})/i }
   if (documentCode === 'ATPV_RECEIPT') return { comprador: /(?:COMPRADOR|ADQUIRENTE)\s*[:-]?\s*([^\n]{4,120})/i, transferencia: /(?:TRANSFER[ÊE]NCIA|ATPVE?)\s*[:-]?\s*([^\n]{4,120})/i }
   return {
@@ -81,7 +81,12 @@ function fieldPatterns(documentCode: DocumentCode): Record<string, RegExp> {
     numeroMotor: /(?:N[ÚU]MERO\s+DO\s+MOTOR|MOTOR\s+INSTALADO|MOTOR)\s*[:-]?\s*([A-Z0-9.-]{5,30})/i
   }
 }
-export function identifyExtractedFields(text: string, documentCode: DocumentCode = 'OTHER') { const fields: Record<string, string | undefined> = {}; for (const [key, pattern] of Object.entries(fieldPatterns(documentCode))) { const value = firstMatch(text, pattern); if (!value || !validateField(key, value).valid) continue; fields[key] = value } return fields }
+function normalizeRecognizedValue(field: string, value: string) {
+  if (field !== 'numeroMotor') return value
+  const withoutConnector = value.replace(/^DO\s+/i, '').trim()
+  return /^DO\s+/i.test(value) && withoutConnector.length >= 4 && withoutConnector.length <= 29 && /^[A-Z0-9. -]+$/i.test(withoutConnector) ? withoutConnector : value
+}
+export function identifyExtractedFields(text: string, documentCode: DocumentCode = 'OTHER') { const fields: Record<string, string | undefined> = {}; for (const [key, pattern] of Object.entries(fieldPatterns(documentCode))) { const value = firstMatch(text, pattern); const normalized = value ? normalizeRecognizedValue(key, value) : value; if (!normalized || !validateField(key, normalized).valid) continue; fields[key] = normalized } return fields }
 
 const textFromElements = (elements: PositionedTextElement[]) => { const rows: PositionedTextElement[][] = []; for (const element of [...elements].sort((a, b) => a.y - b.y || a.x - b.x)) { const row = rows.find((items) => Math.abs(items[0].y - element.y) <= Math.max(5, element.height * 0.65)); if (row) row.push(element); else rows.push([element]) }; return rows.map((row) => row.sort((a, b) => a.x - b.x).map((item) => item.text).join(' ')).join('\n') }
 
@@ -118,6 +123,34 @@ function pagesForRegion(pages: PageText[], region: StructuredRegion) { const con
  function candidateKey(value: string) { return value.replace(/\s+/g, ' ').trim().toUpperCase() }
  function mergeCalibratedResults(results: Array<{ fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates: StructuredCandidate[] }>) { const candidates = results.flatMap((result) => result.candidates); const fields: Record<string, string | undefined> = {}; const sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }> = {}; for (const field of [...new Set(candidates.map((candidate) => candidate.field))]) { const valid = candidates.filter((candidate) => candidate.field === field && candidate.valid && candidate.value); const values = [...new Set(valid.map((candidate) => candidateKey(candidate.value)))]; if (values.length !== 1) { if (values.length > 1) valid.forEach((candidate) => { candidate.status = 'DIVERGENT'; candidate.reason = 'Foram encontrados valores válidos diferentes para o mesmo campo.' }); continue } const selected = valid.sort((a, b) => (a.source === 'PDF_TEXT' ? -1 : a.source === 'MRZ' ? 0 : 1) - (b.source === 'PDF_TEXT' ? -1 : b.source === 'MRZ' ? 0 : 1))[0]; selected.status = 'SELECTED'; fields[field] = selected.value; sources[field] = { page: selected.page, method: selected.source, confidence: selected.confidence } } return { fields, sources, candidates } }
 export function mergeRecognitionResults(initial: { fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates: StructuredCandidate[] }, regional: { fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates: StructuredCandidate[] }) { const fields: Record<string, string | undefined> = { ...initial.fields }; const sources = { ...initial.sources }; const candidates = [...initial.candidates, ...regional.candidates]; const keys = [...new Set([...Object.keys(initial.fields), ...Object.keys(regional.fields)])]; for (const field of keys) { const initialValue = initial.fields[field]; const regionalValue = regional.fields[field]; if (!initialValue && regionalValue) { fields[field] = regionalValue; if (regional.sources[field]) sources[field] = regional.sources[field] } else if (initialValue && regionalValue && candidateKey(initialValue) !== candidateKey(regionalValue)) { delete fields[field]; delete sources[field]; candidates.filter((candidate) => candidate.field === field && candidate.valid).forEach((candidate) => { candidate.status = 'DIVERGENT'; candidate.reason = 'As leituras completa e regional divergiram; confirme o campo manualmente.' }) } } return { fields, sources, candidates } }
+type RecognitionInterpretation = { fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates: StructuredCandidate[] }
+
+function interpretationFromOcrResults(results: Array<{ page: number; text: string; confidence?: number; elements: PositionedTextElement[]; region?: StructuredRegion }>, documentCode: DocumentCode, regions: StructuredRegion[]): RecognitionInterpretation {
+  const pages = results.map((item) => ({ page: item.page, text: item.text, width: 0, height: 0, elements: item.elements, source: 'OCR' as const, confidence: item.confidence, regionId: item.region?.id }))
+  if (!regions.length) return interpretStructuredPages(pages, documentCode)
+  return mergeCalibratedResults(regions.map((region) => interpretCalibratedPages(pages.filter((page) => page.regionId === region.id), documentCode, region)))
+}
+
+export function mergeFallbackRecognitionResults(initial: RecognitionInterpretation, fallback: RecognitionInterpretation): RecognitionInterpretation {
+  const fields = { ...initial.fields }
+  const sources = { ...initial.sources }
+  const candidates = [...initial.candidates, ...fallback.candidates]
+  for (const field of [...new Set([...Object.keys(initial.fields), ...Object.keys(fallback.fields)])]) {
+    const originalValue = initial.fields[field]
+    const fallbackValue = fallback.fields[field]
+    if (!originalValue && fallbackValue) {
+      fields[field] = fallbackValue
+      if (fallback.sources[field]) sources[field] = fallback.sources[field]
+    } else if (originalValue && fallbackValue && candidateKey(originalValue) !== candidateKey(fallbackValue)) {
+      candidates.filter((candidate) => candidate.field === field && candidate.valid && candidate.value === fallbackValue).forEach((candidate) => {
+        candidate.status = 'DIVERGENT'
+        candidate.reason = 'A leitura OpenCV divergiu da leitura original; o valor original foi preservado para conferência.'
+      })
+    }
+  }
+  return { fields, sources, candidates }
+}
+
 async function extractDocumentDataInternal(file: File, progress: Progress = () => undefined, signal?: AbortSignal, documentCode: DocumentCode = 'OTHER', diagnostics?: ExtractionDiagnostics, calibrationRegion?: StructuredRegion, calibrationRegions: StructuredRegion[] = []): Promise<ExtractedDocumentData> {
   if (signal?.aborted) throw new DOMException('Processamento cancelado', 'AbortError')
   let pdfPagesResult: PageText[] = []
@@ -127,6 +160,7 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   let sourcePages: PageText[] = []
   let imageQuality: DocumentImageQuality | undefined
   let initialInterpretation: { fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates: StructuredCandidate[] } = { fields: {}, sources: {}, candidates: [] }
+  let preferOriginalOcr = false
   const requestedRegions = calibrationRegions.length ? calibrationRegions : calibrationRegion ? [calibrationRegion] : []
   const regions = documentCode === 'OWNER_IDENTIFICATION' && !diagnostics ? requestedRegions.filter((region) => region.fields.some((field) => ['nome', 'cpf'].includes(field)) && !/mrz|leitura mecânica|documento de identidade|órgão emissor|uf de expedição/i.test(region.label)) : requestedRegions
   const pageRegions = regions.filter((region) => region.scope !== 'document-image')
@@ -192,14 +226,53 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
       if (recognized.failed) progress(40, 'Parte da leitura falhou. Confira os dados e complete manualmente.')
     } finally { await pdfDocument.destroy() }
   } else {
-    const images: Array<{ page: number; image: Blob; region?: StructuredRegion }> = []
-    const prepared = await prepareDocumentImage(file); imageQuality = prepared.quality; diagnostics?.onImagePreprocessed?.(prepared.quality, prepared.strategy)
-    if (regions.length) { const bitmap = await createImageBitmap(prepared.blob); const fullPage = { x: 0, y: 0, width: bitmap.width, height: bitmap.height }; bitmap.close(); for (const region of regions) { const cropped = await cropImage(prepared.blob, region, fullPage); images.push({ page: 1, image: cropped.blob, region: { ...region, absolute: cropped.absolute } }) } } else images.push({ page: 1, image: prepared.blob })
-    const recognized = await recognizeImages(images, progress, signal, diagnostics, documentCode)
-    ocrResults = recognized.results
-    confidence = ocrResults[0]?.confidence
+    preferOriginalOcr = true
+    const originalImages: Array<{ page: number; image: Blob; region?: StructuredRegion }> = []
+    if (regions.length) {
+      for (const region of regions) {
+        const bitmap = await createImageBitmap(file)
+        const fullPage = { x: 0, y: 0, width: bitmap.width, height: bitmap.height }
+        bitmap.close()
+        const cropped = await cropImage(file, region, fullPage)
+        originalImages.push({ page: 1, image: cropped.blob, region: { ...region, absolute: cropped.absolute } })
+      }
+    } else {
+      originalImages.push({ page: 1, image: file })
+    }
+    const originalRecognized = await recognizeImages(originalImages, progress, signal, diagnostics, documentCode)
+    ocrResults = originalRecognized.results
+    initialInterpretation = interpretationFromOcrResults(ocrResults, documentCode, regions)
+    const missingFields = regions.length
+      ? regions.some((region) => region.fields.some((field) => !initialInterpretation.fields[field]))
+      : expectedDocumentFields(documentCode).some((field) => !initialInterpretation.fields[field])
+    let failed = originalRecognized.failed
+    if (missingFields) {
+      const prepared = await prepareDocumentImage(file)
+      imageQuality = prepared.quality
+      diagnostics?.onImagePreprocessed?.(prepared.quality, prepared.strategy)
+      const fallbackImages: Array<{ page: number; image: Blob; region?: StructuredRegion }> = []
+      if (regions.length) {
+        const bitmap = await createImageBitmap(prepared.blob)
+        const fullPage = { x: 0, y: 0, width: bitmap.width, height: bitmap.height }
+        bitmap.close()
+        for (const region of regions.filter((candidate) => candidate.fields.some((field) => !initialInterpretation.fields[field]))) {
+          const cropped = await cropImage(prepared.blob, region, fullPage)
+          fallbackImages.push({ page: 1, image: cropped.blob, region: { ...region, absolute: cropped.absolute } })
+        }
+      } else {
+        fallbackImages.push({ page: 1, image: prepared.blob })
+      }
+      if (fallbackImages.length) {
+        const fallbackRecognized = await recognizeImages(fallbackImages, progress, signal, diagnostics, documentCode)
+        const fallbackInterpretation = interpretationFromOcrResults(fallbackRecognized.results, documentCode, regions)
+        initialInterpretation = mergeFallbackRecognitionResults(initialInterpretation, fallbackInterpretation)
+        ocrResults = [...ocrResults, ...fallbackRecognized.results]
+        failed = failed || fallbackRecognized.failed
+      }
+    }
+    confidence = ocrResults.find((item) => item.confidence !== undefined)?.confidence
     method = 'OCR'
-    if (recognized.failed) progress(40, 'A leitura falhou. Confira os dados e complete manualmente.')
+    if (failed) progress(40, 'A leitura falhou. Confira os dados e complete manualmente.')
   }
   if (signal?.aborted) throw new DOMException('Processamento cancelado', 'AbortError')
   const allPages: StructuredPage[] = [
@@ -207,7 +280,9 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
     ...ocrResults.map((item) => ({ page: item.page, text: item.text, width: pdfPagesResult.find((page) => page.page === item.page)?.width || 0, height: pdfPagesResult.find((page) => page.page === item.page)?.height || 0, elements: item.elements, source: 'OCR' as const, confidence: item.confidence, regionId: item.region?.id })),
   ]
   const regionalInterpreted = regions.length ? mergeCalibratedResults(regions.map((region) => interpretCalibratedPages([...(region.scope === 'document-image' ? [] : pagesForRegion(pdfPagesResult, region)), ...ocrResults.filter((item) => item.region?.id === region.id).map((item) => ({ page: item.page, text: item.text, width: pdfPagesResult.find((page) => page.page === item.page)?.width || 0, height: pdfPagesResult.find((page) => page.page === item.page)?.height || 0, elements: item.elements, source: 'OCR' as const, confidence: item.confidence, regionId: region.id }))], documentCode, region))) : undefined
-  const interpreted = regionalInterpreted ? mergeRecognitionResults(initialInterpretation, regionalInterpreted) : interpretStructuredPages(allPages, documentCode)
+  const interpreted = regionalInterpreted
+    ? (preferOriginalOcr ? mergeFallbackRecognitionResults(initialInterpretation, regionalInterpreted) : mergeRecognitionResults(initialInterpretation, regionalInterpreted))
+    : (preferOriginalOcr ? mergeFallbackRecognitionResults(initialInterpretation, interpretStructuredPages(allPages, documentCode)) : interpretStructuredPages(allPages, documentCode))
   const unresolvedCalibrationRegions = regions.filter((region) => region.scope === 'document-image' && !ocrResults.some((item) => item.region?.id === region.id)).map((region) => region.id)
   const calibrationResults = regions.map((region) => { const pdfRegionPages = region.scope === 'document-image' ? [] : pagesForRegion(pdfPagesResult, region); const ocrRegionPages = ocrResults.filter((item) => item.region?.id === region.id); const regional = interpretCalibratedPages([...pdfRegionPages, ...ocrRegionPages.map((item) => ({ page: item.page, text: item.text, width: pdfPagesResult.find((page) => page.page === item.page)?.width || 0, height: pdfPagesResult.find((page) => page.page === item.page)?.height || 0, elements: item.elements, source: 'OCR' as const, confidence: item.confidence, regionId: region.id }))], documentCode, region); const field = region.fields[0] || ''; const candidate = regional.candidates.find((item) => item.field === field && item.valid && item.value); const rejected = regional.candidates.find((item) => item.field === field && !item.valid && item.reason); const unresolved = unresolvedCalibrationRegions.includes(region.id); return { regionId: region.id, label: region.label, field, page: regionPage(region), textDigital: pdfRegionPages.map((page) => page.text).filter(Boolean).join('\n'), textOcr: ocrRegionPages.map((page) => page.text).filter(Boolean).join('\n'), value: regional.fields[field], source: regional.sources[field]?.method, confidence: regional.sources[field]?.confidence, valid: !unresolved && Boolean(candidate), reason: unresolved ? `A superfície ${region.surfaceId || '(não informada)'} não foi resolvida; nenhum recorte foi processado.` : rejected?.reason } })
   diagnostics?.onCandidates?.(interpreted.candidates)

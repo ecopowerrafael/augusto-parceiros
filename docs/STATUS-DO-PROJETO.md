@@ -2,6 +2,9 @@
 
 ## 0.15.0 — captura documental inteligente local
 
+- A correção adaptativa foi medida com `npm run benchmark:ocr` em Chrome headless local: CRLV PNG 3/3, ECV PNG 1/1, PDF digital 6/6, PDFs somente imagem/híbrido/multipágina 3/3 cada, fotos inclinada/perspectiva/desfocada 1/1, CNH JPEG 2/3 por RG ausente, total 29/30 campos exatos, sem incorretos ou falsos positivos.
+- O raster agora tenta a imagem original antes do fallback OpenCV/Canvas. O chassi original é preservado em divergência, o candidato alternativo é marcado para conferência e o parser do número do motor remove apenas o resíduo isolado `DO`; prefixos documentais continuam preservados.
+- O RG não foi promovido automaticamente no fluxo genérico: a ausência ocorre igualmente na main e permanece dependente de região/perfil calibrado ou conferência humana. Não há evidência suficiente para ampliar o contrato esperado nesta versão.
 - Branch `feature/0-15-0-intelligent-document-capture`, baseada na main `3abe344d77463bf631bc9d22ec759499a30115b9`; publicação somente na branch dedicada, sem merge ou deploy nesta etapa.
 - `DocumentCapture` oferece arquivo/galeria e câmera traseira sem áudio para administração e conferência documental. O acesso à câmera exige contexto seguro; quando indisponível, a jornada permanece utilizável por arquivo, galeria ou WhatsApp.
 - O extrator compartilhado continua sendo a única autoridade de reconhecimento. Imagens JPEG/PNG/WebP usam uma cópia de trabalho local com orientação decodificada, redimensionamento conservador e diagnóstico de brilho/contraste/nitidez; PDF.js, Tesseract, perfis calibrados e validações existentes permanecem inalterados.

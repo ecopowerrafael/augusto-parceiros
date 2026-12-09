@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields, mergeRecognitionResults, ocrConfiguration, selectPublishedRecognitionProfile } from './document-extraction'
+import { evaluatePublishedProfileCompatibility, extractDocumentData, getOcrAssetUrls, identifyExtractedFields, mergeFallbackRecognitionResults, mergeRecognitionResults, ocrConfiguration, selectPublishedRecognitionProfile } from './document-extraction'
 import { documentRegions, interpretCalibratedPages, interpretStructuredPages, normalizedFieldValue, sanitizeNameForValidation, validateField } from './document-structured-parser'
 
 describe('extração documental local', () => {
@@ -49,6 +49,22 @@ describe('extração documental local', () => {
     expect(fields.numeroMotor).toBeUndefined()
     expect(validateField('numeroMotor', 'MTR-00045').valid).toBe(true)
     expect(validateField('numeroMotor', 'do veículo não confere com os dados da consulta').valid).toBe(false)
+  })
+
+  it('remove somente o resíduo de rótulo DO antes do número do motor', () => {
+    expect(identifyExtractedFields('NÚMERO DO MOTOR: MTR00045', 'ECV_REPORT').numeroMotor).toBe('MTR00045')
+    expect(identifyExtractedFields('NÚMERO DO MOTOR: DO MTR00045', 'ECV_REPORT').numeroMotor).toBe('MTR00045')
+    expect(validateField('numeroMotor', 'ABC-12345').valid).toBe(true)
+  })
+
+  it('rejeita o chassi regressivo truncado em vez de promovê-lo', () => {
+    const merged = mergeFallbackRecognitionResults(
+      { fields: { chassi: '9BWZZZ377VT004251' }, sources: { chassi: { page: 1, method: 'OCR' } }, candidates: [{ field: 'chassi', value: '9BWZZZ377VT004251', source: 'OCR', page: 1, valid: true }] },
+      { fields: { chassi: '9BWZZZ2377VT00425' }, sources: { chassi: { page: 1, method: 'OCR' } }, candidates: [{ field: 'chassi', value: '9BWZZZ2377VT00425', source: 'OCR', page: 1, valid: true }] },
+    )
+    expect(merged.fields.chassi).toBe('9BWZZZ377VT004251')
+    expect(merged.candidates.find((candidate) => candidate.value === '9BWZZZ2377VT00425')?.status).toBe('DIVERGENT')
+    expect(identifyExtractedFields('CHASSI: 9BWZZZ377VT004251', 'VEHICLE_REGISTRATION').chassi).toBe('9BWZZZ377VT004251')
   })
 
   it('aplica padrões específicos ao documento e rejeita CPF inválido', () => {
