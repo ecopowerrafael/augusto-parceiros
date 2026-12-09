@@ -42,6 +42,8 @@ BEGIN NOT ATOMIC
   DECLARE v_audit_count INT DEFAULT 0;
   DECLARE v_settlement_count INT DEFAULT 0;
   DECLARE v_unique_order_index_count INT DEFAULT 0;
+  DECLARE v_required_table_count INT DEFAULT 0;
+  DECLARE v_non_innodb_table_count INT DEFAULT 0;
   DECLARE v_ledger_rows_before BIGINT DEFAULT 0;
   DECLARE v_ledger_amount_before DECIMAL(20,0) DEFAULT 0;
   DECLARE v_balance_rows_before BIGINT DEFAULT 0;
@@ -58,6 +60,25 @@ BEGIN NOT ATOMIC
     ROLLBACK;
     RESIGNAL;
   END;
+
+  START TRANSACTION;
+
+  SELECT COUNT(*) INTO v_required_table_count
+  FROM information_schema.tables
+  WHERE table_schema = 'u891593158_doc'
+    AND table_name IN ('service_orders', 'order_external_settlements', 'order_events', 'audit_logs');
+  IF v_required_table_count <> 4 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Recovery interrompido: tabela modificada ausente';
+  END IF;
+
+  SELECT COUNT(*) INTO v_non_innodb_table_count
+  FROM information_schema.tables
+  WHERE table_schema = 'u891593158_doc'
+    AND table_name IN ('service_orders', 'order_external_settlements', 'order_events', 'audit_logs')
+    AND COALESCE(engine, '') <> 'InnoDB';
+  IF v_non_innodb_table_count <> 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Recovery interrompido: tabela modificada não usa InnoDB';
+  END IF;
 
   -- Validações obrigatórias antes de qualquer alteração.
   SELECT COUNT(*) INTO v_unique_order_index_count
@@ -247,12 +268,11 @@ BEGIN NOT ATOMIC
 
   -- Só este ponto confirma a transação. Qualquer erro acima aciona ROLLBACK.
   COMMIT;
+  SELECT
+    'OS-2026-000030' AS recovered_order,
+    'RECOVERY_COMMITTED' AS recovery_state,
+    16000 AS external_honoraria_cents,
+    'TEST' AS financial_environment,
+    'Ledger, carteira e comissão preservados pelos baselines transacionais' AS preservation_check;
 END //
 DELIMITER ;
-
-SELECT
-  'OS-2026-000030' AS recovered_order,
-  'RECOVERY_COMMITTED' AS recovery_state,
-  16000 AS external_honoraria_cents,
-  'TEST' AS financial_environment,
-  'Ledger, carteira e comissão preservados pelos baselines transacionais' AS preservation_check;
