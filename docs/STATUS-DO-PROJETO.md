@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.15.0 — captura documental inteligente local
+
+- Branch `feature/0-15-0-intelligent-document-capture`, baseada na main `3abe344d77463bf631bc9d22ec759499a30115b9`; publicação somente na branch dedicada, sem merge ou deploy nesta etapa.
+- `DocumentCapture` oferece arquivo/galeria e câmera traseira sem áudio para administração e conferência documental. O acesso à câmera exige contexto seguro; quando indisponível, a jornada permanece utilizável por arquivo, galeria ou WhatsApp.
+- O extrator compartilhado continua sendo a única autoridade de reconhecimento. Imagens JPEG/PNG/WebP usam uma cópia de trabalho local com orientação decodificada, redimensionamento conservador e diagnóstico de brilho/contraste/nitidez; PDF.js, Tesseract, perfis calibrados e validações existentes permanecem inalterados.
+- Não há OpenCV.js instalado no projeto nesta etapa; a preparação Canvas é o fallback local verificável e não bloqueia uploads válidos. Benchmark com câmera real, documentos reais e navegador ainda depende de homologação manual.
+
 ## 0.14.19 — conclusão direta de saques
 
 - Branch `fix/0-14-19-withdrawal-direct-completion`, baseada no commit `2cda2df473312dc7f61c64530dd84d8d126ff49f`; publicação somente na branch dedicada até autorização posterior.

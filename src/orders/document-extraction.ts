@@ -1,10 +1,11 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/types/src/display/api'
 import { extractEmbeddedImages, type EmbeddedImage, type EmbeddedImageMetadata } from './embedded-document-images'
+import { prepareDocumentImage, type DocumentImageQuality } from './document-image-processing'
 import { documentRegions, expectedDocumentFields, interpretCalibratedPages, interpretStructuredPages, validateField, type PositionedTextElement, type StructuredCandidate, type StructuredPage, type StructuredRegion } from './document-structured-parser'
 export type ExtractionMethod = 'PDF_TEXT' | 'OCR'
 export type DocumentCode = 'VEHICLE_REGISTRATION' | 'OWNER_IDENTIFICATION' | 'ECV_REPORT' | 'INSPECTION_REPORT' | 'PROOF_OF_ADDRESS' | 'ATPV_RECEIPT' | 'OTHER'
 export type RecognitionProfileApplication = { mode: 'AUTO' | 'MANUAL' | 'CALIBRATION' | 'NONE'; id?: string; name?: string; version?: number; status?: string; regions: number; compatible: boolean; reason: string; criteria?: string[]; profilesReceived?: number; defaultProfileId?: string }
-export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[]; calibrationResults?: Array<{ regionId: string; label: string; field: string; page?: number; textDigital: string; textOcr: string; value?: string; source?: ExtractionMethod | 'MRZ'; confidence?: number; valid: boolean; reason?: string }>; resolvedCalibrationRegions?: number; unresolvedCalibrationRegions?: string[]; embeddedImages?: EmbeddedImageMetadata[]; embeddedImageSources?: EmbeddedImage[]; recognitionProfile?: RecognitionProfileApplication }
+export type ExtractedDocumentData = { text: string; method: ExtractionMethod; confidence?: number; page?: number; fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates?: StructuredCandidate[]; positionedPages?: StructuredPage[]; calibrationResults?: Array<{ regionId: string; label: string; field: string; page?: number; textDigital: string; textOcr: string; value?: string; source?: ExtractionMethod | 'MRZ'; confidence?: number; valid: boolean; reason?: string }>; resolvedCalibrationRegions?: number; unresolvedCalibrationRegions?: string[]; embeddedImages?: EmbeddedImageMetadata[]; embeddedImageSources?: EmbeddedImage[]; imageQuality?: DocumentImageQuality; recognitionProfile?: RecognitionProfileApplication }
 type Progress = (value: number, message: string) => void
 type PageText = StructuredPage
 export type ExtractionDiagnostics = {
@@ -18,6 +19,7 @@ export type ExtractionDiagnostics = {
   onEmbeddedImageSources?: (images: EmbeddedImage[]) => void
   onRegionResolution?: (region: StructuredRegion, resolved: boolean, reason?: string) => void
   onOcrAttempt?: (attempt: { region?: StructuredRegion; strategy: string; psm: string; original: Blob; processed: Blob; originalWidth: number; originalHeight: number; processedWidth: number; processedHeight: number; requestedScale: number; effectiveScaleX: number; effectiveScaleY: number; marginX: number; marginY: number; text: string; confidence?: number; elapsedMs: number; selected: boolean; valid: boolean; reason?: string }) => void
+  onImagePreprocessed?: (quality: DocumentImageQuality, strategy: string) => void
 }
 type TesseractWorker = Awaited<ReturnType<(typeof import('tesseract.js'))['createWorker']>>
 export const OCR_TIMEOUTS = { initialization: 30_000, page: 45_000, total: 120_000 } as const
@@ -123,6 +125,7 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   let pdfDocument: PDFDocumentProxy | null = null
   let embeddedImages: EmbeddedImage[] = []
   let sourcePages: PageText[] = []
+  let imageQuality: DocumentImageQuality | undefined
   let initialInterpretation: { fields: Record<string, string | undefined>; sources: Record<string, { page: number; method: ExtractionMethod | 'MRZ'; confidence?: number }>; candidates: StructuredCandidate[] } = { fields: {}, sources: {}, candidates: [] }
   const requestedRegions = calibrationRegions.length ? calibrationRegions : calibrationRegion ? [calibrationRegion] : []
   const regions = documentCode === 'OWNER_IDENTIFICATION' && !diagnostics ? requestedRegions.filter((region) => region.fields.some((field) => ['nome', 'cpf'].includes(field)) && !/mrz|leitura mecânica|documento de identidade|órgão emissor|uf de expedição/i.test(region.label)) : requestedRegions
@@ -184,7 +187,8 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
     } finally { await pdfDocument.destroy() }
   } else {
     const images: Array<{ page: number; image: Blob; region?: StructuredRegion }> = []
-    if (regions.length) { const bitmap = await createImageBitmap(file); const fullPage = { x: 0, y: 0, width: bitmap.width, height: bitmap.height }; bitmap.close(); for (const region of regions) { const cropped = await cropImage(file, region, fullPage); images.push({ page: 1, image: cropped.blob, region: { ...region, absolute: cropped.absolute } }) } } else images.push({ page: 1, image: file })
+    const prepared = await prepareDocumentImage(file); imageQuality = prepared.quality; diagnostics?.onImagePreprocessed?.(prepared.quality, prepared.strategy)
+    if (regions.length) { const bitmap = await createImageBitmap(prepared.blob); const fullPage = { x: 0, y: 0, width: bitmap.width, height: bitmap.height }; bitmap.close(); for (const region of regions) { const cropped = await cropImage(prepared.blob, region, fullPage); images.push({ page: 1, image: cropped.blob, region: { ...region, absolute: cropped.absolute } }) } } else images.push({ page: 1, image: prepared.blob })
     const recognized = await recognizeImages(images, progress, signal, diagnostics, documentCode)
     ocrResults = recognized.results
     confidence = ocrResults[0]?.confidence
@@ -203,7 +207,7 @@ async function extractDocumentDataInternal(file: File, progress: Progress = () =
   diagnostics?.onCandidates?.(interpreted.candidates)
   progress(100, 'Extração concluída. Revise os dados antes de confirmar.')
   const resolvedCalibrationRegions = regions.length ? regions.length - unresolvedCalibrationRegions.length : undefined
-  return { text: allPages.map((item) => item.text).join('\n'), method, confidence, page: Object.values(interpreted.sources)[0]?.page, fields: interpreted.fields, sources: interpreted.sources, candidates: interpreted.candidates, positionedPages: allPages, embeddedImages: embeddedImages.map((item) => item.metadata), embeddedImageSources: embeddedImages, calibrationResults: regions.length ? calibrationResults : undefined, resolvedCalibrationRegions, unresolvedCalibrationRegions: regions.length ? unresolvedCalibrationRegions : undefined }
+  return { text: allPages.map((item) => item.text).join('\n'), method, confidence, page: Object.values(interpreted.sources)[0]?.page, fields: interpreted.fields, sources: interpreted.sources, candidates: interpreted.candidates, positionedPages: allPages, embeddedImages: embeddedImages.map((item) => item.metadata), embeddedImageSources: embeddedImages, imageQuality, calibrationResults: regions.length ? calibrationResults : undefined, resolvedCalibrationRegions, unresolvedCalibrationRegions: regions.length ? unresolvedCalibrationRegions : undefined }
 }
 type PublishedRecognitionProfile = { id: string; name: string; version: number; status: string; regions: StructuredRegion[]; isDefault?: boolean; operationalReady?: boolean; compatibility?: { requiredTextPatterns?: string[]; minPageAspectRatio?: number; maxPageAspectRatio?: number } }
 export function evaluatePublishedProfileCompatibility(profile: Pick<PublishedRecognitionProfile, 'compatibility'>, result: Pick<ExtractedDocumentData, 'text' | 'positionedPages'>) {

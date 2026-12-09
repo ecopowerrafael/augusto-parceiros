@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 — captura documental inteligente local
+
+- Adicionada captura compartilhada por arquivo/galeria e câmera traseira sem áudio para os fluxos documentais, com fallback manual, limpeza dos tracks e sem persistência local de documentos.
+- Imagens raster agora passam por preparação local conservadora antes do Tesseract: orientação decodificada pelo navegador, redimensionamento limitado e contraste suave somente quando necessário; o arquivo original continua sendo a evidência recebida.
+- O diagnóstico administrativo e a conferência de extração reutilizam o mesmo extrator, perfis, validações e OCR local já publicados. Não foram alterados PDF, regras financeiras, banco ou credenciais.
+
 ## 0.14.19 — conclusão direta de saques
 
 - O administrador conclui novas solicitações em uma única ação (`REQUESTED → PAID`) e pode concluir solicitações legadas em `APPROVED`, sem transferência automática.
