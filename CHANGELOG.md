@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0 — plataforma multimarcas
+
+- Adicionada configuração de identidade visual versionada por instalação, com fallback seguro para Doc Motor e tokens CSS compartilhados.
+- Criado painel administrativo `/admin/personalizacao` com rascunho, prévia e publicação auditada; logos e caminhos públicos são validados pelo backend.
+- O runtime-config e o manifest web passam a refletir a marca publicada sem expor segredos ou misturar documentos privados.
+- Mantidos login, aceite explícito dos termos, vínculo auditável de orçamento, fluxos CLIENT/PARTNER, documentos, financeiro e staging.
+
 ## 0.15.5 — simplificação do orçamento de suspensão
 
 - A pergunta sobre autorização prévia do Detran não é mais exibida; o payload mantém a premissa canônica `suspension.prior_authorization=NO` para compatibilidade com a definição publicada.

@@ -1,7 +1,12 @@
+import { useBrand } from '../brand/BrandProvider'
+
 type BrandLogoProps = {
   className?: string
+  variant?: 'primary' | 'dark' | 'footer'
 }
 
-export function BrandLogo({ className = '' }: BrandLogoProps) {
-  return <img className={className} src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" />
+export function BrandLogo({ className = '', variant = 'primary' }: BrandLogoProps) {
+  const { brand } = useBrand()
+  const src = variant === 'dark' ? brand.logoDark : variant === 'footer' ? brand.logoFooter : brand.logoPrimary
+  return <img className={className} src={src} alt={brand.siteName} />
 }

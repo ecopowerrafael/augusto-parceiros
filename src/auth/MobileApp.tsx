@@ -18,7 +18,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/admin/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/admin/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
     { href: '/admin/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/admin/catalogo-modificacoes', label: 'Catálogo de modificações', icon: Settings2 },
     { href: '/admin/comissoes', label: 'Comissões', icon: WalletCards }, { href: '/admin/representantes', label: 'Representantes comerciais', icon: BriefcaseBusiness }, { href: '/admin/chaves-api', label: 'Integrações e APIs', icon: Settings2 },
-    { href: '/admin/configuracoes', label: 'Configurações gerais', icon: Settings2 }, { href: '/admin/documentos-legais', label: 'Documentos legais', icon: FileCheck2 },
+    { href: '/admin/configuracoes', label: 'Configurações gerais', icon: Settings2 }, { href: '/admin/personalizacao', label: 'Personalização do site', icon: Settings2 }, { href: '/admin/documentos-legais', label: 'Documentos legais', icon: FileCheck2 },
     { href: '/admin/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText }, { href: '/admin/consultas', label: 'Consultas', icon: Search },
     { href: '/admin/minha-conta', label: 'Minha conta', icon: UserRound },
   ],
@@ -54,7 +54,7 @@ const ADMIN_GROUPS: Array<[string, string[]]> = [
   ['Documentos', ['Documentos operacionais', 'Modelos de documentos', 'Dados do procurador']],
   ['Configuração de serviços', ['Serviços e preços', 'Catálogo de modificações', 'Consultas']],
   ['Financeiro', ['Saques', 'Comissões']],
-  ['Configurações gerais', ['Configurações gerais', 'Integrações e APIs', 'Documentos legais', 'Central operacional', 'Minha conta']],
+    ['Configurações gerais', ['Configurações gerais', 'Personalização do site', 'Integrações e APIs', 'Documentos legais', 'Central operacional', 'Minha conta']],
   ['Ferramentas', ['Cadastro de motor', 'Regularizar suspensão', 'Outras modificações', 'Emissor de CRLV']],
 ]
 export const adminNavigationGroups = (): NavigationGroup[] => { const items = roleNavigation('ADMINISTRATOR'); return ADMIN_GROUPS.map(([label, labels]) => ({ label, items: items.filter((item) => labels.includes(item.label)) })).filter((group) => group.items.length > 0) }

@@ -16,6 +16,7 @@ import { SuspensionForm } from '../suspension/SuspensionForm'
 import { ModificationsForm } from '../modifications/ModificationsForm'
 import { SmtpPanel } from './SmtpPanel'
 import { PrivateStoragePanel } from './PrivateStoragePanel'
+import { BrandCustomizationPage } from './BrandCustomizationPage'
 import { PartnerReferralAdminPanel } from './PartnerReferralAdminPanel'
 import { LegalDocumentsAdminPage } from './LegalDocumentsAdminPage'
 import { AdminWithdrawalsPage, PartnerWalletPage } from '../wallet/WalletPages'
@@ -200,7 +201,7 @@ const adminTabsForPath = (path: string) => {
     { paths: ['/admin/documentos-operacionais', '/admin/perfis-documentais', '/admin/modelos-documentos', '/admin/dados-procurador'], items: [['/admin/documentos-operacionais', 'Documentos operacionais'], ['/admin/perfis-documentais', 'Perfis de reconhecimento'], ['/admin/modelos-documentos', 'Modelos de documentos'], ['/admin/dados-procurador', 'Dados do procurador']] },
     { paths: ['/admin/servicos-e-precos', '/admin/catalogo-modificacoes', '/admin/consultas'], items: [['/admin/servicos-e-precos', 'Serviços e preços'], ['/admin/catalogo-modificacoes', 'Catálogo de modificações'], ['/admin/consultas', 'Consultas']] },
     { paths: ['/admin/saques', '/admin/comissoes'], items: [['/admin/saques', 'Saques'], ['/admin/comissoes', 'Comissões']] },
-    { paths: ['/admin/configuracoes', '/admin/chaves-api', '/admin/documentos-legais', '/admin/central-operacional'], items: [['/admin/configuracoes', 'Configurações gerais'], ['/admin/chaves-api', 'Integrações e APIs'], ['/admin/documentos-legais', 'Documentos legais'], ['/admin/central-operacional', 'Central operacional']] },
+    { paths: ['/admin/configuracoes', '/admin/personalizacao', '/admin/chaves-api', '/admin/documentos-legais', '/admin/central-operacional'], items: [['/admin/configuracoes', 'Configurações gerais'], ['/admin/personalizacao', 'Personalização do site'], ['/admin/chaves-api', 'Integrações e APIs'], ['/admin/documentos-legais', 'Documentos legais'], ['/admin/central-operacional', 'Central operacional']] },
     { paths: ['/admin/servicos/regularizacao-motor', '/admin/servicos/suspensao', '/admin/servicos/outras-modificacoes', '/admin/servicos/emissor-crlv'], items: [['/admin/servicos/regularizacao-motor', 'Cadastro de motor'], ['/admin/servicos/suspensao', 'Regularizar suspensão'], ['/admin/servicos/outras-modificacoes', 'Outras modificações'], ['/admin/servicos/emissor-crlv', 'Emissor de CRLV']] },
   ]
   return groups.find((group) => group.paths.some((candidate) => path === candidate))?.items || []
@@ -437,6 +438,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/admin/saques') return <AdminWithdrawalsPage user={user} />
     if (path === '/admin/chaves-api') return <AdminApiKeysPage user={user} />
     if (path === '/admin/configuracoes') return <AdminManualSettingsPage user={user} />
+    if (path === '/admin/personalizacao') return <DashboardFrame user={user} title="PERSONALIZAÇÃO DO SITE"><BrandCustomizationPage /></DashboardFrame>
     if (path === '/admin/documentos-legais') return <LegalDocumentsAdminPage user={user} />
     return <AdminDashboard user={user} />
   }

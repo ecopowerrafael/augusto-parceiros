@@ -30,6 +30,7 @@ import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './par
 import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocumentText } from './legal-documents.js'
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import { associateReferralVisitor, ensurePartnerReferral, newReferralVisitor, readReferralVisitor, recordReferralVisit, REFERRAL_COOKIE, REFERRAL_VISITOR_MAX_AGE_SECONDS } from './referrals.js'
+import { createBrandConfigRouter, DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
 import {
   assertSameOrigin,
   bcrypt,
@@ -93,7 +94,11 @@ app.use(asyncRoute(async (request, _response, next) => {
 }))
 
 app.get('/api/health', (_request, response) => response.json({ status: 'ok', environment: config.appEnv, version: config.version }))
-app.get('/api/runtime-config', (_request, response) => response.json({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing }))
+app.get('/api/runtime-config', asyncRoute(async (_request, response) => {
+  let brand = DEFAULT_BRAND_CONFIG
+  try { brand = await readPublishedBrandConfig() } catch (error) { console.warn(JSON.stringify({ event: 'brand_config_fallback', code: error.code || 'BRAND_CONFIG_READ_FAILED' })) }
+  response.json({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing, brand })
+}))
 app.get('/api/legal/:kind', asyncRoute(async (request, response) => {
   const document = LEGAL_DOCUMENTS[request.params.kind]
   if (!document) return response.status(404).json({ error: 'LEGAL_DOCUMENT_NOT_FOUND' })
@@ -111,8 +116,8 @@ app.get('/api/robots-diagnostic', requireRole('ADMINISTRATOR'), (_request, respo
 app.get('/robots.txt', (_request, response) => response.type('text/plain').send(config.allowIndexing ? 'User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n' : 'User-agent: *\nDisallow: /\n'))
 app.get('/manifest.webmanifest', asyncRoute(async (_request, response, next) => {
   try {
-    const manifest = await fs.readFile(path.join(dist, 'manifest.json'), 'utf8')
-    response.type('application/manifest+json').send(manifest)
+    const brand = await readPublishedBrandConfig()
+    response.type('application/manifest+json').send(JSON.stringify({ name: brand.pwa.name, short_name: brand.pwa.shortName, description: brand.description, start_url: '/', display: 'standalone', background_color: brand.pwa.backgroundColor, theme_color: brand.pwa.themeColor, lang: 'pt-BR', icons: [{ src: brand.pwaIcon, sizes: '192x192', type: 'image/png' }, { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }] }))
   } catch (error) { next(error) }
 }))
 
@@ -812,6 +817,7 @@ app.use('/api/partner/suspension', createSuspensionRouter({ databaseRequired, ac
 app.use('/api/admin/modifications', createModificationsRouter({ databaseRequired, activeAccount, role: 'ADMINISTRATOR' }))
 app.use('/api/admin/commercial-config', createCommercialConfigRouter({ databaseRequired, activeAccount }))
 app.use('/api/partner/modifications', createModificationsRouter({ databaseRequired, activeAccount, role: 'PARTNER' }))
+app.use(createBrandConfigRouter({ databaseRequired, activeAccount }))
 
 app.use(express.static(dist, { index: false }))
 const publicPartnerMetadata = {
@@ -822,8 +828,8 @@ const publicPartnerMetadata = {
   '/parceiros/empreendedores': { title: 'Parceria para afiliados e empreendedores | Doc Motor', description: 'Compartilhe o Doc Motor com sua rede e acompanhe as indicações elegíveis.', image: '/assets/partner.png' },
 }
 const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]))
-function renderPublicMetadata(html, request) {
-  const metadata = publicPartnerMetadata[request.path] || { title: 'Regularização veicular online | Doc Motor', description: 'Consulte a viabilidade, conheça os valores e acompanhe sua regularização pelo Doc Motor.', image: '/assets/brand/doc-motor-logo-retangular.png' }
+function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_CONFIG) {
+  const metadata = publicPartnerMetadata[request.path] || { title: brand.seo.title, description: brand.seo.description, image: brand.logoPrimary }
   const origin = `${request.protocol}://${request.get('host')}`
   const url = `${origin}${request.path === '/' ? '/' : request.path}`
   const values = { title: metadata.title, description: metadata.description, image: `${origin}${metadata.image}`, url }
@@ -835,8 +841,10 @@ app.get('*', asyncRoute(async (request, response, next) => {
   try {
     const html = await fs.readFile(indexFile, 'utf8')
     const robots = config.allowIndexing ? 'index, follow' : 'noindex, nofollow'
-    const runtimeConfig = JSON.stringify({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing })
-    response.type('html').send(renderPublicMetadata(html, request).replace('</head>', `<meta name="robots" content="${robots}" />\n</head>`).replace('<body>', `<body><script>window.__DOC_MOTOR_CONFIG__=${runtimeConfig}</script>`))
+    let brand = DEFAULT_BRAND_CONFIG
+    try { brand = await readPublishedBrandConfig() } catch (error) { console.warn(JSON.stringify({ event: 'brand_config_html_fallback', code: error.code || 'BRAND_CONFIG_READ_FAILED' })) }
+    const runtimeConfig = JSON.stringify({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing, brand }).replace(/</g, '\\u003c')
+    response.type('html').send(renderPublicMetadata(html, request, brand).replace('</head>', `<meta name="robots" content="${robots}" />\n</head>`).replace('<body>', `<body><script>window.__DOC_MOTOR_CONFIG__=${runtimeConfig}</script>`))
   } catch (error) { next(error) }
 }))
 

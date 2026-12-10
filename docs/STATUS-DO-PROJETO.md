@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.16.0 — plataforma multimarcas
+
+- Implementação local na branch `feature/0-16-0-multi-brand-platform`; não integrada à `main` e não publicada na Hostinger.
+- A configuração de marca usa a Migration 035 (`brand_configurations`), ainda não executada remotamente. Enquanto ausente, a API usa a identidade padrão Doc Motor.
+- O painel administrativo está em `/admin/personalizacao`; salva rascunhos e publica versões com CSRF, autorização administrativa e auditoria.
+- A separação entre instalações, domínios, credenciais, dados financeiros e documentos privados é uma decisão de implantação; esta branch não altera a instalação atual.
+
 ## 0.15.5 — simplificação do orçamento de suspensão
 
 - `suspension.prior_authorization` permanece no payload como `NO`, sem controle visual ou declaração adicional do cliente; a definição autoritativa publicada não foi alterada.
