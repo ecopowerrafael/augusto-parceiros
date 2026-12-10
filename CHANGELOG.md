@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.3 — integração da identidade multimarcas no runtime
+
+- A home real passou a consumir textos, CTA, serviços em destaque e seções visíveis da configuração publicada.
+- Heroes desktop/mobile e banner de rodapé usam os assets publicados, com fallback seguro e proporção preservada.
+- Logos de rodapé mantêm as cores originais; copyright, metadados e shells autenticados usam o nome institucional publicado.
+- O painel separa prévias de banners dos cards de logos e não oferece reutilização de logo em banners.
+- O runtime-config usa `no-store` para evitar identidade publicada desatualizada após publicação.
+
 ## 0.16.2 — correção do upload de assets institucionais
 
 - Corrigida a validação de PNG completo no upload: a assinatura é comparada nos oito bytes oficiais, mantendo as validações de conteúdo, tipo e tamanho.

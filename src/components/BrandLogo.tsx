@@ -8,5 +8,5 @@ type BrandLogoProps = {
 export function BrandLogo({ className = '', variant = 'primary' }: BrandLogoProps) {
   const { brand } = useBrand()
   const src = variant === 'dark' ? brand.logoDark : variant === 'footer' ? brand.logoFooter : brand.logoPrimary
-  return <img className={className} src={src} alt={brand.siteName} />
+  return <img className={`brand-logo${className ? ` ${className}` : ''}`} src={src} alt={brand.siteName} />
 }

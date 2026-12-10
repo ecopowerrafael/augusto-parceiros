@@ -97,6 +97,8 @@ app.get('/api/health', (_request, response) => response.json({ status: 'ok', env
 app.get('/api/runtime-config', asyncRoute(async (_request, response) => {
   let brand = DEFAULT_BRAND_CONFIG
   try { brand = await readPublishedBrandConfig() } catch (error) { console.warn(JSON.stringify({ event: 'brand_config_fallback', code: error.code || 'BRAND_CONFIG_READ_FAILED' })) }
+  response.set('Cache-Control', 'no-store, no-cache, must-revalidate')
+  response.set('Vary', 'Cookie')
   response.json({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing, brand })
 }))
 app.get('/api/legal/:kind', asyncRoute(async (request, response) => {

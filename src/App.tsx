@@ -2,6 +2,8 @@ import { commercialCopy } from './commercial/commercial-copy'
 import { Component, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react'
 import { useIsMobile } from './mobile/components/MobileScreen'
 import { MobileQuoteScreen } from './mobile/screens/MobileQuoteScreen'
+import { BrandLogo } from './components/BrandLogo'
+import { useBrand } from './brand/BrandProvider'
 
 const MotorForm = lazy(() => import('./motor/MotorForm').then((module) => ({ default: module.MotorForm })))
 const SuspensionForm = lazy(() => import('./suspension/SuspensionForm').then((module) => ({ default: module.SuspensionForm })))
@@ -71,10 +73,11 @@ function RouteBoundary({ children }: { children: ReactNode }) {
 
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const isMobile = useIsMobile()
+  const { brand } = useBrand()
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" mobilePresentation={isMobile} /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" mobilePresentation={isMobile} /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" mobilePresentation={isMobile} />
   const subtitle = serviceCode === 'OTHER_MODIFICATIONS' ? 'Informe as modificações realizadas e consulte a viabilidade da regularização.' : commercialCopy.subtitle
   if (isMobile) return <MobileQuoteScreen title={title} description={subtitle}>{form}</MobileQuoteScreen>
-  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><img src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="mobile-budget-form">{form}</div></main></div>
+  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label={`${brand.siteName}, início`}><BrandLogo /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="mobile-budget-form">{form}</div></main></div>
 }
 
 function App() {

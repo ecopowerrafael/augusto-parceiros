@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.16.3 — integração da identidade multimarcas no runtime
+
+- Implementação na branch `fix/0-16-3-brand-runtime-integration`, baseada em `9958b95de542fcf97f12872b3a1b8457709bbac9`; sem SQL, migration, merge ou deploy.
+- A home, o rodapé, o orçamento público, shells autenticados e metadados passaram a consumir a identidade publicada pelo `BrandProvider`; heroes e banner de rodapé têm fallback estático somente quando não há asset configurado.
+- A prévia administrativa de banners agora usa composição horizontal própria, sem sobreposição e sem a ação de reutilização do logo principal.
+- A resposta `/api/runtime-config` e o carregamento do provider usam `no-store`; a persistência e a atualização real entre instalações ainda dependem da homologação online nos dois domínios.
+
 ## 0.16.2 — correção do upload de assets institucionais
 
 - Implementação na branch `fix/0-16-2-brand-asset-upload`, baseada no commit `4230ecc2ae54d79a3076e1d8a444e9a17acb222a`; sem merge, deploy ou alteração de banco.

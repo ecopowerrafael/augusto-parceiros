@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, CheckCircle2, ClipboardCheck, Link2, ShieldCheck, Store } from 'lucide-react'
+import { useBrand } from '../brand/BrandProvider'
 
 type CatalogService = { code: string; name: string; slug?: string; short_description?: string | null }
 type PartnerVariant = 'general' | 'desmanches' | 'oficinas' | 'comercios' | 'empreendedores'
@@ -19,15 +20,17 @@ const variants: Record<PartnerVariant, { path: string; title: string; descriptio
 }
 
 function Meta({ title, description, path }: { title: string; description: string; path: string }) {
+  const { brand } = useBrand()
+  const brandedTitle = title.replace('Doc Motor', brand.siteName)
   useEffect(() => {
-    document.title = title
+    document.title = brandedTitle
     const setMeta = (attribute: 'name' | 'property', key: string, content: string) => { const selector = `meta[${attribute}="${key}"]`; const element = document.querySelector(selector) || document.head.appendChild(document.createElement('meta')); element.setAttribute(attribute, key); element.setAttribute('content', content) }
     setMeta('name', 'description', description)
     setMeta('property', 'og:title', title)
     setMeta('property', 'og:description', description)
     const canonical = document.querySelector('link[rel="canonical"]') || document.head.appendChild(document.createElement('link'))
     canonical.setAttribute('rel', 'canonical'); canonical.setAttribute('href', `${window.location.origin}${path}`)
-  }, [description, path, title])
+  }, [brandedTitle, description, path, title])
   return null
 }
 
@@ -44,7 +47,8 @@ function usePartnerCta() {
 }
 
 export function PartnerGrowthPage({ variant }: { variant: PartnerVariant }) {
-  const content = variants[variant]
+  const { brand } = useBrand()
+  const content = { ...variants[variant], title: variants[variant].title.replaceAll('Doc Motor', brand.siteName), description: variants[variant].description.replaceAll('Doc Motor', brand.siteName) }
   const catalog = useCatalog()
   const partnerCta = usePartnerCta()
   const available = (code: string) => catalog.items.some((item) => item.code === code)

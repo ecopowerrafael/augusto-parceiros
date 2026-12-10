@@ -31,7 +31,7 @@ export function BrandProvider({ initialBrand, children }: { initialBrand?: Brand
   const [loading, setLoading] = useState(!initialBrand && !embeddedBrand)
   const refresh = async () => {
     setLoading(true)
-    try { const response = await fetch('/api/runtime-config', { credentials: 'same-origin' }); if (response.ok) { const payload = await response.json() as { brand?: BrandConfig }; if (payload.brand) setBrand(payload.brand) } } catch { /* defaults are a safe offline fallback */ } finally { setLoading(false) }
+    try { const response = await fetch('/api/runtime-config', { credentials: 'same-origin', cache: 'no-store' }); if (response.ok) { const payload = await response.json() as { brand?: BrandConfig }; if (payload.brand) setBrand(payload.brand) } } catch { /* defaults are a safe offline fallback */ } finally { setLoading(false) }
   }
   useEffect(() => { void refresh() }, [])
   useEffect(() => { applyBrandTokens(brand) }, [brand])
