@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1 — experiência mobile de serviços
+
+- Criada uma camada compartilhada de composição mobile para catálogo, cards de pedidos, resumo de preços, status de pagamento, timeline documental e bottom sheets, sem duplicar estado, APIs, validações ou regras de negócio.
+- Aplicada aos cards do catálogo público, orçamento público, listagem de regularizações, acompanhamento de pedidos e resumo do checkout, preservando CLIENT, PARTNER, colaboradores autorizados e links públicos.
+- Mantidos OpenCV, captura, OCR, perfis documentais, procurações, declarações, Mercado Pago TEST, carteira, saques, comissões e histórico. A limitação de reconhecimento da CNH em imagem continua documentada como pendência futura.
+
 ## 0.15.0 — captura documental inteligente local
 
 - Correção adaptativa: a imagem original é reconhecida primeiro; OpenCV/Canvas só é carregado para campos ausentes, inválidos ou sem leitura suficiente. Resultados originais válidos são preservados e divergências alternativas ficam marcadas para conferência.

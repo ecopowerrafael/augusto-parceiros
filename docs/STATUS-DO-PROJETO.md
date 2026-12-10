@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.15.1 — experiência mobile de serviços
+
+- A branch `feature/0-15-1-mobile-service-experience` adiciona primitives compartilhados de apresentação mobile e os aplica ao catálogo, orçamento, checkout, pedidos e acompanhamento, mantendo a lógica existente no backend e nos componentes de fluxo.
+- A modernização não altera OCR, OpenCV, captura, perfis, documentos, pagamentos, saques, comissões ou banco. Não houve SQL remoto, migration, Recovery ou pagamento real.
+- A validação visual autenticada nos widths móveis previstos permanece pendente até execução com Chrome/Playwright e fixtures; a dificuldade da CNH em imagem observada na 0.15.0 permanece fora do escopo.
+
 ## 0.15.0 — captura documental inteligente local
 
 - A correção adaptativa foi medida com `npm run benchmark:ocr` em Chrome headless local: CRLV PNG 3/3, ECV PNG 1/1, PDF digital 6/6, PDFs somente imagem/híbrido/multipágina 3/3 cada, fotos inclinada/perspectiva/desfocada 1/1, CNH JPEG 2/3 por RG ausente, total 29/30 campos exatos, sem incorretos ou falsos positivos.

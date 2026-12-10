@@ -3,6 +3,89 @@
 @media(max-width:900px){.container{width:min(100% - 40px,680px)}.site-header{padding:0 20px}.menu-toggle{display:block;color:var(--ink)}.main-nav{display:none;position:absolute;top:78px;left:0;right:0;padding:20px;background:var(--paper);flex-direction:column;align-items:stretch;gap:0;box-shadow:0 12px 20px #0001}.main-nav.is-open{display:flex}.main-nav>a{padding:15px 8px}.nav-cta{justify-content:center;margin-top:8px}.hero{min-height:720px}.hero-content{padding-top:55px}.hero-scroll{display:none}.intro,.audience,.faq,.contact-grid{grid-template-columns:1fr;gap:45px}.intro-text{padding-top:0}.section{padding:90px 0}.service-grid{grid-template-columns:1fr 1fr}.service-image{height:190px}.partner-feature{min-height:760px}.steps-grid{gap:45px}.contact-grid{gap:55px}.footer-top{gap:40px;flex-direction:column}.footer-links{gap:40px}}
 @media(max-width:560px){.container{width:calc(100% - 36px)}.brand img{width:120px}.hero{min-height:700px}.hero-copy{font-size:15px}.hero-actions{align-items:stretch;flex-direction:column;width:max-content}.hero-actions .button{justify-content:space-between}.section-heading,.steps-heading{display:block}.section-heading>p,.steps-heading p{margin-top:25px}.service-grid{grid-template-columns:1fr}.service-image{height:220px}.partner-content ul{grid-template-columns:1fr}.partner-feature{min-height:900px}.partner-content h2{font-size:48px}.audience{gap:35px}.partner-tags{grid-template-columns:1fr}.steps-grid{grid-template-columns:1fr;gap:50px}.faq{gap:45px}.contact-card{padding:23px 18px}.form-grid{grid-template-columns:1fr}.form-grid textarea{grid-column:auto}.footer-links{display:grid;grid-template-columns:1fr 1fr;gap:30px}.footer-bottom{gap:12px;flex-direction:column}.floating-whatsapp{right:15px;bottom:15px}}
 
+/* 0.15.1 — composição mobile compartilhada. Estado e regras continuam nas rotas. */
+.dm-mobile-shell { min-width: 0; }
+.dm-mobile-service-card,
+.dm-mobile-order-card,
+.dm-mobile-document-card { min-width: 0; border-radius: var(--dm-radius); }
+.dm-mobile-step-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.dm-mobile-step-header h1 { margin: 4px 0; font-size: clamp(1.45rem, 4vw, 2rem); letter-spacing: -.035em; }
+.dm-mobile-step-header p { color: var(--dm-muted); line-height: 1.5; margin: 0; }
+.dm-mobile-step-indicator { flex: 0 0 auto; color: var(--dm-blue); font-size: .8rem; font-weight: 800; white-space: nowrap; }
+.dm-mobile-form-section { display: grid; gap: 12px; margin: 12px 0; padding: 16px; border: 1px solid var(--dm-line); border-radius: var(--dm-radius); background: var(--dm-card); box-shadow: var(--dm-shadow); }
+.dm-mobile-form-section header h2 { margin: 0; font-size: 1.05rem; }
+.dm-mobile-form-section header p { color: var(--dm-muted); font-size: .88rem; margin: 4px 0 0; }
+.dm-mobile-vehicle-card { display: grid; gap: 3px; margin: 12px 0; padding: 13px 15px; border-left: 3px solid var(--dm-blue); background: var(--dm-blue-soft); }
+.dm-mobile-vehicle-label { color: var(--dm-blue-dark); font-size: .7rem; font-weight: 800; letter-spacing: .08em; }
+.dm-mobile-vehicle-card strong { font-size: 1.05rem; }
+.dm-mobile-price-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 14px 16px; border-radius: var(--dm-radius); background: var(--dm-card); box-shadow: var(--dm-shadow); }
+.dm-mobile-price-summary span { color: var(--dm-muted); font-size: .85rem; }
+.dm-mobile-price-summary strong { color: var(--dm-text); font-size: 1.35rem; white-space: nowrap; }
+.dm-mobile-bottom-action { margin: 14px 0 4px; }
+.dm-mobile-bottom-action .dm-button { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; }
+.dm-mobile-status-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 9px; border-radius: 999px; font-size: .78rem; font-weight: 800; }
+.dm-mobile-payment-selector { display: grid; gap: 10px; }
+.dm-mobile-payment-status { display: grid; gap: 4px; margin: 12px 0; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--dm-line); }
+.dm-mobile-payment-status p { margin: 0; color: var(--dm-muted); font-size: .88rem; line-height: 1.45; }
+.dm-mobile-order-timeline { display: grid; gap: 0; margin: 12px 0; padding: 0; list-style: none; }
+.dm-mobile-order-timeline li { position: relative; display: flex; gap: 10px; min-height: 52px; padding: 0 0 14px; }
+.dm-mobile-order-timeline li:not(:last-child)::after { position: absolute; top: 27px; bottom: 0; left: 13px; width: 1px; background: var(--dm-line); content: ''; }
+.dm-mobile-order-timeline li > span { z-index: 1; display: grid; width: 27px; height: 27px; flex: 0 0 27px; place-items: center; border: 1px solid var(--dm-line); border-radius: 50%; background: var(--dm-card); color: var(--dm-muted); font-size: .75rem; font-weight: 800; }
+.dm-mobile-order-timeline li.is-complete > span { border-color: var(--dm-blue); background: var(--dm-blue); color: #fff; }
+.dm-mobile-order-timeline strong { display: block; font-size: .9rem; }
+.dm-mobile-order-timeline time { display: block; margin-top: 2px; color: var(--dm-muted); font-size: .78rem; }
+.dm-mobile-sheet-backdrop { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: rgb(15 23 42 / 42%); }
+.dm-mobile-bottom-sheet { width: min(100%, 560px); max-height: min(80vh, 640px); overflow: auto; padding: 16px; border-radius: 18px 18px 10px 10px; background: var(--dm-card); box-shadow: 0 -12px 40px rgb(15 23 42 / 20%); }
+.dm-mobile-bottom-sheet > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dm-mobile-bottom-sheet h2 { margin: 0; font-size: 1.1rem; }
+.dm-mobile-bottom-sheet header button { width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--dm-bg); color: var(--dm-text); font-size: 1.5rem; cursor: pointer; }
+@media (max-width: 640px) {
+  .dm-mobile-step-header { display: grid; gap: 6px; }
+  .dm-mobile-step-indicator { justify-self: start; }
+  .dm-mobile-form-section { padding: 13px; box-shadow: none; }
+  .dm-mobile-price-summary strong { font-size: 1.15rem; }
+  .dm-mobile-service-card, .dm-mobile-order-card, .dm-mobile-document-card { border-radius: 14px; }
+}
+@media (min-width: 641px) {
+  .dm-mobile-bottom-action { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-mobile-bottom-sheet, .dm-mobile-bottom-action { scroll-behavior: auto; transition: none; }
+}
+@media (max-width: 640px) {
+  .dm-mobile-shell, .commercial-budget-page, .checkout-shell, .app-shell { max-width: 100%; overflow-x: hidden; }
+  .commercial-budget-header { min-height: 52px; padding-inline: 12px; }
+  .commercial-budget-main { width: min(100% - 20px, 680px); padding: 12px 0 28px; }
+  .commercial-budget-intro h1, .checkout-card h1 { font-size: clamp(1.45rem, 7vw, 1.8rem); line-height: 1.12; }
+  .commercial-budget-main input, .commercial-budget-main select, .commercial-budget-main textarea,
+  .checkout-card input, .checkout-card select, .checkout-card textarea,
+  .app-shell input, .app-shell select, .app-shell textarea { font-size: 16px; }
+  .commercial-budget-main button, .checkout-card button, .app-shell button { min-height: 44px; }
+  .luxury-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .luxury-service-card { min-width: 0; }
+  .luxury-service-card .luxury-service-image { height: 118px; }
+  .luxury-service-card .luxury-service-content { padding: 13px; }
+  .luxury-service-card h3 { font-size: 1rem; line-height: 1.2; }
+  .luxury-service-card p { font-size: .82rem; line-height: 1.4; }
+  .luxury-service-card .commercial-button { width: 100%; box-sizing: border-box; justify-content: center; padding-inline: 8px; }
+  .checkout-shell { width: 100%; padding: 8px; box-sizing: border-box; }
+  .checkout-shell > .checkout-card { width: 100%; box-sizing: border-box; padding: 14px; border-radius: 16px; }
+  .checkout-meta, .payment-method-grid, .partner-checkout-financial { min-width: 0; }
+  .payment-method-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .payment-method-selector button { min-height: 46px; border-radius: 12px; }
+  .payment-method-card { min-width: 0; padding: 14px; }
+  .payment-method-card code { display: block; max-width: 100%; overflow-wrap: anywhere; }
+  .client-regularization-grid { grid-template-columns: 1fr; }
+  .client-regularization-card-footer { align-items: stretch; flex-direction: column; }
+  .client-regularization-card-footer .auth-button { width: 100%; box-sizing: border-box; text-align: center; }
+  .document-journey-actions { grid-template-columns: 1fr; }
+  .document-journey-actions .auth-button, .document-journey-actions .govbr-signature-button { grid-column: auto; width: 100%; max-width: none; }
+  .mobile-app-bottom-nav { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 379px) {
+  .luxury-service-grid { grid-template-columns: 1fr; }
+}
+
 .partner-growth-page { background: #f5f7fb; color: #172033; }
 .partner-growth-header { position: relative; }
 .partner-growth-header img { height: 42px; width: auto; }
