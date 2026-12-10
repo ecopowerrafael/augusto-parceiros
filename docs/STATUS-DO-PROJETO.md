@@ -3,7 +3,7 @@
 ## 0.16.0 — plataforma multimarcas
 
 - Implementação local na branch `feature/0-16-0-multi-brand-platform`; não integrada à `main` e não publicada na Hostinger.
-- A configuração de marca usa a Migration 035 (`brand_configurations`), ainda não executada remotamente. A validação estática agora confere as nove colunas, defaults, dois índices por composição, InnoDB, collation e duas FKs antes do registro; enquanto a tabela estiver ausente, a API usa a identidade padrão Doc Motor.
+- A configuração de marca usa a Migration 035 (`brand_configurations`), importada manualmente e homologada pelo proprietário no MariaDB 12.3.4. Resultado confirmado: `migration_035_count = 1`, `COLUMNS_OK`, `PRIMARY_KEY_OK`, `INDEXES_OK`, duas FKs, `STRUCTURE_OK` e `NO_DUPLICATE_PUBLISHED`. A validação estática confere as nove colunas, defaults, dois índices por composição, InnoDB, collation e duas FKs antes do registro; enquanto a tabela estiver ausente, a API usa a identidade padrão Doc Motor.
 - O precheck/verify da Migration 035 também expõe `extra`, chave primária e normaliza `CURRENT_TIMESTAMP()`/`CURRENT_TIMESTAMP`; colunas opcionais aceitam `NULL` textual não delimitado sem retirar aspas de um literal textual.
 - O painel administrativo está em `/admin/personalizacao`; salva rascunhos e publica versões com CSRF, autorização administrativa e auditoria.
 - O gerador `scripts/generate-hostinger-sql.mjs` aceita outro banco e gera um instalador consolidado portátil, incluindo a Migration 035, sem reescrever `database/install.sql` quando o alvo não é `u891593158_doc`.
