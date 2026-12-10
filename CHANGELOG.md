@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.2 — experiência mobile nativa por jornada
+
+- Reestruturadas as superfícies reais de orçamento, resultado, contratação, checkout e acompanhamento com composições mobile compartilhadas, mantendo estado, APIs, validações e regras de negócio existentes.
+- A jornada documental usa cards compactos e o mesmo painel para CLIENT, PARTNER e colaboradores autorizados; o upload continua local e protegido, sem novo sistema de armazenamento.
+- Corrigida a duplicidade visual de “Verificar pagamento” quando já existe uma tentativa Pix ativa. OCR/OpenCV, pagamentos, documentos, perfis e desktop permanecem sem alteração funcional.
+
+
 ## 0.15.1 — experiência mobile de serviços
 
 - Criada uma camada compartilhada de composição mobile para catálogo, cards de pedidos, resumo de preços, status de pagamento, timeline documental e bottom sheets, sem duplicar estado, APIs, validações ou regras de negócio.

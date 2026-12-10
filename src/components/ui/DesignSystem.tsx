@@ -134,3 +134,35 @@ export function MobileBottomSheet({ title, open, onClose, children }: { title: s
   if (!open) return null
   return <div className="dm-mobile-sheet-backdrop" role="presentation" onClick={onClose}><section className="dm-mobile-bottom-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}><header><h2>{title}</h2><button type="button" onClick={onClose} aria-label="Fechar">×</button></header>{children}</section></div>
 }
+
+export function MobileServiceQuoteView({ title, description, backHref = '/servicos', children }: { title: string; description?: string; backHref?: string; children: ReactNode }) {
+  return <div className="mobile-experience mobile-quote-page"><header className="mobile-experience-header"><a href={backHref} aria-label="Voltar para serviços">‹</a><div><span>ORÇAMENTO DE SERVIÇO</span><strong>{title}</strong>{description && <small>{description}</small>}</div></header><main className="mobile-experience-content">{children}</main></div>
+}
+
+export function MobileQuoteResultView({ title, status, amount, children }: { title: string; status?: ReactNode; amount?: ReactNode; children: ReactNode }) {
+  return <div className="mobile-experience mobile-result-view"><header className="mobile-result-header"><div><span>RESULTADO DO SERVIÇO</span><h1>{title}</h1></div>{status && <div className="mobile-result-status">{status}</div>}</header>{amount && <div className="mobile-result-amount">{amount}</div>}<div className="mobile-result-content">{children}</div></div>
+}
+
+export function MobileContractReviewView({ title, children }: { title: string; children: ReactNode }) {
+  return <div className="mobile-experience mobile-contract-view"><header className="mobile-experience-header"><a href="/cliente" aria-label="Voltar para o painel">‹</a><div><span>CONTRATAÇÃO</span><strong>{title}</strong></div></header><main className="mobile-experience-content">{children}</main></div>
+}
+
+export function MobileCheckoutView({ title, order, children }: { title: string; order?: ReactNode; children: ReactNode }) {
+  return <div className="mobile-experience mobile-checkout-view"><header className="mobile-experience-header"><div><span>PAGAMENTO SEGURO</span><strong>{title}</strong>{order && <small>{order}</small>}</div></header><main className="mobile-experience-content">{children}</main></div>
+}
+
+export function MobilePaymentSuccessView({ title = 'Pagamento confirmado!', children }: { title?: string; children: ReactNode }) {
+  return <section className="mobile-payment-success"><div className="mobile-payment-success-icon" aria-hidden="true">✓</div><h1>{title}</h1>{children}</section>
+}
+
+export function MobileOrderDetailsView({ title, order, children }: { title: string; order?: ReactNode; children: ReactNode }) {
+  return <div className="mobile-experience mobile-order-details-view"><header className="mobile-experience-header"><a href="/cliente" aria-label="Voltar para meus serviços">‹</a><div><span>ACOMPANHAMENTO</span><strong>{title}</strong>{order && <small>{order}</small>}</div></header><main className="mobile-experience-content">{children}</main></div>
+}
+
+export function MobileDocumentsView({ children }: { children: ReactNode }) {
+  return <section className="mobile-documents-view" aria-label="Documentos do pedido">{children}</section>
+}
+
+export function MobileDocumentUploadSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  return <MobileBottomSheet title="Adicionar documento" open={open} onClose={onClose}><p className="mobile-sheet-description">Escolha câmera, galeria ou arquivo. O documento permanece protegido no pedido.</p>{children}<button className="dm-button dm-button-secondary mobile-sheet-cancel" type="button" onClick={onClose}>Cancelar</button></MobileBottomSheet>
+}
