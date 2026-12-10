@@ -13,7 +13,7 @@ describe('experiência mobile nativa', () => {
     render(<MobileQuoteScreen title="Regularize seu motor" description="Consulte as taxas"><label htmlFor="plate">Placa</label><input id="plate" /></MobileQuoteScreen>)
 
     expect(document.querySelector('.dm-native-mobile')).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Regularize seu motor' })).toBeTruthy()
+    expect(screen.getByText('Cadastro de motor')).toBeTruthy()
     expect(screen.getByLabelText('Placa')).toBeTruthy()
   })
 

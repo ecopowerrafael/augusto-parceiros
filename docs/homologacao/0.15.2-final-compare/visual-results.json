@@ -1,0 +1,70 @@
+{
+  "baseUrl": "http://127.0.0.1:55287",
+  "viewport": "390x844",
+  "routes": [
+    {
+      "name": "catalogo",
+      "route": "/servicos",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    {
+      "name": "orcamento",
+      "route": "/orcamento/cadastro-de-motor",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    {
+      "name": "resultado",
+      "route": "/cliente/orcamento/fixture-budget",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    {
+      "name": "contratacao",
+      "route": "/cliente/orcamento/revisar/fixture-budget",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    {
+      "name": "checkout-pix",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=pix",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    {
+      "name": "pagamento-confirmado",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=paid",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    {
+      "name": "acompanhamento",
+      "route": "/cliente/pedido/fixture-order",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    {
+      "name": "documentos",
+      "route": "/cliente/pedido/fixture-order#documentos",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    {
+      "name": "parceiro-acompanhamento",
+      "route": "/parceiro/servico/fixture-order#documentos",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    }
+  ],
+  "fixturesOnly": true
+}

@@ -10,6 +10,8 @@
 - Auditoria estrutural: o mobile documental passou a consumir exclusivamente `OperationalDocumentsClientPanel`, `DocumentCapture` e o cliente HTTP/CSRF canônicos; foram removidos upload Base64 e interpretação paralela de pendências/status.
 - O seletor de upload separa câmera, galeria e arquivos com ícones SVG e acessibilidade preservada; formulários e resultados alternam por React, sem `:has()`, e o resultado mobile ganhou status único, detalhes recolhidos e ações secundárias com ícones.
 - Integrada a referência visual em `docs/design/mobile-reference/` às composições reais de orçamento e documentos: o formulário de motor usa os campos/handlers existentes, o acompanhamento documental ganhou hero/progresso/abas e o bottom sheet mantém câmera, galeria e arquivos separados.
+- Refinada a expansão da jornada: orçamento sem banner introdutório, resultado com valor diretamente no card azul e CTA prioritário, títulos documentais legíveis, checkout e pagamento confirmado em composições próprias e acompanhamento com resumo, documentos, andamento e opções.
+- Capturas finais em `docs/homologacao/0.15.2-final-compare/` cobrem nove rotas reais com fixtures, viewport `390x844` e largura sem overflow; não substituem homologação com autenticação, MariaDB ou Hostinger.
 
 
 ## 0.15.1 — experiência mobile de serviços
