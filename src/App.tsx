@@ -1,6 +1,6 @@
 import { commercialCopy } from './commercial/commercial-copy'
 import { Component, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react'
-import { MobileServiceShell } from './components/ui/DesignSystem'
+import { MobileServiceShell, MobileStepHeader } from './components/ui/DesignSystem'
 
 const MotorForm = lazy(() => import('./motor/MotorForm').then((module) => ({ default: module.MotorForm })))
 const SuspensionForm = lazy(() => import('./suspension/SuspensionForm').then((module) => ({ default: module.SuspensionForm })))
@@ -71,7 +71,7 @@ function RouteBoundary({ children }: { children: ReactNode }) {
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" />
   const subtitle = serviceCode === 'OTHER_MODIFICATIONS' ? 'Informe as modificações realizadas e consulte a viabilidade da regularização.' : commercialCopy.subtitle
-  return <MobileServiceShell className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><img src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="commercial-budget-intro"><span>ORÇAMENTO DE SERVIÇO</span><h1>{title}</h1><p>{subtitle}</p></div>{form}</main></MobileServiceShell>
+  return <MobileServiceShell className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><img src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><MobileStepHeader eyebrow="ORÇAMENTO DE SERVIÇO" title={title} description={subtitle} />{form}</main></MobileServiceShell>
 }
 
 function App() {
