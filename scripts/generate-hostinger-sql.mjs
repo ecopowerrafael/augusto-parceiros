@@ -2,7 +2,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 
-const databaseName = process.argv[2] || 'u891593158_doc'
+const defaultDatabaseName = 'u891593158_doc'
+const databaseName = process.argv[2] || defaultDatabaseName
 const outputDirectory = path.resolve(process.argv[3] || 'database/updates')
 if (!/^[A-Za-z0-9_]+$/.test(databaseName)) throw new Error('Nome de banco inválido: use somente letras, números e underscore.')
 
@@ -10,7 +11,7 @@ const root = process.cwd()
 const quoteDatabase = `\`${databaseName}\``
 const applicationTables = new Set([
   'schema_migrations', 'users', 'partner_companies', 'company_members', 'client_profiles', 'sessions', 'password_reset_tokens', 'rate_limit_events', 'audit_logs',
-  'brazilian_states', 'vehicle_categories', 'services', 'service_vehicle_categories', 'service_ufs', 'service_relations', 'service_versions', 'service_form_sections', 'service_form_fields', 'service_field_options', 'service_data_sources', 'service_external_queries', 'service_query_mappings', 'price_tables', 'billing_items', 'service_prices', 'service_price_components', 'service_billing_items', 'technical_rules', 'technical_rule_actions', 'technical_rule_services', 'service_documents', 'service_messages', 'commission_settings', 'partner_commission_overrides', 'application_settings', 'vehicle_lookup_cache', 'integration_credentials', 'vehicle_modifications', 'vehicle_modification_categories', 'vehicle_modification_ufs', 'vehicle_modification_documents', 'vehicle_modification_messages', 'budget_sequences', 'budgets', 'budget_public_tokens', 'order_sequences', 'service_orders', 'order_events', 'order_payments', 'payment_events', 'legal_documents', 'service_order_documents', 'service_order_document_events', 'partner_wallets', 'partner_wallet_balances', 'wallet_ledger', 'withdrawal_requests', 'service_order_number_migrations', 'partner_referrals', 'referral_attributions', 'referral_events', 'consultation_catalog', 'consultation_uf_prices',
+  'brazilian_states', 'vehicle_categories', 'services', 'service_vehicle_categories', 'service_ufs', 'service_relations', 'service_versions', 'service_form_sections', 'service_form_fields', 'service_field_options', 'service_data_sources', 'service_external_queries', 'service_query_mappings', 'price_tables', 'billing_items', 'service_prices', 'service_price_components', 'service_billing_items', 'technical_rules', 'technical_rule_actions', 'technical_rule_services', 'service_documents', 'service_messages', 'commission_settings', 'partner_commission_overrides', 'application_settings', 'vehicle_lookup_cache', 'integration_credentials', 'vehicle_modifications', 'vehicle_modification_categories', 'vehicle_modification_ufs', 'vehicle_modification_documents', 'vehicle_modification_messages', 'budget_sequences', 'budgets', 'budget_public_tokens', 'order_sequences', 'service_orders', 'order_events', 'order_payments', 'payment_events', 'legal_documents', 'service_order_documents', 'service_order_document_events', 'partner_wallets', 'partner_wallet_balances', 'wallet_ledger', 'withdrawal_requests', 'service_order_number_migrations', 'partner_referrals', 'referral_attributions', 'referral_events', 'consultation_catalog', 'consultation_uf_prices', 'brand_configurations',
 ])
 
 function qualifyCode(code) {
@@ -62,7 +63,7 @@ function qualifySql(sql) {
   flush()
   // O placeholder também aparece dentro de literais de information_schema.
   // Nesses casos o valor deve ser o nome simples do banco, nunca `` `banco` ``.
-  return result.replaceAll("'__DOCMOTOR_DATABASE__'", `'${databaseName}'`).replaceAll('__DOCMOTOR_DATABASE__', quoteDatabase)
+  return result.replaceAll("'__DOCMOTOR_DATABASE__'", `'${databaseName}'`).replaceAll('`__DOCMOTOR_DATABASE__`', quoteDatabase).replaceAll('__DOCMOTOR_DATABASE__', quoteDatabase)
 }
 
 function header(description) { return `-- ${description}\n-- Gerado por scripts/generate-hostinger-sql.mjs.\n-- Banco alvo: ${databaseName}.\n-- Importação manual pelo phpMyAdmin; não executar migrations antigas novamente.\n\nUSE ${quoteDatabase};\nSELECT DATABASE() AS selected_database;\n\n` }
@@ -128,6 +129,9 @@ const verify025 = await read('database/hostinger/025_consultation_catalog_verify
 const precheck026 = await read('database/hostinger/026_group_a_modifications_homologation_precheck.source.sql')
 const verify026 = await read('database/hostinger/026_group_a_modifications_homologation_verify.source.sql')
 const rollback026 = await read('database/hostinger/026_group_a_modifications_homologation_rollback.source.sql')
+const precheck035 = await read('database/hostinger/035_brand_configurations_precheck.source.sql')
+const migration035 = await read('database/hostinger/035_brand_configurations.source.sql')
+const verify035 = await read('database/hostinger/035_brand_configurations_verify.source.sql')
 const migration001 = await read('migrations/001_initial.sql')
 const precheck005 = `-- Pré-verificação somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_already_registered FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS required_base_tables_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name IN ('users', 'schema_migrations');\nSELECT COUNT(*) AS application_settings_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';`
 const verify005 = `-- Verificação posterior somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_count FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS application_settings_count FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';\nSELECT id, company_name, timezone FROM application_settings WHERE id = '55000000-0000-4000-8000-000000000001';`
@@ -135,7 +139,7 @@ const verify005 = `-- Verificação posterior somente leitura da Migration 005.\
 const schemaMigrations = `CREATE TABLE IF NOT EXISTS schema_migrations (name VARCHAR(255) NOT NULL PRIMARY KEY, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`
 const migration001Registration = `INSERT INTO schema_migrations (name)\nSELECT '001_initial.sql'\nFROM information_schema.tables\nWHERE table_schema = '${databaseName}'\n  AND table_name IN ('users', 'partner_companies', 'company_members', 'client_profiles', 'sessions', 'password_reset_tokens', 'rate_limit_events', 'audit_logs')\nGROUP BY table_schema\nHAVING COUNT(*) = 8\n   AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name = '001_initial.sql');`
 const installSource = `${schemaMigrations}\n\n${migration001}\n\n-- Registra a migration somente se as oito tabelas da Fase 2 existirem.\n${migration001Registration}\n\n${migration002}\n\n${migration003}\n\n${migration004}\n\n${migration005}\n\n${migration006}\n\n${migration007}\n\n${migration008}\n\n${migration009}\n\n${migration010}\n\n${migration011}\n\n${migration012}\n\n${migration014}\n\n${migration015}\n\n${migration016}\n\n${migration017}\n\n${migration018}\n\n${migration019}\n\n${migration020}\n\n${migration021}\n\n${migration023}\n\n${migration024}\n\n${migration025}`
-const installSourceWith026 = `${installSource}\n\n${migration026}`
+const installSourceWith026 = `${installSource}\n\n${migration026}\n\n${migration035}`
 // Os artefatos 002–004 já foram validados e publicados; não os reescrevemos para evitar
 // qualificação cumulativa quando o gerador é executado novamente.
 await write(path.join(outputDirectory, '005_application_settings_precheck.sql'), header('Pré-verificação da Migration 005') + qualifySql(precheck005))
@@ -194,5 +198,9 @@ await write(path.join(outputDirectory, '026_group_a_modifications_homologation_p
 await write(path.join(outputDirectory, '026_group_a_modifications_homologation.sql'), header('Atualização da Migration 026') + qualifySql(migration026))
 await write(path.join(outputDirectory, '026_group_a_modifications_homologation_verify.sql'), header('Verificação da Migration 026') + qualifySql(verify026))
 await write(path.join(outputDirectory, '026_group_a_modifications_homologation_rollback.sql'), header('Rollback manual da Migration 026') + qualifySql(rollback026))
-await write('database/install.sql', header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith026))
+await write(path.join(outputDirectory, '035_brand_configurations_precheck.sql'), header('Pré-verificação da Migration 035') + qualifySql(precheck035))
+await write(path.join(outputDirectory, '035_brand_configurations.sql'), header('Atualização da Migration 035') + qualifySql(migration035))
+await write(path.join(outputDirectory, '035_brand_configurations_verify.sql'), header('Verificação da Migration 035') + qualifySql(verify035))
+if (databaseName === defaultDatabaseName) await write('database/install.sql', header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith026))
+else await write(path.join(outputDirectory, 'install.sql'), header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith026))
 process.stdout.write(`SQLs Hostinger gerados para ${databaseName} em ${outputDirectory}\n`)

@@ -21,7 +21,8 @@
     "test": "vitest run",
     "check:branding": "node scripts/check-branding.mjs",
     "verify:opencv": "node scripts/verify-opencv-runtime.mjs",
-    "benchmark:ocr": "node scripts/benchmark-ocr.mjs"
+    "benchmark:ocr": "node scripts/benchmark-ocr.mjs",
+    "promote:brand-release": "node scripts/promote-brand-release.mjs"
   },
   "dependencies": {
     "@techstark/opencv-js": "5.0.0-release.1",
