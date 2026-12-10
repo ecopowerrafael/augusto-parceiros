@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, Link2, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
+import { useBrand } from '../brand/BrandProvider'
 
 export type MobileRole = 'ADMINISTRATOR' | 'PARTNER' | 'CLIENT' | 'REPRESENTATIVE'
 export type MobileUser = { name: string; role: string }
@@ -67,8 +68,9 @@ export const bottomNavigation = (role: MobileRole): SharedNavItem[] => role === 
     : [{ href: '/cliente', label: 'Início', icon: Home }, { href: '/cliente/orcamentos', label: 'Orçamentos', icon: ClipboardList }, { href: '/servicos', label: 'Serviços', icon: BriefcaseBusiness }, { href: '/cliente/minha-conta', label: 'Conta', icon: UserRound }]
 
 export function MobileAppHeader({ user, open, onToggle }: { user: MobileUser; open: boolean; onToggle: () => void }) {
+  const { brand } = useBrand()
   const filterPage = ['/cliente/orcamentos', '/parceiro/orcamentos', '/admin/orcamentos', '/admin/servicos-solicitados'].includes(window.location.pathname)
-  return <header className="mobile-app-header"><a href="/" aria-label="Doc Motor, início"><BrandLogo /></a><span className="mobile-app-profile">{profileLabel(user.role as MobileRole)}</span>{filterPage && <ResponsiveFilterToggle />}<button className="mobile-app-menu-button" type="button" aria-expanded={open} aria-controls="mobile-app-drawer" aria-label={open ? 'Fechar menu' : 'Abrir menu'} onClick={onToggle}>{open ? <X size={21} /> : <Menu size={21} />}</button></header>
+  return <header className="mobile-app-header"><a href="/" aria-label={`${brand.siteName}, início`}><BrandLogo variant="dark" /></a><span className="mobile-app-profile">{profileLabel(user.role as MobileRole)}</span>{filterPage && <ResponsiveFilterToggle />}<button className="mobile-app-menu-button" type="button" aria-expanded={open} aria-controls="mobile-app-drawer" aria-label={open ? 'Fechar menu' : 'Abrir menu'} onClick={onToggle}>{open ? <X size={21} /> : <Menu size={21} />}</button></header>
 }
 
 export function ResponsiveFilterToggle() {
@@ -91,7 +93,7 @@ export function MobileNavigationDrawer({ role, open, onClose, onLogout }: { role
   }, [open, onClose])
   if (!open) return null
   const groups = role === 'ADMINISTRATOR' ? adminNavigationGroups() : [{ label: '', items: roleNavigation(role) }]
-  return <div className="mobile-app-drawer-layer" role="presentation" onClick={onClose}><aside className="mobile-app-drawer" id="mobile-app-drawer" role="dialog" aria-modal="true" aria-label="Menu principal" onClick={(event) => event.stopPropagation()}><div className="mobile-app-drawer-heading"><BrandLogo /><button ref={closeButtonRef} type="button" aria-label="Fechar menu" onClick={onClose}><X size={20} /></button></div><nav className="mobile-app-drawer-nav">{groups.map((group) => <div className="mobile-app-nav-group" key={group.label || 'navigation'}>{group.label && <strong>{group.label}</strong>}{group.items.map(({ href, label, icon: Icon, disabled }) => disabled ? <span className="mobile-app-drawer-item is-disabled" key={label}><Icon size={18} /><span>{label}<small>Em breve</small></span></span> : <a className={`mobile-app-drawer-item${window.location.pathname === href ? ' is-active' : ''}`} href={href} key={label} onClick={onClose}><Icon size={18} /><span>{label}</span></a>)}</div>)}</nav><button className="mobile-app-logout" type="button" onClick={onLogout}><LogOut size={17} /> Sair</button></aside></div>
+  return <div className="mobile-app-drawer-layer" role="presentation" onClick={onClose}><aside className="mobile-app-drawer" id="mobile-app-drawer" role="dialog" aria-modal="true" aria-label="Menu principal" onClick={(event) => event.stopPropagation()}><div className="mobile-app-drawer-heading"><BrandLogo variant="dark" /><button ref={closeButtonRef} type="button" aria-label="Fechar menu" onClick={onClose}><X size={20} /></button></div><nav className="mobile-app-drawer-nav">{groups.map((group) => <div className="mobile-app-nav-group" key={group.label || 'navigation'}>{group.label && <strong>{group.label}</strong>}{group.items.map(({ href, label, icon: Icon, disabled }) => disabled ? <span className="mobile-app-drawer-item is-disabled" key={label}><Icon size={18} /><span>{label}<small>Em breve</small></span></span> : <a className={`mobile-app-drawer-item${window.location.pathname === href ? ' is-active' : ''}`} href={href} key={label} onClick={onClose}><Icon size={18} /><span>{label}</span></a>)}</div>)}</nav><button className="mobile-app-logout" type="button" onClick={onLogout}><LogOut size={17} /> Sair</button></aside></div>
 }
 
 export function MobileBottomNavigation({ role, onMore }: { role: MobileRole; onMore: () => void }) {

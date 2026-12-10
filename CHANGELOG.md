@@ -2,6 +2,8 @@
 
 ## 0.16.3 — integração da identidade multimarcas no runtime
 
+- Corrigida a renderização responsiva dos logos: o cabeçalho mobile usa `logoDark` e os logos institucionais não recebem mais inversão ou mistura de cores por filtro CSS.
+- Homologação visual local com Chrome headless e fixtures das marcas Doc Motor e Despachante.Autos em 360, 390, 768, 1440 e 1920 px; imagens carregadas após cold load/reload e sem overflow horizontal. Evidências em `docs/homologacao/0.16.3-mobile-brand/`.
 - A home real passou a consumir textos, CTA, serviços em destaque e seções visíveis da configuração publicada.
 - Heroes desktop/mobile e banner de rodapé usam os assets publicados, com fallback seguro e proporção preservada.
 - Logos de rodapé mantêm as cores originais; copyright, metadados e shells autenticados usam o nome institucional publicado.

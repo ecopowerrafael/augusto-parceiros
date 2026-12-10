@@ -2,6 +2,9 @@
 
 ## 0.16.3 — integração da identidade multimarcas no runtime
 
+- Complemento na branch `fix/0-16-3-brand-runtime-integration`: o cabeçalho mobile agora seleciona `logoDark`; filtros `invert`/`multiply` foram removidos dos logos de marca para preservar cores, transparência e proporções também no drawer e nos shells de autenticação.
+- Evidência local efetivamente executada com Chrome headless, servidor HTTP estático sobre o build aprovado e fixtures reais de assets para Doc Motor e Despachante.Autos. Foram avaliados 360, 390, 768, 1440 e 1920 px, cold load e reload; `naturalWidth`/`naturalHeight` foram positivos, imagens visíveis e `horizontalOverflow = false`. Capturas: `docs/homologacao/0.16.3-mobile-brand/`.
+- A evidência não substitui homologação autenticada nos dois domínios Hostinger; não houve merge, deploy, SQL ou migration nesta etapa.
 - Implementação na branch `fix/0-16-3-brand-runtime-integration`, baseada em `9958b95de542fcf97f12872b3a1b8457709bbac9`; sem SQL, migration, merge ou deploy.
 - A home, o rodapé, o orçamento público, shells autenticados e metadados passaram a consumir a identidade publicada pelo `BrandProvider`; heroes e banner de rodapé têm fallback estático somente quando não há asset configurado.
 - A prévia administrativa de banners agora usa composição horizontal própria, sem sobreposição e sem a ação de reutilização do logo principal.
