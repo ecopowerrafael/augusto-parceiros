@@ -30,6 +30,30 @@
       "fileName": "catalogo-360.png"
     },
     {
+      "name": "parceiros",
+      "route": "/parceiros",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "headings": 13,
+      "buttons": 3,
+      "text": "Ir para meu painel\n\nPROGRAMA DE PARCEIROS\n\nSeus clientes. Seus honorários. Nossa tecnologia.\n\nOfereça serviços de documentação veicular aos seus clientes ou ganhe comissões compart",
+      "overflow": false,
+      "fileName": "parceiros-360.png"
+    },
+    {
+      "name": "area-parceiro",
+      "route": "/area-do-parceiro",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "headings": 1,
+      "buttons": 1,
+      "text": "DOC MOTOR\n\nAcesso não autorizado.\n\nSeu perfil não possui permissão para esta área.\n\nContinuar\n\nDoc Motor · Documentação Veicular",
+      "overflow": false,
+      "fileName": "area-parceiro-360.png"
+    },
+    {
       "name": "orcamento-motor",
       "route": "/orcamento/cadastro-de-motor",
       "width": 360,
@@ -150,6 +174,18 @@
       "fileName": "aceite-360.png"
     },
     {
+      "name": "recuperacao-publica",
+      "route": "/orcamento/recuperar/fixture-token",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "headings": 3,
+      "buttons": 6,
+      "text": "← Ver serviços\nRECUPERAÇÃO DE ORÇAMENTO\nCadastro de motor\n\nEste documento foi recuperado a partir do snapshot original.\n\n×\n⌕\nAnálise especializada necessária\n\nAinda podemos ajudar ",
+      "overflow": false,
+      "fileName": "recuperacao-publica-360.png"
+    },
+    {
       "name": "pagamento-publico",
       "route": "/pagamento/fixture-token",
       "width": 360,
@@ -174,6 +210,30 @@
       "fileName": "pagamento-360.png"
     },
     {
+      "name": "pagamento-pix",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=pix",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "headings": 3,
+      "buttons": 5,
+      "text": "Pagamento seguro · ambiente de teste\n1. Orçamento\n2. Contratação\n3. Pagamento\n\nPAGAMENTO\n\nCadastro de motor\nPedido OS-TEST-000001\nVeículo ABC1D23\nValor total\nR$ 1.275,80\n\nAmbiente ",
+      "overflow": false,
+      "fileName": "pagamento-pix-360.png"
+    },
+    {
+      "name": "pagamento-cartao",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=card",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "headings": 2,
+      "buttons": 2,
+      "text": "Pagamento seguro · ambiente de teste\n1. Orçamento\n2. Contratação\n3. Pagamento\n\nPAGAMENTO\n\nCadastro de motor\nPedido OS-TEST-000001\nVeículo ABC1D23\nValor total\nR$ 1.275,80\n\nAmbiente ",
+      "overflow": false,
+      "fileName": "pagamento-cartao-360.png"
+    },
+    {
       "name": "documentos",
       "route": "/cliente/pedido/fixture-order",
       "width": 360,
@@ -181,7 +241,7 @@
       "bodyWidth": 360,
       "headings": 6,
       "buttons": 9,
-      "text": "← Minhas regularizações\nRegularização\n\nPEDIDO OS-TEST-000001\n\nCadastro de motor\n\nVeículo ABC1D23\n\nAguardando documentos\nPagamento confirmado\nResumo\nDocumentos\n2\nAndamento\nMais\nResu",
+      "text": "← Minhas regularizações\nRegularização\n\nPEDIDO OS-TEST-000001\n\nCadastro de motor\n\nVeículo ABC1D23\n\nAguardando documentos\nPagamento confirmado\nResumo\nDocumentos\n2\nAndamento\nMais\nDocu",
       "overflow": false,
       "fileName": "documentos-360.png"
     },
@@ -265,7 +325,7 @@
       "bodyWidth": 360,
       "headings": 6,
       "buttons": 10,
-      "text": "← Meus serviços\nServiço\n\nPEDIDO OS-TEST-000001\n\nCadastro de motor\n\nVeículo ABC1D23\n\nAguardando documentos\nPagamento confirmado\nResumo\nDocumentos\n2\nAndamento\nMais\nResumo do pedido\nS",
+      "text": "← Meus serviços\nServiço\n\nPEDIDO OS-TEST-000001\n\nCadastro de motor\n\nVeículo ABC1D23\n\nAguardando documentos\nPagamento confirmado\nResumo\nDocumentos\n2\nAndamento\nMais\nDocumentos do serv",
       "overflow": false,
       "fileName": "parceiro-acompanhamento-360.png"
     },
@@ -316,6 +376,30 @@
       "text": "SERVIÇOS DOC MOTOR\n\nO que você precisa regularizar?\n\nEscolha seu serviço e consulte valores antes de criar uma conta.\n\nCadastro de motor\nIniciar regularização\nRegularizar suspensão",
       "overflow": false,
       "fileName": "catalogo-390.png"
+    },
+    {
+      "name": "parceiros",
+      "route": "/parceiros",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "headings": 13,
+      "buttons": 3,
+      "text": "Ir para meu painel\n\nPROGRAMA DE PARCEIROS\n\nSeus clientes. Seus honorários. Nossa tecnologia.\n\nOfereça serviços de documentação veicular aos seus clientes ou ganhe comissões compart",
+      "overflow": false,
+      "fileName": "parceiros-390.png"
+    },
+    {
+      "name": "area-parceiro",
+      "route": "/area-do-parceiro",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "headings": 1,
+      "buttons": 1,
+      "text": "DOC MOTOR\n\nAcesso não autorizado.\n\nSeu perfil não possui permissão para esta área.\n\nContinuar\n\nDoc Motor · Documentação Veicular",
+      "overflow": false,
+      "fileName": "area-parceiro-390.png"
     },
     {
       "name": "orcamento-motor",
@@ -438,6 +522,18 @@
       "fileName": "aceite-390.png"
     },
     {
+      "name": "recuperacao-publica",
+      "route": "/orcamento/recuperar/fixture-token",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "headings": 3,
+      "buttons": 6,
+      "text": "← Ver serviços\nRECUPERAÇÃO DE ORÇAMENTO\nCadastro de motor\n\nEste documento foi recuperado a partir do snapshot original.\n\n×\n⌕\nAnálise especializada necessária\n\nAinda podemos ajudar ",
+      "overflow": false,
+      "fileName": "recuperacao-publica-390.png"
+    },
+    {
       "name": "pagamento-publico",
       "route": "/pagamento/fixture-token",
       "width": 390,
@@ -462,6 +558,30 @@
       "fileName": "pagamento-390.png"
     },
     {
+      "name": "pagamento-pix",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=pix",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "headings": 3,
+      "buttons": 5,
+      "text": "Pagamento seguro · ambiente de teste\n1. Orçamento\n2. Contratação\n3. Pagamento\n\nPAGAMENTO\n\nCadastro de motor\nPedido OS-TEST-000001\nVeículo ABC1D23\nValor total\nR$ 1.275,80\n\nAmbiente ",
+      "overflow": false,
+      "fileName": "pagamento-pix-390.png"
+    },
+    {
+      "name": "pagamento-cartao",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=card",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "headings": 2,
+      "buttons": 2,
+      "text": "Pagamento seguro · ambiente de teste\n1. Orçamento\n2. Contratação\n3. Pagamento\n\nPAGAMENTO\n\nCadastro de motor\nPedido OS-TEST-000001\nVeículo ABC1D23\nValor total\nR$ 1.275,80\n\nAmbiente ",
+      "overflow": false,
+      "fileName": "pagamento-cartao-390.png"
+    },
+    {
       "name": "documentos",
       "route": "/cliente/pedido/fixture-order",
       "width": 390,
@@ -469,7 +589,7 @@
       "bodyWidth": 390,
       "headings": 6,
       "buttons": 9,
-      "text": "← Minhas regularizações\nRegularização\n\nPEDIDO OS-TEST-000001\n\nCadastro de motor\n\nVeículo ABC1D23\n\nAguardando documentos\nPagamento confirmado\nResumo\nDocumentos\n2\nAndamento\nMais\nResu",
+      "text": "← Minhas regularizações\nRegularização\n\nPEDIDO OS-TEST-000001\n\nCadastro de motor\n\nVeículo ABC1D23\n\nAguardando documentos\nPagamento confirmado\nResumo\nDocumentos\n2\nAndamento\nMais\nDocu",
       "overflow": false,
       "fileName": "documentos-390.png"
     },
@@ -553,7 +673,7 @@
       "bodyWidth": 390,
       "headings": 6,
       "buttons": 10,
-      "text": "← Meus serviços\nServiço\n\nPEDIDO OS-TEST-000001\n\nCadastro de motor\n\nVeículo ABC1D23\n\nAguardando documentos\nPagamento confirmado\nResumo\nDocumentos\n2\nAndamento\nMais\nResumo do pedido\nS",
+      "text": "← Meus serviços\nServiço\n\nPEDIDO OS-TEST-000001\n\nCadastro de motor\n\nVeículo ABC1D23\n\nAguardando documentos\nPagamento confirmado\nResumo\nDocumentos\n2\nAndamento\nMais\nDocumentos do serv",
       "overflow": false,
       "fileName": "parceiro-acompanhamento-390.png"
     },

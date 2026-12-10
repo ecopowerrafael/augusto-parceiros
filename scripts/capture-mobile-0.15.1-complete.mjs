@@ -25,8 +25,8 @@ const budget = { budget: { id: 'fixture-budget', status: 'AVAILABLE', commercial
 const wallet = { environment: 'TEST', period: { key: 'month', from: null, to: null, timeZone: 'America/Sao_Paulo' }, company: { name: 'Empresa Parceira Teste', role: 'OWNER' }, wallet: { balanceCents: 16000, reservedCents: 0, spendableCents: 16000 }, metrics: { earnedCents: 32000, walletCents: 16000, externalCents: 16000, withdrawnCents: 0, expectedCents: 0, contracted: 2, completed: 2, averageCents: 16000 }, monthly: [{ month: '2026-12', walletCents: 16000, externalCents: 16000 }], history: { items: [], page: 1, totalPages: 1, total: 0, kind: 'all' }, orders: [] }
 const withdrawals = { items: [{ id: 'fixture-withdrawal', amount_cents: 6000, status: 'REQUESTED', financial_environment: 'TEST', pix_key: 'fixture@example.test', pix_key_type: 'EMAIL', beneficiary_name: 'Empresa Parceira Teste', created_at: '2026-12-09T12:00:00.000Z' }], page: 1, totalPages: 1, total: 1, hasActive: true }
 const routes = [
-  ['home', '/'], ['catalogo', '/servicos'], ['orcamento-motor', '/orcamento/cadastro-de-motor'], ['orcamento-suspensao', '/orcamento/suspensao'], ['orcamento-modificacoes', '/orcamento/outras-modificacoes'], ['identificacao', '/cadastro-cliente'], ['cadastro-parceiro', '/cadastro-parceiro'], ['cadastro-representante', '/cadastro-representante'], ['termos', '/termos-de-uso'], ['login', '/login'],
-  ['resultado', '/cliente/orcamento/fixture-budget'], ['aceite', '/cliente/orcamento/revisar/fixture-budget'], ['pagamento-publico', '/pagamento/fixture-token'], ['pagamento', '/cliente/pedido/fixture-order/pagamento'], ['documentos', '/cliente/pedido/fixture-order'], ['cliente-pedidos', '/cliente/orcamentos'], ['cliente-acompanhamento', '/cliente/regularizacoes'],
+  ['home', '/'], ['catalogo', '/servicos'], ['parceiros', '/parceiros'], ['area-parceiro', '/area-do-parceiro'], ['orcamento-motor', '/orcamento/cadastro-de-motor'], ['orcamento-suspensao', '/orcamento/suspensao'], ['orcamento-modificacoes', '/orcamento/outras-modificacoes'], ['identificacao', '/cadastro-cliente'], ['cadastro-parceiro', '/cadastro-parceiro'], ['cadastro-representante', '/cadastro-representante'], ['termos', '/termos-de-uso'], ['login', '/login'],
+  ['resultado', '/cliente/orcamento/fixture-budget'], ['aceite', '/cliente/orcamento/revisar/fixture-budget'], ['recuperacao-publica', '/orcamento/recuperar/fixture-token'], ['pagamento-publico', '/pagamento/fixture-token'], ['pagamento', '/cliente/pedido/fixture-order/pagamento'], ['pagamento-pix', '/cliente/pedido/fixture-order/pagamento?state=pix'], ['pagamento-cartao', '/cliente/pedido/fixture-order/pagamento?state=card'], ['documentos', '/cliente/pedido/fixture-order'], ['cliente-pedidos', '/cliente/orcamentos'], ['cliente-acompanhamento', '/cliente/regularizacoes'],
   ['parceiro-painel', '/parceiro'], ['parceiro-orcamentos', '/parceiro/orcamentos'], ['parceiro-servicos', '/parceiro/servicos-contratados'], ['parceiro-carteira', '/parceiro/carteira'], ['parceiro-acompanhamento', '/parceiro/servico/fixture-order'], ['parceiro-divulgacao', '/parceiro/divulgacao'], ['representante-painel', '/representante'],
 ]
 const roleForPath = (route) => route.startsWith('/parceiro') ? 'PARTNER' : route.startsWith('/representante') ? 'REPRESENTATIVE' : route.startsWith('/cliente') ? 'CLIENT' : 'CLIENT'
@@ -42,8 +42,14 @@ try {
     if (requestPath === '/api/services/catalog') return json(route, catalog)
     if (requestPath === '/api/auth/me') return json(route, { user: users[roleForPath(new URL(page.url()).pathname)] })
     if (requestPath === '/api/auth/csrf') return json(route, { csrfToken: 'fixture-csrf-token' })
-    if (requestPath.startsWith('/api/orders/fixture-order')) return json(route, order)
+    if (requestPath.startsWith('/api/orders/fixture-order')) {
+      const state = new URL(page.url()).searchParams.get('state')
+      if (state === 'pix') return json(route, { ...order, order: { ...order.order, financialStatus: 'PENDING' }, payments: [{ id: 'fixture-payment', status: 'PENDING', method: 'PIX', pixQrCode: '00020126360014BR.GOV.BCB.PIX0114fixture@example' }] })
+      if (state === 'card') return json(route, { ...order, order: { ...order.order, financialStatus: 'PENDING' }, payments: [] })
+      return json(route, order)
+    }
     if (requestPath.startsWith('/api/budgets/id/')) return json(route, budget)
+    if (requestPath.startsWith('/api/budgets/public/')) return json(route, budget)
     if (requestPath === '/api/budgets') return json(route, { items: [{ id: 'fixture-budget', status: 'AVAILABLE', serviceName: 'Cadastro de motor', vehiclePlate: 'ABC1D23', linkedOrder: { id: 'fixture-order' } }] })
     if (requestPath.startsWith('/api/legal/')) return json(route, { version: 'fixture-v1' })
     if (requestPath === '/api/wallet/report') return json(route, wallet)
@@ -59,6 +65,14 @@ try {
     for (const [name, route] of routes) {
       await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' })
       await page.waitForTimeout(300)
+      if (name === 'documentos' || name === 'parceiro-acompanhamento') {
+        const documentsTab = page.getByRole('tab', { name: 'Documentos' })
+        if (await documentsTab.count()) await documentsTab.click()
+      }
+      if (name === 'pagamento-cartao') {
+        const cardTab = page.getByRole('button', { name: 'Cartão' })
+        if (await cardTab.count()) await cardTab.click()
+      }
       const metrics = await page.evaluate(() => ({ width: innerWidth, documentWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth, headings: document.querySelectorAll('h1,h2,h3').length, buttons: document.querySelectorAll('button,a.auth-button,.commercial-button,.dm-button').length, text: document.body.innerText.slice(0, 180) }))
       const fileName = `${name}-${width}.png`
       await page.screenshot({ path: path.join(outputDir, fileName), fullPage: true })
