@@ -4,8 +4,8 @@
 
 - A branch `feature/0-15-1-mobile-service-experience` adiciona primitives compartilhados de apresentação mobile e os aplica ao catálogo, orçamento, checkout, pedidos e acompanhamento, mantendo a lógica existente no backend e nos componentes de fluxo.
 - A modernização não altera OCR, OpenCV, captura, perfis, documentos, pagamentos, saques, comissões ou banco. Não houve SQL remoto, migration, Recovery ou pagamento real.
-- A validação visual local executou Chrome headless com fixtures HTTP fictícias nas larguras 320, 360, 375, 390, 412, 430, 768 e 1440px: 24 capturas de catálogo, acompanhamento e checkout, sem overflow horizontal. Autenticação real, MariaDB, Mercado Pago e documentos reais continuam pendentes; a dificuldade da CNH em imagem permanece fora do escopo.
-- Foram aprovados 37 testes direcionados, lint, branding guard, sintaxe Node.js do capturador e diff-check. Typecheck/build permanecem bloqueados por oito erros preexistentes de tipos Canvas em `src/orders/document-extraction.ts`, não alterado nesta versão.
+- A validação visual local executou Chrome headless com fixtures HTTP fictícias: o capturador original cobriu 24 capturas nas larguras 320, 360, 375, 390, 412, 430, 768 e 1440px; o capturador ampliado cobriu 24 rotas reais em 360 e 390px, totalizando 48 capturas adicionais, sem overflow horizontal. Autenticação real, MariaDB, Mercado Pago e documentos reais continuam pendentes; a dificuldade da CNH em imagem permanece fora do escopo.
+- Foram aprovados 55 testes direcionados em sete arquivos, lint, branding guard, sintaxe Node.js, typecheck, build e diff-check. O typecheck/build foi desbloqueado por correção mínima de união de tipos Canvas em `src/orders/document-extraction.ts`, sem alteração do comportamento do OCR. O build mantém apenas o aviso conhecido de chunks grandes.
 
 ## 0.15.0 — captura documental inteligente local
 
