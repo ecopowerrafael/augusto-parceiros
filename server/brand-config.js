@@ -83,7 +83,7 @@ export async function ensureBrandAssetsDirectory(environment = process.env) {
 export function validateBrandAsset({ type, body }) {
   const normalizedType = String(type || '').split(';')[0].toLowerCase()
   const buffer = Buffer.isBuffer(body) ? body : Buffer.alloc(0)
-  const signature = buffer.subarray(0, 12)
+  const signature = buffer.subarray(0, 8)
   const valid = (normalizedType === 'image/png' && signature.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
     (normalizedType === 'image/jpeg' && signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff) ||
     (normalizedType === 'image/webp' && buffer.subarray(0, 4).toString() === 'RIFF' && buffer.subarray(8, 12).toString() === 'WEBP')

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.2 — correção do upload de assets institucionais
+
+- Corrigida a validação de PNG completo no upload: a assinatura é comparada nos oito bytes oficiais, mantendo as validações de conteúdo, tipo e tamanho.
+- Mantidos JPEG e WebP, isolamento do diretório institucional, CSRF, autorização, auditoria e histórico de assets.
+- O painel de personalização utiliza melhor a largura desktop e apresenta prévias horizontais proporcionais, sem perder a responsividade.
+
 ## 0.16.1 — gerenciamento seguro de assets institucionais
 
 - O painel `/admin/personalizacao` passou a gerenciar individualmente logos, banners, favicon, ícones PWA e imagem de compartilhamento, com prévia, substituição, remoção do rascunho, restauração do padrão e reutilização do logo principal.

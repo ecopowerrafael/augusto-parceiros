@@ -1,6 +1,7 @@
-/* global Buffer */
+/* global Buffer, URL */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_BRAND_CONFIG, normalizeBrandConfig, resolveBrandAssetsDirectory, validateBrandAsset } from './brand-config.js'
+import { ASSET_SLOTS, DEFAULT_BRAND_CONFIG, normalizeBrandConfig, resolveBrandAssetsDirectory, validateBrandAsset } from './brand-config.js'
 
 describe('brand configuration', () => {
   it('uses the Doc Motor defaults when no persisted configuration exists', () => {
@@ -29,7 +30,17 @@ describe('brand configuration', () => {
   it('rejects public asset roots and validates raster content signatures', () => {
     expect(() => resolveBrandAssetsDirectory({ BRAND_ASSETS_DIR: 'C:/workspace/public/brand-assets' })).toThrow('BRAND_ASSET_STORAGE_INVALID')
     expect(() => validateBrandAsset({ type: 'image/png', body: Buffer.from('not-a-png') })).toThrow('BRAND_ASSET_INVALID')
-    expect(validateBrandAsset({ type: 'image/jpeg', body: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) })).toMatchObject({ type: 'image/jpeg', extension: 'jpg' })
+    const png = readFileSync(new URL('../public/icons/icon-maskable-192x192.png', import.meta.url))
+    expect(validateBrandAsset({ type: 'image/png', body: png })).toMatchObject({ type: 'image/png', extension: 'png' })
+    const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAH/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAEFAqf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/AYf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/AYf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAY/Aqf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/IV//2gAMAwEAAgADAAAAEP/EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQMBAT8QH//EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQIBAT8QH//EABQQAQAAAAAAAAAAAAAAAAAAABD/2gAIAQEAAT8QH//Z', 'base64')
+    expect(validateBrandAsset({ type: 'image/jpeg', body: jpeg })).toMatchObject({ type: 'image/jpeg', extension: 'jpg' })
+    const webp = Buffer.from('UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==', 'base64')
+    expect(validateBrandAsset({ type: 'image/webp', body: webp })).toMatchObject({ type: 'image/webp', extension: 'webp' })
     expect(() => validateBrandAsset({ type: 'image/svg+xml', body: Buffer.from('<svg />') })).toThrow('BRAND_ASSET_INVALID')
+  })
+
+  it('keeps every institutional slot mapped to a persisted configuration field', () => {
+    expect(Object.keys(ASSET_SLOTS)).toEqual(['logoPrimary', 'logoDark', 'logoFooter', 'heroDesktop', 'heroMobile', 'footerBanner', 'favicon', 'pwaIcon', 'pwaIconMaskable', 'socialImage'])
+    expect(Object.values(ASSET_SLOTS).every((slot) => typeof slot.field === 'string')).toBe(true)
   })
 })

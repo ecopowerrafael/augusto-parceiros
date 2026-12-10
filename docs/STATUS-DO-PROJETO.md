@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.16.2 — correção do upload de assets institucionais
+
+- Implementação na branch `fix/0-16-2-brand-asset-upload`, baseada no commit `4230ecc2ae54d79a3076e1d8a444e9a17acb222a`; sem merge, deploy ou alteração de banco.
+- Corrigida a comparação da assinatura PNG em `server/brand-config.js`, preservando validação binária de PNG/JPEG/WebP, limite de 5 MB, CSRF, autorização, isolamento e auditoria.
+- O painel usa a área desktop disponível com cartões e prévias horizontais proporcionais; o layout mobile permanece responsivo.
+
 ## 0.16.1 — assets institucionais por instalação
 
 - Implementação na branch `fix/0-16-1-brand-assets-management`; não integrada à `main` nem à `release/despachante-autos` e não publicada na Hostinger.
