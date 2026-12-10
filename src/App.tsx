@@ -1,6 +1,5 @@
 import { commercialCopy } from './commercial/commercial-copy'
 import { Component, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react'
-import { MobileServiceQuoteView } from './components/ui/DesignSystem'
 import { useIsMobile } from './mobile/components/MobileScreen'
 import { MobileQuoteScreen } from './mobile/screens/MobileQuoteScreen'
 
@@ -75,7 +74,7 @@ function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: 
   const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" mobilePresentation={isMobile} /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" mobilePresentation={isMobile} /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" mobilePresentation={isMobile} />
   const subtitle = serviceCode === 'OTHER_MODIFICATIONS' ? 'Informe as modificações realizadas e consulte a viabilidade da regularização.' : commercialCopy.subtitle
   if (isMobile) return <MobileQuoteScreen title={title} description={subtitle}>{form}</MobileQuoteScreen>
-  return <MobileServiceQuoteView title={title} description={subtitle}><div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><img src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="mobile-budget-form">{form}</div></main></div></MobileServiceQuoteView>
+  return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label="Doc Motor, início"><img src="/assets/brand/doc-motor-logo-retangular.png" alt="Doc Motor" /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="mobile-budget-form">{form}</div></main></div>
 }
 
 function App() {

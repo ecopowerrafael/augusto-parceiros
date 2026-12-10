@@ -35,4 +35,11 @@ describe('SuspensionForm — modificações adicionais', () => {
     expect(screen.getByLabelText('Conformidade da modificação 1')).toBeTruthy()
     expect(screen.getByText('Descreva a modificação *')).toBeTruthy()
   })
+
+  it('renderiza os campos obrigatórios publicados da suspensão', async () => {
+    render(<SuspensionForm apiBase="/api/public/suspension" />)
+    await screen.findByText('6. Outras modificações')
+    expect(screen.getByLabelText(/A modificação já foi realizada/)).toBeTruthy()
+    expect(screen.getByLabelText(/Já possui autorização prévia do Detran/)).toBeTruthy()
+  })
 })

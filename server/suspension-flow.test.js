@@ -32,6 +32,8 @@ describe('SUSPENSION_V1', () => {
   it('mantém definição própria, somente SP e outros estados, sem PBT', () => {
     const definition = suspensionFormDefinition(catalog)
     expect(definition.fields).toBe(SUSPENSION_FIELDS)
+    expect(definition.fields.map((field) => field.field_key)).toContain('suspension.already_done')
+    expect(definition.fields.map((field) => field.field_key)).toContain('suspension.prior_authorization')
     expect(definition.options['vehicle_target.state']).toEqual([{ value: 'SP', label: 'São Paulo' }, { value: 'OTHER_STATE', label: 'Outros estados' }])
     expect(definition.fields.some((field) => field.field_key === 'vehicle_target.pbt_kg')).toBe(false)
     expect(definition.options['suspension.type'].map((item) => item.label)).toEqual(['Fixa', 'Rosca', 'A ar', 'Kit Lift', 'Outra', 'Não sei informar'])

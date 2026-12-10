@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.4 — correções dos formulários de serviços
+
+- Removido o shell de orçamento mobile do caminho desktop, evitando que cabeçalho e seta móveis apareçam fora do container em motor, suspensão e demais modificações.
+- Restaurados na definição autoritativa da suspensão os campos obrigatórios sobre modificação já realizada e autorização prévia do Detran, com opções e validações preservadas.
+- Mantida a composição mobile compartilhada, agora com categoria/UF e tipo de alteração/tipo de suspensão organizados em grade responsiva.
+
 ## 0.15.3 — correção do cabeçalho desktop
 
 - Removido o wrapper de cabeçalho mobile do caminho desktop de acompanhamento; a composição mobile continua exclusiva do viewport móvel, inclusive para parceiros.

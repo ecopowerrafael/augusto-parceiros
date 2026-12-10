@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.15.4 — correções dos formulários de serviços
+
+- A rota pública de orçamento não renderiza mais `MobileServiceQuoteView` no desktop; o cabeçalho mobile permanece exclusivo de `MobileQuoteScreen` em viewport móvel.
+- `SUSPENSION_FIELDS` e `SUSPENSION_OPTIONS` voltaram a expor `suspension.already_done` e `suspension.prior_authorization`, evitando `REQUIRED_FIELD` sem controle correspondente no formulário.
+- A alteração é compartilhada por cadastro de motor, suspensão e outras modificações no mesmo ponto de composição, sem mudança de regras comerciais, financeiro, OCR, banco ou pagamentos.
+
 ## 0.15.3 — correção do cabeçalho desktop
 
 - A rota de acompanhamento renderiza diretamente a composição desktop e usa `MobileHeader` somente no ramo mobile. O cabeçalho “ACOMPANHAMENTO / Regularização” e a seta isolada não são mais emitidos fora do container desktop.
