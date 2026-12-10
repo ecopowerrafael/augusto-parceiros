@@ -48,7 +48,10 @@
 .dm-native-mobile .m-result-screen .m-header strong,
 .dm-native-mobile .m-result-screen .m-header a { color: #fff; }
 .dm-native-mobile .m-result-screen .m-hero-price { margin-top: 8px; padding: 0; border: 0; background: transparent; box-shadow: none; }
-.dm-native-mobile .m-result-screen .m-hero-price .m-money { color: #fff; }
+.dm-native-mobile .m-result-screen .m-hero-price,
+.dm-native-mobile .m-result-screen .m-hero-price span,
+.dm-native-mobile .m-result-screen .m-hero-price strong,
+.dm-native-mobile .m-result-screen .m-hero-price * { color: #fff !important; }
 .dm-native-mobile .m-result-screen .m-primary-button { margin-top: 0; }
 .dm-native-mobile .m-result-screen .m-secondary-actions { margin-top: 2px; }
 .dm-native-mobile .m-shared-document-panel { display: grid; gap: 12px; }
@@ -134,3 +137,45 @@
 .dm-native-mobile .m-payment-checkout-screen .checkout-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; font-size: 10px; }
 .dm-native-mobile .m-payment-checkout-screen .checkout-total { border-radius: 14px; }
 .dm-native-mobile .m-payment-checkout-screen .payment-method-selector { border-radius: 12px; }
+.dm-native-mobile [hidden] { display: none !important; }
+.dm-native-mobile .m-mobile-payment-view { min-height: 100%; background: var(--m-bg); }
+.dm-native-mobile .m-mobile-payment-hero { display: grid; gap: 7px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg,#1942e8,#1735a5); color: #fff; }
+.dm-native-mobile .m-mobile-payment-hero h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+.dm-native-mobile .m-mobile-payment-hero .m-caption { color: #e7edff; }
+.dm-native-mobile .m-mobile-payment-hero .m-vehicle-pill { width: fit-content; margin-top: 0; }
+.dm-native-mobile .m-payment-test-pill { padding: 3px 7px; border-radius: 99px; background: rgba(255,255,255,.16); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+.dm-native-mobile .m-payment-hero-rule { height: 1px; margin: 4px 0; background: rgba(255,255,255,.22); }
+.dm-native-mobile .m-mobile-payment-hero .m-money { color: #fff; }
+.dm-native-mobile .m-payment-test-notice { margin: 0; padding: 8px 10px; border-radius: 9px; background: #fff7e8; color: #92400e; font-size: 12px; }
+.dm-native-mobile .m-payment-feedback { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #edf2ff; color: var(--m-primary); font-size: 12px; }
+.dm-native-mobile .m-payment-feedback span { color: var(--m-muted); }
+.dm-native-mobile .m-payment-feedback-declined,
+.dm-native-mobile .m-payment-feedback-technical { background: #fff1f2; color: #b42318; }
+.dm-native-mobile .m-payment-methods { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.dm-native-mobile .m-payment-methods button { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 8px; min-height: 62px; padding: 10px 12px; border: 1px solid var(--m-border); border-radius: 14px; background: #fff; color: var(--m-primary); text-align: left; }
+.dm-native-mobile .m-payment-methods button svg { grid-row: 1 / span 2; }
+.dm-native-mobile .m-payment-methods button small { color: var(--m-muted); font-size: 11px; }
+.dm-native-mobile .m-payment-methods button.is-active { border-color: var(--m-primary); background: var(--m-primary-soft); box-shadow: 0 0 0 2px rgba(25,66,232,.08); }
+.dm-native-mobile .m-mobile-payment-panel { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--m-border); border-radius: 16px; background: #fff; }
+.dm-native-mobile .m-mobile-payment-panel h2 { margin: 0; font-size: 16px; }
+.dm-native-mobile .m-payment-status-compact { color: var(--m-muted); font-size: 12px; }
+.dm-native-mobile .m-payment-dot { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
+.dm-native-mobile .m-payment-instruction { margin: 0; color: var(--m-muted); font-size: 13px; }
+.dm-native-mobile .m-payment-qr { display: grid; place-items: center; min-height: 190px; padding: 8px; border-radius: 14px; background: #f8fafc; }
+.dm-native-mobile .m-payment-qr .pix-qr { display: block; width: min(190px, 100%); height: auto; aspect-ratio: 1; }
+.dm-native-mobile .m-payment-copy { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; }
+.dm-native-mobile .m-payment-disclosure { border-top: 1px solid var(--m-border); padding-top: 9px; }
+.dm-native-mobile .m-payment-disclosure summary { cursor: pointer; color: var(--m-primary); font-size: 12px; font-weight: 700; }
+.dm-native-mobile .m-payment-disclosure code { display: block; max-height: 90px; margin-top: 8px; overflow: auto; padding: 8px; border-radius: 8px; background: #f8fafc; color: var(--m-muted); font-size: 10px; word-break: break-all; }
+.dm-native-mobile .m-payment-expiry { color: var(--m-muted); font-size: 11px; }
+.dm-native-mobile .m-payment-details { display: grid; gap: 0; margin-top: 10px; }
+.dm-native-mobile .m-payment-details div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--m-border); font-size: 12px; }
+.dm-native-mobile .m-payment-details div:last-child { border-bottom: 0; }
+.dm-native-mobile .m-payment-details strong { white-space: nowrap; }
+.dm-native-mobile .m-payment-provider { display: flex; align-items: center; gap: 9px; margin-top: 9px; }
+.dm-native-mobile .m-payment-provider-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #009ee3; color: #fff; font-size: 12px; font-weight: 800; }
+.dm-native-mobile .m-payment-provider div { display: grid; gap: 1px; }
+.dm-native-mobile .m-payment-provider small { color: var(--m-muted); font-size: 11px; }
+.dm-native-mobile .m-order-tracking-screen { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+.dm-native-mobile .m-order-tracking-screen .m-mobile-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; }
+body .dm-native-mobile .m-result-screen .m-hero .m-hero-price strong.m-money { color: #fff !important; }

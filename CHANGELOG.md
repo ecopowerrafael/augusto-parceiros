@@ -12,6 +12,7 @@
 - Integrada a referência visual em `docs/design/mobile-reference/` às composições reais de orçamento e documentos: o formulário de motor usa os campos/handlers existentes, o acompanhamento documental ganhou hero/progresso/abas e o bottom sheet mantém câmera, galeria e arquivos separados.
 - Refinada a expansão da jornada: orçamento sem banner introdutório, resultado com valor diretamente no card azul e CTA prioritário, títulos documentais legíveis, checkout e pagamento confirmado em composições próprias e acompanhamento com resumo, documentos, andamento e opções.
 - Capturas finais em `docs/homologacao/0.15.2-final-compare/` cobrem nove rotas reais com fixtures, viewport `390x844` e largura sem overflow; não substituem homologação com autenticação, MariaDB ou Hostinger.
+- Refinamento final: resultado mantém valor e CTA em hierarquia de destaque, checkout Pix usa composição mobile compacta, pagamento confirmado prioriza o envio documental e as abas do acompanhamento exibem painéis independentes. A evidência atualizada está em `docs/homologacao/0.15.2-final-compare-v2/`.
 
 
 ## 0.15.1 — experiência mobile de serviços

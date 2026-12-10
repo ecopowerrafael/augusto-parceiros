@@ -1,0 +1,199 @@
+{
+  "baseUrl": "http://127.0.0.1:51777",
+  "viewportHeights": [
+    844
+  ],
+  "widths": [
+    390,
+    360
+  ],
+  "routes": [
+    {
+      "name": "resultado",
+      "route": "/cliente/orcamento/fixture-budget",
+      "fileName": "resultado-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "visibleOrderSections": 0,
+      "verifyButtons": 0,
+      "resultPrice": {
+        "className": "m-money",
+        "color": "rgb(255, 255, 255)",
+        "parent": "m-hero-price",
+        "ancestors": [
+          "m-hero",
+          "m-content",
+          "dm-native-mobile m-result-screen"
+        ]
+      },
+      "overflow": false
+    },
+    {
+      "name": "checkout-pix",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=pix",
+      "fileName": "checkout-pix-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "visibleOrderSections": 0,
+      "verifyButtons": 1,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "pagamento-confirmado",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=paid",
+      "fileName": "pagamento-confirmado-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "visibleOrderSections": 0,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "acompanhamento-resumo",
+      "route": "/cliente/pedido/fixture-order",
+      "fileName": "acompanhamento-resumo-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "visibleOrderSections": 1,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "acompanhamento-documentos",
+      "route": "/cliente/pedido/fixture-order#documentos",
+      "fileName": "acompanhamento-documentos-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "visibleOrderSections": 1,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "acompanhamento-andamento",
+      "route": "/cliente/pedido/fixture-order#andamento",
+      "fileName": "acompanhamento-andamento-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "visibleOrderSections": 1,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "acompanhamento-mais",
+      "route": "/cliente/pedido/fixture-order#mais",
+      "fileName": "acompanhamento-mais-390.png",
+      "width": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390,
+      "visibleOrderSections": 1,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "resultado",
+      "route": "/cliente/orcamento/fixture-budget",
+      "fileName": "resultado-360.png",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "visibleOrderSections": 0,
+      "verifyButtons": 0,
+      "resultPrice": {
+        "className": "m-money",
+        "color": "rgb(255, 255, 255)",
+        "parent": "m-hero-price",
+        "ancestors": [
+          "m-hero",
+          "m-content",
+          "dm-native-mobile m-result-screen"
+        ]
+      },
+      "overflow": false
+    },
+    {
+      "name": "checkout-pix",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=pix",
+      "fileName": "checkout-pix-360.png",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "visibleOrderSections": 0,
+      "verifyButtons": 1,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "pagamento-confirmado",
+      "route": "/cliente/pedido/fixture-order/pagamento?state=paid",
+      "fileName": "pagamento-confirmado-360.png",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "visibleOrderSections": 0,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "acompanhamento-resumo",
+      "route": "/cliente/pedido/fixture-order",
+      "fileName": "acompanhamento-resumo-360.png",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "visibleOrderSections": 1,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "acompanhamento-documentos",
+      "route": "/cliente/pedido/fixture-order#documentos",
+      "fileName": "acompanhamento-documentos-360.png",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "visibleOrderSections": 1,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "acompanhamento-andamento",
+      "route": "/cliente/pedido/fixture-order#andamento",
+      "fileName": "acompanhamento-andamento-360.png",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "visibleOrderSections": 1,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    },
+    {
+      "name": "acompanhamento-mais",
+      "route": "/cliente/pedido/fixture-order#mais",
+      "fileName": "acompanhamento-mais-360.png",
+      "width": 360,
+      "documentWidth": 360,
+      "bodyWidth": 360,
+      "visibleOrderSections": 1,
+      "verifyButtons": 0,
+      "resultPrice": null,
+      "overflow": false
+    }
+  ],
+  "fixturesOnly": true
+}
