@@ -18,6 +18,14 @@ const publicBudgetSchema = z.object({
 const id = () => randomUUID()
 const publicToken = () => randomBytes(32).toString('base64url')
 const tokenHash = (value) => createHash('sha256').update(String(value)).digest('hex')
+const SUSPENSION_PRIOR_AUTHORIZATION = 'suspension.prior_authorization'
+const canonicalBudgetAnswers = (serviceCode, answers) => String(serviceCode).toUpperCase() === 'LOWERED_SUSPENSION' ? { ...answers, [SUSPENSION_PRIOR_AUTHORIZATION]: 'NO' } : answers
+const persistedBudgetAnswers = (serviceCode, answers) => {
+  if (String(serviceCode).toUpperCase() !== 'LOWERED_SUSPENSION') return answers
+  const persisted = { ...answers }
+  delete persisted[SUSPENSION_PRIOR_AUTHORIZATION]
+  return persisted
+}
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const jsonParse = (value, fallback = null) => {
   if (value === null || value === undefined) return fallback
@@ -147,7 +155,8 @@ async function assertBudgetActor(pool, user) {
 }
 
 async function createBudget({ pool, serviceCode, answers, request, revisedFromId = null }) {
-  const parsed = simulationRequestSchema.safeParse({ answers, fixtureContext: {} })
+  const effectiveAnswers = canonicalBudgetAnswers(serviceCode, answers)
+  const parsed = simulationRequestSchema.safeParse({ answers: effectiveAnswers, fixtureContext: {} })
   if (!parsed.success) throw Object.assign(new Error('INVALID_SIMULATION_INPUT'), { code: 'INVALID_SIMULATION_INPUT', details: parsed.error.issues })
   const loaded = await loadPublicVersion(pool, serviceCode, request.auth?.user?.role || 'PUBLIC')
   if (!loaded) throw Object.assign(new Error('SERVICE_NOT_AVAILABLE'), { code: 'SERVICE_NOT_AVAILABLE' })
@@ -192,7 +201,7 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
       budgetId, formatted, tokenHash(rawToken), loaded.service.id, loaded.service.version_id, serviceCode, loaded.service.name, source,
       user?.role === 'CLIENT' ? user.id : null, companyId, user?.role === 'PARTNER' ? user.id : null, now, validUntil,
       result.commercial_available ? 'AVAILABLE' : 'ANALYSIS_REQUIRED', technicalStatus(result), answers['vehicle_target.plate'] ? String(answers['vehicle_target.plate']).slice(0, 16) : null,
-      JSON.stringify(parsed.data.answers), JSON.stringify({ ...result, fields: loaded.editor.fields }), JSON.stringify(pricing), JSON.stringify(commissionSnapshot), JSON.stringify(result.documents || []), JSON.stringify(result.reasons || []), result.total_cents, String(simulation.version || ''), revisedFromId,
+      JSON.stringify(persistedBudgetAnswers(serviceCode, parsed.data.answers)), JSON.stringify({ ...result, fields: loaded.editor.fields }), JSON.stringify(pricing), JSON.stringify(commissionSnapshot), JSON.stringify(result.documents || []), JSON.stringify(result.reasons || []), result.total_cents, String(simulation.version || ''), revisedFromId,
     ])
     await connection.execute('INSERT INTO budget_public_tokens (id, budget_id, token_hash) VALUES (?, ?, ?)', [id(), budgetId, tokenHash(rawToken)])
     await writeAuditWithExecutor(connection, user?.id || null, 'BUDGET_CREATED', 'budget', budgetId, { source, serviceCode, commercialNumber: formatted, technicalStatus: technicalStatus(result) })

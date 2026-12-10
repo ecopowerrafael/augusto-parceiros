@@ -161,6 +161,13 @@ describe('orçamentos persistentes', () => {
     expect(created.budget.commercialNumber).toBe(created.commercialNumber)
   })
 
+  it('usa a premissa de suspensão apenas na avaliação e não a grava como declaração do cliente', async () => {
+    await createBudget({ pool: { execute }, serviceCode: 'LOWERED_SUSPENSION', answers: { 'vehicle_target.plate': 'AAA1234', 'suspension.prior_authorization': 'YES' }, request: { ip: '127.0.0.1' } })
+    const insert = execute.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO budgets'))
+    const inputSnapshot = JSON.parse(String(insert?.[1][16]))
+    expect(inputSnapshot).not.toHaveProperty('suspension.prior_authorization')
+  })
+
   it('exige confirmação explícita antes de vincular orçamento pendente', async () => {
     const response = await invokeBudgetRoute('POST', `/${pendingToken}/claim`)
     expect(response.status).toBe(400)
