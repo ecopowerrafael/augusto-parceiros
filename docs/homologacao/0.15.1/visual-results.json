@@ -1,0 +1,218 @@
+[
+  {
+    "route": "/servicos",
+    "width": 320,
+    "documentWidth": 320,
+    "bodyWidth": 320,
+    "headings": 5,
+    "buttons": 5,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order",
+    "width": 320,
+    "documentWidth": 320,
+    "bodyWidth": 320,
+    "headings": 6,
+    "buttons": 9,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order/pagamento",
+    "width": 320,
+    "documentWidth": 320,
+    "bodyWidth": 320,
+    "headings": 3,
+    "buttons": 1,
+    "overflow": false
+  },
+  {
+    "route": "/servicos",
+    "width": 360,
+    "documentWidth": 360,
+    "bodyWidth": 360,
+    "headings": 5,
+    "buttons": 5,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order",
+    "width": 360,
+    "documentWidth": 360,
+    "bodyWidth": 360,
+    "headings": 6,
+    "buttons": 9,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order/pagamento",
+    "width": 360,
+    "documentWidth": 360,
+    "bodyWidth": 360,
+    "headings": 3,
+    "buttons": 1,
+    "overflow": false
+  },
+  {
+    "route": "/servicos",
+    "width": 375,
+    "documentWidth": 375,
+    "bodyWidth": 375,
+    "headings": 5,
+    "buttons": 5,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order",
+    "width": 375,
+    "documentWidth": 375,
+    "bodyWidth": 375,
+    "headings": 6,
+    "buttons": 9,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order/pagamento",
+    "width": 375,
+    "documentWidth": 375,
+    "bodyWidth": 375,
+    "headings": 3,
+    "buttons": 1,
+    "overflow": false
+  },
+  {
+    "route": "/servicos",
+    "width": 390,
+    "documentWidth": 390,
+    "bodyWidth": 390,
+    "headings": 5,
+    "buttons": 5,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order",
+    "width": 390,
+    "documentWidth": 390,
+    "bodyWidth": 390,
+    "headings": 6,
+    "buttons": 9,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order/pagamento",
+    "width": 390,
+    "documentWidth": 390,
+    "bodyWidth": 390,
+    "headings": 3,
+    "buttons": 1,
+    "overflow": false
+  },
+  {
+    "route": "/servicos",
+    "width": 412,
+    "documentWidth": 412,
+    "bodyWidth": 412,
+    "headings": 5,
+    "buttons": 5,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order",
+    "width": 412,
+    "documentWidth": 412,
+    "bodyWidth": 412,
+    "headings": 6,
+    "buttons": 9,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order/pagamento",
+    "width": 412,
+    "documentWidth": 412,
+    "bodyWidth": 412,
+    "headings": 3,
+    "buttons": 1,
+    "overflow": false
+  },
+  {
+    "route": "/servicos",
+    "width": 430,
+    "documentWidth": 430,
+    "bodyWidth": 430,
+    "headings": 5,
+    "buttons": 5,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order",
+    "width": 430,
+    "documentWidth": 430,
+    "bodyWidth": 430,
+    "headings": 6,
+    "buttons": 9,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order/pagamento",
+    "width": 430,
+    "documentWidth": 430,
+    "bodyWidth": 430,
+    "headings": 3,
+    "buttons": 1,
+    "overflow": false
+  },
+  {
+    "route": "/servicos",
+    "width": 768,
+    "documentWidth": 768,
+    "bodyWidth": 768,
+    "headings": 5,
+    "buttons": 5,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order",
+    "width": 768,
+    "documentWidth": 768,
+    "bodyWidth": 768,
+    "headings": 6,
+    "buttons": 9,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order/pagamento",
+    "width": 768,
+    "documentWidth": 768,
+    "bodyWidth": 768,
+    "headings": 3,
+    "buttons": 1,
+    "overflow": false
+  },
+  {
+    "route": "/servicos",
+    "width": 1440,
+    "documentWidth": 1440,
+    "bodyWidth": 1440,
+    "headings": 5,
+    "buttons": 5,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order",
+    "width": 1440,
+    "documentWidth": 1440,
+    "bodyWidth": 1440,
+    "headings": 6,
+    "buttons": 9,
+    "overflow": false
+  },
+  {
+    "route": "/cliente/pedido/fixture-order/pagamento",
+    "width": 1440,
+    "documentWidth": 1440,
+    "bodyWidth": 1440,
+    "headings": 3,
+    "buttons": 1,
+    "overflow": false
+  }
+]

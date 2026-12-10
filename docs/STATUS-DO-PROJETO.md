@@ -4,7 +4,7 @@
 
 - A branch `feature/0-15-1-mobile-service-experience` adiciona primitives compartilhados de apresentação mobile e os aplica ao catálogo, orçamento, checkout, pedidos e acompanhamento, mantendo a lógica existente no backend e nos componentes de fluxo.
 - A modernização não altera OCR, OpenCV, captura, perfis, documentos, pagamentos, saques, comissões ou banco. Não houve SQL remoto, migration, Recovery ou pagamento real.
-- A validação visual autenticada nos widths móveis previstos permanece pendente até execução com Chrome/Playwright e fixtures; a dificuldade da CNH em imagem observada na 0.15.0 permanece fora do escopo.
+- A validação visual local executou Chrome headless com fixtures HTTP fictícias nas larguras 320, 360, 375, 390, 412, 430, 768 e 1440px: 24 capturas de catálogo, acompanhamento e checkout, sem overflow horizontal. Autenticação real, MariaDB, Mercado Pago e documentos reais continuam pendentes; a dificuldade da CNH em imagem permanece fora do escopo.
 
 ## 0.15.0 — captura documental inteligente local
 
