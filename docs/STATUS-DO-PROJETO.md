@@ -5,6 +5,7 @@
 - Branch `fix/0-15-2-native-mobile-service-experience`: as rotas reais passaram a compartilhar composições de orçamento, resultado, contratação, checkout, pagamento e acompanhamento, com CSS mobile estrutural e preservação da lógica existente.
 - A captura documental permanece no extrator e no `DocumentCapture` existentes; não houve SQL, migration, Recovery, pagamento real, alteração de OCR, financeiro, perfis ou documentos históricos.
 - A validação visual comparativa e a homologação online ainda são pendências desta branch; capturas e métricas devem ser registradas em `docs/homologacao/0.15.2/` antes da publicação da branch.
+- A revisão estrutural criou a camada própria `src/mobile` para orçamento, resultado e documentos. Quatro testes novos da camada passaram; a captura visual adicional foi tentada com Playwright, mas o Vite local não respondeu ao navegador/HTTP e isso permanece como limitação explícita.
 
 ## 0.15.1 — experiência mobile de serviços
 

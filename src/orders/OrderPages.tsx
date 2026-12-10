@@ -11,6 +11,8 @@ import { isSessionRequired, SessionRequiredNotice, sessionMessage } from '../aut
 import { ClientOrderAddressPanel, OperationalDocumentsClientPanel } from './OperationalDocumentsClientPanel'
 import { MobileBottomNavigation } from '../auth/MobileApp'
 import { MobileCheckoutView, MobileContractReviewView, MobileOrderDetailsView, MobileOrderTimeline, MobilePriceSummary, MobileStatusBadge } from '../components/ui/DesignSystem'
+import { useIsMobile } from '../mobile/components/MobileScreen'
+import { MobileDocumentsScreen } from '../mobile/screens/MobileDocumentsScreen'
 
 type PricingItem = { name?: string; label?: string; total_cents?: number; amount_cents?: number }
 type Budget = { id: string; commercialNumber: string; serviceName: string; vehiclePlate?: string; totalCents: number; issuedAt?: string; validUntil: string; status: string; pricingSnapshot?: { items?: PricingItem[] }; partnerFinancial?: { grossCommercialCents?: number; partnerHonorariaCents?: number; platformDueCents?: number; externallyRetainedCents?: number } }
@@ -89,6 +91,8 @@ function OrderTrackingPageContent({ orderId, partnerMode = false }: { orderId: s
 }
 
 export function OrderTrackingPage({ orderId, partnerMode = false }: { orderId: string; partnerMode?: boolean; showDocuments?: boolean }) {
+  const isMobile = useIsMobile()
+  if (isMobile) return <MobileDocumentsScreen orderId={orderId} partnerMode={partnerMode} />
   return <MobileOrderDetailsView title="Regularização"><OrderTrackingPageContent orderId={orderId} partnerMode={partnerMode} /></MobileOrderDetailsView>
 }
 

@@ -12,7 +12,7 @@ type Definition = { fields: MotorField[]; options: Record<string, Option[]>; ser
 type PowerOption = { fuel: string | null; value: number; reference?: boolean }
 type VehicleIdentity = { brand?: string | null; model?: string | null; version?: string | null; year?: number | null; model_year?: number | null; color?: string | null; transmission?: string | null }
 type Issue = { field?: string; message?: string }
-type Props = { apiBase: '/api/admin/motor' | '/api/partner/motor' | '/api/public/motor'; title?: string; presentationMode?: PresentationMode }
+type Props = { apiBase: '/api/admin/motor' | '/api/partner/motor' | '/api/public/motor'; title?: string; presentationMode?: PresentationMode; mobilePresentation?: boolean }
 
 const csrf = () => sessionStorage.getItem('doc_motor_csrf') || ''
 const request = async <T,>(path: string, options: RequestInit = {}) => {
@@ -42,7 +42,8 @@ export const fieldIsVisible = (field: MotorField, values: Record<string, unknown
   return false
 }
 
-export function MotorForm({ apiBase, title = 'Regularização de motor', presentationMode = 'budget' }: Props) {
+export function MotorForm({ apiBase, title = 'Regularização de motor', presentationMode = 'budget', mobilePresentation = false }: Props) {
+  void mobilePresentation
   const [definition, setDefinition] = useState<Definition | null>(null)
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [result, setResult] = useState<Record<string, unknown> | null>(null)

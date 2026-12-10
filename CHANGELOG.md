@@ -2,6 +2,8 @@
 
 ## 0.15.2 — experiência mobile nativa por jornada
 
+- Reestruturadas as três superfícies piloto com componentes próprios em `src/mobile`: orçamento, resultado e acompanhamento documental; não há DOM desktop ativo no viewport mobile.
+- A jornada documental mobile usa cards de pendência/recebimento, resumo de endereço, tabs de andamento e bottom sheet acessível para câmera, galeria e arquivos, mantendo upload, CSRF, autorização e endpoint existentes.
 - Reestruturadas as superfícies reais de orçamento, resultado, contratação, checkout e acompanhamento com composições mobile compartilhadas, mantendo estado, APIs, validações e regras de negócio existentes.
 - A jornada documental usa cards compactos e o mesmo painel para CLIENT, PARTNER e colaboradores autorizados; o upload continua local e protegido, sem novo sistema de armazenamento.
 - Corrigida a duplicidade visual de “Verificar pagamento” quando já existe uma tentativa Pix ativa. OCR/OpenCV, pagamentos, documentos, perfis e desktop permanecem sem alteração funcional.

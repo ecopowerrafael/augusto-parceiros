@@ -9,11 +9,12 @@ import { requestPublicBudget } from '../budgets/public-budget-api'
 type Option = { value: string; label: string }
 type Field = { field_key: string; label: string }
 type Definition = { fields: Field[]; options: Record<string, Option[]>; service: { name: string }; modificationCatalog: ModificationCatalogItem[]; allowedAdditionalCodes?: string[] }
-type Props = { apiBase: '/api/admin/modifications' | '/api/partner/modifications' | '/api/public/modifications'; title?: string; presentationMode?: PresentationMode }
+type Props = { apiBase: '/api/admin/modifications' | '/api/partner/modifications' | '/api/public/modifications'; title?: string; presentationMode?: PresentationMode; mobilePresentation?: boolean }
 const csrf = () => sessionStorage.getItem('doc_motor_csrf') || ''
 const request = async <T,>(path: string, options: RequestInit = {}) => { const response = await fetch(path, { ...options, credentials: 'include', headers: { 'Content-Type': 'application/json', ...(csrf() ? { 'X-CSRF-Token': csrf() } : {}) } }); const body = await response.json().catch(() => ({})) as T & { error?: string; details?: unknown }; if (!response.ok) { const error = new Error(friendlyApiMessage(body.error, response.status)) as Error & { details?: unknown; code?: string }; error.code = body.error; error.details = body.details; throw error }; return body }
 
-export function ModificationsForm({ apiBase, title = 'Outras modificações', presentationMode = 'budget' }: Props) {
+export function ModificationsForm({ apiBase, title = 'Outras modificações', presentationMode = 'budget', mobilePresentation = false }: Props) {
+  void mobilePresentation
   const initialCode = new URLSearchParams(window.location.search).get('modification')?.toUpperCase() === 'WHEELS_TIRES' ? 'WHEELS_TIRES' : ''
   const [definition, setDefinition] = useState<Definition | null>(null); const [answers, setAnswers] = useState<Record<string, unknown>>({ 'modifications.additional': [{ id: crypto.randomUUID(), code: initialCode, description: '', compliance: '' }] }); const [result, setResult] = useState<Record<string, unknown> | null>(null); const [error, setError] = useState(''); const [issues, setIssues] = useState<ModificationIssue[]>([]); const [processing, setProcessing] = useState(false)
   useEffect(() => { void request<Definition>(`${apiBase}/definition`).then(setDefinition).catch((err) => setError(err instanceof Error ? err.message : 'Não foi possível carregar o formulário.')) }, [apiBase])
