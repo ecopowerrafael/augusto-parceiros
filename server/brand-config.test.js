@@ -1,5 +1,6 @@
+/* global Buffer */
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_BRAND_CONFIG, normalizeBrandConfig } from './brand-config.js'
+import { DEFAULT_BRAND_CONFIG, normalizeBrandConfig, resolveBrandAssetsDirectory, validateBrandAsset } from './brand-config.js'
 
 describe('brand configuration', () => {
   it('uses the Doc Motor defaults when no persisted configuration exists', () => {
@@ -18,5 +19,17 @@ describe('brand configuration', () => {
     const brand = normalizeBrandConfig({ home: { ctaPath: '/servicos?brand=demo', featuredServiceCodes: ['MOTOR_V1', 2, '<script>'] } })
     expect(brand.home.ctaPath).toBe('/servicos?brand=demo')
     expect(brand.home.featuredServiceCodes).toEqual(['MOTOR_V1'])
+  })
+
+  it('resolves explicit assets before the private documents fallback', () => {
+    expect(resolveBrandAssetsDirectory({ BRAND_ASSETS_DIR: 'C:/brands/current', PRIVATE_DOCUMENTS_DIR: 'C:/private-documents', APP_ENV: 'staging' })).toBe('C:\\brands\\current')
+    expect(resolveBrandAssetsDirectory({ PRIVATE_DOCUMENTS_DIR: 'C:/private-documents', APP_ENV: 'staging' })).toBe('C:\\private-documents\\brand-assets')
+  })
+
+  it('rejects public asset roots and validates raster content signatures', () => {
+    expect(() => resolveBrandAssetsDirectory({ BRAND_ASSETS_DIR: 'C:/workspace/public/brand-assets' })).toThrow('BRAND_ASSET_STORAGE_INVALID')
+    expect(() => validateBrandAsset({ type: 'image/png', body: Buffer.from('not-a-png') })).toThrow('BRAND_ASSET_INVALID')
+    expect(validateBrandAsset({ type: 'image/jpeg', body: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) })).toMatchObject({ type: 'image/jpeg', extension: 'jpg' })
+    expect(() => validateBrandAsset({ type: 'image/svg+xml', body: Buffer.from('<svg />') })).toThrow('BRAND_ASSET_INVALID')
   })
 })

@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.16.1 — assets institucionais por instalação
+
+- Implementação na branch `fix/0-16-1-brand-assets-management`; não integrada à `main` nem à `release/despachante-autos` e não publicada na Hostinger.
+- A central `/admin/personalizacao` agora associa individualmente logo principal, logo escuro, logo de rodapé, heroes desktop/mobile, banner de rodapé, favicon, ícones PWA e imagem SEO. O fluxo mantém rascunho, publicação, versionamento e auditoria da Migration 035.
+- O armazenamento resolve `BRAND_ASSETS_DIR`, depois `PRIVATE_DOCUMENTS_DIR/brand-assets`, e só usa `.brand-assets` em desenvolvimento. O endpoint público serve exclusivamente esse diretório; novos uploads raster têm validação de assinatura e não há exclusão física de arquivos referenciados por históricos.
+- Testes locais finais: 5 testes direcionados de marca aprovados, typecheck, lint, build, branding guard e `git diff --check` aprovados; o build mantém apenas o aviso existente de chunks grandes. Persistência após reinicialização, permissões reais e isolamento entre instalações permanecem dependentes da homologação na Hostinger.
+
 ## 0.16.0 — plataforma multimarcas
 
 - Implementação local na branch `feature/0-16-0-multi-brand-platform`; não integrada à `main` e não publicada na Hostinger.

@@ -5,6 +5,7 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
+import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
 
 export const DEFAULT_BRAND_CONFIG = Object.freeze({
   siteName: 'Doc Motor',
@@ -14,8 +15,13 @@ export const DEFAULT_BRAND_CONFIG = Object.freeze({
   logoPrimary: '/assets/brand/doc-motor-logo-retangular.png',
   logoDark: '/assets/brand/doc-motor-logo-retangular.png',
   logoFooter: '/assets/brand/doc-motor-logo-retangular.png',
+  heroDesktop: '',
+  heroMobile: '',
+  footerBanner: '',
   favicon: '/icons/favicon-32x32.png',
   pwaIcon: '/icons/icon-192x192.png',
+  pwaIconMaskable: '',
+  socialImage: '',
   colors: { primary: '#1942E8', secondary: '#102A72', accent: '#7AA7FF', background: '#F4F4F1' },
   fontFamily: 'system',
   home: { title: 'Regularize seu veículo com segurança.', subtitle: 'Consulte valores, contrate online e acompanhe sua regularização.', ctaLabel: 'Conheça nossos serviços', ctaPath: '/servicos', featuredServiceCodes: [], visibleSections: { services: true, faq: true, contact: true } },
@@ -27,9 +33,69 @@ export const DEFAULT_BRAND_CONFIG = Object.freeze({
 const PUBLIC_PATH = /^(?:\/assets\/brand(?:-config)?\/|\/icons\/|\/api\/brand-assets\/)[A-Za-z0-9._/-]+$/
 const HEX = /^#[0-9A-Fa-f]{6}$/
 const INTERNAL_PATH = /^\/(?!\/)[A-Za-z0-9_/?=&%.-]*$/
+const ASSET_SLOTS = Object.freeze({
+  logoPrimary: { field: 'logoPrimary', label: 'Logo principal' },
+  logoDark: { field: 'logoDark', label: 'Logo para fundo escuro' },
+  logoFooter: { field: 'logoFooter', label: 'Logo de rodapé' },
+  heroDesktop: { field: 'heroDesktop', label: 'Banner Hero desktop' },
+  heroMobile: { field: 'heroMobile', label: 'Banner Hero mobile' },
+  footerBanner: { field: 'footerBanner', label: 'Banner de rodapé' },
+  favicon: { field: 'favicon', label: 'Favicon' },
+  pwaIcon: { field: 'pwaIcon', label: 'Ícone PWA' },
+  pwaIconMaskable: { field: 'pwaIconMaskable', label: 'Ícone PWA adaptável' },
+  socialImage: { field: 'socialImage', label: 'Imagem de compartilhamento SEO' },
+})
+const IMAGE_TYPES = Object.freeze({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })
 const text = (value, fallback, max = 180) => typeof value === 'string' ? value.trim().slice(0, max) || fallback : fallback
-const publicPath = (value, fallback) => typeof value === 'string' && PUBLIC_PATH.test(value) ? value : fallback
+const publicPath = (value, fallback) => value === '' ? '' : (typeof value === 'string' && PUBLIC_PATH.test(value) ? value : fallback)
 const color = (value, fallback) => typeof value === 'string' && HEX.test(value) ? value.toUpperCase() : fallback
+
+function invalidBrandAsset(code = 'BRAND_ASSET_STORAGE_INVALID') { return Object.assign(new Error(code), { code }) }
+
+function safeAssetRoot(root) {
+  const resolved = path.resolve(root)
+  const forbidden = [path.resolve(process.cwd(), 'dist'), path.resolve(process.cwd(), 'public'), path.resolve(process.cwd(), 'public_html')]
+  if (forbidden.some((item) => resolved === item || resolved.startsWith(`${item}${path.sep}`))) throw invalidBrandAsset('BRAND_ASSET_STORAGE_INVALID')
+  const segments = resolved.split(/[\\/]+/).filter(Boolean).map((segment) => segment.toLowerCase())
+  if (segments.some((segment) => ['dist', 'public', 'public_html'].includes(segment))) throw invalidBrandAsset('BRAND_ASSET_STORAGE_INVALID')
+  return resolved
+}
+
+export function resolveBrandAssetsDirectory(environment = process.env) {
+  const explicit = String(environment.BRAND_ASSETS_DIR || '').trim()
+  if (explicit) {
+    if (!path.isAbsolute(explicit)) throw invalidBrandAsset('BRAND_ASSET_STORAGE_PATH_INVALID')
+    return safeAssetRoot(explicit)
+  }
+  const privateRoot = String(environment.PRIVATE_DOCUMENTS_DIR || '').trim()
+  if (privateRoot) return safeAssetRoot(path.join(privateDocumentsRoot(environment), 'brand-assets'))
+  if (['staging', 'production'].includes(String(environment.APP_ENV || '').toLowerCase())) return safeAssetRoot(path.join(privateDocumentsRoot(environment), 'brand-assets'))
+  return safeAssetRoot(path.resolve(process.cwd(), '.brand-assets'))
+}
+
+export async function ensureBrandAssetsDirectory(environment = process.env) {
+  const directory = resolveBrandAssetsDirectory(environment)
+  await ensurePrivateDocumentsStorage({ root: directory })
+  await assertPrivateStoragePath({ root: directory, storageKey: '.brand-assets-health' })
+  return directory
+}
+
+export function validateBrandAsset({ type, body }) {
+  const normalizedType = String(type || '').split(';')[0].toLowerCase()
+  const buffer = Buffer.isBuffer(body) ? body : Buffer.alloc(0)
+  const signature = buffer.subarray(0, 12)
+  const valid = (normalizedType === 'image/png' && signature.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
+    (normalizedType === 'image/jpeg' && signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff) ||
+    (normalizedType === 'image/webp' && buffer.subarray(0, 4).toString() === 'RIFF' && buffer.subarray(8, 12).toString() === 'WEBP')
+  if (!buffer.length || !valid || !IMAGE_TYPES[normalizedType]) throw invalidBrandAsset('BRAND_ASSET_INVALID')
+  return { type: normalizedType, extension: IMAGE_TYPES[normalizedType] }
+}
+
+function assetFilename(filename) {
+  const value = String(filename || '')
+  if (!value || path.basename(value) !== value || !/^[A-Za-z0-9._-]+$/.test(value)) throw invalidBrandAsset('BRAND_ASSET_NOT_FOUND')
+  return value
+}
 
 export function normalizeBrandConfig(input = {}) {
   const source = input && typeof input === 'object' ? input : {}
@@ -42,7 +108,7 @@ export function normalizeBrandConfig(input = {}) {
   return {
     siteName: text(source.siteName, DEFAULT_BRAND_CONFIG.siteName), shortName: text(source.shortName, DEFAULT_BRAND_CONFIG.shortName, 60),
     slogan: text(source.slogan, DEFAULT_BRAND_CONFIG.slogan), description: text(source.description, DEFAULT_BRAND_CONFIG.description, 300),
-    logoPrimary: publicPath(source.logoPrimary, DEFAULT_BRAND_CONFIG.logoPrimary), logoDark: publicPath(source.logoDark, DEFAULT_BRAND_CONFIG.logoDark), logoFooter: publicPath(source.logoFooter, DEFAULT_BRAND_CONFIG.logoFooter), favicon: publicPath(source.favicon, DEFAULT_BRAND_CONFIG.favicon), pwaIcon: publicPath(source.pwaIcon, DEFAULT_BRAND_CONFIG.pwaIcon),
+    logoPrimary: publicPath(source.logoPrimary, DEFAULT_BRAND_CONFIG.logoPrimary), logoDark: publicPath(source.logoDark, DEFAULT_BRAND_CONFIG.logoDark), logoFooter: publicPath(source.logoFooter, DEFAULT_BRAND_CONFIG.logoFooter), heroDesktop: publicPath(source.heroDesktop, DEFAULT_BRAND_CONFIG.heroDesktop), heroMobile: publicPath(source.heroMobile, DEFAULT_BRAND_CONFIG.heroMobile), footerBanner: publicPath(source.footerBanner, DEFAULT_BRAND_CONFIG.footerBanner), favicon: publicPath(source.favicon, DEFAULT_BRAND_CONFIG.favicon), pwaIcon: publicPath(source.pwaIcon, DEFAULT_BRAND_CONFIG.pwaIcon), pwaIconMaskable: publicPath(source.pwaIconMaskable, DEFAULT_BRAND_CONFIG.pwaIconMaskable), socialImage: publicPath(source.socialImage, DEFAULT_BRAND_CONFIG.socialImage),
     colors: { primary: color(colors.primary, DEFAULT_BRAND_CONFIG.colors.primary), secondary: color(colors.secondary, DEFAULT_BRAND_CONFIG.colors.secondary), accent: color(colors.accent, DEFAULT_BRAND_CONFIG.colors.accent), background: color(colors.background, DEFAULT_BRAND_CONFIG.colors.background) },
     fontFamily: ['system', 'serif', 'sans'].includes(source.fontFamily) ? source.fontFamily : DEFAULT_BRAND_CONFIG.fontFamily,
     home: { title: text(home.title, DEFAULT_BRAND_CONFIG.home.title, 180), subtitle: text(home.subtitle, DEFAULT_BRAND_CONFIG.home.subtitle, 300), ctaLabel: text(home.ctaLabel, DEFAULT_BRAND_CONFIG.home.ctaLabel, 80), ctaPath, featuredServiceCodes: Array.isArray(home.featuredServiceCodes) ? home.featuredServiceCodes.filter((item) => typeof item === 'string' && /^[A-Z0-9_:-]{1,80}$/.test(item)).slice(0, 12) : [], visibleSections: { services: home.visibleSections?.services !== false, faq: home.visibleSections?.faq !== false, contact: home.visibleSections?.contact !== false } },
@@ -83,25 +149,23 @@ export function createBrandConfigRouter({ databaseRequired, activeAccount }) {
     })
     response.status(201).json({ id, config })
   })
-  router.post('/api/admin/brand-config/assets', ...admin, requireCsrf, express.raw({ type: ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'], limit: '5mb' }), async (request, response) => {
-    const type = String(request.headers['content-type'] || '').split(';')[0].toLowerCase()
-    const body = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0)
-    const signature = body.subarray(0, 12)
-    const validBinary = (type === 'image/png' && signature.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) || (type === 'image/jpeg' && signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff) || (type === 'image/webp' && body.subarray(0, 4).toString() === 'RIFF' && body.subarray(8, 12).toString() === 'WEBP')
-    const svgText = type === 'image/svg+xml' ? body.toString('utf8') : ''
-    if (!body.length || (type === 'image/svg+xml' ? /<script|on[a-z]+\s*=|javascript:/i.test(svgText) : !validBinary)) return response.status(400).json({ error: 'BRAND_ASSET_INVALID' })
-    const filename = `${randomUUID()}.${type === 'image/png' ? 'png' : type === 'image/jpeg' ? 'jpg' : type === 'image/webp' ? 'webp' : 'svg'}`
-    const directory = process.env.BRAND_ASSETS_DIR || path.resolve(process.cwd(), '.brand-assets')
-    await fs.mkdir(directory, { recursive: true }); await fs.writeFile(path.join(directory, filename), body, { flag: 'wx', mode: 0o640 })
-    await writeAuditWithExecutor(getDatabasePool(), request.auth.user.id, 'BRAND_ASSET_UPLOADED', 'brand_asset', filename, { contentType: type, size: body.length })
-    response.status(201).json({ path: `/api/brand-assets/${filename}`, contentType: type })
+  router.post('/api/admin/brand-config/assets', ...admin, requireCsrf, express.raw({ type: Object.keys(IMAGE_TYPES), limit: '5mb' }), async (request, response) => {
+    const slot = ASSET_SLOTS[String(request.query.slot || '')]
+    if (!slot) return response.status(400).json({ error: 'BRAND_ASSET_SLOT_INVALID' })
+    let validated
+    try { validated = validateBrandAsset({ type: request.headers['content-type'], body: request.body }) } catch (error) { return response.status(400).json({ error: error.code || 'BRAND_ASSET_INVALID' }) }
+    const filename = `${randomUUID()}.${validated.extension}`
+    const directory = await ensureBrandAssetsDirectory()
+    const target = await assertPrivateStoragePath({ root: directory, storageKey: filename })
+    await fs.writeFile(target, request.body, { flag: 'wx', mode: 0o640 })
+    await writeAuditWithExecutor(getDatabasePool(), request.auth.user.id, 'BRAND_ASSET_UPLOADED', 'brand_asset', filename, { contentType: validated.type, size: request.body.length, slot: slot.field })
+    response.status(201).json({ path: `/api/brand-assets/${filename}`, slot: Object.entries(ASSET_SLOTS).find(([, value]) => value === slot)?.[0], contentType: validated.type })
   })
   router.get('/api/brand-assets/:filename', async (request, response) => {
-    const filename = path.basename(String(request.params.filename || ''))
-    if (!filename || filename !== request.params.filename || !/^[A-Za-z0-9._-]+$/.test(filename)) return response.status(404).end()
-    const directory = process.env.BRAND_ASSETS_DIR || path.resolve(process.cwd(), '.brand-assets')
+    let target
+    try { const directory = await ensureBrandAssetsDirectory(); target = await assertPrivateStoragePath({ root: directory, storageKey: assetFilename(request.params.filename) }) } catch { return response.status(404).end() }
     response.set('Cache-Control', 'public, max-age=31536000, immutable')
-    return response.sendFile(path.join(directory, filename), (error) => { if (error && !response.headersSent) response.status(error.statusCode === 404 ? 404 : 500).end() })
+    return response.sendFile(target, (error) => { if (error && !response.headersSent) response.status(error.statusCode === 404 ? 404 : 500).end() })
   })
   router.post('/api/admin/brand-config/:id/publish', ...admin, requireCsrf, async (request, response) => {
     await withTransaction(async (connection) => {
@@ -117,8 +181,7 @@ export function createBrandConfigRouter({ databaseRequired, activeAccount }) {
 }
 
 export async function serveBrandAsset(request, response) {
-  const filename = path.basename(String(request.params.filename || ''))
-  if (!filename || filename !== request.params.filename || !/^[A-Za-z0-9._-]+$/.test(filename)) return response.status(404).end()
-  const directory = process.env.BRAND_ASSETS_DIR || path.resolve(process.cwd(), '.brand-assets')
-  try { response.set('Cache-Control', 'public, max-age=31536000, immutable'); return response.sendFile(path.join(directory, filename)) } catch { return response.status(404).end() }
+  try { const directory = await ensureBrandAssetsDirectory(); const target = await assertPrivateStoragePath({ root: directory, storageKey: assetFilename(request.params.filename) }); response.set('Cache-Control', 'public, max-age=31536000, immutable'); return response.sendFile(target) } catch { return response.status(404).end() }
 }
+
+export { ASSET_SLOTS }

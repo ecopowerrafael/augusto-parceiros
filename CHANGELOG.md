@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1 — gerenciamento seguro de assets institucionais
+
+- O painel `/admin/personalizacao` passou a gerenciar individualmente logos, banners, favicon, ícones PWA e imagem de compartilhamento, com prévia, substituição, remoção do rascunho, restauração do padrão e reutilização do logo principal.
+- Assets novos usam o diretório institucional isolado por instalação, com precedência `BRAND_ASSETS_DIR` → `PRIVATE_DOCUMENTS_DIR/brand-assets` → fallback local de desenvolvimento; documentos privados não são publicados.
+- Uploads novos aceitam apenas PNG, JPEG e WebP validados por assinatura, com CSRF, autorização administrativa e auditoria preservados. Arquivos históricos não são apagados ao remover uma associação do rascunho.
+- O manifest dinâmico reconhece o ícone PWA adaptável sem alterar regras comerciais, financeiras, OCR, migrations ou credenciais.
+
 ## 0.16.0 — plataforma multimarcas
 
 - Adicionada configuração de identidade visual versionada por instalação, com fallback seguro para Doc Motor e tokens CSS compartilhados.

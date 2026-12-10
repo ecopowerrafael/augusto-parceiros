@@ -117,7 +117,7 @@ app.get('/robots.txt', (_request, response) => response.type('text/plain').send(
 app.get('/manifest.webmanifest', asyncRoute(async (_request, response, next) => {
   try {
     const brand = await readPublishedBrandConfig()
-    response.type('application/manifest+json').send(JSON.stringify({ name: brand.pwa.name, short_name: brand.pwa.shortName, description: brand.description, start_url: '/', display: 'standalone', background_color: brand.pwa.backgroundColor, theme_color: brand.pwa.themeColor, lang: 'pt-BR', icons: [{ src: brand.pwaIcon, sizes: '192x192', type: 'image/png' }, { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }] }))
+    response.type('application/manifest+json').send(JSON.stringify({ name: brand.pwa.name, short_name: brand.pwa.shortName, description: brand.description, start_url: '/', display: 'standalone', background_color: brand.pwa.backgroundColor, theme_color: brand.pwa.themeColor, lang: 'pt-BR', icons: [{ src: brand.pwaIcon, sizes: '192x192', type: 'image/png' }, ...(brand.pwaIconMaskable ? [{ src: brand.pwaIconMaskable, sizes: '192x192', type: 'image/png', purpose: 'maskable' }] : []), { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }] }))
   } catch (error) { next(error) }
 }))
 
