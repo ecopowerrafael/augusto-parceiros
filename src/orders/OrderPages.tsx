@@ -11,7 +11,7 @@ import { useSuccessCelebration } from '../components/SuccessCelebration'
 import { isSessionRequired, SessionRequiredNotice, sessionMessage } from '../auth/SessionRequiredNotice'
 import { ClientOrderAddressPanel, OperationalDocumentsClientPanel } from './OperationalDocumentsClientPanel'
 import { MobileBottomNavigation } from '../auth/MobileApp'
-import { MobileCheckoutView, MobileContractReviewView, MobileOrderDetailsView, MobileOrderTimeline, MobilePriceSummary, MobileStatusBadge } from '../components/ui/DesignSystem'
+import { MobileCheckoutView, MobileContractReviewView, MobileOrderTimeline, MobilePriceSummary, MobileStatusBadge } from '../components/ui/DesignSystem'
 import { useIsMobile } from '../mobile/components/MobileScreen'
 import { MobileScreen } from '../mobile/components/MobileScreen'
 import { MobileHeader } from '../mobile/components/MobileHeader'
@@ -97,7 +97,7 @@ function OrderTrackingPageContent({ orderId, partnerMode = false, mobile = false
 export function OrderTrackingPage({ orderId, partnerMode = false }: { orderId: string; partnerMode?: boolean; showDocuments?: boolean }) {
   const isMobile = useIsMobile()
   if (isMobile) return <OrderTrackingPageContent orderId={orderId} partnerMode={partnerMode} mobile />
-  return <MobileOrderDetailsView title="Regularização"><OrderTrackingPageContent orderId={orderId} partnerMode={partnerMode} /></MobileOrderDetailsView>
+  return <OrderTrackingPageContent orderId={orderId} partnerMode={partnerMode} />
 }
 
 function PixQrImage({ code, base64 }: { code?: string; base64?: string }) { const [src, setSrc] = useState(base64 ? `data:image/png;base64,${base64}` : ''); useEffect(() => { let active = true; if (base64) { setSrc(`data:image/png;base64,${base64}`); return () => { active = false } } if (!code) { setSrc(''); return () => { active = false } } void QRCode.toDataURL(code, { width: 240, margin: 1, errorCorrectionLevel: 'M' }).then((dataUrl) => { if (active) setSrc(dataUrl) }).catch(() => { if (active) setSrc('') }); return () => { active = false } }, [code, base64]); return src ? <img className="pix-qr" alt="QR Code Pix de teste" src={src} /> : null }

@@ -40,6 +40,21 @@ describe('MercadoPagoCardBrick', () => {
     expect(screen.queryByRole('heading', { name: 'Resumo do pedido' })).toBeNull()
   })
 
+  it('não renderiza o cabeçalho mobile no desktop e preserva o cabeçalho mobile', async () => {
+    const payload = { order: { commercialNumber: 'OS-HEADER-1', serviceName: 'Regularização de motor', vehiclePlate: 'ABC1D23', operationalStatus: 'IN_ANALYSIS', financialStatus: 'PAID', totalCents: 16000 }, requestedDocuments: [], operationalRequests: [], documents: [], events: [] }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    render(<OrderTrackingPage orderId="header-desktop" />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Resumo do pedido' })).toBeTruthy())
+    expect(screen.queryByText('ACOMPANHAMENTO')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Regularização de motor' })).toBeTruthy()
+
+    cleanup()
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    render(<OrderTrackingPage orderId="header-mobile" />)
+    await waitFor(() => expect(screen.getByText('Regularização')).toBeTruthy())
+    expect(screen.getByRole('link', { name: 'Voltar' })).toBeTruthy()
+  })
+
   it('mantém a pendência da procuração assinada e não exibe conclusão documental indevida', async () => {
     const payload = {
       order: { commercialNumber: 'OS-2026-000002', serviceName: 'Regularização de motor', vehiclePlate: 'ABC1D23', operationalStatus: 'IN_ANALYSIS', financialStatus: 'PAID', totalCents: 16000 },

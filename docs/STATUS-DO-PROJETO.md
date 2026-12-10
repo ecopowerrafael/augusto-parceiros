@@ -1,5 +1,10 @@
 # Status do projeto
 
+## 0.15.3 — correção do cabeçalho desktop
+
+- A rota de acompanhamento renderiza diretamente a composição desktop e usa `MobileHeader` somente no ramo mobile. O cabeçalho “ACOMPANHAMENTO / Regularização” e a seta isolada não são mais emitidos fora do container desktop.
+- A correção não altera a interface mobile, documentos, uploads, regras comerciais, pagamentos, OCR, OpenCV ou banco. Validação visual real depende do navegador/homologação local ou online.
+
 ## 0.15.2 — experiência mobile nativa por jornada
 
 - Branch `fix/0-15-2-native-mobile-service-experience`: as rotas reais passaram a compartilhar composições de orçamento, resultado, contratação, checkout, pagamento e acompanhamento, com CSS mobile estrutural e preservação da lógica existente.

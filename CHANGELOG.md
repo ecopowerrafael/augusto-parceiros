@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.3 — correção do cabeçalho desktop
+
+- Removido o wrapper de cabeçalho mobile do caminho desktop de acompanhamento; a composição mobile continua exclusiva do viewport móvel, inclusive para parceiros.
+- Mantidos abas, cards, upload e toda a jornada documental sem alteração de regras ou APIs.
+
 ## 0.15.2 — experiência mobile nativa por jornada
 
 - Reestruturadas as três superfícies piloto com componentes próprios em `src/mobile`: orçamento, resultado e acompanhamento documental; não há DOM desktop ativo no viewport mobile.
