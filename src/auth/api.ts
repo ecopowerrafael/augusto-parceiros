@@ -35,3 +35,11 @@ export async function api<T extends ApiResult = ApiResult>(path: string, options
   saveCsrf(body.csrfToken)
   return body as T
 }
+
+export async function upload<T extends ApiResult = ApiResult>(path: string, file: Blob): Promise<T> {
+  const send = () => { const headers = new Headers({ 'Content-Type': file.type }); const token = csrf(); if (token) headers.set('X-CSRF-Token', token); return fetch(path, { method: 'POST', body: file, headers, credentials: 'include' }) }
+  let response = await send(); let body = response.status === 204 ? {} : await response.json().catch(() => ({})) as ApiResult
+  if (!response.ok && body.error === 'CSRF_INVALID') { await refreshSessionCsrf(); response = await send(); body = response.status === 204 ? {} : await response.json().catch(() => ({})) as ApiResult }
+  if (!response.ok) { const error = new Error(friendlyApiMessage(body.error, response.status)) as Error & { code?: string }; error.code = String(body.error || ''); throw error }
+  saveCsrf(body.csrfToken); return body as T
+}
