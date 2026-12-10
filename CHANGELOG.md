@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.5 — simplificação do orçamento de suspensão
+
+- A pergunta sobre autorização prévia do Detran não é mais exibida; o payload mantém a premissa canônica `suspension.prior_authorization=NO` para compatibilidade com a definição publicada.
+- A pergunta sobre a modificação já realizada permanece disponível.
+- A numeração das seções do formulário agora acompanha a exibição do checklist condicional.
+
 ## 0.15.4 — correções dos formulários de serviços
 
 - Removido o shell de orçamento mobile do caminho desktop, evitando que cabeçalho e seta móveis apareçam fora do container em motor, suspensão e demais modificações.

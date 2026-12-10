@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.15.5 — simplificação do orçamento de suspensão
+
+- `suspension.prior_authorization` permanece no payload como `NO`, sem controle visual ou declaração adicional do cliente; a definição autoritativa publicada não foi alterada.
+- `suspension.already_done` continua sendo solicitado normalmente.
+- A numeração de Documentação, Rodas e Outras modificações é recalculada quando o checklist de suspensão não aparece.
+
 ## 0.15.4 — correções dos formulários de serviços
 
 - A rota pública de orçamento não renderiza mais `MobileServiceQuoteView` no desktop; o cabeçalho mobile permanece exclusivo de `MobileQuoteScreen` em viewport móvel.
