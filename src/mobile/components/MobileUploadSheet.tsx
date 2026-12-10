@@ -31,7 +31,9 @@ export function MobileUploadSheet({ open, title = 'Adicionar documento', onClose
   if (!open) return null
   return <div className="m-upload-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="m-upload-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-upload-title">
+      <div className="m-upload-handle" aria-hidden="true" />
       <header><h2 id="mobile-upload-title">{title}</h2><button ref={closeRef} className="m-icon-action" type="button" onClick={onClose} aria-label="Fechar"><X size={20} aria-hidden="true" /></button></header>
+      {!cameraMode && <p className="m-upload-help">Escolha a origem do documento.</p>}
       {!cameraMode ? <div className="m-upload-options">
         <button type="button" onClick={openCamera}><span className="m-icon-tile" aria-hidden="true"><Camera size={22} /></span><span><strong>Câmera</strong><small>Capturar com enquadramento inteligente</small></span><b aria-hidden="true">›</b></button>
         <button type="button" onClick={() => imageInput.current?.click()}><span className="m-icon-tile" aria-hidden="true"><ImageIcon size={22} /></span><span><strong>Galeria</strong><small>Escolher uma imagem</small></span><b aria-hidden="true">›</b></button>
@@ -39,6 +41,7 @@ export function MobileUploadSheet({ open, title = 'Adicionar documento', onClose
       </div> : <DocumentCapture compact autoOpenCamera onFile={(file) => { onFile(file); onClose() }} label="Capturar documento" />}
       <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={select} />
       <input ref={fileInput} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" hidden onChange={select} />
+      {!cameraMode && <button className="m-secondary-button m-upload-cancel" type="button" onClick={onClose}>Cancelar</button>}
     </section>
   </div>
 }
