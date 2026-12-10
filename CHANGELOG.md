@@ -7,6 +7,8 @@
 - Reestruturadas as superfícies reais de orçamento, resultado, contratação, checkout e acompanhamento com composições mobile compartilhadas, mantendo estado, APIs, validações e regras de negócio existentes.
 - A jornada documental usa cards compactos e o mesmo painel para CLIENT, PARTNER e colaboradores autorizados; o upload continua local e protegido, sem novo sistema de armazenamento.
 - Corrigida a duplicidade visual de “Verificar pagamento” quando já existe uma tentativa Pix ativa. OCR/OpenCV, pagamentos, documentos, perfis e desktop permanecem sem alteração funcional.
+- Auditoria estrutural: o mobile documental passou a consumir exclusivamente `OperationalDocumentsClientPanel`, `DocumentCapture` e o cliente HTTP/CSRF canônicos; foram removidos upload Base64 e interpretação paralela de pendências/status.
+- O seletor de upload separa câmera, galeria e arquivos com ícones SVG e acessibilidade preservada; formulários e resultados alternam por React, sem `:has()`, e o resultado mobile ganhou status único, detalhes recolhidos e ações secundárias com ícones.
 
 
 ## 0.15.1 — experiência mobile de serviços

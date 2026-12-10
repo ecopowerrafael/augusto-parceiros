@@ -31,12 +31,7 @@
 }
 .dm-native-mobile .service-builder .auth-button,
 .dm-native-mobile .service-builder .lookup-button { min-height: 46px; border-radius: 12px; }
-.dm-native-mobile .m-quote-screen:has(.m-result-screen) > .m-header { display: none; }
-.dm-native-mobile .m-quote-screen:has(.m-result-screen) > .m-content > .m-hero { display: none; }
-.dm-native-mobile .m-quote-screen:has(.m-result-screen) > .m-content > .m-quote-form-card { padding: 0; border: 0; box-shadow: none; background: transparent; }
-.dm-native-mobile .m-quote-form-card:has(.m-result-screen) .service-builder > form,
-.dm-native-mobile .m-quote-form-card:has(.m-result-screen) .service-builder > .builder-error-summary,
-.dm-native-mobile .m-quote-form-card:has(.m-result-screen) .service-builder > .builder-heading { display: none; }
+.dm-native-mobile .m-quote-form-surface { min-width: 0; }
 .dm-native-mobile .m-result-screen { width: 100%; min-height: 100%; background: var(--m-bg); }
 .dm-native-mobile .m-result-details { display: grid; gap: 10px; }
 .dm-native-mobile .m-result-details span,
@@ -52,3 +47,11 @@
 .dm-native-mobile .m-result-screen .m-header { background: var(--m-primary); border-color: var(--m-primary); }
 .dm-native-mobile .m-result-screen .m-header strong,
 .dm-native-mobile .m-result-screen .m-header a { color: #fff; }
+.dm-native-mobile .m-shared-document-panel { display: grid; gap: 12px; }
+.dm-native-mobile .m-shared-document-panel > h2 { margin: 0; font-size: 20px; }
+.dm-native-mobile .m-shared-document-panel .operational-power-of-attorney,
+.dm-native-mobile .m-shared-document-panel .document-journey-panel { margin: 0; }
+.dm-native-mobile .m-shared-document-panel .compact-document-group { margin: 0; }
+.dm-native-mobile .m-document-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.dm-native-mobile .m-document-links a { color: var(--m-primary); font-size: 12px; font-weight: 700; text-decoration: none; }
+.dm-native-mobile .m-upload-sheet .document-capture { margin-top: 10px; }

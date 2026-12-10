@@ -6,6 +6,8 @@
 - A captura documental permanece no extrator e no `DocumentCapture` existentes; não houve SQL, migration, Recovery, pagamento real, alteração de OCR, financeiro, perfis ou documentos históricos.
 - A validação visual comparativa e a homologação online ainda são pendências desta branch; capturas e métricas devem ser registradas em `docs/homologacao/0.15.2/` antes da publicação da branch.
 - A revisão estrutural criou a camada própria `src/mobile` para orçamento, resultado e documentos. Quatro testes novos da camada passaram; a captura visual adicional foi tentada com Playwright, mas o Vite local não respondeu ao navegador/HTTP e isso permanece como limitação explícita.
+- Auditoria posterior removeu o fluxo documental paralelo: `MobileDocumentsScreen` é adaptador do `OperationalDocumentsClientPanel`, com `DocumentCapture`, upload canônico, checklist e permissões compartilhados. O bottom sheet usa entradas distintas para câmera, galeria e arquivos; não há `:has()` para alternar formulário/resultado.
+- O resultado mobile exibe um único status, detalhes recolhidos inicialmente e ações secundárias com ícones. A validação funcional direcionada permanece local; a captura visual adicional segue pendente porque o preview Vite não respondeu ao Playwright.
 
 ## 0.15.1 — experiência mobile de serviços
 

@@ -34,6 +34,11 @@ describe('experiência mobile nativa', () => {
     expect(screen.getByRole('button', { name: /câmera/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /galeria/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /arquivos/i })).toBeTruthy()
+    const fileInputs = [...screen.getByRole('dialog', { name: 'Adicionar documento' }).querySelectorAll('input[type="file"]')]
+    expect(fileInputs).toHaveLength(2)
+    expect(fileInputs.every((input) => !input.getAttribute('capture'))).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /câmera/i }))
+    expect(screen.getByRole('dialog', { name: 'Adicionar documento' }).querySelector('input[capture="environment"]')).toBeTruthy()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledOnce()
   })

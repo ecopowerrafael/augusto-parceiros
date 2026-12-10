@@ -7,6 +7,7 @@ export type DocumentCaptureProps = {
   label?: string
   accept?: string
   compact?: boolean
+  autoOpenCamera?: boolean
 }
 
 type Quality = { brightness: number; sharpness: number }
@@ -38,7 +39,7 @@ function isCameraAvailable() {
   return typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)
 }
 
-export function DocumentCapture({ onFile, disabled = false, label = 'Adicionar documento', accept = DEFAULT_ACCEPT, compact = false }: DocumentCaptureProps) {
+export function DocumentCapture({ onFile, disabled = false, label = 'Adicionar documento', accept = DEFAULT_ACCEPT, compact = false, autoOpenCamera = false }: DocumentCaptureProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -86,6 +87,10 @@ export function DocumentCapture({ onFile, disabled = false, label = 'Adicionar d
       if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play() }
     } catch { setCameraMessage('Não foi possível acessar a câmera. Confira a permissão ou use a galeria.') }
   }
+
+  useEffect(() => {
+    if (autoOpenCamera && !cameraOpen) void openCamera()
+  }, [autoOpenCamera, cameraOpen])
 
   const captureFrame = () => {
     const video = videoRef.current; const canvas = canvasRef.current
