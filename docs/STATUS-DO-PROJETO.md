@@ -4,6 +4,7 @@
 
 - Implementação local na branch `feature/0-16-0-multi-brand-platform`; não integrada à `main` e não publicada na Hostinger.
 - A configuração de marca usa a Migration 035 (`brand_configurations`), ainda não executada remotamente. A validação estática agora confere as nove colunas, defaults, dois índices por composição, InnoDB, collation e duas FKs antes do registro; enquanto a tabela estiver ausente, a API usa a identidade padrão Doc Motor.
+- O precheck/verify da Migration 035 também expõe `extra`, chave primária e normaliza `CURRENT_TIMESTAMP()`/`CURRENT_TIMESTAMP`; colunas opcionais aceitam `NULL` textual não delimitado sem retirar aspas de um literal textual.
 - O painel administrativo está em `/admin/personalizacao`; salva rascunhos e publica versões com CSRF, autorização administrativa e auditoria.
 - O gerador `scripts/generate-hostinger-sql.mjs` aceita outro banco e gera um instalador consolidado portátil, incluindo a Migration 035, sem reescrever `database/install.sql` quando o alvo não é `u891593158_doc`.
 - Testes locais de marca, promoção, sintaxe, migration, typecheck, lint, build, branding guard e diff-check foram aprovados. A separação entre instalações, domínios, credenciais, dados financeiros e documentos privados é uma decisão de implantação; esta branch não altera a instalação atual. Homologação real em MariaDB, navegador e Hostinger permanece pendente.

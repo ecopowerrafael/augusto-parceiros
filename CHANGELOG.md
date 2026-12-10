@@ -3,6 +3,7 @@
 ## 0.16.0 — plataforma multimarcas
 
 - Adicionada configuração de identidade visual versionada por instalação, com fallback seguro para Doc Motor e tokens CSS compartilhados.
+- Corrigida a validação da Migration 035 para a representação real de defaults no MariaDB 12.3.4, incluindo `CURRENT_TIMESTAMP()`, `NULL` opcional, chave primária e `ON UPDATE`.
 - Criado painel administrativo `/admin/personalizacao` com rascunho, prévia e publicação auditada; logos e caminhos públicos são validados pelo backend.
 - O runtime-config e o manifest web passam a refletir a marca publicada sem expor segredos ou misturar documentos privados.
 - Mantidos login, aceite explícito dos termos, vínculo auditável de orçamento, fluxos CLIENT/PARTNER, documentos, financeiro e staging.
