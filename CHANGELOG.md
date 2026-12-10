@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.4 — responsividade da identidade mobile
+
+- Corrigida a composição mobile do Hero para preservar a proporção integral dos banners, impedir overflow horizontal e permitir quebra segura de títulos, nomes de marca e CTAs em larguras estreitas.
+- Diferenciados os CTAs do Hero (`Conheça nossos serviços` e `Ver todos os serviços`), mantendo a ação principal e removendo duplicidade textual.
+- O acesso HTTP aos assets institucionais permanece dependente da correção do deploy Hostinger: não foi adicionado fallback silencioso para Doc Motor.
+
 ## 0.16.3 — integração da identidade multimarcas no runtime
 
 - Corrigida a renderização responsiva dos logos: o cabeçalho mobile usa `logoDark` e os logos institucionais não recebem mais inversão ou mistura de cores por filtro CSS.

@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.16.4 — responsividade da identidade mobile
+
+- Implementação local na branch `fix/0-16-4-mobile-brand-assets`, baseada em `4a9aa618ab11954842e198d1292514a6c322ff3b`.
+- O Hero mobile agora usa containers com `min-width: 0`, largura máxima de 100%, imagem proporcional sem corte, quebra segura de textos e CTAs distintos.
+- O diagnóstico real ainda identifica HTTP 401 nos assets institucionais do domínio; essa falha pertence ao deploy/middleware online e não foi mascarada por fallback para Doc Motor.
+- Não houve SQL, migration, pagamento, merge ou deploy.
+
 ## 0.16.3 — integração da identidade multimarcas no runtime
 
 - Complemento na branch `fix/0-16-3-brand-runtime-integration`: o cabeçalho mobile agora seleciona `logoDark`; filtros `invert`/`multiply` foram removidos dos logos de marca para preservar cores, transparência e proporções também no drawer e nos shells de autenticação.

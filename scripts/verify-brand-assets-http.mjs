@@ -1,3 +1,5 @@
+/* global Buffer, URL, console, fetch, process */
+
 const baseUrl = new URL(process.env.BRAND_BASE_URL || 'https://despachante.autos')
 const authless = { redirect: 'manual', headers: { 'User-Agent': 'DocMotor-brand-assets-integration/0.16.4' } }
 

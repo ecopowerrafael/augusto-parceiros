@@ -653,15 +653,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .commercial-mobile-request { gap: 6px; padding: 10px; }
   .commercial-mobile-request > span { font-size: .76rem; }
 
-  .luxury-hero { gap: 18px; padding: 24px 16px 28px; }
-  .luxury-hero-visual { background: transparent; border-radius: 0; grid-row: 1; margin-inline: -16px; overflow: visible; width: calc(100% + 32px); }
+  .luxury-hero { gap: 18px; min-width: 0; padding: 24px 16px 28px; }
+  .luxury-hero-content, .luxury-hero-visual, .luxury-hero-visual picture { min-width: 0; }
+  .luxury-hero-visual { background: transparent; border-radius: 0; grid-row: 1; margin-inline: 0; max-width: 100%; overflow: hidden; width: 100%; }
   .luxury-hero-visual::after { display: none; }
-  .luxury-hero-visual img { aspect-ratio: auto; border-radius: 0; box-shadow: none; display: block; height: auto; max-height: none; object-fit: initial; object-position: center; width: 100%; }
+  .luxury-hero-visual img { aspect-ratio: auto; border-radius: 0; box-shadow: none; display: block; height: auto; max-height: none; max-width: 100%; object-fit: contain; object-position: center; width: 100%; }
   .luxury-hero h1 { font-size: clamp(1.7rem, 8.8vw, 2.4rem); line-height: 1.04; margin: 10px 0 12px; }
-  .luxury-hero h1 span { display: block; white-space: nowrap; }
+  .luxury-hero h1 span { display: block; overflow-wrap: anywhere; white-space: normal; }
+  .luxury-hero h1 span + span { margin-top: .16em; }
   .luxury-hero-lead { font-size: .93rem; line-height: 1.45; }
   .luxury-hero .commercial-actions { display: grid; gap: 8px; margin-top: 18px; }
-  .luxury-hero .commercial-button { min-height: 44px; padding: 10px 12px; }
+  .luxury-hero .commercial-button { min-height: 44px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; padding: 10px 12px; white-space: normal; width: 100%; }
   .luxury-trust-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .luxury-trust-row span { font-size: .66rem; line-height: 1.25; }
   .luxury-trust-row svg { height: 15px; width: 15px; }
