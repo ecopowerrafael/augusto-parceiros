@@ -110,6 +110,8 @@ function privateView(row, role) {
     ...result,
     source: row.source,
     vehiclePlate: row.vehicle_plate,
+    vehicleCategory: input['vehicle_target.category'] || input['vehicle.category'] || input.vehicle_target?.category || input.vehicle?.category || input.veiculo?.categoria || undefined,
+    vehicleModel: input['vehicle_target.make_model'] || input['vehicle_target.model'] || input['vehicle.make_model'] || input.vehicle_target?.make_model || input.vehicle_target?.model || input.veiculo?.marca_modelo || [input.veiculo?.marca, input.veiculo?.modelo].filter(Boolean).join(' / ') || undefined,
     clientUserId: row.client_user_id,
     partnerCompanyId: row.partner_company_id,
     partnerUserId: row.partner_user_id,

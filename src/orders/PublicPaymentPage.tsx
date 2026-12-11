@@ -4,8 +4,9 @@ import { getPaymentPresentation, type PaymentPresentation } from './payment-mess
 import { paymentCreatedMessage, PaymentMethodPanel, PaymentStatusNotice, type CardSubmitData, type PaymentRecord } from './OrderPages'
 import { useSuccessCelebration } from '../components/SuccessCelebration'
 import '../checkout.css'
+import { vehicleIdentificationLabel } from '../shared/vehicle-identification'
 
-type PublicOrder = { id: string; commercialNumber: string; serviceName: string; vehiclePlate?: string; totalCents: number; financialStatus: string; environment: string; payment?: PaymentRecord | null }
+type PublicOrder = { id: string; commercialNumber: string; serviceName: string; vehiclePlate?: string; vehicleCategory?: string; vehicleModel?: string; totalCents: number; financialStatus: string; environment: string; payment?: PaymentRecord | null }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...(options?.headers || {}) } })
@@ -27,7 +28,7 @@ export function PublicPaymentPage({ token }: { token: string }) {
   const load = () => {
     void request<{ order: PublicOrder; paymentMethods: string[]; mercadoPagoPublicKey?: string | null }>(`/api/orders/public-payment/${encodeURIComponent(token)}`).then((result) => {
       const currentPayment = result.order.payment || null
-      setOrder(result.order); setPayment(currentPayment); setPaymentFeedback(currentPayment ? getPaymentPresentation({ status: currentPayment.status, statusDetail: currentPayment.statusDetail || currentPayment.status_detail, financialStatus: result.order.financialStatus }) : null)
+      setOrder({ ...result.order, vehiclePlate: vehicleIdentificationLabel({ category: result.order.vehicleCategory, model: result.order.vehicleModel, plate: result.order.vehiclePlate }) }); setPayment(currentPayment); setPaymentFeedback(currentPayment ? getPaymentPresentation({ status: currentPayment.status, statusDetail: currentPayment.statusDetail || currentPayment.status_detail, financialStatus: result.order.financialStatus }) : null)
       setMethods(result.paymentMethods || []); setPublicKey(result.mercadoPagoPublicKey || null); setSelectedMethod((result.paymentMethods || []).includes('PIX') ? 'PIX' : 'CARD'); setMessage('')
     }).catch((error) => setMessage(error instanceof Error ? error.message : 'Link de pagamento indisponível.'))
   }

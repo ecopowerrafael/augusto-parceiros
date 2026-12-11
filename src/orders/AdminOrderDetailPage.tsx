@@ -6,6 +6,7 @@ import { DocumentGenerationPanel } from './DocumentGenerationPanel'
 import { financialStatusLabel, operationalStatusLabel, orderEventLabel } from './statuses'
 import { AdminOrderFinancialPanel } from './AdminOrderFinancialPanel'
 import { AdminOrderProcessPanel } from './AdminOrderProcessPanel'
+import { vehicleIdentificationLabel } from '../shared/vehicle-identification'
 
 import { adminOrderApi, adminOrderDate, contractingModeLabels, orderRecord, parseOrderRecord, type AdminOrderDetail, type OrderRow } from './admin-order'
 export type { AdminOrderDetail } from './admin-order'
@@ -28,7 +29,7 @@ export function AdminOrderDetailPage({ user, orderId }: { user: User; orderId: s
   const load = async () => { const result = await adminOrderApi<AdminOrderDetail>(`/api/orders/admin/${encodeURIComponent(orderId)}`); setDetail(result); return result }
   useEffect(() => { let current = true; void adminOrderApi<AdminOrderDetail>(`/api/orders/admin/${encodeURIComponent(orderId)}`).then((result) => { if (current) { setDetail(result); setMessage('') } }).catch((error) => { if (current) setMessage(error.message) }); return () => { current = false } }, [orderId])
   const updateStatus = async () => { setBusy(true); try { await adminOrderApi(`/api/orders/${encodeURIComponent(orderId)}/status`, { method: 'PATCH', body: JSON.stringify({ status, notes, internalNotes, confirmCompletion }) }); await load(); setStatusOpen(false); setNotes(''); setInternalNotes(''); setMessage('Andamento atualizado com sucesso.') } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível atualizar.'); void load().catch(() => setMessage('Não foi possível atualizar as pendências. Abra o pedido novamente.')) } finally { setBusy(false) } }
-  const order = detail?.order || {}; const label = (key: string) => String(order[key] || 'Não informado')
+  const order = detail?.order || {}; const label = (key: string) => key === 'vehiclePlate' ? vehicleIdentificationLabel({ category: order.vehicleCategory, model: order.vehicleModel, plate: order.vehiclePlate }) : String(order[key] || 'Não informado')
   const tabs = [['summary', 'Resumo'], ['documents', 'Documentos'], ['process', 'Dados do processo'], ['financial', 'Financeiro'], ['history', 'Histórico']]
   const logicalRequests = new Map<string, OrderRow>()
   for (const item of detail?.requests || []) {

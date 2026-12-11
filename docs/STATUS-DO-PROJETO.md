@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.16.14 — identificação do veículo na contratação
+
+- Implementação na branch `fix/0-16-14-vehicle-identification`, baseada em `be76f78d3121dadaed762114fde1d0e9a80b4b47`; publicação somente na branch, sem merge, deploy, SQL remoto ou pagamentos.
+- O bug da revisão contratual vinha da renderização usar exclusivamente `vehiclePlate`, embora `vehicle_target.category` já estivesse preservado em `budgets.input_snapshot`. O formatter compartilhado agora compõe categoria amigável, modelo e placa sem tornar nenhum campo obrigatório.
+- Endpoints de pedido/listagem expõem somente `vehicle_category`/`vehicle_model` derivados do snapshot, sem devolver o snapshot completo nas listagens. Financeiro, snapshots históricos e schema permanecem inalterados.
+- Validação online e homologação visual continuam pendentes; os testes locais serão registrados no commit da branch.
+
 ## 0.16.13 — homologação final de produção
 
 - Implementação na branch `fix/0-16-13-production-readiness`, baseada em `28b15b04d2f09b71479b73f89fbcfe5b90142a9e`; publicação limitada à branch, sem merge, deploy, SQL remoto, pagamentos ou alteração de credenciais.

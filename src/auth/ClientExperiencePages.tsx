@@ -3,8 +3,9 @@ import { Activity, CarFront, CreditCard, FileText, HelpCircle, Wrench } from 'lu
 import { DashboardFrame, type User } from './AuthPages'
 import { api } from './api'
 import { MobileOrderCard } from '../components/ui/DesignSystem'
+import { vehicleIdentificationLabel } from '../shared/vehicle-identification'
 
-type ClientOrder = { id: string; commercial_number: string; service_name: string; vehicle_plate?: string; total_cents: number; financial_status: string; operational_status: string; created_at: string; updated_at: string; pending_documents?: number }
+type ClientOrder = { id: string; commercial_number: string; service_name: string; vehicle_plate?: string; vehicle_category?: string; vehicle_model?: string; total_cents: number; financial_status: string; operational_status: string; created_at: string; updated_at: string; pending_documents?: number }
 type ClientOrderStats = { inProgress: number; withPending: number; completed: number }
 type ClientPayment = { id: string; order_id: string; commercial_number: string; service_name: string; method: string; amount_cents: number; currency: string; status: string; status_detail?: string; environment: string; created_at: string }
 
@@ -17,8 +18,9 @@ function Pager({ page, total, onChange }: { page: number; total: number; onChang
 export function ClientOrderCard({ item }: { item: ClientOrder }) {
   const pending = Number(item.pending_documents || 0)
   const Icon = /motor|suspens/i.test(item.service_name) ? (/suspens/i.test(item.service_name) ? Wrench : CarFront) : FileText
+  const vehicle = vehicleIdentificationLabel({ category: item.vehicle_category, model: item.vehicle_model, plate: item.vehicle_plate })
   const href = `/cliente/pedido/${encodeURIComponent(item.id)}${pending ? '?section=documents' : ''}`
-  return <MobileOrderCard className="client-regularization-card"><div className="client-regularization-card-heading"><span className="client-regularization-icon"><Icon size={19} /></span><div><strong>{item.service_name}</strong><small>{item.commercial_number}</small></div><span className="client-regularization-chevron" aria-hidden="true">›</span></div><div className="client-regularization-card-meta"><span>{item.vehicle_plate || 'Veículo não informado'}</span><strong className={item.financial_status === 'PAID' ? 'is-confirmed' : ''}>{financialLabels[item.financial_status] || 'Situação financeira indisponível'}</strong></div><div className="client-regularization-progress"><span>{operationalLabels[item.operational_status] || 'Em acompanhamento'}</span><span>{pending ? `${pending} pendência${pending === 1 ? '' : 's'}` : 'Nenhuma pendência documental'}</span></div><div className="client-regularization-card-footer"><small>Contratado em {new Date(item.created_at).toLocaleDateString('pt-BR')}</small><a className={pending ? 'auth-button auth-button-small' : 'auth-button auth-button-small auth-secondary'} href={href}>{pending ? 'Resolver pendência' : 'Acompanhar regularização'}</a></div></MobileOrderCard>
+  return <MobileOrderCard className="client-regularization-card"><div className="client-regularization-card-heading"><span className="client-regularization-icon"><Icon size={19} /></span><div><strong>{item.service_name}</strong><small>{item.commercial_number}</small></div><span className="client-regularization-chevron" aria-hidden="true">›</span></div><div className="client-regularization-card-meta"><span>{vehicle}</span><strong className={item.financial_status === 'PAID' ? 'is-confirmed' : ''}>{financialLabels[item.financial_status] || 'Situação financeira indisponível'}</strong></div><div className="client-regularization-progress"><span>{operationalLabels[item.operational_status] || 'Em acompanhamento'}</span><span>{pending ? `${pending} pendência${pending === 1 ? '' : 's'}` : 'Nenhuma pendência documental'}</span></div><div className="client-regularization-card-footer"><small>Contratado em {new Date(item.created_at).toLocaleDateString('pt-BR')}</small><a className={pending ? 'auth-button auth-button-small' : 'auth-button auth-button-small auth-secondary'} href={href}>{pending ? 'Resolver pendência' : 'Acompanhar regularização'}</a></div></MobileOrderCard>
 }
 
 export function ClientRegularizationsPage({ user }: { user: User }) {

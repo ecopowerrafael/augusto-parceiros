@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.14 — identificação do veículo na contratação
+
+- A identificação veicular reutiliza categoria, marca/modelo e placa já persistidos no orçamento, com nomes amigáveis em português e fallback para “Não informado” somente quando não houver dados.
+- A informação é exposta de forma segura nos detalhes de orçamento/pedido, acompanhamento, documentos, pagamento público e listagens autenticadas, sem alterar snapshots, regras comerciais ou o motor financeiro.
+
 ## 0.16.13 — homologação final de produção
 
 - A contratação de serviços aptos exibe orientação de viabilidade e início do processo após a confirmação do pagamento; serviços sujeitos a análise adicional preservam suas orientações específicas.
