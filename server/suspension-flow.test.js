@@ -39,22 +39,22 @@ describe('SUSPENSION_V1', () => {
     expect(definition.options['suspension.type'].map((item) => item.label)).toEqual(['Fixa', 'Rosca', 'A ar', 'Kit Lift', 'Outra', 'Não sei informar'])
     expect(definition.options['suspension.change_type'].at(-1)).toEqual({ value: 'UNKNOWN', label: 'Não sei informar' })
   })
-  it('calcula suspensão + Mercosul com honorário único', () => {
+  it('calcula suspensão sem cobrança Mercosul com honorário único', () => {
     expect(evaluateSuspension({ answers: base, billingItems: billing, modificationCatalog: catalog }).total_cents).toBe(75580)
   })
   it('cobra placa antiga, rodas e duas modificações sem duplicar honorário', () => {
     const result = evaluateSuspension({ answers: { ...base, 'vehicle_target.plate': 'ABC-1234', 'wheels.include': 'YES', 'wheels.compliance': 'YES', 'modifications.include': 'YES', 'modifications.additional': [{ code: 'COLOR_CHANGE' }, fuel] }, billingItems: billing, modificationCatalog: catalog })
-    expect(result.total_cents).toBe(187580)
+    expect(result.total_cents).toBe(165580)
     expect(result.items.filter((item) => item.code === 'SERVICE_FEE')).toHaveLength(1)
   })
-  it('mantém os valores de referência de todos os cenários comerciais', () => {
+  it('mantém os valores de referência sem cobrança Mercosul', () => {
     const one = { code: 'COLOR_CHANGE' }; const two = fuel
     const scenarios = [
-      [{ ...base, 'vehicle_target.plate': 'ABC-1234' }, 97580],
+      [{ ...base, 'vehicle_target.plate': 'ABC-1234' }, 75580],
       [{ ...base, 'wheels.include': 'YES', 'wheels.compliance': 'YES' }, 105580],
       [{ ...base, 'modifications.include': 'YES', 'modifications.additional': [one] }, 105580],
       [{ ...base, 'modifications.include': 'YES', 'modifications.additional': [one, two] }, 135580],
-      [{ ...base, 'vehicle_target.plate': 'ABC-1234', 'wheels.include': 'YES', 'wheels.compliance': 'YES', 'modifications.include': 'YES', 'modifications.additional': [one, two] }, 187580],
+      [{ ...base, 'vehicle_target.plate': 'ABC-1234', 'wheels.include': 'YES', 'wheels.compliance': 'YES', 'modifications.include': 'YES', 'modifications.additional': [one, two] }, 165580],
     ]
     for (const [answers, expected] of scenarios) expect(evaluateSuspension({ answers, billingItems: billing, modificationCatalog: catalog }).total_cents).toBe(expected)
   })

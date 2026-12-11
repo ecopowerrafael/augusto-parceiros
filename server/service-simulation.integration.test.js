@@ -51,8 +51,8 @@ describe('integração do contrato real do simulador Fase 3.7.1', () => {
     expect(response.result.values['engine.power_variation_percent']).toBe(0)
     expect(response.result.values['vehicle_target.plate_pattern']).toBe('OLD')
     expect(response.result.viability).toBe('VIABLE')
-    expect(response.result.items.filter((item) => item.code === 'MERCOSUR_PLATE_AUTHORIZATION')).toHaveLength(1)
-    expect(response.result.total_cents).toBe(97580)
+    expect(response.result.items.filter((item) => item.code === 'MERCOSUR_PLATE_AUTHORIZATION')).toHaveLength(0)
+    expect(response.result.total_cents).toBe(75580)
   })
 
   it('mantém a validação ativa e rejeita somente uma referência realmente inexistente', () => {
@@ -63,7 +63,7 @@ describe('integração do contrato real do simulador Fase 3.7.1', () => {
   it.each(['ALCOHOL', 'GASOLINE', 'DIESEL', 'FLEX'])('aceita o valor interno %s nos dois veículos', (fuel) => {
     const response = simulateLoadedService(editor, { answers: { 'vehicle_target.plate': 'AAA1234', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP', 'vehicle_target.power_cv': 75, 'vehicle_target.engine_cc': 1000, 'vehicle_target.fuel': fuel, 'engine.has_invoice': 'YES', 'engine.identification_mode': 'PLATE', 'vehicle_donor.plate': 'EEE1234', 'vehicle_donor.power_cv': 75, 'vehicle_donor.engine_cc': 1000, 'vehicle_donor.fuel': fuel }, fixtureContext: {} })
     expect(response.result.viability).toBe('VIABLE')
-    expect(response.result.total_cents).toBe(97580)
+    expect(response.result.total_cents).toBe(75580)
     expect(response.externalCalls).toBe(0)
   })
 

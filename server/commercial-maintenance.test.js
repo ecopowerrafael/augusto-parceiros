@@ -10,7 +10,7 @@ vi.mock('./auth.js', () => ({
 vi.mock('./database.js', () => ({ getDatabasePool: () => null, withTransaction: vi.fn() }))
 
 const { runCommercialMaintenance } = await import('./commercial-maintenance.js')
-const billingCodes = ['TRANSFER_FEE', 'SERVICE_FEE', 'MODIFICATION_REQUEST', 'MERCOSUR_PLATE_AUTHORIZATION']
+const billingCodes = ['TRANSFER_FEE', 'SERVICE_FEE', 'MODIFICATION_REQUEST']
 const validationBillingCodes = [...billingCodes, 'ENGINE_REGISTRATION', 'SUSPENSION_REGULARIZATION']
 
 class FakeConnection {

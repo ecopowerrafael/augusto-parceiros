@@ -132,6 +132,9 @@ const rollback026 = await read('database/hostinger/026_group_a_modifications_hom
 const precheck035 = await read('database/hostinger/035_brand_configurations_precheck.source.sql')
 const migration035 = await read('database/hostinger/035_brand_configurations.source.sql')
 const verify035 = await read('database/hostinger/035_brand_configurations_verify.source.sql')
+const precheck036 = await read('database/hostinger/036_remove_mercosul_plate_authorization_precheck.source.sql')
+const migration036 = await read('database/hostinger/036_remove_mercosul_plate_authorization.source.sql')
+const verify036 = await read('database/hostinger/036_remove_mercosul_plate_authorization_verify.source.sql')
 const migration001 = await read('migrations/001_initial.sql')
 const precheck005 = `-- Pré-verificação somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_already_registered FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS required_base_tables_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name IN ('users', 'schema_migrations');\nSELECT COUNT(*) AS application_settings_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';`
 const verify005 = `-- Verificação posterior somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_count FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS application_settings_count FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';\nSELECT id, company_name, timezone FROM application_settings WHERE id = '55000000-0000-4000-8000-000000000001';`
@@ -140,6 +143,7 @@ const schemaMigrations = `CREATE TABLE IF NOT EXISTS schema_migrations (name VAR
 const migration001Registration = `INSERT INTO schema_migrations (name)\nSELECT '001_initial.sql'\nFROM information_schema.tables\nWHERE table_schema = '${databaseName}'\n  AND table_name IN ('users', 'partner_companies', 'company_members', 'client_profiles', 'sessions', 'password_reset_tokens', 'rate_limit_events', 'audit_logs')\nGROUP BY table_schema\nHAVING COUNT(*) = 8\n   AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name = '001_initial.sql');`
 const installSource = `${schemaMigrations}\n\n${migration001}\n\n-- Registra a migration somente se as oito tabelas da Fase 2 existirem.\n${migration001Registration}\n\n${migration002}\n\n${migration003}\n\n${migration004}\n\n${migration005}\n\n${migration006}\n\n${migration007}\n\n${migration008}\n\n${migration009}\n\n${migration010}\n\n${migration011}\n\n${migration012}\n\n${migration014}\n\n${migration015}\n\n${migration016}\n\n${migration017}\n\n${migration018}\n\n${migration019}\n\n${migration020}\n\n${migration021}\n\n${migration023}\n\n${migration024}\n\n${migration025}`
 const installSourceWith026 = `${installSource}\n\n${migration026}\n\n${migration035}`
+const installSourceWith036 = `${installSourceWith026}\n\n${migration036}`
 // Os artefatos 002–004 já foram validados e publicados; não os reescrevemos para evitar
 // qualificação cumulativa quando o gerador é executado novamente.
 await write(path.join(outputDirectory, '005_application_settings_precheck.sql'), header('Pré-verificação da Migration 005') + qualifySql(precheck005))
@@ -201,6 +205,9 @@ await write(path.join(outputDirectory, '026_group_a_modifications_homologation_r
 await write(path.join(outputDirectory, '035_brand_configurations_precheck.sql'), header('Pré-verificação da Migration 035') + qualifySql(precheck035))
 await write(path.join(outputDirectory, '035_brand_configurations.sql'), header('Atualização da Migration 035') + qualifySql(migration035))
 await write(path.join(outputDirectory, '035_brand_configurations_verify.sql'), header('Verificação da Migration 035') + qualifySql(verify035))
-if (databaseName === defaultDatabaseName) await write('database/install.sql', header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith026))
-else await write(path.join(outputDirectory, 'install.sql'), header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith026))
+await write(path.join(outputDirectory, '036_remove_mercosul_plate_authorization_precheck.sql'), header('Pré-verificação da Migration 036') + qualifySql(precheck036))
+await write(path.join(outputDirectory, '036_remove_mercosul_plate_authorization.sql'), header('Atualização da Migration 036') + qualifySql(migration036))
+await write(path.join(outputDirectory, '036_remove_mercosul_plate_authorization_verify.sql'), header('Verificação da Migration 036') + qualifySql(verify036))
+if (databaseName === defaultDatabaseName) await write('database/install.sql', header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith036))
+else await write(path.join(outputDirectory, 'install.sql'), header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith036))
 process.stdout.write(`SQLs Hostinger gerados para ${databaseName} em ${outputDirectory}\n`)

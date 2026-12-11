@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.16.12 — simplificação do gerenciamento de serviços e preços
+
+- Implementação na branch `fix/0-16-12-service-pricing-management`, baseada em `fa4fe7c6d32a393db10eb53a17274d5647fb4500`; sem merge, deploy ou SQL remoto.
+- A configuração ativa deixou de declarar `MERCOSUR_PLATE_AUTHORIZATION`. O avaliador também ignora referências legadas recebidas em memória, impedindo a cobrança em novos orçamentos sem alterar snapshots históricos.
+- A Migration 036 foi preparada em `database/updates/036_remove_mercosul_plate_authorization_{precheck,verify}.sql` e `database/updates/036_remove_mercosul_plate_authorization.sql`; fontes portáteis e o gerador Hostinger foram atualizados para instalações independentes.
+- O editor `/admin/servicos-e-precos` agora apresenta valores e vínculos no mesmo fluxo, cria rascunho automaticamente ao editar versão publicada e oferece seleção/limpeza em massa de categorias e UFs.
+- Testes direcionados, typecheck, lint, build, branding guard e `git diff --check` foram executados; capturas reais autenticadas do painel ainda dependem de navegador e ambiente administrativo disponíveis.
+
 ## 0.16.11 — branding na divulgação de parceiros
 
 - Implementação na branch `fix/0-16-11-partner-referral-branding`, baseada no `f875edb`; ainda sem merge ou deploy.

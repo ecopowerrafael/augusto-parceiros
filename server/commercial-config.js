@@ -8,16 +8,16 @@ import { isAutomaticModificationPath } from './modification-details.js'
 export { billingAmountIsMissing, effectiveBillingAmount, isCommercialBillingReady, isDocMotorCharge } from './commercial-rules.js'
 
 export const HYBRID_SERVICES = Object.freeze([
-  { code: 'ENGINE_REGISTRATION', name: 'Regularização de motor', requiredBilling: ['TRANSFER_FEE', 'SERVICE_FEE', 'ENGINE_REGISTRATION', 'MERCOSUR_PLATE_AUTHORIZATION'] },
-  { code: 'LOWERED_SUSPENSION', name: 'Regularização de suspensão', requiredBilling: ['TRANSFER_FEE', 'SERVICE_FEE', 'SUSPENSION_REGULARIZATION', 'MERCOSUR_PLATE_AUTHORIZATION'] },
-  { code: 'OTHER_MODIFICATIONS', name: 'Outras modificações', requiredBilling: ['TRANSFER_FEE', 'SERVICE_FEE', 'MODIFICATION_REQUEST', 'MERCOSUR_PLATE_AUTHORIZATION'] },
+  { code: 'ENGINE_REGISTRATION', name: 'Regularização de motor', requiredBilling: ['TRANSFER_FEE', 'SERVICE_FEE', 'ENGINE_REGISTRATION'] },
+  { code: 'LOWERED_SUSPENSION', name: 'Regularização de suspensão', requiredBilling: ['TRANSFER_FEE', 'SERVICE_FEE', 'SUSPENSION_REGULARIZATION'] },
+  { code: 'OTHER_MODIFICATIONS', name: 'Outras modificações', requiredBilling: ['TRANSFER_FEE', 'SERVICE_FEE', 'MODIFICATION_REQUEST'] },
 ])
 
 const id = () => randomUUID()
 const serviceSpec = (code) => HYBRID_SERVICES.find((item) => item.code === code)
 const diagnostic = (code, message, severity = 'WARNING') => ({ code, message, severity })
-export const LEGACY_COMMERCIAL_CODES = Object.freeze(['TRANSFER_FEE', 'SERVICE_FEE', 'ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'MERCOSUR_PLATE_AUTHORIZATION', 'MODIFICATION_REQUEST', 'SUSPENSION_REGULARIZATION', 'WHEELS_TIRES_REGULARIZATION', 'ADDITIONAL_MODIFICATION'])
-const LEGACY_DOC_MOTOR_CODES = new Set(['TRANSFER_FEE', 'MERCOSUR_PLATE_AUTHORIZATION'])
+export const LEGACY_COMMERCIAL_CODES = Object.freeze(['TRANSFER_FEE', 'SERVICE_FEE', 'ENGINE_REGISTRATION', 'ENGINE_NO_INVOICE', 'MODIFICATION_REQUEST', 'SUSPENSION_REGULARIZATION', 'WHEELS_TIRES_REGULARIZATION', 'ADDITIONAL_MODIFICATION'])
+const LEGACY_DOC_MOTOR_CODES = new Set(['TRANSFER_FEE'])
 
 export function diagnoseService(service, version, billing, commission, catalogPending, spec) {
   const issues = []
@@ -46,7 +46,7 @@ export function diagnoseService(service, version, billing, commission, catalogPe
 export async function readCommercialServices(pool = getDatabasePool()) {
   const [services] = await pool.execute("SELECT id, code, name, slug, is_active, available_to_client, available_to_partner FROM services WHERE code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') ORDER BY display_order, name")
   const [versions] = await pool.execute("SELECT v.id, v.service_id, v.version_number, v.status, v.published_at FROM service_versions v JOIN services s ON s.id = v.service_id WHERE s.code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') ORDER BY v.service_id, v.version_number DESC")
-  const [billing] = await pool.execute("SELECT s.code AS service_code, v.id AS version_id, v.version_number, v.status AS version_status, sbi.id AS link_id, sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, sbi.visible_to_partner, bi.id AS billing_item_id, bi.code, bi.name, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.is_public_fee, bi.valid_from, bi.valid_until, bi.status AS item_status FROM service_billing_items sbi JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE s.code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') ORDER BY s.code, v.version_number DESC, sbi.display_order")
+  const [billing] = await pool.execute("SELECT s.code AS service_code, v.id AS version_id, v.version_number, v.status AS version_status, sbi.id AS link_id, sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, sbi.visible_to_partner, bi.id AS billing_item_id, bi.code, bi.name, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.is_public_fee, bi.valid_from, bi.valid_until, bi.status AS item_status FROM service_billing_items sbi JOIN service_versions v ON v.id = sbi.service_version_id JOIN services s ON s.id = v.service_id JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE s.code IN ('ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS') AND bi.status NOT IN ('INACTIVE', 'ARCHIVED') ORDER BY s.code, v.version_number DESC, sbi.display_order")
   const [[commission]] = await pool.execute('SELECT default_model, default_percentage, default_fixed_amount_cents, honorarium_only FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
   let catalogPending = 0
   try {
@@ -120,7 +120,6 @@ export function isKnownLegacyCommercialState(item) {
   const expectedPaymentMode = LEGACY_DOC_MOTOR_CODES.has(item.code) ? 'CLIENT_DIRECT' : 'DOC_MOTOR'
   if (String(item.payment_mode).toUpperCase() !== expectedPaymentMode) return false
   if (item.code === 'TRANSFER_FEE') return String(item.charge_nature).toUpperCase() === 'PUBLIC_FEE'
-  if (item.code === 'MERCOSUR_PLATE_AUTHORIZATION') return String(item.charge_nature).toUpperCase() === 'ADDITIONAL_EXPENSE'
   return ['OWN_SERVICE', 'HONORARY'].includes(String(item.charge_nature).toUpperCase())
 }
 
@@ -148,12 +147,11 @@ const preparationBilling = [
   { code: 'TRANSFER_FEE', mode: 'REQUIRED', condition: null, quantity: null, order: 10 },
   { code: 'SERVICE_FEE', mode: 'REQUIRED', condition: null, quantity: null, order: 20 },
   { code: 'MODIFICATION_REQUEST', mode: 'CONDITIONAL', condition: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, quantity: { field: 'modifications.additional', operator: 'COUNT_FILLED' }, order: 30 },
-  { code: 'MERCOSUR_PLATE_AUTHORIZATION', mode: 'CONDITIONAL', condition: { field: 'vehicle_target.plate_pattern', operator: 'EQUALS', value: 'OLD' }, quantity: null, order: 40 },
 ]
 
 export async function previewOtherModifications(pool = getDatabasePool()) {
   const [[service]] = await pool.execute("SELECT id, code, name, is_active, available_to_partner, available_to_client FROM services WHERE code = 'OTHER_MODIFICATIONS' LIMIT 1")
-  const [items] = await pool.execute("SELECT id, code, name, default_amount_cents, status, amount_status FROM billing_items WHERE code IN ('TRANSFER_FEE', 'SERVICE_FEE', 'MODIFICATION_REQUEST', 'MERCOSUR_PLATE_AUTHORIZATION') ORDER BY code")
+  const [items] = await pool.execute("SELECT id, code, name, default_amount_cents, status, amount_status FROM billing_items WHERE code IN ('TRANSFER_FEE', 'SERVICE_FEE', 'MODIFICATION_REQUEST') ORDER BY code")
   let version = null
   let links = []
   if (service) {
@@ -188,7 +186,7 @@ export async function prepareOtherModificationsForActor(actorId, { initialOnly =
     let versionId = latest?.id
     let createdVersion = false
     if (!versionId || latest.status === 'PUBLISHED') { versionId = id(); createdVersion = true; await connection.execute('INSERT INTO service_versions (id, service_id, version_number, status, change_summary, created_by, updated_by) SELECT ?, ?, COALESCE(MAX(version_number), 0) + 1, \'DRAFT\', \'Configuração comercial híbrida\', ?, ? FROM service_versions WHERE service_id = ?', [versionId, serviceId, actorId, actorId, serviceId]) }
-    const [items] = await connection.execute("SELECT id, code, name, default_amount_cents, status, amount_status FROM billing_items WHERE code IN ('TRANSFER_FEE', 'SERVICE_FEE', 'MODIFICATION_REQUEST', 'MERCOSUR_PLATE_AUTHORIZATION')")
+    const [items] = await connection.execute("SELECT id, code, name, default_amount_cents, status, amount_status FROM billing_items WHERE code IN ('TRANSFER_FEE', 'SERVICE_FEE', 'MODIFICATION_REQUEST')")
     const missing = preparationBilling.filter((spec) => !items.some((item) => item.code === spec.code && String(item.status).toUpperCase() === 'PUBLISHED' && String(item.amount_status).toUpperCase() === 'FIXED' && !billingAmountIsMissing(item)))
     if (missing.length) { const error = new Error('COMMERCIAL_PREREQUISITES_MISSING'); error.code = 'COMMERCIAL_PREREQUISITES_MISSING'; error.details = missing.map((item) => item.code); throw error }
     const [existingLinks] = await connection.execute('SELECT bi.code FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ?', [versionId])

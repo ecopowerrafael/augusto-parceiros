@@ -1,4 +1,9 @@
 const EXTERNAL_NATURES = new Set(['THIRD_PARTY', 'CLIENT_DIRECT'])
+export const RETIRED_BILLING_CODES = Object.freeze(new Set(['MERCOSUR_PLATE_AUTHORIZATION']))
+
+export function filterActiveCommercialBilling(items = []) {
+  return items.filter((item) => !RETIRED_BILLING_CODES.has(String(item?.code || '').trim().toUpperCase()))
+}
 
 export function effectiveBillingAmount(item) {
   return item?.amount_override_cents ?? item?.default_amount_cents ?? null
@@ -30,7 +35,7 @@ function isActiveAndVisible(item, now = new Date(), audience = 'any') {
 
 export function isCommercialBillingReady(spec, billing, now = new Date(), audience = 'any') {
   if (!spec) return false
-  const activeOwnItems = billing.filter((item) => isDocMotorCharge(item) && isActiveAndVisible(item, now, audience))
+  const activeOwnItems = filterActiveCommercialBilling(billing).filter((item) => isDocMotorCharge(item) && isActiveAndVisible(item, now, audience))
   const codes = new Set(activeOwnItems.map((item) => item.code))
   return spec.requiredBilling.every((code) => codes.has(code)) && activeOwnItems.every((item) => !billingAmountIsMissing(item))
 }

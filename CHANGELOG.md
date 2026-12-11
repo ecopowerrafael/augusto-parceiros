@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.12 — simplificação do gerenciamento de serviços e preços
+
+- A cobrança `MERCOSUR_PLATE_AUTHORIZATION` deixou de fazer parte da configuração comercial ativa e não entra em novos orçamentos; históricos e versões publicadas permanecem preservados.
+- Preparada a Migration 036 com precheck, atualização e verify para desativação idempotente do item e remoção apenas de referências em rascunhos.
+- O editor de serviços passou a unificar valores e vínculos de cobranças; alterações estruturais em versões publicadas criam rascunho automaticamente.
+- O instalador portátil e o gerador de SQL passam a contemplar a Migration 036; nenhum SQL remoto foi executado.
+
 ## 0.16.11 — branding na divulgação de parceiros
 
 - Links de indicação, QR Codes, WhatsApp, compartilhamento nativo e textos prontos usam a URL pública confiável da instalação e a identidade publicada.
