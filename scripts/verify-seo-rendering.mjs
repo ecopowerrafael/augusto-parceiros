@@ -16,7 +16,11 @@ const server = await new Promise((resolve) => {
 })
 const base = `http://127.0.0.1:${server.address().port}`
 const cases = domain.endsWith('despachante.autos') ? [
-  ['/', 'Seu despachante veicular online'],
+  ['/', 'Regularize seu veículo com segurança.'],
+  ['/despachante-online', 'Seu despachante veicular online'],
+  ['/despachante-perto-de-mim', 'Procurando um despachante perto de você?'],
+  ['/despachante-sp', 'Regularização veicular em São Paulo'],
+  ['/guias', 'Guias e informações'],
   ['/cadastro-de-motor-sem-nota-fiscal', 'Cadastro de motor sem nota fiscal'],
   ['/guia/baixa-de-gravame', 'Baixa de gravame após a quitação'],
 ] : [

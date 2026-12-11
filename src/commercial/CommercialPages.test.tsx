@@ -5,7 +5,7 @@ import { CommercialHeader, CommercialHomePage, CommercialServicesPage, PartnerCo
 import { BrandProvider, DEFAULT_BRAND } from '../brand/BrandProvider'
 
 describe('frente comercial pública', () => {
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); document.head.innerHTML = '' })
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); document.head.innerHTML = '' })
 
   it('usa o catálogo publicado para habilitar o CTA de orçamento', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [{ code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor' }] }), { status: 200 }))
@@ -59,6 +59,23 @@ describe('frente comercial pública', () => {
     render(<BrandProvider initialBrand={{ ...DEFAULT_BRAND, home: { ...DEFAULT_BRAND.home, highlightText: 'Despachante.Autos em destaque' } }}><CommercialHomePage /></BrandProvider>)
     expect(screen.getByRole('heading', { name: /Regularize seu veículo.*Despachante\.Autos em destaque/i })).toBeTruthy()
     expect(document.querySelector('.luxury-hero-highlight')?.textContent).toBe('Despachante.Autos em destaque')
+  })
+
+  it('protege título, destaque, subtítulo e FAQ da home de configurações SEO antigas', () => {
+    vi.stubGlobal('__DOC_MOTOR_CONFIG__', { seo: { preset: 'despachante' } })
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [] })))
+    const brand = {
+      ...DEFAULT_BRAND,
+      home: { ...DEFAULT_BRAND.home, title: 'Título comercial salvo', highlightText: 'Destaque comercial salvo', subtitle: 'Subtítulo comercial salvo' },
+      seo: { ...DEFAULT_BRAND.seo, pages: { '/': { h1: 'H1 SEO antigo', subtitle: 'Subtítulo SEO antigo', body: 'Texto SEO antigo', faq: [{ question: 'FAQ SEO antiga?', answer: 'Resposta' }] } } },
+    }
+    render(<BrandProvider initialBrand={brand}><CommercialHomePage /></BrandProvider>)
+    const main = screen.getByRole('main')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Título comercial salvoDestaque comercial salvo')
+    expect(screen.getByText('Subtítulo comercial salvo')).toBeTruthy()
+    expect(main.querySelectorAll('#faq details')).toHaveLength(6)
+    expect(main.textContent).not.toMatch(/SEO antig|Guias de documentação veicular/)
+    expect(screen.getAllByRole('link', { name: 'Guias e informações' })).toHaveLength(1)
   })
 
   it('mostra acompanhamento contextual somente para cliente autenticado', async () => {

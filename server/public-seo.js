@@ -13,7 +13,7 @@ export function seoPreset(publicBaseUrl) {
 
 export function isSeoPage(path, preset) {
   if (!Object.hasOwn(routes.pages, path)) return false
-  return !(path.startsWith('/guia/') || path === '/cadastro-de-motor-sem-nota-fiscal') || preset === 'despachante'
+  return !routes.despachanteOnlyPages.includes(path) || preset === 'despachante'
 }
 
 export function resolveSeoPage(path, brand, preset) {
@@ -54,7 +54,8 @@ export function renderStructuredData(path, brand, publicBaseUrl, description) {
   if (Object.hasOwn(routes.servicePages, path)) graph.push({ '@type': 'Service', name: label, description, url, provider })
   if (path !== '/') {
     const items = [{ name: 'Início', item: origin }]
-    if (Object.hasOwn(routes.servicePages, path) || path.startsWith('/guia/')) items.push({ name: 'Serviços', item: canonicalUrl(publicBaseUrl, '/servicos') })
+    if (path.startsWith('/guia/') || routes.landingPages.includes(path)) items.push({ name: 'Guias e informações', item: canonicalUrl(publicBaseUrl, '/guias') })
+    else if (Object.hasOwn(routes.servicePages, path)) items.push({ name: 'Serviços', item: canonicalUrl(publicBaseUrl, '/servicos') })
     if (path.startsWith('/parceiros/')) items.push({ name: 'Programa de parceiros', item: canonicalUrl(publicBaseUrl, '/parceiros') })
     items.push({ name: label, item: url })
     graph.push({ '@type': 'BreadcrumbList', itemListElement: items.map((item, index) => ({ '@type': 'ListItem', position: index + 1, ...item })) })

@@ -2,6 +2,9 @@
 
 ## 0.16.15 — Open Graph multimarca
 
+- Restaura a apresentação comercial da 0.16.14. A home usa exclusivamente a personalização comercial, e o SEO da página inicial gerencia somente metadados, compartilhamento e indexação.
+- Concentra o conteúdo orgânico do Despachante.Autos em `/despachante-online`, `/despachante-perto-de-mim`, `/despachante-sp` e na central `/guias`, acessível por um único link no rodapé.
+
 - A personalização administrativa agora permite configurar título, descrição e imagem de compartilhamento (PNG/JPEG, recomendação 1200 × 630 px) no JSON de branding existente.
 - O HTML inicial das páginas públicas entrega metatags Open Graph e Twitter completas, com URLs HTTPS absolutas baseadas em `config.publicBaseUrl`, imagem pública e fallback seguro por instalação.
 - Links de serviços, parceiros, representantes e cadastro público preservam a identidade publicada e os parâmetros de indicação sem expor dados privados.

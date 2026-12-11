@@ -1,20 +1,46 @@
 {
-  "/": {
-    "title": "Despachante Online SP | Documentação Veicular — Despachante.Autos",
-    "description": "Entenda suas pendências de documentação veicular em São Paulo. Consulte valores para regularizar motor, suspensão e outras modificações com atendimento online.",
+  "/despachante-online": {
+    "title": "Despachante online para regularizar seu veículo | Despachante.Autos",
+    "description": "Veja como consultar valores, contratar e acompanhar a regularização do seu veículo online, da simulação ao envio de documentos.",
     "h1": "Seu despachante veicular online",
-    "subtitle": "Toda a praticidade de um despachante perto de você, sem precisar sair de casa.",
-    "body": "Antes de agendar uma vistoria ou reunir documentos, identifique o que precisa ser regularizado. Comece pelo catálogo de serviços para simular os casos atendidos ou consulte os guias para entender pendências de registro em São Paulo.",
+    "subtitle": "Consulte valores, envie documentos e acompanhe as etapas pela sua conta.",
+    "body": "Comece pelo catálogo e escolha o serviço que corresponde à alteração. Informe os dados do veículo para receber uma avaliação inicial. Se o serviço estiver disponível para contratação, conclua o pagamento e use sua conta para enviar documentos e acompanhar as pendências. Quando houver uma etapa presencial, como vistoria, confira a orientação do processo antes de agendar.",
     "faq": [
-      { "question": "Preciso ir até um despachante em São Paulo?", "answer": "Você pode consultar valores e acompanhar os serviços do catálogo online. Vistorias e outras etapas presenciais, quando necessárias, dependem do procedimento aplicável." },
+      { "question": "Preciso criar uma conta para consultar valores?", "answer": "Você pode iniciar a simulação sem conta. O cadastro é necessário para contratar, enviar documentos e acompanhar o pedido." },
       { "question": "A vistoria está incluída no orçamento?", "answer": "Nenhuma vistoria está incluída no orçamento. Quando necessária, ela deve ser contratada e paga separadamente." }
     ]
   },
+  "/despachante-perto-de-mim": {
+    "title": "Despachante perto de mim: atendimento veicular online | Despachante.Autos",
+    "description": "Procurando um despachante perto de você? Saiba o que pode resolver online e como planejar as vistorias quando forem necessárias.",
+    "h1": "Procurando um despachante perto de você?",
+    "subtitle": "Inicie o atendimento pelo celular e confirme onde realizar as etapas presenciais do seu caso.",
+    "body": "Se você está procurando ajuda na sua região, comece separando o documento do veículo e anotando a alteração ou a pendência encontrada. Consulte o catálogo para descobrir se é possível iniciar online. Se o processo exigir vistoria ou inspeção, verifique o tipo de laudo exigido e confirme uma empresa habilitada perto de você antes de marcar. A vistoria deve ser contratada e paga separadamente.",
+    "faq": [
+      { "question": "Preciso me deslocar para começar?", "answer": "A simulação e o acompanhamento dos serviços do catálogo podem ser feitos online. Vistorias e outras etapas presenciais seguem as regras aplicáveis ao veículo." },
+      { "question": "Como saber onde fazer a vistoria?", "answer": "Confirme a exigência do seu processo e verifique a habilitação da empresa que fará a vistoria ou inspeção na sua região." }
+    ]
+  },
+  "/despachante-sp": {
+    "title": "Despachante SP: documentação e regularização veicular | Despachante.Autos",
+    "description": "Organize a regularização do seu veículo em São Paulo. Veja o que reunir para cadastro de motor, suspensão e outras modificações.",
+    "h1": "Regularização veicular em São Paulo",
+    "subtitle": "Identifique a pendência do seu veículo e encontre o fluxo adequado para começar.",
+    "body": "Confirme primeiro a UF do registro e o motivo da regularização. Para troca de motor, reúna a identificação da unidade instalada e os comprovantes de origem disponíveis. Para suspensão ou outras modificações, descreva o que mudou e guarde os comprovantes das peças e da instalação. Se a pendência envolver registro, financiamento ou arrematação, consulte o guia do tema antes de escolher um serviço.",
+    "faq": [
+      { "question": "Posso começar se a modificação já foi feita?", "answer": "Sim. Informe a situação real na simulação. As etapas e os documentos variam conforme a alteração e a avaliação do caso." },
+      { "question": "O orçamento substitui a análise do Detran-SP?", "answer": "O orçamento é uma avaliação inicial. A conclusão depende das exigências aplicáveis, da documentação e da decisão do órgão competente. Vistorias, quando exigidas, são contratadas e pagas à parte." }
+    ]
+  },
+  "/guias": {
+    "title": "Guias de documentação veicular | Despachante.Autos",
+    "description": "Encontre orientações sobre atendimento online, documentação veicular em São Paulo, motor sem nota, transferência, baixa e gravame.",
+    "h1": "Guias e informações",
+    "subtitle": "Entenda o que conferir antes de iniciar a regularização do seu veículo."
+  },
   "/servicos": {
     "title": "Serviços de documentação veicular em SP | Despachante.Autos",
-    "description": "Escolha a regularização que seu veículo precisa e confira quais serviços têm orçamento disponível. Veja também guias de documentação veicular em São Paulo.",
-    "h1": "Serviços de documentação veicular",
-    "subtitle": "Encontre o fluxo adequado para seu veículo e confira a disponibilidade de orçamento."
+    "description": "Escolha a regularização que seu veículo precisa e confira quais serviços têm orçamento disponível."
   },
   "/cadastro-de-motor": {
     "title": "Cadastro de motor em São Paulo | Despachante.Autos",

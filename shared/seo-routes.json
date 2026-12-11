@@ -15,11 +15,25 @@
     "/parceiros/comercios": "Parcerias para comércios",
     "/parceiros/empreendedores": "Parcerias para empreendedores",
     "/cadastro-parceiro": "Cadastro de parceiros",
+    "/guias": "Guias e informações",
+    "/despachante-online": "Despachante online",
+    "/despachante-perto-de-mim": "Despachante perto de mim",
+    "/despachante-sp": "Despachante em São Paulo",
     "/guia/transferencia-sem-recibo": "Transferência sem recibo",
     "/guia/baixa-definitiva": "Baixa definitiva",
     "/guia/veiculo-de-leilao": "Veículo de leilão",
     "/guia/baixa-de-gravame": "Baixa de gravame"
   },
+  "landingPages": ["/despachante-online", "/despachante-perto-de-mim", "/despachante-sp"],
+  "despachanteOnlyPages": [
+    "/guias", "/despachante-online", "/despachante-perto-de-mim", "/despachante-sp",
+    "/cadastro-de-motor-sem-nota-fiscal", "/guia/transferencia-sem-recibo", "/guia/baixa-definitiva",
+    "/guia/veiculo-de-leilao", "/guia/baixa-de-gravame"
+  ],
+  "metadataOnlyPages": [
+    "/", "/servicos", "/consultas", "/parceiros", "/parceiros/desmanches", "/parceiros/oficinas",
+    "/parceiros/comercios", "/parceiros/empreendedores", "/cadastro-parceiro"
+  ],
   "servicePages": {
     "/cadastro-de-motor": "ENGINE_REGISTRATION",
     "/cadastro-de-motor-sem-nota-fiscal": "ENGINE_REGISTRATION",

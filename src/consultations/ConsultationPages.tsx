@@ -2,9 +2,6 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Eye, EyeOff, MessageCircle, Search, X } from 'lucide-react'
 import { api } from '../auth/api'
 import { CommercialFooter, CommercialHeader } from '../commercial/CommercialPages'
-import { useBrand } from '../brand/BrandProvider'
-import { seoPage } from '../brand/seo'
-import { EditorialContent } from '../commercial/EditorialContent'
 
 type Item = { code: string; title: string; description?: string; category?: string; inputTypes: string[]; requiredInputs: string[]; displayOrder?: number; clientPriceCents: number | null; priceMode: string; status?: string; priceLabel?: string; isCrlv?: boolean; highlighted?: boolean; requiresPrivacyReview?: boolean; privacyReviewed?: boolean; priceConfirmationRequired?: boolean; partnerDiscountPercent?: number; partnerPriceCents?: number | null; partnerMarginCents?: number | null }
 type UfPrice = { service_code: string; uf: string; uf_name: string; clientPriceCents: number | null; priceMode: string; partnerDiscountPercent?: number; partnerPriceCents?: number | null }
@@ -66,11 +63,9 @@ export function ConsultationCatalogPage({ audience, publicAccess = false, partne
 }
 
 export function PublicConsultationPage() {
-  const { brand } = useBrand()
-  const page = seoPage(brand, '/consultas')
   const [partnerNotice, setPartnerNotice] = useState(false)
   useEffect(() => { let active = true; void fetch('/api/auth/me', { credentials: 'include' }).then((response) => response.ok ? response.json() : null).then((body) => { if (active) setPartnerNotice(body?.user?.role === 'PARTNER' && body.user.status === 'ACTIVE') }).catch(() => { if (active) setPartnerNotice(false) }); return () => { active = false } }, [])
-  return <div className="commercial-page luxury-home"><CommercialHeader /><main className="commercial-container consultation-public-page"><section className="luxury-page-hero"><p className="commercial-eyebrow">CENTRAL DE CONSULTAS</p><h1>{page.h1 || 'Consultas veiculares e emissão de CRLV.'}</h1>{page.subtitle && <p>{page.subtitle}</p>}</section><ConsultationCatalogPage audience="CLIENT" publicAccess partnerNotice={partnerNotice} /><EditorialContent page={page} /></main><CommercialFooter /></div>
+  return <div className="commercial-page luxury-home"><CommercialHeader /><main className="commercial-container consultation-public-page"><section className="luxury-page-hero"><p className="commercial-eyebrow">CENTRAL DE CONSULTAS</p><h1>Consultas veiculares e emissão de CRLV.</h1></section><ConsultationCatalogPage audience="CLIENT" publicAccess partnerNotice={partnerNotice} /></main><CommercialFooter /></div>
 }
 
 export function ConsultationAdminPage() {

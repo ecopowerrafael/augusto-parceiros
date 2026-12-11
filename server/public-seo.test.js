@@ -19,7 +19,7 @@ vi.mock('./database.js', async (original) => {
         if (query.includes('FROM brand_configurations')) return [[{ config_json: {
           siteName: 'Despachante.Autos',
           socialImage: '/media/brand/exemplo.png',
-          seo: { pages: { '/': { indexable: true }, '/servicos': { title: 'Catálogo local', indexable: false } } },
+          seo: { pages: { '/': { title: 'Home comercial publicada', indexable: true }, '/servicos': { title: 'Catálogo local', indexable: false }, '/despachante-online': { indexable: true } } },
         } }]]
         if (query.includes('public_referral_number')) return [[{ referralCode: 'REP+TESTE' }]]
         return [[]]
@@ -31,12 +31,13 @@ vi.mock('./database.js', async (original) => {
 describe('política de SEO por instalação', () => {
   it('valida o JSON, restringe rotas e respeita a chave global', () => {
     const brand = normalizeBrandConfig({ seo: { pages: {
-      '/': { title: '  Título publicado  ', indexable: true, faq: [{ question: 'Q?', answer: 'R.' }, { question: 'Incompleta' }] },
-      '/guia/baixa-de-gravame': { indexable: true },
+      '/': { title: '  Título publicado  ', indexable: true, h1: 'Conflito', subtitle: 'Conflito', body: 'Conflito', faq: [{ question: 'Q?', answer: 'R.' }] },
+      '/guia/baixa-de-gravame': { indexable: true, faq: [{ question: 'Q?', answer: 'R.' }, { question: 'Incompleta' }] },
       '/cadastro-parceiro': { indexable: true },
       '/admin': { indexable: true },
     } } })
-    expect(brand.seo.pages['/']).toEqual({ title: 'Título publicado', indexable: true, faq: [{ question: 'Q?', answer: 'R.' }] })
+    expect(brand.seo.pages['/']).toEqual({ title: 'Título publicado', indexable: true })
+    expect(brand.seo.pages['/guia/baixa-de-gravame']?.faq).toEqual([{ question: 'Q?', answer: 'R.' }])
     expect(brand.seo.pages['/admin']).toBeUndefined()
     expect(isIndexable('/', brand, 'despachante', false)).toBe(false)
     expect(isIndexable('/cadastro-parceiro', brand, 'despachante', true)).toBe(false)
@@ -44,7 +45,10 @@ describe('política de SEO por instalação', () => {
     expect(renderSitemap(brand, origin, true)).toContain(origin + '/guia/baixa-de-gravame')
     expect(renderSitemap(brand, 'https://docmotor.online', true)).not.toContain('/guia/')
     expect(resolveSeoPage('/', normalizeBrandConfig(), 'default')).not.toHaveProperty('h1')
-    expect(resolveSeoPage('/', normalizeBrandConfig(), 'despachante')?.h1).toBe('Seu despachante veicular online')
+    expect(resolveSeoPage('/', normalizeBrandConfig(), 'despachante')).not.toHaveProperty('h1')
+    expect(resolveSeoPage('/despachante-online', brand, 'despachante')?.h1).toBe('Seu despachante veicular online')
+    expect(resolveSeoPage('/despachante-online', brand, 'default')).toBeNull()
+    expect(resolveSeoPage('/guias', brand, 'default')).toBeNull()
   })
 })
 
@@ -74,7 +78,7 @@ describe('SEO no servidor HTTP com o build de produção', () => {
     expect(home.status).toBe(200)
     expect(home.headers.get('x-robots-tag')).toBe('index, follow')
     const html = await home.text()
-    expect(html).toContain('<title>Despachante Online SP | Documentação Veicular — Despachante.Autos</title>')
+    expect(html).toContain('<title>Home comercial publicada</title>')
     expect(html).toContain('<link rel="canonical" href="https://despachante.autos/"')
     expect(html).toContain('<meta property="og:image" content="https://despachante.autos/media/brand/exemplo.png"')
     expect(html).toContain('<div id="root"></div>')
@@ -87,6 +91,22 @@ describe('SEO no servidor HTTP com o build de produção', () => {
     expect(serviceHtml).toContain('"@type":"BreadcrumbList"')
     expect((await crawler('/servicos')).headers.get('x-robots-tag')).toBe('noindex, nofollow')
     expect(await (await crawler('/servicos')).text()).toContain('<title>Catálogo local</title>')
+  })
+
+  it('publica canonicals próprios no head dos novos guias e mantém vazio o root', async () => {
+    const titles = new Set()
+    for (const path of ['/guias', '/despachante-online', '/despachante-perto-de-mim', '/despachante-sp']) {
+      const response = await crawler(path + '?ref=TESTE')
+      expect(response.status).toBe(200)
+      const html = await response.text()
+      titles.add(html.match(/<title>([^<]+)<\/title>/)?.[1])
+      expect(html).toContain(`<link rel="canonical" href="${origin + path}"`)
+      expect(html).toContain(`<meta property="og:title" content="${html.match(/<title>([^<]+)<\/title>/)?.[1]}"`)
+      expect(html).toContain('<div id="root"></div>')
+      expect(html).not.toContain('<h1')
+      expect(html).toContain('"@type":"BreadcrumbList"')
+    }
+    expect(titles.size).toBe(4)
   })
 
   it('mantém os redirecionamentos e exclui parâmetros de indicação do canonical', async () => {

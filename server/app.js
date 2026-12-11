@@ -886,9 +886,10 @@ export function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_CONFIG
   const title = seo?.title || (request.path === '/' ? brand.seo.title : `${seoRoutes.pages[request.path]} | ${brand.siteName}`)
   const description = seo?.description || brand.seo.description
   const imagePath = brand.socialImage || pageMetadata?.image || brand.logoPrimary || '/icons/icon-512x512.png'
+  const landingPage = seoRoutes.landingPages.includes(request.path) || request.path === '/guias'
   const values = {
-    title: pageMetadata?.title || brand.seo.shareTitle || title,
-    description: pageMetadata?.description || brand.seo.shareDescription || description,
+    title: landingPage ? title : pageMetadata?.title || brand.seo.shareTitle || title,
+    description: landingPage ? description : pageMetadata?.description || brand.seo.shareDescription || description,
     image: canonicalUrl(publicBaseUrl, imagePath),
     url: canonicalUrl(publicBaseUrl, request.path),
     siteName: brand.siteName,

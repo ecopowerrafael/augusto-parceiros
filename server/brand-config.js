@@ -135,15 +135,20 @@ export async function diagnoseBrandAssetsStorage(environment = process.env) {
   }
 }
 
+const metadataOnlyPages = new Set(routes.metadataOnlyPages)
+
 function normalizeSeoPages(pages) {
   return Object.fromEntries(Object.keys(routes.pages).flatMap((path) => {
     const page = pages?.[path]
     if (!page || typeof page !== 'object') return []
     const fields = {}
-    for (const [key, max] of Object.entries({ title: 180, description: 300, h1: 180, subtitle: 300, body: 6000 })) {
+    const limits = metadataOnlyPages.has(path)
+      ? { title: 180, description: 300 }
+      : { title: 180, description: 300, h1: 180, subtitle: 300, body: 6000 }
+    for (const [key, max] of Object.entries(limits)) {
       if (typeof page[key] === 'string') fields[key] = page[key].trim().slice(0, max)
     }
-    if (Array.isArray(page.faq)) {
+    if (!metadataOnlyPages.has(path) && Array.isArray(page.faq)) {
       fields.faq = page.faq.slice(0, 12).map((item) => ({
         question: text(item?.question, '', 200), answer: text(item?.answer, '', 1200),
       })).filter(({ question, answer }) => question && answer)

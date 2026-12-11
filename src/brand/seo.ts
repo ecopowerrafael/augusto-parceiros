@@ -15,6 +15,9 @@ export type SeoPage = {
 
 export const seoRoutes = routes.pages
 export const guidanceRoutes = Object.keys(seoRoutes).filter((path) => path.startsWith('/guia/'))
+export const landingRoutes = routes.landingPages
+export const despachanteOnlyRoutes = new Set(routes.despachanteOnlyPages)
+export const allowsEditorial = (path: string) => !routes.metadataOnlyPages.includes(path)
 const editorialPages: Readonly<Record<string, SeoPage>> = editorial
 
 export function seoInstallation() {

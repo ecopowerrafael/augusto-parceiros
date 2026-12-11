@@ -27,13 +27,21 @@ it('edita SEO, FAQ e indexação de uma página sem sobrescrever o Open Graph ou
   await screen.findByText(/Rascunho carregado/)
   fireEvent.click(screen.getByRole('button', { name: /^SEO$/ }))
   expect((screen.getByLabelText('Título de compartilhamento') as HTMLInputElement).value).toBe('Título social')
-  fireEvent.change(screen.getByLabelText('Página'), { target: { value: '/servicos' } })
+  expect(screen.queryByLabelText('Título visível (H1)')).toBeNull()
+  expect(screen.queryByLabelText('Subtítulo')).toBeNull()
+  expect(screen.queryByLabelText('Conteúdo editorial')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Adicionar pergunta' })).toBeNull()
+  for (const route of ['/servicos', '/consultas', '/parceiros', '/cadastro-parceiro']) {
+    fireEvent.change(screen.getByLabelText('Página'), { target: { value: route } })
+    expect(screen.queryByLabelText('Título visível (H1)')).toBeNull()
+  }
+  fireEvent.change(screen.getByLabelText('Página'), { target: { value: '/despachante-online' } })
   fireEvent.change(screen.getByLabelText('Título da página'), { target: { value: 'Catálogo editorial' } })
   fireEvent.change(screen.getByLabelText('Título visível (H1)'), { target: { value: 'Escolha o serviço' } })
   fireEvent.click(screen.getByLabelText('Permitir indexação desta página'))
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar pergunta' }))
-  fireEvent.change(screen.getByLabelText('Pergunta 1'), { target: { value: 'Como começar?' } })
-  fireEvent.change(screen.getByLabelText('Resposta 1'), { target: { value: 'Consulte o catálogo.' } })
+  fireEvent.change(screen.getByLabelText('Pergunta 3'), { target: { value: 'Como começar?' } })
+  fireEvent.change(screen.getByLabelText('Resposta 3'), { target: { value: 'Consulte o catálogo.' } })
   expect(within(screen.getByLabelText('Prévia do resultado no Google')).getByText('Catálogo editorial')).toBeTruthy()
   const publish = screen.getByRole<HTMLButtonElement>('button', { name: 'Publicar configuração' })
   expect(publish.disabled).toBe(true)
@@ -44,7 +52,10 @@ it('edita SEO, FAQ e indexação de uma página sem sobrescrever o Open Graph ou
     socialImage: brand.socialImage,
     seo: { shareTitle: 'Título social', pages: {
       '/': { title: 'Home publicada' },
-      '/servicos': { title: 'Catálogo editorial', h1: 'Escolha o serviço', indexable: true, faq: [{ question: 'Como começar?', answer: 'Consulte o catálogo.' }] },
+      '/despachante-online': {
+        title: 'Catálogo editorial', h1: 'Escolha o serviço', indexable: true,
+        faq: expect.arrayContaining([{ question: 'Como começar?', answer: 'Consulte o catálogo.' }]),
+      },
     } },
   })
 })

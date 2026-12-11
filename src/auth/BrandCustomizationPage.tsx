@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { api, upload } from './api'
 import { DEFAULT_BRAND, useBrand, type BrandConfig } from '../brand/BrandProvider'
-import { isDespachanteSeo, seoInstallation, seoPage, seoRoutes, type SeoPage } from '../brand/seo'
+import { allowsEditorial, despachanteOnlyRoutes, isDespachanteSeo, seoInstallation, seoPage, seoRoutes, type SeoPage } from '../brand/seo'
 
 const tabs = ['Identidade', 'Início', 'Banners', 'Contato', 'PWA', 'SEO', 'Identidade comercial']
 type AssetKey = 'logoPrimary' | 'logoDark' | 'logoFooter' | 'heroDesktop' | 'heroMobile' | 'footerBanner' | 'favicon' | 'pwaIcon' | 'pwaIconMaskable' | 'socialImage'
@@ -37,7 +37,8 @@ function AssetCard({ asset, value, disabled, onUpload, onRemove, onRestore, onRe
 function SeoPageEditor({ draft, onChange }: { draft: BrandConfig; onChange: (path: string, page: SeoPage | undefined) => void }) {
   const [path, setPath] = useState('/')
   const installation = seoInstallation()
-  const paths = Object.entries(seoRoutes).filter(([route]) => isDespachanteSeo() || (!route.startsWith('/guia/') && route !== '/cadastro-de-motor-sem-nota-fiscal'))
+  const paths = Object.entries(seoRoutes).filter(([route]) => isDespachanteSeo() || !despachanteOnlyRoutes.has(route))
+  const editorial = allowsEditorial(path)
   const page = seoPage(draft, path)
   const hasOverrides = Boolean(draft.seo.pages?.[path])
   const origin = installation?.seo?.publicBaseUrl || window.location.origin
@@ -58,10 +59,12 @@ function SeoPageEditor({ draft, onChange }: { draft: BrandConfig; onChange: (pat
     <div className="auth-grid">
       <Field label="Título da página" value={editValue('title')} placeholder={title} required={false} onChange={(value) => update({ title: value })} />
       <Field label="Meta description" value={editValue('description')} placeholder={description} required={false} multiline onChange={(value) => update({ description: value })} />
-      <Field label="Título visível (H1)" value={editValue('h1')} placeholder="Usar padrão da página" required={false} onChange={(value) => update({ h1: value })} />
-      <Field label="Subtítulo" value={editValue('subtitle')} placeholder="Usar padrão da página" required={false} onChange={(value) => update({ subtitle: value })} />
+      {editorial && <>
+        <Field label="Título visível (H1)" value={editValue('h1')} placeholder="Usar padrão da página" required={false} onChange={(value) => update({ h1: value })} />
+        <Field label="Subtítulo" value={editValue('subtitle')} placeholder="Usar padrão da página" required={false} onChange={(value) => update({ subtitle: value })} />
+      </>}
     </div>
-    <Field label="Conteúdo editorial" value={page.body ?? ''} multiline required={false} onChange={(value) => update({ body: value })} />
+    {editorial && <><Field label="Conteúdo editorial" value={page.body ?? ''} multiline required={false} onChange={(value) => update({ body: value })} />
     <fieldset className="brand-seo-faq"><legend>Perguntas frequentes</legend>
       {faq.map(({ question, answer }, index) => <div className="auth-grid" key={index}>
         <Field label={`Pergunta ${index + 1}`} value={question} required={false} onChange={(value) => updateFaq(index, { question: value })} />
@@ -69,7 +72,7 @@ function SeoPageEditor({ draft, onChange }: { draft: BrandConfig; onChange: (pat
         <button className="auth-button auth-secondary" type="button" onClick={() => update({ faq: faq.filter((_, itemIndex) => itemIndex !== index) })}>Remover pergunta</button>
       </div>)}
       <button className="auth-button auth-secondary" type="button" disabled={faq.length >= 12} onClick={() => update({ faq: [...faq, { question: '', answer: '' }] })}>Adicionar pergunta</button>
-    </fieldset>
+    </fieldset></>}
     <label><input type="checkbox" checked={page.indexable === true} disabled={path === '/cadastro-parceiro'} onChange={(event) => update({ indexable: event.target.checked })} /> Permitir indexação desta página</label>
     {!installation?.allowIndexing && <p className="auth-muted">A indexação global está desativada. A preferência da página só terá efeito quando o ambiente permitir.</p>}
     <div className="brand-seo-preview" aria-label="Prévia do resultado no Google">

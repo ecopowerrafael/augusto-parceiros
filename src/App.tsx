@@ -4,7 +4,7 @@ import { useIsMobile } from './mobile/components/MobileScreen'
 import { MobileQuoteScreen } from './mobile/screens/MobileQuoteScreen'
 import { BrandLogo } from './components/BrandLogo'
 import { useBrand } from './brand/BrandProvider'
-import { guidanceRoutes, isDespachanteSeo, seoInstallation } from './brand/seo'
+import { guidanceRoutes, isDespachanteSeo, landingRoutes, seoInstallation } from './brand/seo'
 
 const MotorForm = lazy(() => import('./motor/MotorForm').then((module) => ({ default: module.MotorForm })))
 const SuspensionForm = lazy(() => import('./suspension/SuspensionForm').then((module) => ({ default: module.SuspensionForm })))
@@ -44,6 +44,8 @@ const LegalPage = lazy(() => import('./legal/LegalPages').then((module) => ({ de
 const PartnerGrowthPage = lazy(() => import('./commercial/PartnerGrowthPages').then((module) => ({ default: module.PartnerGrowthPage })))
 const PublicConsultationPage = lazy(() => import('./consultations/ConsultationPages').then((module) => ({ default: module.PublicConsultationPage })))
 const CommercialGuidePage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.CommercialGuidePage })))
+const SeoLandingPage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.SeoLandingPage })))
+const GuidesIndexPage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.GuidesIndexPage })))
 
 function RouteLoading() { return <main className="route-loading" aria-live="polite">Carregando…</main> }
 
@@ -117,6 +119,8 @@ function App() {
   if (path === '/cadastro-de-motor') return <RouteBoundary><CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." /></RouteBoundary>
   if (path === '/cadastro-de-motor-sem-nota-fiscal') return <RouteBoundary>{isDespachanteSeo() ? <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Cadastro de motor sem nota fiscal" description="Confira os próximos passos." /> : <LegacyCommercialRedirect to="/cadastro-de-motor" />}</RouteBoundary>
   if (isDespachanteSeo() && guidanceRoutes.includes(path)) return <RouteBoundary><CommercialGuidePage path={path} /></RouteBoundary>
+  if (isDespachanteSeo() && landingRoutes.includes(path)) return <RouteBoundary><SeoLandingPage path={path} /></RouteBoundary>
+  if (isDespachanteSeo() && path === '/guias') return <RouteBoundary><GuidesIndexPage /></RouteBoundary>
   if (path === '/suspensao-rebaixada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." description="Consulte as taxas e serviços para regularizar seu veículo." /></RouteBoundary>
   if (path === '/suspensao-elevada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." /></RouteBoundary>
   if (path === '/modificacoes-veiculares') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo." description="Informe as modificações realizadas e consulte a viabilidade da regularização." /></RouteBoundary>

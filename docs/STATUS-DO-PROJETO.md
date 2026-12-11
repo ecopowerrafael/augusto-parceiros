@@ -2,6 +2,10 @@
 
 ## 0.16.15 — Open Graph multimarca
 
+- A revisão visual restaurou a home comercial da 0.16.14, incluindo título, destaque, subtítulo, banners, cards e FAQ. O painel SEO limita home, catálogo, consultas e páginas de parceiros a metadados e indexação, com compartilhamento no bloco de Open Graph. Campos editoriais antigos dessas páginas são descartados na normalização.
+- `/guias` reúne as três páginas de atendimento e regularização do Despachante.Autos, os quatro guias existentes e motor sem nota fiscal. As novas páginas combinam editorial próprio com os serviços disponíveis no catálogo publicado. Os canonicals e as tags sociais são servidos no head, e o editorial é renderizado no React.
+- A comparação entre os builds 0.16.14 e 0.16.15 com a mesma configuração, catálogo e imagens públicos do Despachante.Autos produziu capturas idênticas do conteúdo principal da home em 1440 e 390 px. A única adição visual é o link discreto no rodapé. O teste de regressão cobre também um destaque comercial não vazio em presença de configurações SEO legadas.
+
 - Implementação na branch `fix/0-16-15-social-sharing`, baseada em `5b0871845a48f982294d911b3bfe4206ef9f6746`; sem merge, deploy, SQL remoto ou pagamentos.
 - A seção SEO do painel de personalização passa a configurar título, descrição e imagem social no JSON de branding. O slot social aceita somente PNG/JPEG, enquanto os demais assets preservam seus formatos já homologados.
 - O HTML inicial público agora contém Open Graph/Twitter completos, incluindo dimensões, tipo, site, canonical e URLs absolutas derivadas de `config.publicBaseUrl`, sem confiar no cabeçalho Host da requisição.

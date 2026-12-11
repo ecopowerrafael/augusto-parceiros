@@ -3,7 +3,7 @@ import { ArrowRight, CarFront, CheckCircle2, ClipboardCheck, Clock3, FileCheck2,
 import { BrandLogo } from '../components/BrandLogo'
 import { MobileServiceCard, MobileServiceShell } from '../components/ui/DesignSystem'
 import { useBrand, type BrandConfig } from '../brand/BrandProvider'
-import { guidanceRoutes, isDespachanteSeo, seoPage, seoRoutes } from '../brand/seo'
+import { guidanceRoutes, isDespachanteSeo, landingRoutes, seoPage, seoRoutes } from '../brand/seo'
 import { EditorialContent, EditorialFaq } from './EditorialContent'
 
 type CatalogService = { code: string; name: string; slug?: string; short_description?: string | null; detailed_description?: string | null }
@@ -60,7 +60,7 @@ export function CommercialFooter() {
   const { brand } = useBrand()
   const isHome = typeof window !== 'undefined' && window.location.pathname === '/'
   const footerBanner = brand.footerBanner || '/assets/rodape.png'
-  return <>{isHome && <section className="commercial-footer-banner" aria-label={`Conteúdo editorial de ${brand.siteName}`}><img src={footerBanner} alt={`Conteúdo editorial de ${brand.siteName}`} loading="lazy" decoding="async" /></section>}<footer className="commercial-footer luxury-footer"><div><BrandLogo variant="footer" /><p>{brand.description}</p></div><div className="commercial-footer-links"><a href="/servicos">Serviços</a><a href="/consultas">Consultas</a><a href="/parceiros">Seja parceiro</a><a href="/#contato">Contato</a><a href="/area-do-parceiro">Painel do parceiro</a><a href="/login">Minha conta</a><a href="/termos-de-uso">Termos de uso</a><a href="/politica-de-privacidade">Privacidade</a></div><small>© {new Date().getFullYear()} {brand.siteName}. Informações sujeitas à análise do caso concreto.</small></footer></>
+  return <>{isHome && <section className="commercial-footer-banner" aria-label={`Conteúdo editorial de ${brand.siteName}`}><img src={footerBanner} alt={`Conteúdo editorial de ${brand.siteName}`} loading="lazy" decoding="async" /></section>}<footer className="commercial-footer luxury-footer"><div><BrandLogo variant="footer" /><p>{brand.description}</p></div><div className="commercial-footer-links"><a href="/servicos">Serviços</a><a href="/consultas">Consultas</a><a href="/parceiros">Seja parceiro</a><a href="/#contato">Contato</a><a href="/area-do-parceiro">Painel do parceiro</a><a href="/login">Minha conta</a><a href="/termos-de-uso">Termos de uso</a><a href="/politica-de-privacidade">Privacidade</a>{isDespachanteSeo() && <a href="/guias">Guias e informações</a>}</div><small>© {new Date().getFullYear()} {brand.siteName}. Informações sujeitas à análise do caso concreto.</small></footer></>
 }
 
 function useCatalog(): CatalogState {
@@ -90,18 +90,17 @@ function FaqList() {
   return <div className="luxury-faq-list">{faqs.map(([question, answer]) => <details key={question}><summary>{question}<ArrowRight size={17} /></summary><p>{answer}</p></details>)}</div>
 }
 
-function HomeHero({ brand }: { brand: BrandConfig }) { const page = seoPage(brand, '/'); const title = page.h1 || brand.home.title || 'Seu veículo regularizado.'; const highlightText = (!page.h1 && brand.home.highlightText) || ''; const subtitle = page.subtitle || brand.home.subtitle || brand.description; const ctaLabel = brand.home.ctaLabel || 'Conheça nossos serviços'; const ctaPath = brand.home.ctaPath || '/servicos'; return <section className="luxury-hero"><div className="luxury-hero-content"><p className="commercial-eyebrow">{brand.slogan || 'DOCUMENTAÇÃO VEICULAR DIGITAL'}</p><h1><span>{title}</span>{highlightText && <span className="luxury-hero-highlight"><em>{highlightText}</em></span>}</h1><p className="luxury-hero-lead">{subtitle}</p><div className="commercial-actions"><a className="commercial-button commercial-button-primary" href={ctaPath}>{ctaLabel} <ArrowRight size={17} /></a><a className="commercial-button commercial-button-secondary" href="#servicos">Ver todos os serviços</a></div><div className="luxury-trust-row"><span><ShieldCheck size={17} /> Contratação segura</span><span><UserRound size={17} /> Atendimento humanizado</span><span><Clock3 size={17} /> Acompanhamento digital</span></div></div><div className="luxury-hero-visual">{brand.heroMobile ? <picture><source media="(max-width: 640px)" srcSet={brand.heroMobile} /><img src={brand.heroDesktop || '/assets/hero doc motor.png'} alt={`Destaque de ${brand.siteName}`} loading="eager" decoding="async" /></picture> : <img src={brand.heroDesktop || '/assets/hero doc motor.png'} alt={`Destaque de ${brand.siteName}`} loading="eager" decoding="async" />}</div></section> }
+function HomeHero({ brand }: { brand: BrandConfig }) { const title = brand.home.title || 'Seu veículo regularizado.'; const highlightText = brand.home.highlightText || ''; const subtitle = brand.home.subtitle || brand.description; const ctaLabel = brand.home.ctaLabel || 'Conheça nossos serviços'; const ctaPath = brand.home.ctaPath || '/servicos'; return <section className="luxury-hero"><div className="luxury-hero-content"><p className="commercial-eyebrow">{brand.slogan || 'DOCUMENTAÇÃO VEICULAR DIGITAL'}</p><h1><span>{title}</span>{highlightText && <span className="luxury-hero-highlight"><em>{highlightText}</em></span>}</h1><p className="luxury-hero-lead">{subtitle}</p><div className="commercial-actions"><a className="commercial-button commercial-button-primary" href={ctaPath}>{ctaLabel} <ArrowRight size={17} /></a><a className="commercial-button commercial-button-secondary" href="#servicos">Ver todos os serviços</a></div><div className="luxury-trust-row"><span><ShieldCheck size={17} /> Contratação segura</span><span><UserRound size={17} /> Atendimento humanizado</span><span><Clock3 size={17} /> Acompanhamento digital</span></div></div><div className="luxury-hero-visual">{brand.heroMobile ? <picture><source media="(max-width: 640px)" srcSet={brand.heroMobile} /><img src={brand.heroDesktop || '/assets/hero doc motor.png'} alt={`Destaque de ${brand.siteName}`} loading="eager" decoding="async" /></picture> : <img src={brand.heroDesktop || '/assets/hero doc motor.png'} alt={`Destaque de ${brand.siteName}`} loading="eager" decoding="async" />}</div></section> }
 
 export function CommercialHomePage() {
   const { brand } = useBrand()
   const catalog = useCatalog()
   const visible = brand.home.visibleSections
-  const page = seoPage(brand, '/')
   const services = brand.home.featuredServiceCodes.length ? serviceDefinitions.filter((service) => brand.home.featuredServiceCodes.includes(service.code)) : serviceDefinitions
-  return <div className="commercial-page luxury-home"><CommercialHeader /><main><HomeHero brand={brand} /><EditorialContent page={page} showFaq={false} />{visible.services && <section className="luxury-section luxury-services" id="servicos"><div className="luxury-section-heading"><p className="commercial-eyebrow">NOSSOS SERVIÇOS</p><h2>O que você precisa regularizar?</h2><p>Uma jornada digital para você entender o próximo passo com segurança e sem complicação.</p></div><div className="luxury-service-grid">{services.map((service) => <ServiceCard key={service.code} definition={service} catalog={catalog} />)}</div></section>}<section className="luxury-section luxury-process" id="como-funciona"><div className="luxury-section-heading"><p className="commercial-eyebrow">COMO FUNCIONA</p><h2>Regularizar seu veículo ficou mais simples.</h2></div><div className="luxury-process-grid">{[['01', 'Informe os dados do seu veículo.', CarFront], ['02', 'Consulte a viabilidade e os valores.', ClipboardCheck], ['03', 'Contrate online com segurança.', ShieldCheck], ['04', 'Envie documentos e acompanhe tudo.', FileCheck2]].map(([number, text, Icon]) => <div className="luxury-process-step" key={String(number)}><span>{String(number)}</span><Icon size={26} /><p>{String(text)}</p></div>)}</div></section><section className="luxury-section luxury-differentials"><div className="luxury-section-heading"><p className="commercial-eyebrow">POR QUE {brand.siteName.toUpperCase()}</p><h2>Mais facilidade.<br />Menos burocracia.</h2></div><div className="luxury-differential-grid"><p><CheckCircle2 />Transparência nos valores antes da contratação.</p><p><CheckCircle2 />Acompanhamento digital das movimentações registradas.</p><p><CheckCircle2 />Pagamentos processados com segurança pelo Mercado Pago.</p></div></section>{visible.faq && <section className="luxury-section luxury-faq" id="faq"><div className="luxury-section-heading"><p className="commercial-eyebrow">DÚVIDAS FREQUENTES</p><h2>Antes de começar, tire suas dúvidas.</h2></div>{page.faq ? page.faq.map(({ question, answer }, index) => <details key={index}><summary>{question}</summary><p>{answer}</p></details>) : <FaqList />}</section>}{visible.contact && <section className="luxury-partner" id="contato"><div><p className="commercial-eyebrow">PARA EMPRESAS</p><h2>Transforme documentação veicular em novas oportunidades.</h2><p>{partnerCopy.replace('Doc Motor', brand.siteName)}</p></div><a className="commercial-button commercial-button-secondary" href="/parceiros">Conhecer o programa de parceiros <ArrowRight size={17} /></a></section>}<GuidanceLinks /></main><CommercialFooter /></div>
+  return <div className="commercial-page luxury-home"><CommercialHeader /><main><HomeHero brand={brand} />{visible.services && <section className="luxury-section luxury-services" id="servicos"><div className="luxury-section-heading"><p className="commercial-eyebrow">NOSSOS SERVIÇOS</p><h2>O que você precisa regularizar?</h2><p>Uma jornada digital para você entender o próximo passo com segurança e sem complicação.</p></div><div className="luxury-service-grid">{services.map((service) => <ServiceCard key={service.code} definition={service} catalog={catalog} />)}</div></section>}<section className="luxury-section luxury-process" id="como-funciona"><div className="luxury-section-heading"><p className="commercial-eyebrow">COMO FUNCIONA</p><h2>Regularizar seu veículo ficou mais simples.</h2></div><div className="luxury-process-grid">{[['01', 'Informe os dados do seu veículo.', CarFront], ['02', 'Consulte a viabilidade e os valores.', ClipboardCheck], ['03', 'Contrate online com segurança.', ShieldCheck], ['04', 'Envie documentos e acompanhe tudo.', FileCheck2]].map(([number, text, Icon]) => <div className="luxury-process-step" key={String(number)}><span>{String(number)}</span><Icon size={26} /><p>{String(text)}</p></div>)}</div></section><section className="luxury-section luxury-differentials"><div className="luxury-section-heading"><p className="commercial-eyebrow">POR QUE {brand.siteName.toUpperCase()}</p><h2>Mais facilidade.<br />Menos burocracia.</h2></div><div className="luxury-differential-grid"><p><CheckCircle2 />Transparência nos valores antes da contratação.</p><p><CheckCircle2 />Acompanhamento digital das movimentações registradas.</p><p><CheckCircle2 />Pagamentos processados com segurança pelo Mercado Pago.</p></div></section>{visible.faq && <section className="luxury-section luxury-faq" id="faq"><div className="luxury-section-heading"><p className="commercial-eyebrow">DÚVIDAS FREQUENTES</p><h2>Antes de começar, tire suas dúvidas.</h2></div><FaqList /></section>}{visible.contact && <section className="luxury-partner" id="contato"><div><p className="commercial-eyebrow">PARA EMPRESAS</p><h2>Transforme documentação veicular em novas oportunidades.</h2><p>{partnerCopy.replace('Doc Motor', brand.siteName)}</p></div><a className="commercial-button commercial-button-secondary" href="/parceiros">Conhecer o programa de parceiros <ArrowRight size={17} /></a></section>}</main><CommercialFooter /></div>
 }
 
-export function CommercialServicesPage() { const catalog = useCatalog(); const { brand } = useBrand(); const page = seoPage(brand); return <MobileServiceShell className="commercial-page luxury-home"><CommercialHeader /><main className="commercial-container luxury-services-page"><section className="luxury-page-hero"><p className="commercial-eyebrow">NOSSOS SERVIÇOS</p><h1>{page.h1 || 'O que você precisa regularizar?'}</h1><p>{page.subtitle || 'Escolha seu serviço e consulte valores antes de criar uma conta.'}</p></section><div className="luxury-service-grid">{serviceDefinitions.map((service) => <ServiceCard key={service.code} definition={service} catalog={catalog} />)}</div><EditorialContent page={page} /><ServiceEditorialLinks /><GuidanceLinks /></main><CommercialFooter /></MobileServiceShell> }
+export function CommercialServicesPage() { const catalog = useCatalog(); return <MobileServiceShell className="commercial-page luxury-home"><CommercialHeader /><main className="commercial-container luxury-services-page"><section className="luxury-page-hero"><p className="commercial-eyebrow">NOSSOS SERVIÇOS</p><h1>O que você precisa regularizar?</h1><p>Escolha seu serviço e consulte valores antes de criar uma conta.</p></section><div className="luxury-service-grid">{serviceDefinitions.map((service) => <ServiceCard key={service.code} definition={service} catalog={catalog} />)}</div></main><CommercialFooter /></MobileServiceShell> }
 
 export function CommercialServicePage({ serviceCode, title, description }: { serviceCode: string; title: string; description: string }) {
   const catalog = useCatalog()
@@ -143,21 +142,55 @@ export function CommercialServicePage({ serviceCode, title, description }: { ser
   </div>
 }
 
-function GuidanceLinks() {
-  if (!isDespachanteSeo()) return null
-  return <section className="commercial-container commercial-editorial">
-    <h2>Guias de documentação veicular</h2>
-    <ul>{guidanceRoutes.map((path) => <li key={path}><a href={path}>{seoRoutes[path as keyof typeof seoRoutes]}</a></li>)}</ul>
-  </section>
+function GuideLinks({ paths }: { paths: string[] }) {
+  return <ul>{paths.map((path) => <li key={path}><a href={path}>{seoRoutes[path as keyof typeof seoRoutes]}</a></li>)}</ul>
 }
 
-function ServiceEditorialLinks() {
-  if (!isDespachanteSeo()) return null
-  const paths = ['/cadastro-de-motor', '/cadastro-de-motor-sem-nota-fiscal', '/suspensao-rebaixada', '/suspensao-elevada', '/modificacoes-veiculares', '/rodas-e-pneus'] as const
-  return <section className="commercial-editorial">
-    <h2>Como preparar sua regularização</h2>
-    <ul>{paths.map((path) => <li key={path}><a href={path}>{seoRoutes[path]}</a></li>)}</ul>
-  </section>
+export function GuidesIndexPage() {
+  const { brand } = useBrand()
+  const page = seoPage(brand, '/guias')
+  return <div className="commercial-page luxury-home">
+    <CommercialHeader />
+    <main className="commercial-container">
+      <section className="luxury-page-hero"><h1>{page.h1}</h1><p>{page.subtitle}</p></section>
+      <EditorialContent page={page} />
+      <section className="commercial-editorial">
+        <h2>Atendimento e regularização online</h2>
+        <GuideLinks paths={landingRoutes} />
+        <h2>Documentação do veículo</h2>
+        <GuideLinks paths={['/cadastro-de-motor-sem-nota-fiscal', ...guidanceRoutes]} />
+        <a className="commercial-button commercial-button-primary" href="/servicos">Ver catálogo de serviços <ArrowRight size={17} /></a>
+      </section>
+    </main>
+    <CommercialFooter />
+  </div>
+}
+
+export function SeoLandingPage({ path }: { path: string }) {
+  const { brand } = useBrand()
+  const page = seoPage(brand, path)
+  const catalog = useCatalog()
+  const available = serviceDefinitions.filter((service) => serviceAvailable(catalog, service.code))
+  return <div className="commercial-page luxury-home">
+    <CommercialHeader />
+    <main className="commercial-container luxury-services-page">
+      <section className="luxury-page-hero">
+        <p className="commercial-eyebrow">Documentação veicular</p>
+        <h1>{page.h1}</h1>
+        <p>{page.subtitle}</p>
+        <a className="commercial-button commercial-button-primary" href="/servicos">Ver catálogo de serviços <ArrowRight size={17} /></a>
+      </section>
+      <EditorialContent page={page} showFaq={false} />
+      <section className="commercial-editorial">
+        <h2>Serviços para começar online</h2>
+        <p>O catálogo atende cadastro de motor, suspensão e outras modificações conforme a disponibilidade publicada.</p>
+        {available.length > 0 && <div className="luxury-service-grid">{available.map((service) => <ServiceCard key={service.code} definition={service} catalog={catalog} />)}</div>}
+      </section>
+      <EditorialFaq faq={page.faq} />
+      <nav className="commercial-editorial" aria-label="Mais guias"><a href="/guias">Todos os guias e informações</a></nav>
+    </main>
+    <CommercialFooter />
+  </div>
 }
 
 export function CommercialGuidePage({ path }: { path: string }) {
