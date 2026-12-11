@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.7 — refinamento visual da personalização multimarcas
+
+- Adicionado `home.highlightText` opcional, com compatibilidade para configurações anteriores, edição administrativa e renderização independente do título da home.
+- Corrigido o Hero para preservar a proporção integral dos banners, quebrar títulos longos com segurança e impedir sobreposição entre texto e imagem.
+- Padronizados os cards de assets institucionais com prévias delimitadas, `object-fit: contain`, limites responsivos e suporte consistente a logos, banners, ícones PWA e imagem SEO.
+- Tokens de cor publicados passam a alimentar também os aliases administrativos legados, sem alterar cores semânticas.
+- `/manifest.json` e `/manifest.webmanifest` compartilham uma fonte dinâmica de identidade e versão, com cache desabilitado para evitar divergências com o runtime.
+
+
 ## 0.16.6 — otimização mobile da página de serviços
 
 - Compactada a composição mobile de `/servicos`, com título, subtítulo e espaçamento adequados para telas estreitas.

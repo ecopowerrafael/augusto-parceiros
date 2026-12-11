@@ -72,6 +72,7 @@ const indexFile = path.join(dist, 'index.html')
 const app = express()
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
+const publicManifest = (brand) => ({ version: config.version, name: brand.pwa.name, short_name: brand.pwa.shortName, description: brand.description, start_url: '/', display: 'standalone', background_color: brand.pwa.backgroundColor, theme_color: brand.pwa.themeColor, lang: 'pt-BR', icons: [{ src: brand.pwaIcon, sizes: '192x192', type: 'image/png' }, ...(brand.pwaIconMaskable ? [{ src: brand.pwaIconMaskable, sizes: '192x192', type: 'image/png', purpose: 'maskable' }] : []), { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }] })
 const databaseRequired = (_request, response, next) => isDatabaseConfigured() ? next() : response.status(503).json({ error: 'DATABASE_NOT_CONFIGURED' })
 const activeAccount = (request, response, next) => request.auth?.user.status === 'ACTIVE' ? next() : response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
 app.disable('x-powered-by')
@@ -116,10 +117,11 @@ app.get('/api/legal/:kind', asyncRoute(async (request, response) => {
 app.get('/api/robots-diagnostic', requireRole('ADMINISTRATOR'), (_request, response) => response.json({ indexingAllowed: config.allowIndexing }))
 
 app.get('/robots.txt', (_request, response) => response.type('text/plain').send(config.allowIndexing ? 'User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n' : 'User-agent: *\nDisallow: /\n'))
+app.get('/manifest.json', asyncRoute(async (_request, response) => { const brand = await readPublishedBrandConfig().catch(() => DEFAULT_BRAND_CONFIG); response.set('Cache-Control', 'no-store, no-cache, must-revalidate'); response.type('application/json').send(JSON.stringify(publicManifest(brand))) }))
 app.get('/manifest.webmanifest', asyncRoute(async (_request, response, next) => {
   try {
     const brand = await readPublishedBrandConfig()
-    response.type('application/manifest+json').send(JSON.stringify({ name: brand.pwa.name, short_name: brand.pwa.shortName, description: brand.description, start_url: '/', display: 'standalone', background_color: brand.pwa.backgroundColor, theme_color: brand.pwa.themeColor, lang: 'pt-BR', icons: [{ src: brand.pwaIcon, sizes: '192x192', type: 'image/png' }, ...(brand.pwaIconMaskable ? [{ src: brand.pwaIconMaskable, sizes: '192x192', type: 'image/png', purpose: 'maskable' }] : []), { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }] }))
+    response.set('Cache-Control', 'no-store, no-cache, must-revalidate').type('application/manifest+json').send(JSON.stringify(publicManifest(brand)))
   } catch (error) { next(error) }
 }))
 

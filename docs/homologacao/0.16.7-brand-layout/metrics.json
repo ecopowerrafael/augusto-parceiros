@@ -1,0 +1,1870 @@
+{
+  "generatedAt": "2026-12-11T06:35:33.647Z",
+  "widths": [
+    360,
+    390,
+    768,
+    1024,
+    1440,
+    1920
+  ],
+  "tabs": [
+    "Identidade",
+    "Início",
+    "Banners",
+    "Contato",
+    "PWA",
+    "SEO",
+    "Identidade comercial"
+  ],
+  "metrics": [
+    {
+      "kind": "docmotor",
+      "page": "home",
+      "width": 360,
+      "scrollWidth": 360,
+      "heading": "Regularize seu veículo com segurança.",
+      "highlight": "",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "home",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": "Regularize seu veículo com segurança.",
+      "highlight": "",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "home",
+      "width": 768,
+      "scrollWidth": 768,
+      "heading": "Regularize seu veículo com segurança.",
+      "highlight": "",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "home",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "heading": "Regularize seu veículo com segurança.",
+      "highlight": "",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "home",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "heading": "Regularize seu veículo com segurança.",
+      "highlight": "",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "home",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "heading": "Regularize seu veículo com segurança.",
+      "highlight": "",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Identidade",
+      "width": 390,
+      "scrollWidth": 523,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": true
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Início",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Banners",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Contato",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-PWA",
+      "width": 390,
+      "scrollWidth": 523,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/icons/favicon-32x32.png",
+          "naturalWidth": 32,
+          "naturalHeight": 32,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/icons/icon-192x192.png",
+          "naturalWidth": 192,
+          "naturalHeight": 192,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": true
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-SEO",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Identidade comercial",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Identidade",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Início",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Banners",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero%20doc%20motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Contato",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-PWA",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/icons/favicon-32x32.png",
+          "naturalWidth": 32,
+          "naturalHeight": 32,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/icons/icon-192x192.png",
+          "naturalWidth": 192,
+          "naturalHeight": 192,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-SEO",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "docmotor",
+      "page": "admin-Identidade comercial",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/brand/doc-motor-logo-retangular.png",
+          "naturalWidth": 2172,
+          "naturalHeight": 724,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "home",
+      "width": 360,
+      "scrollWidth": 360,
+      "heading": "Regularize seu veículo com segurança.Despachante.Autos — Atendimento personalizado",
+      "highlight": "Despachante.Autos — Atendimento personalizado",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "home",
+      "width": 390,
+      "scrollWidth": 390,
+      "heading": "Regularize seu veículo com segurança.Despachante.Autos — Atendimento personalizado",
+      "highlight": "Despachante.Autos — Atendimento personalizado",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "home",
+      "width": 768,
+      "scrollWidth": 768,
+      "heading": "Regularize seu veículo com segurança.Despachante.Autos — Atendimento personalizado",
+      "highlight": "Despachante.Autos — Atendimento personalizado",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "home",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "heading": "Regularize seu veículo com segurança.Despachante.Autos — Atendimento personalizado",
+      "highlight": "Despachante.Autos — Atendimento personalizado",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "home",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "heading": "Regularize seu veículo com segurança.Despachante.Autos — Atendimento personalizado",
+      "highlight": "Despachante.Autos — Atendimento personalizado",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "home",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "heading": "Regularize seu veículo com segurança.Despachante.Autos — Atendimento personalizado",
+      "highlight": "Despachante.Autos — Atendimento personalizado",
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-suspensao.png",
+          "naturalWidth": 1752,
+          "naturalHeight": 897,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-motor.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/service-modificados.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 0,
+          "naturalHeight": 0,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Identidade",
+      "width": 390,
+      "scrollWidth": 523,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": true
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Início",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Banners",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Contato",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-PWA",
+      "width": 390,
+      "scrollWidth": 523,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/icons/favicon-32x32.png",
+          "naturalWidth": 32,
+          "naturalHeight": 32,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/icons/icon-192x192.png",
+          "naturalWidth": 192,
+          "naturalHeight": 192,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": true
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-SEO",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Identidade comercial",
+      "width": 390,
+      "scrollWidth": 390,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Identidade",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Início",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Banners",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/hero.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Contato",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-PWA",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/icons/favicon-32x32.png",
+          "naturalWidth": 32,
+          "naturalHeight": 32,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/icons/icon-192x192.png",
+          "naturalWidth": 192,
+          "naturalHeight": 192,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-SEO",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/rodape.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "kind": "despachante",
+      "page": "admin-Identidade comercial",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "images": [
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": true
+        },
+        {
+          "src": "http://127.0.0.1:63368/assets/partner.png",
+          "naturalWidth": 1672,
+          "naturalHeight": 941,
+          "visible": false
+        }
+      ],
+      "overflow": false
+    }
+  ]
+}

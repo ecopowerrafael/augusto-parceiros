@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.16.7 — refinamento visual da personalização multimarcas
+
+- Branch dedicada baseada na versão 0.16.6 homologada; sem merge, deploy, SQL ou migration nesta etapa.
+- `home.highlightText` é opcional e normalizado no backend, permitindo corrigir o Hero sem alterar configurações antigas. O admin pode editar ou deixar o destaque vazio.
+- Hero e prévias de assets usam limites de largura/altura, quebra segura e preservação de proporção; todos os slots institucionais usam a mesma composição de prévia.
+- O runtime aplica os tokens publicados aos aliases administrativos e os manifestos dinâmicos usam a mesma função canônica para versão e identidade.
+- A validação online das duas instalações e a captura visual autenticada do painel permanecem dependentes da execução local/browser e da homologação posterior; nenhum dado histórico foi alterado.
+
+
 ## 0.16.6 — otimização mobile da página de serviços
 
 - Implementação local na branch `fix/0-16-6-brand-media-hardening`, baseada na `main` 0.16.5.
