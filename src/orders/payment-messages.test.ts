@@ -15,6 +15,19 @@ describe('mensagens financeiras do Mercado Pago', () => {
     expect(getPaymentPresentation({ errorCode: 'MERCADO_PAGO_ORDER_FAILED' }).kind).toBe('technical')
   })
 
+  it.each([
+    ['FUND', 'Saldo ou limite insuficiente', 'Seu cartão não possui saldo ou limite suficiente. Utilize outro cartão ou pague via Pix.'],
+    ['CALL', 'Pagamento requer autorização', 'Entre em contato com o banco emissor para autorizar esta compra ou utilize outro cartão.'],
+    ['SECU', 'Dados do cartão incorretos', 'Confira os dados do cartão, especialmente o código de segurança, e tente novamente.'],
+    ['OTHE', 'Pagamento não aprovado', 'Não foi possível aprovar o pagamento com este cartão. Utilize outro cartão ou outra forma de pagamento.']
+  ])('apresenta a mensagem específica de %s', (detail, title, description) => {
+    expect(getPaymentPresentation({ status: 'REJECTED', statusDetail: detail })).toMatchObject({ kind: 'declined', title, description, retryable: true })
+  })
+
+  it('oferece reconciliação e não nova tentativa para resultado inconclusivo', () => {
+    expect(getPaymentPresentation({ errorCode: 'MERCADO_PAGO_ORDER_UNCERTAIN' })).toMatchObject({ kind: 'technical', retryable: false, title: 'Não foi possível confirmar o pagamento' })
+  })
+
   it('só permite celebração quando o pagamento está confirmado', () => {
     expect(getPaymentPresentation({ status: 'PENDING' }).celebrate).toBe(false)
     expect(getPaymentPresentation({ status: 'PROCESSED', statusDetail: 'accredited', financialStatus: 'PAID' }).celebrate).toBe(true)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.10 — motivos reais de recusa e ajuste da Hero desktop
+
+- Respostas da Orders API agora preservam status, status_detail, IDs e request-id sanitizados, distinguindo recusa confirmada de falha inconclusiva.
+- FUND, CALL, SECU e OTHE recebem mensagens específicas; timeouts e erros 5xx permanecem pendentes para reconciliação.
+- A Hero desktop passou a usar altura baseada no conteúdo e proporções naturais, sem alterar o layout mobile.
+- Não foram executados pagamentos, SQLs, migrations ou alterações de credenciais.
+
 ## 0.16.9 — modal para falhas técnicas de pagamento
 
 - Falhas técnicas ou de comunicação no pagamento agora abrem um diálogo centralizado, responsivo e acessível, sem substituir o checkout nem iniciar nova cobrança.

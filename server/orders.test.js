@@ -1,9 +1,20 @@
 /* global process */
 
 import { describe, expect, it } from 'vitest'
-import { buildPartnerFinancialSnapshot, deriveOrderCommercialNumber, normalizePartnerContractPayload, paymentConfiguration, productionPaymentsAllowed } from './orders.js'
+import { buildPartnerFinancialSnapshot, classifyMercadoPagoPaymentError, deriveOrderCommercialNumber, normalizePartnerContractPayload, paymentConfiguration, productionPaymentsAllowed } from './orders.js'
 
 describe('configuração de pagamentos dos pedidos', () => {
+  it.each([
+    ['FUND', 'Saldo ou limite insuficiente'], ['CALL', 'Pagamento requer autorização'], ['SECU', 'Dados do cartão incorretos'], ['OTHE', 'Pagamento recusado']
+  ])('classifica %s como recusa confirmada', (reason, expectedDetail) => {
+    expect(classifyMercadoPagoPaymentError({ providerStatus: 402, providerPaymentStatus: 'rejected', providerPaymentStatusDetail: `cc_rejected_${reason === 'FUND' ? 'insufficient_amount' : reason === 'CALL' ? 'call_for_authorize' : reason === 'SECU' ? 'bad_filled_security_code' : 'other_reason'}` })).toMatchObject({ status: 'REJECTED', statusDetail: reason, code: 'MERCADO_PAGO_PAYMENT_DECLINED' })
+    expect(expectedDetail).toBeTruthy()
+  })
+
+  it('mantém respostas 5xx e timeouts em PENDING para reconciliação', () => {
+    expect(classifyMercadoPagoPaymentError({ providerStatus: 503 })).toMatchObject({ status: 'PENDING', code: 'MERCADO_PAGO_ORDER_UNCERTAIN' })
+  })
+
   it('usa o ambiente persistido para o registro e a chamada do provedor', () => {
     expect(paymentConfiguration({ mercado_pago_enabled: 1, mercado_pago_environment: 'PRODUCTION', mercado_pago_methods_json: '["PIX"]' })).toEqual({ enabled: true, environment: 'PRODUCTION', methods: ['PIX'] })
   })

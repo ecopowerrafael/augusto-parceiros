@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.16.10 — motivos reais de recusa e ajuste da Hero desktop
+
+- Implementação local na branch `fix/0-16-10-payment-rejection-details`, baseada na versão 0.16.9; sem merge, deploy, SQL, migration, cobrança ou alteração de credenciais.
+- O adapter da Orders API preserva campos sanitizados da resposta raiz, de `transactions.payments[]`, `errors/cause` e `x-request-id`. Recusas confirmadas são `REJECTED`; resultados 5xx, timeout e inconclusivos permanecem `PENDING`.
+- A Hero desktop não usa mais altura mínima exagerada nem aspect-ratio vertical forçado; a imagem mantém proporção natural. As regras mobile existentes permanecem específicas.
+- A homologação com cartões de teste e capturas reais da Hero continua pendente de execução no ambiente autorizado.
+
 ## 0.16.9 — modal para falhas técnicas de pagamento
 
 - Implementação na branch `fix/0-16-9-payment-error-modal`; falhas técnicas/comunicação usam diálogo centralizado com overlay, foco, ESC e bloqueio de scroll, sem recarregar a página ou criar cobrança adicional.

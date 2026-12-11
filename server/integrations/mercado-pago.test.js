@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createHmac } from 'node:crypto'
-import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, isUncertainMercadoPagoError, verifyMercadoPagoSignature } from './mercado-pago.js'
+import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, isUncertainMercadoPagoError, normalizeMercadoPagoError, verifyMercadoPagoSignature } from './mercado-pago.js'
 
 describe('Mercado Pago adapter', () => {
   it('builds a payment payload from the persisted order amount only', () => {
@@ -50,6 +50,16 @@ describe('Mercado Pago adapter', () => {
 
   it('normalizes errors in the documented errors structure without exposing secrets', async () => {
     await expect(createMercadoPagoOrder({ accessToken: 'test-token', idempotencyKey: 'idempotency-errors-123', payload: { type: 'online' }, fetchImpl: async () => ({ ok: false, status: 400, headers: { get: () => 'request-400' }, json: async () => ({ error: 'invalid_request', errors: [{ code: 'invalid_field', message: 'payer.email is invalid for cliente@example.com', property: 'payer.email' }] }) }) })).rejects.toMatchObject({ providerStatus: 400, providerCode: 'invalid_request', providerRequestId: 'request-400', providerDetails: [{ code: 'invalid_field', property: 'payer.email' }] })
+  })
+
+  it('preserva o motivo e os identificadores da recusa na estrutura aninhada da Orders API', () => {
+    const result = normalizeMercadoPagoError({ status: 402, headers: { get: (name) => name === 'x-request-id' ? 'request-402' : null }, body: { id: 'order-402', status: 'failed', status_detail: 'cc_rejected_other_reason', transactions: { payments: [{ id: 'payment-402', status: 'rejected', status_detail: 'cc_rejected_other_reason' }] } } })
+    expect(result).toMatchObject({ providerStatus: 402, providerRequestId: 'request-402', providerOrderId: 'order-402', providerPaymentId: 'payment-402', providerPaymentStatus: 'rejected', providerPaymentStatusDetail: 'cc_rejected_other_reason', providerReasonCode: 'OTHE' })
+  })
+
+  it('normaliza uma order 2xx com pagamento failed como recusa, sem tratá-la como comunicação', async () => {
+    const result = await createMercadoPagoOrder({ accessToken: 'test-token', idempotencyKey: 'idempotency-failed-123', payload: { type: 'online' }, fetchImpl: async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ id: 'mp-order-failed', status: 'failed', transactions: { payments: [{ id: 'mp-payment-failed', status: 'failed', status_detail: 'cc_rejected_insufficient_amount' }] } }) }) })
+    expect(result).toMatchObject({ status: 'REJECTED', statusDetail: 'FUND', providerPaymentStatus: 'failed', providerPaymentStatusDetail: 'cc_rejected_insufficient_amount', providerReasonCode: 'FUND' })
   })
 
   it('keeps uncertain network results pending for reconciliation', () => {
