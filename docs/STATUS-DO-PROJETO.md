@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.16.8 — homologação financeira multimarcas
+
+- Implementação local na branch `fix/0-16-8-payment-homologation`, baseada na `main` 0.16.7; não houve merge, deploy, SQL, migration, pagamento ou alteração de credenciais.
+- O painel administrativo recebe a URL do webhook a partir de `config.publicBaseUrl`, derivada de `PUBLIC_APP_URL`; `assertSameOrigin` deixou de aceitar um domínio Doc Motor fixo, preservando instalações independentes.
+- A integração existente foi mantida em Mercado Pago Orders API (`POST /v1/orders`) com Card Payment Brick v2. O código OTHE é tratado como recusa somente quando retornado pelo provedor e armazenado em diagnóstico sanitizado; não foi feita chamada real nesta sessão.
+- Recusas são persistidas por tentativa como `REJECTED`, sem liberar pedido, documentos ou comissões. Timeouts e respostas inconclusivas permanecem `PENDING` e seguem para reconciliação. O teste do Brick cobre mensagem específica e recarga do formulário.
+- A homologação com credenciais TEST e cartão oficial, inclusive a causa efetiva do caso OTHE, permanece pendente de execução manual no ambiente autorizado; nenhuma credencial foi alterada.
+
 ## 0.16.7 — refinamento visual da personalização multimarcas
 
 - Branch dedicada baseada na versão 0.16.6 homologada; sem merge, deploy, SQL ou migration nesta etapa.

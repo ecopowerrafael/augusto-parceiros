@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.8 — homologação financeira multimarcas
+
+- A URL exibida no painel de integrações Mercado Pago passa a ser calculada pelo `PUBLIC_APP_URL` validado no servidor, preservando o isolamento entre instalações.
+- A validação de origem usa a configuração pública da instalação, sem aceitar domínio fixo de outra marca.
+- Recusas do Orders API, incluindo o cenário de teste OTHE, são persistidas como `REJECTED` com detalhe normalizado e orientação para tentar outro cartão, parcelas ou Pix; respostas inconclusivas continuam `PENDING` para reconciliação.
+- O Card Payment Brick apresenta erro específico sem expor dados do SDK e permite recarregar o formulário; cada nova tentativa continua usando sua própria chave de idempotência.
+- Não foram executados pagamentos, SQLs, migrations ou alterações de credenciais; a causa de uma ocorrência online específica deve ser confirmada com o diagnóstico sanitizado do provedor.
+
 ## 0.16.7 — refinamento visual da personalização multimarcas
 
 - Adicionado `home.highlightText` opcional, com compatibilidade para configurações anteriores, edição administrativa e renderização independente do título da home.

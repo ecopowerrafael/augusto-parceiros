@@ -23,6 +23,18 @@ describe('MercadoPagoCardBrick', () => {
     expect(unmount).toHaveBeenCalled()
   })
 
+  it('diferencia recusa do provedor no erro do Brick e permite recarregar o formulário', async () => {
+    const create = vi.fn<(name: string, containerId: string, options: Record<string, unknown>) => Promise<{ unmount: () => void }>>(async () => ({ unmount: vi.fn() }))
+    vi.stubGlobal('MercadoPago', class { bricks() { return { create } } })
+    render(<MercadoPagoCardBrick publicKey="TEST_PUBLIC_KEY" amountCents={16000} onSubmit={vi.fn(async () => undefined)} />)
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
+    const options = create.mock.calls[0][2] as { callbacks: { onError: (error: unknown) => unknown } }
+    options.callbacks.onError({ type: 'non_critical', cause: 'cc_rejected_other_reason' })
+    expect((await screen.findByRole('alert')).textContent).toContain('O cartão não foi autorizado pelo Mercado Pago')
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar carregar o formulário novamente' }))
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(2))
+  })
+
   it('organiza o pedido em seções internas e calcula a pendência documental real', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({
       order: { commercialNumber: 'OS-2026-000001', serviceName: 'Regularização de motor', vehiclePlate: 'ABC1D23', operationalStatus: 'IN_ANALYSIS', financialStatus: 'PAID', totalCents: 16000 },

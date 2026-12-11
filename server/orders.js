@@ -76,6 +76,29 @@ export function paymentConfiguration(settings) {
 
 const paymentStatusLabel = (status) => String(status || 'PENDING').toUpperCase()
 const paymentIsConfirmed = (status, detail) => ['PROCESSED', 'APPROVED'].includes(paymentStatusLabel(status)) && String(detail || '').toLowerCase() === 'accredited'
+const mercadoPagoDeclineDetails = [
+  [/cc_rejected_other_reason|other_reason/, 'OTHE'],
+  [/cc_rejected_call_for_authorize|call_for_authorize/, 'CALL'],
+  [/cc_rejected_insufficient_amount|insufficient_amount/, 'FUND'],
+  [/cc_rejected_bad_filled_security_code|security_code/, 'SECU'],
+  [/cc_rejected_expired|expired/, 'EXPI'],
+  [/cc_rejected_bad_filled_card_number|card_number/, 'CARD'],
+  [/cc_rejected_invalid_installments|installments/, 'INST'],
+  [/cc_rejected_duplicated_payment|duplicated/, 'DUPL'],
+  [/cc_rejected_card_disabled|card_disabled/, 'LOCK'],
+  [/cc_rejected_bad_filled_date|bad_filled_date/, 'FORM'],
+  [/cc_rejected_card_type_not_allowed|card_type_not_allowed/, 'CTNA'],
+  [/cc_rejected_max_attempts|max_attempts/, 'ATTE'],
+  [/cc_rejected_blacklist|blacklist/, 'BLAC'],
+  [/cc_rejected_unsupported|unsupported/, 'UNSU'],
+]
+function classifyMercadoPagoPaymentError(error) {
+  const values = [error?.providerCode, error?.providerMessage, ...(Array.isArray(error?.providerDetails) ? error.providerDetails.flatMap((item) => [item?.code, item?.message]) : [])].map((value) => String(value || '').toLowerCase())
+  const decline = mercadoPagoDeclineDetails.find(([pattern]) => values.some((value) => pattern.test(value)))
+  if (isUncertainMercadoPagoError(error)) return { status: 'PENDING', statusDetail: 'RECONCILIATION_REQUIRED', code: 'MERCADO_PAGO_ORDER_UNCERTAIN', httpStatus: 202, message: 'Não foi possível confirmar o resultado. A tentativa será reconciliada antes de uma nova cobrança.' }
+  if (decline) return { status: 'REJECTED', statusDetail: decline[1], code: 'MERCADO_PAGO_PAYMENT_DECLINED', httpStatus: 402, message: 'O pagamento foi recusado pelo Mercado Pago. Tente outro cartão, altere as parcelas ou use Pix.' }
+  return { status: 'FAILED', statusDetail: error?.code || 'MERCADO_PAGO_ORDER_FAILED', code: error?.code || 'MERCADO_PAGO_ORDER_FAILED', httpStatus: 502, message: 'Não foi possível concluir o pagamento agora. A tentativa foi preservada; tente novamente quando o sistema estiver disponível.' }
+}
 const paymentLinkToken = () => randomBytes(32).toString('base64url')
 const paymentLinkHash = (token) => createHash('sha256').update(String(token)).digest('hex')
 const parseJson = (value, fallback = null) => {
@@ -355,10 +378,10 @@ async function createPaymentAttempt({ pool, order, data, payerEmail }) {
     await pool.execute('UPDATE order_payments SET external_order_id = ?, external_payment_id = ?, status = ?, status_detail = ?, pix_qr_code = ?, pix_qr_code_base64 = ?, expires_at = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [provider.id, provider.payment?.id || null, provider.status, provider.statusDetail, pixQrCode, pixQrCodeBase64, expiresAt, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, payment_id: provider.payment?.id || null, ticket_url: ticketUrl, expires_at: expiresAt }), paymentId])
     return { payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, statusDetail: provider.statusDetail, method: data.method, pixQrCode, pixQrCodeBase64, ticketUrl, expiresAt }, message: 'Pagamento criado em ambiente de teste.' }
   } catch (error) {
-    const uncertain = isUncertainMercadoPagoError(error)
-    const diagnostic = { code: error.providerCode || (uncertain ? 'MERCADO_PAGO_ORDER_UNCERTAIN' : error.code || 'MERCADO_PAGO_ORDER_FAILED'), message: error.providerMessage || error.providerDetail || null, details: error.providerDetails || [], httpStatus: error.providerStatus || null, requestId: error.providerRequestId || null, environment: paymentSettings.environment, method: data.method, attemptId: paymentId }
-    await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [uncertain ? 'PENDING' : 'FAILED', uncertain ? 'RECONCILIATION_REQUIRED' : error.code || 'MERCADO_PAGO_ORDER_FAILED', JSON.stringify(diagnostic), paymentId])
-    throw Object.assign(error, { code: uncertain ? 'MERCADO_PAGO_ORDER_UNCERTAIN' : error.code || 'MERCADO_PAGO_ORDER_FAILED', uncertain })
+    const failure = classifyMercadoPagoPaymentError(error)
+    const diagnostic = { code: error.providerCode || failure.code, message: error.providerMessage || error.providerDetail || null, details: error.providerDetails || [], httpStatus: error.providerStatus || null, requestId: error.providerRequestId || null, environment: paymentSettings.environment, method: data.method, attemptId: paymentId }
+    await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [failure.status, failure.statusDetail, JSON.stringify(diagnostic), paymentId])
+    throw Object.assign(error, { code: failure.code, uncertain: failure.status === 'PENDING' })
   }
 }
 
@@ -860,7 +883,7 @@ export function createOrderRouter({ databaseRequired }) {
         return settlePartnerExternalHonoraria({ connection, orderId: order.id, source: 'AUTOMATIC_PAYMENT' })
       })
       return response.status(201).json({ payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, statusDetail: provider.statusDetail, method: parsed.data.method, pixQrCode, pixQrCodeBase64, ticketUrl, expiresAt }, externalHonoraria, message: 'Pagamento criado em ambiente de teste.' })
-    } catch (error) { const uncertain = isUncertainMercadoPagoError(error); const diagnostic = { code: error.providerCode || (uncertain ? 'MERCADO_PAGO_ORDER_UNCERTAIN' : error.code || 'MERCADO_PAGO_ORDER_FAILED'), message: error.providerMessage || error.providerDetail || null, details: error.providerDetails || [], httpStatus: error.providerStatus || null, requestId: error.providerRequestId || null, environment: paymentSettings.environment, method: parsed.data.method, attemptId: paymentId }; await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [uncertain ? 'PENDING' : 'FAILED', uncertain ? 'RECONCILIATION_REQUIRED' : error.code || 'MERCADO_PAGO_ORDER_FAILED', JSON.stringify(diagnostic), paymentId]); return response.status(uncertain ? 202 : 502).json({ error: uncertain ? 'MERCADO_PAGO_ORDER_UNCERTAIN' : error.code || 'MERCADO_PAGO_ORDER_FAILED', message: uncertain ? 'Não foi possível confirmar o resultado. A tentativa será reconciliada antes de uma nova cobrança.' : 'Não foi possível gerar seu Pix neste momento. Tente novamente.' }) }
+    } catch (error) { const failure = classifyMercadoPagoPaymentError(error); const diagnostic = { code: error.providerCode || failure.code, message: error.providerMessage || error.providerDetail || null, details: error.providerDetails || [], httpStatus: error.providerStatus || null, requestId: error.providerRequestId || null, environment: paymentSettings.environment, method: parsed.data.method, attemptId: paymentId }; await pool.execute('UPDATE order_payments SET status = ?, status_detail = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [failure.status, failure.statusDetail, JSON.stringify(diagnostic), paymentId]); return response.status(failure.httpStatus).json({ error: failure.code, message: failure.message, payment: { id: paymentId, status: failure.status, statusDetail: failure.statusDetail, method: parsed.data.method, environment: paymentSettings.environment } }) }
   }))
   router.post('/:id/payment/reconcile', requireAuth, requireCsrf, asyncRoute(async (request, response) => {
     const order = await authorizedOrder(getDatabasePool(), request, request.params.id)

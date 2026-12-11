@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { getDatabasePool } from './database.js'
 import { isValidCpf } from './cpf.js'
+import { config } from './config.js'
 
 export const SESSION_COOKIE = 'doc_motor_session'
 const SESSION_TTL_HOURS = 8
@@ -222,7 +223,7 @@ export function assertSameOrigin(request) {
   const origin = request.headers.origin
   if (!origin) return true
   const expected = `${request.protocol}://${request.get('host')}`
-  return origin === expected || origin === 'https://docmotor.online'
+  return origin === expected || origin === config.publicBaseUrl
 }
 
 export async function createSession(user, request, response) {
