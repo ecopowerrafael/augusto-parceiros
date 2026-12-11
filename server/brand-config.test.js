@@ -1,7 +1,11 @@
-/* global Buffer, URL */
+/* global Buffer, URL, fetch, process */
+import express from 'express'
+import fs from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ASSET_SLOTS, DEFAULT_BRAND_CONFIG, normalizeBrandConfig, resolveBrandAssetsDirectory, validateBrandAsset } from './brand-config.js'
+import { ASSET_SLOTS, createBrandConfigRouter, DEFAULT_BRAND_CONFIG, normalizeBrandConfig, resolveBrandAssetsDirectory, validateBrandAsset } from './brand-config.js'
 
 describe('brand configuration', () => {
   it('uses the Doc Motor defaults when no persisted configuration exists', () => {
@@ -14,6 +18,42 @@ describe('brand configuration', () => {
     expect(brand.home.ctaPath).toBe(DEFAULT_BRAND_CONFIG.home.ctaPath)
     expect(brand.colors.primary).toBe(DEFAULT_BRAND_CONFIG.colors.primary)
     expect(brand.fontFamily).toBe(DEFAULT_BRAND_CONFIG.fontFamily)
+  })
+
+  it('normalizes legacy institutional asset URLs to the public media route', () => {
+    const brand = normalizeBrandConfig({ logoPrimary: '/api/brand-assets/example.png', logoDark: '/media/brand/example.webp' })
+    expect(brand.logoPrimary).toBe('/media/brand/example.png')
+    expect(brand.logoDark).toBe('/media/brand/example.webp')
+  })
+
+  it('serves public media and the legacy route without exposing other files', async () => {
+    const previousEnvironment = { appEnv: process.env.APP_ENV, assetsDir: process.env.BRAND_ASSETS_DIR }
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'docmotor-brand-test-'))
+    const image = await fs.readFile(new URL('../public/icons/icon-maskable-192x192.png', import.meta.url))
+    await fs.writeFile(path.join(root, 'fixture.png'), image, { flag: 'wx', mode: 0o640 })
+    process.env.APP_ENV = 'development'
+    process.env.BRAND_ASSETS_DIR = root
+    const app = express()
+    app.use(createBrandConfigRouter({ databaseRequired: (_request, _response, next) => next(), activeAccount: (_request, _response, next) => next() }))
+    const server = await new Promise((resolve) => { const instance = app.listen(0, '127.0.0.1', () => resolve(instance)) })
+    const base = `http://127.0.0.1:${server.address().port}`
+    try {
+      const media = await fetch(`${base}/media/brand/fixture.png`)
+      const head = await fetch(`${base}/media/brand/fixture.png`, { method: 'HEAD' })
+      const legacy = await fetch(`${base}/api/brand-assets/fixture.png`)
+      const missing = await fetch(`${base}/media/brand/missing.png`)
+      expect(media.status).toBe(200)
+      expect(media.headers.get('content-type')).toMatch(/^image\//)
+      expect(head.status).toBe(200)
+      expect(head.headers.get('content-type')).toMatch(/^image\//)
+      expect(legacy.status).toBe(200)
+      expect(missing.status).toBe(404)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+      await fs.rm(root, { recursive: true, force: true })
+      if (previousEnvironment.appEnv === undefined) delete process.env.APP_ENV; else process.env.APP_ENV = previousEnvironment.appEnv
+      if (previousEnvironment.assetsDir === undefined) delete process.env.BRAND_ASSETS_DIR; else process.env.BRAND_ASSETS_DIR = previousEnvironment.assetsDir
+    }
   })
 
   it('keeps only internal paths and bounded featured service codes', () => {

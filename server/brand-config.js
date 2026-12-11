@@ -30,7 +30,9 @@ export const DEFAULT_BRAND_CONFIG = Object.freeze({
   pwa: { name: 'Doc Motor — Documentação Veicular', shortName: 'Doc Motor', themeColor: '#1942E8', backgroundColor: '#F4F4F1' },
 })
 
-const PUBLIC_PATH = /^(?:\/assets\/brand(?:-config)?\/|\/icons\/|\/api\/brand-assets\/)[A-Za-z0-9._/-]+$/
+const PUBLIC_PATH = /^(?:\/assets\/brand(?:-config)?\/|\/icons\/)[A-Za-z0-9._/-]+$/
+const BRAND_ASSET_PATH = /^\/media\/brand\/([A-Za-z0-9._-]+)$/
+const LEGACY_BRAND_ASSET_PATH = /^\/api\/brand-assets\/([A-Za-z0-9._-]+)$/
 const HEX = /^#[0-9A-Fa-f]{6}$/
 const INTERNAL_PATH = /^\/(?!\/)[A-Za-z0-9_/?=&%.-]*$/
 const ASSET_SLOTS = Object.freeze({
@@ -47,7 +49,15 @@ const ASSET_SLOTS = Object.freeze({
 })
 const IMAGE_TYPES = Object.freeze({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })
 const text = (value, fallback, max = 180) => typeof value === 'string' ? value.trim().slice(0, max) || fallback : fallback
-const publicPath = (value, fallback) => value === '' ? '' : (typeof value === 'string' && PUBLIC_PATH.test(value) ? value : fallback)
+function publicPath(value, fallback) {
+  if (value === '') return ''
+  if (typeof value !== 'string') return fallback
+  const normalized = value.trim()
+  const legacyMatch = normalized.match(LEGACY_BRAND_ASSET_PATH)
+  if (legacyMatch) return `/media/brand/${legacyMatch[1]}`
+  if (BRAND_ASSET_PATH.test(normalized) || PUBLIC_PATH.test(normalized)) return normalized
+  return fallback
+}
 const color = (value, fallback) => typeof value === 'string' && HEX.test(value) ? value.toUpperCase() : fallback
 
 function invalidBrandAsset(code = 'BRAND_ASSET_STORAGE_INVALID') { return Object.assign(new Error(code), { code }) }
@@ -159,14 +169,12 @@ export function createBrandConfigRouter({ databaseRequired, activeAccount }) {
     const target = await assertPrivateStoragePath({ root: directory, storageKey: filename })
     await fs.writeFile(target, request.body, { flag: 'wx', mode: 0o640 })
     await writeAuditWithExecutor(getDatabasePool(), request.auth.user.id, 'BRAND_ASSET_UPLOADED', 'brand_asset', filename, { contentType: validated.type, size: request.body.length, slot: slot.field })
-    response.status(201).json({ path: `/api/brand-assets/${filename}`, slot: Object.entries(ASSET_SLOTS).find(([, value]) => value === slot)?.[0], contentType: validated.type })
+    response.status(201).json({ path: `/media/brand/${filename}`, slot: Object.entries(ASSET_SLOTS).find(([, value]) => value === slot)?.[0], contentType: validated.type })
   })
-  router.get('/api/brand-assets/:filename', async (request, response) => {
-    let target
-    try { const directory = await ensureBrandAssetsDirectory(); target = await assertPrivateStoragePath({ root: directory, storageKey: assetFilename(request.params.filename) }) } catch { return response.status(404).end() }
-    response.set('Cache-Control', 'public, max-age=31536000, immutable')
-    return response.sendFile(target, (error) => { if (error && !response.headersSent) response.status(error.statusCode === 404 ? 404 : 500).end() })
-  })
+  router.get('/media/brand/:filename', serveBrandAsset)
+  router.head('/media/brand/:filename', serveBrandAsset)
+  router.get('/api/brand-assets/:filename', serveBrandAsset)
+  router.head('/api/brand-assets/:filename', serveBrandAsset)
   router.post('/api/admin/brand-config/:id/publish', ...admin, requireCsrf, async (request, response) => {
     await withTransaction(async (connection) => {
       const [[draft]] = await connection.execute("SELECT id, status FROM brand_configurations WHERE id = ? FOR UPDATE", [request.params.id])
@@ -181,7 +189,14 @@ export function createBrandConfigRouter({ databaseRequired, activeAccount }) {
 }
 
 export async function serveBrandAsset(request, response) {
-  try { const directory = await ensureBrandAssetsDirectory(); const target = await assertPrivateStoragePath({ root: directory, storageKey: assetFilename(request.params.filename) }); response.set('Cache-Control', 'public, max-age=31536000, immutable'); return response.sendFile(target) } catch { return response.status(404).end() }
+  try {
+    const directory = await ensureBrandAssetsDirectory()
+    const target = await assertPrivateStoragePath({ root: directory, storageKey: assetFilename(request.params.filename) })
+    response.set('Cache-Control', 'public, max-age=31536000, immutable')
+    return response.sendFile(target, (error) => {
+      if (error && !response.headersSent) response.status(error.statusCode === 404 ? 404 : 500).end()
+    })
+  } catch { return response.status(404).end() }
 }
 
 export { ASSET_SLOTS }

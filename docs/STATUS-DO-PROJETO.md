@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.16.5 — mídia institucional pública
+
+- Implementação na branch `fix/0-16-5-public-brand-media`, baseada em `5600907e043ca9783bb01bc0069b003c192035f6`.
+- A nova rota pública `/media/brand/:filename` usa o mesmo diretório institucional persistente, permite somente GET/HEAD, retorna 404 para arquivos ausentes e preserva as validações contra traversal e symlinks.
+- URLs legadas `/api/brand-assets/:filename` continuam funcionando; configurações antigas são normalizadas para `/media/brand/` e novos uploads retornam a rota nova.
+- O upload administrativo continua autenticado e protegido por CSRF; documentos privados não são publicados.
+- Homologação online sem cookies deve ser executada após a publicação da branch; não houve SQL, migration, pagamento ou deploy nesta etapa.
+
 ## 0.16.4 — responsividade da identidade mobile
 
 - Implementação local na branch `fix/0-16-4-mobile-brand-assets`, baseada em `4a9aa618ab11954842e198d1292514a6c322ff3b`.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.5 — mídia institucional pública
+
+- Adicionada a rota pública `/media/brand/:filename` para GET/HEAD, servindo exclusivamente o diretório institucional persistente com validação de caminho e symlink já existente.
+- Uploads passam a retornar a nova URL; configurações publicadas com `/api/brand-assets/` são normalizadas sem migration, mantendo a rota legada compatível.
+- Upload administrativo, documentos privados, CSRF, autorização e isolamento por instalação permanecem protegidos.
+- O teste HTTP sem cookies cobre a rota nova, compatibilidade legada, GET/HEAD, 404, traversal, upload anônimo e documento privado.
+
 ## 0.16.4 — responsividade da identidade mobile
 
 - Corrigida a composição mobile do Hero para preservar a proporção integral dos banners, impedir overflow horizontal e permitir quebra segura de títulos, nomes de marca e CTAs em larguras estreitas.
