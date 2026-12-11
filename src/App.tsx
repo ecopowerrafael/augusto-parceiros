@@ -4,6 +4,7 @@ import { useIsMobile } from './mobile/components/MobileScreen'
 import { MobileQuoteScreen } from './mobile/screens/MobileQuoteScreen'
 import { BrandLogo } from './components/BrandLogo'
 import { useBrand } from './brand/BrandProvider'
+import { guidanceRoutes, isDespachanteSeo, seoInstallation } from './brand/seo'
 
 const MotorForm = lazy(() => import('./motor/MotorForm').then((module) => ({ default: module.MotorForm })))
 const SuspensionForm = lazy(() => import('./suspension/SuspensionForm').then((module) => ({ default: module.SuspensionForm })))
@@ -42,6 +43,7 @@ const PublicPaymentPage = lazy(() => import('./orders/PublicPaymentPage').then((
 const LegalPage = lazy(() => import('./legal/LegalPages').then((module) => ({ default: module.LegalPage })))
 const PartnerGrowthPage = lazy(() => import('./commercial/PartnerGrowthPages').then((module) => ({ default: module.PartnerGrowthPage })))
 const PublicConsultationPage = lazy(() => import('./consultations/ConsultationPages').then((module) => ({ default: module.PublicConsultationPage })))
+const CommercialGuidePage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.CommercialGuidePage })))
 
 function RouteLoading() { return <main className="route-loading" aria-live="polite">Carregando…</main> }
 
@@ -81,10 +83,11 @@ function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: 
 }
 
 function App() {
-  const path = window.location.pathname
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (seoInstallation()?.notFound) return <RouteBoundary><StatusPage title="Página não encontrada." text="Confira o endereço ou veja os serviços disponíveis." href="/servicos" /></RouteBoundary>
   if (path === '/login') return <RouteBoundary><LoginPage /></RouteBoundary>
   if (path === '/cadastro-cliente') return <RouteBoundary><ClientRegistrationPage /></RouteBoundary>
-  if (path === '/cadastro-parceiro') return <RouteBoundary><PartnerRegistrationPage /></RouteBoundary>
+  if (path === '/cadastro-parceiro' || path === '/parceiros/cadastro') return <RouteBoundary><PartnerRegistrationPage /></RouteBoundary>
   if (path === '/cadastro-representante') return <RouteBoundary><RepresentativeRegistrationPage /></RouteBoundary>
   if (path === '/aguardando-aprovacao') return <RouteBoundary><PartnerStatusPage /></RouteBoundary>
   if (path === '/acesso-nao-autorizado') return <RouteBoundary><StatusPage title="Acesso não autorizado." text="Seu perfil não possui permissão para esta área." href="/" /></RouteBoundary>
@@ -112,7 +115,8 @@ function App() {
   if (path === '/parceiros/comercios') return <RouteBoundary><PartnerGrowthPage variant="comercios" /></RouteBoundary>
   if (path === '/parceiros/empreendedores') return <RouteBoundary><PartnerGrowthPage variant="empreendedores" /></RouteBoundary>
   if (path === '/cadastro-de-motor') return <RouteBoundary><CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." description="Consulte as taxas e serviços para regularizar seu veículo." /></RouteBoundary>
-  if (path === '/cadastro-de-motor-sem-nota-fiscal') return <RouteBoundary><LegacyCommercialRedirect to="/cadastro-de-motor" /></RouteBoundary>
+  if (path === '/cadastro-de-motor-sem-nota-fiscal') return <RouteBoundary>{isDespachanteSeo() ? <CommercialServicePage serviceCode="ENGINE_REGISTRATION" title="Cadastro de motor sem nota fiscal" description="Confira os próximos passos." /> : <LegacyCommercialRedirect to="/cadastro-de-motor" />}</RouteBoundary>
+  if (isDespachanteSeo() && guidanceRoutes.includes(path)) return <RouteBoundary><CommercialGuidePage path={path} /></RouteBoundary>
   if (path === '/suspensao-rebaixada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." description="Consulte as taxas e serviços para regularizar seu veículo." /></RouteBoundary>
   if (path === '/suspensao-elevada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." /></RouteBoundary>
   if (path === '/modificacoes-veiculares') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo." description="Informe as modificações realizadas e consulte a viabilidade da regularização." /></RouteBoundary>
@@ -122,7 +126,8 @@ function App() {
   if (path === '/orcamento/outras-modificacoes') return <RouteBoundary><PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo." /></RouteBoundary>
   if (path.startsWith('/orcamento/recuperar/')) return <RouteBoundary><BudgetRecoveryPage token={decodeURIComponent(path.split('/').pop() || '')} /></RouteBoundary>
   if (path.startsWith('/pagamento/')) return <RouteBoundary><PublicPaymentPage token={decodeURIComponent(path.slice('/pagamento/'.length))} /></RouteBoundary>
-  return <RouteBoundary><CommercialHomePage /></RouteBoundary>
+  if (path === '/') return <RouteBoundary><CommercialHomePage /></RouteBoundary>
+  return <RouteBoundary><StatusPage title="Página não encontrada." text="Confira o endereço ou veja os serviços disponíveis." href="/servicos" /></RouteBoundary>
 }
 
 export default App

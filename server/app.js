@@ -1,4 +1,4 @@
-/* global console, process, URL */
+/* global console, process */
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
@@ -31,6 +31,8 @@ import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocument
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import { associateReferralVisitor, ensurePartnerReferral, newReferralVisitor, readReferralVisitor, recordReferralVisit, REFERRAL_COOKIE, REFERRAL_VISITOR_MAX_AGE_SECONDS } from './referrals.js'
 import { createBrandConfigRouter, DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
+import { canonicalUrl, escapeHtml, isAppPage, isIndexable, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
+import seoRoutes from '../shared/seo-routes.json' with { type: 'json' }
 import {
   assertSameOrigin,
   bcrypt,
@@ -70,6 +72,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dist = path.resolve(__dirname, '../dist')
 const indexFile = path.join(dist, 'index.html')
 const app = express()
+const installationSeo = { preset: seoPreset(config.publicBaseUrl), publicBaseUrl: config.publicBaseUrl }
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const publicManifest = (brand) => ({ version: config.version, name: brand.pwa.name, short_name: brand.pwa.shortName, description: brand.description, start_url: '/', display: 'standalone', background_color: brand.pwa.backgroundColor, theme_color: brand.pwa.themeColor, lang: 'pt-BR', icons: [{ src: brand.pwaIcon, sizes: '192x192', type: 'image/png' }, ...(brand.pwaIconMaskable ? [{ src: brand.pwaIconMaskable, sizes: '192x192', type: 'image/png', purpose: 'maskable' }] : []), { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }] })
@@ -78,6 +81,7 @@ const activeAccount = (request, response, next) => request.auth?.user.status ===
 app.disable('x-powered-by')
 app.set('trust proxy', 1)
 app.use('/api/orders', express.json({ limit: '14mb' }))
+app.put('/api/admin/brand-config/draft', express.json({ limit: '2mb' }))
 app.use(express.json({ limit: '100kb' }))
 app.use((request, response, next) => {
   request.requestId = String(request.headers['x-request-id'] || randomUUID()).slice(0, 80)
@@ -116,7 +120,15 @@ app.get('/api/legal/:kind', asyncRoute(async (request, response) => {
 }))
 app.get('/api/robots-diagnostic', requireRole('ADMINISTRATOR'), (_request, response) => response.json({ indexingAllowed: config.allowIndexing }))
 
-app.get('/robots.txt', (_request, response) => response.type('text/plain').send(config.allowIndexing ? 'User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n' : 'User-agent: *\nDisallow: /\n'))
+app.get('/robots.txt', (_request, response) => {
+  response.set('Cache-Control', 'no-cache').type('text/plain').send(config.allowIndexing
+    ? `User-agent: *\nAllow: /\nSitemap: ${canonicalUrl(config.publicBaseUrl, '/sitemap.xml')}\n`
+    : 'User-agent: *\nDisallow: /\n')
+})
+app.get('/sitemap.xml', asyncRoute(async (_request, response) => {
+  const brand = config.allowIndexing ? await readPublishedBrandConfig() : DEFAULT_BRAND_CONFIG
+  response.set('Cache-Control', 'no-cache').type('application/xml').send(renderSitemap(brand, config.publicBaseUrl, config.allowIndexing))
+}))
 app.get('/manifest.json', asyncRoute(async (_request, response) => { const brand = await readPublishedBrandConfig().catch(() => DEFAULT_BRAND_CONFIG); response.set('Cache-Control', 'no-store, no-cache, must-revalidate'); response.type('application/json').send(JSON.stringify(publicManifest(brand))) }))
 app.get('/manifest.webmanifest', asyncRoute(async (_request, response, next) => {
   try {
@@ -807,11 +819,24 @@ app.get(/^\/rep([0-9]{4,})$/, databaseRequired, asyncRoute(async (request, respo
 }))
 
 app.get('/ref:code', asyncRoute(async (request, response) => {
+  if (!isDatabaseConfigured()) return response.status(503).json({ error: 'DATABASE_NOT_CONFIGURED' })
   const visitorId = readReferralVisitor(request) || newReferralVisitor()
   try { await recordReferralVisit({ code: request.params.code, visitorId, clientUserId: request.auth?.user?.role === 'CLIENT' ? request.auth.user.id : null }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
   response.setHeader('Set-Cookie', `${REFERRAL_COOKIE}=${encodeURIComponent(visitorId)}; Max-Age=${REFERRAL_VISITOR_MAX_AGE_SECONDS}; Path=/; HttpOnly; SameSite=Lax; Secure`)
   response.redirect('/')
 }))
+
+app.get('/parceiros/cadastro', (request, response) => {
+  const queryStart = request.originalUrl.indexOf('?')
+  response.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex, nofollow')
+    .redirect(302, '/cadastro-parceiro' + (queryStart < 0 ? '' : request.originalUrl.slice(queryStart)))
+})
+
+app.get('/cadastro-de-motor-sem-nota-fiscal', (request, response, next) => {
+  if (installationSeo.preset === 'despachante') return next()
+  const queryStart = request.originalUrl.indexOf('?')
+  response.redirect(302, '/cadastro-de-motor' + (queryStart < 0 ? '' : request.originalUrl.slice(queryStart)))
+})
 
 app.use('/api/services', createPublicServiceRouter({ databaseRequired }))
 app.use('/api/public/motor', createPublicMotorRouter({ databaseRequired }))
@@ -838,6 +863,7 @@ app.use('/api/admin/commercial-config', createCommercialConfigRouter({ databaseR
 app.use('/api/partner/modifications', createModificationsRouter({ databaseRequired, activeAccount, role: 'PARTNER' }))
 app.use(createBrandConfigRouter({ databaseRequired, activeAccount }))
 
+app.get('/index.html', (_request, response) => response.redirect(302, '/'))
 app.use(express.static(dist, { index: false }))
 const publicPartnerMetadata = (brand) => ({
   '/parceiros': { title: `Programa de parceiros | ${brand.siteName}`, description: `Ofereça regularização veicular aos seus clientes ou compartilhe ${brand.siteName} como parceiro.`, image: '/assets/partner.png' },
@@ -845,15 +871,8 @@ const publicPartnerMetadata = (brand) => ({
   '/parceiros/oficinas': { title: `Parceria para oficinas e centros automotivos | ${brand.siteName}`, description: 'Ofereça uma solução complementar de documentação veicular aos clientes da sua oficina.', image: '/assets/service-suspensao.png' },
   '/parceiros/comercios': { title: `Parceria para comércios | ${brand.siteName}`, description: 'Apresente serviços de documentação veicular aos clientes do seu comércio.', image: '/assets/hero.png' },
   '/parceiros/empreendedores': { title: `Parceria para afiliados e empreendedores | ${brand.siteName}`, description: `Compartilhe ${brand.siteName} com sua rede e acompanhe as indicações elegíveis.`, image: '/assets/partner.png' },
+  '/cadastro-parceiro': { title: `Cadastro de parceiros | ${brand.siteName}`, description: 'Conheça o programa e envie seu cadastro para análise.', image: '/assets/partner.png' },
 })
-const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]))
-function publicAbsoluteUrl(pathname, publicBaseUrl) {
-  try {
-    const base = new URL(publicBaseUrl)
-    const target = new URL(String(pathname || '/'), `${base.origin}/`)
-    return target.toString()
-  } catch { return `${String(publicBaseUrl || '').replace(/\/+$/, '')}/${String(pathname || '').replace(/^\/+/, '')}` }
-}
 
 function metadataImageType(pathname) {
   if (/\.jpe?g(?:$|\?)/i.test(pathname)) return 'image/jpeg'
@@ -862,24 +881,47 @@ function metadataImageType(pathname) {
 }
 
 export function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_CONFIG, publicBaseUrl = config.publicBaseUrl) {
+  const seo = resolveSeoPage(request.path, brand, seoPreset(publicBaseUrl))
   const pageMetadata = publicPartnerMetadata(brand)[request.path]
-  const title = pageMetadata?.title || brand.seo.shareTitle || brand.seo.title
-  const description = pageMetadata?.description || brand.seo.shareDescription || brand.seo.description
+  const title = seo?.title || (request.path === '/' ? brand.seo.title : `${seoRoutes.pages[request.path]} | ${brand.siteName}`)
+  const description = seo?.description || brand.seo.description
   const imagePath = brand.socialImage || pageMetadata?.image || brand.logoPrimary || '/icons/icon-512x512.png'
-  const values = { title, description, image: publicAbsoluteUrl(imagePath, publicBaseUrl), url: publicAbsoluteUrl(request.path === '/' ? '/' : request.path, publicBaseUrl), siteName: brand.siteName }
+  const values = {
+    title: pageMetadata?.title || brand.seo.shareTitle || title,
+    description: pageMetadata?.description || brand.seo.shareDescription || description,
+    image: canonicalUrl(publicBaseUrl, imagePath),
+    url: canonicalUrl(publicBaseUrl, request.path),
+    siteName: brand.siteName,
+  }
   const withoutDynamicTags = html.replace(/<title>[^<]*<\/title>|<meta name="description"[^>]*>\s*|<meta property="og:[^"]+"[^>]*>\s*|<meta name="twitter:[^"]+"[^>]*>\s*|<link rel="canonical"[^>]*>\s*/gi, '')
+  const seoTags = `<title>${escapeHtml(title)}</title>\n<meta name="description" content="${escapeHtml(description)}" />`
+  if (!seo) {
+    const appTitle = isAppPage(request.path) ? brand.siteName : `Página não encontrada | ${brand.siteName}`
+    return withoutDynamicTags.replace('</head>', () => `<title>${escapeHtml(appTitle)}</title>\n</head>`)
+  }
   const imageType = metadataImageType(imagePath)
-  const tags = `<title>${escapeHtml(values.title)}</title>\n<meta name="description" content="${escapeHtml(values.description)}" />\n<meta property="og:title" content="${escapeHtml(values.title)}" />\n<meta property="og:description" content="${escapeHtml(values.description)}" />\n<meta property="og:type" content="website" />\n<meta property="og:locale" content="pt_BR" />\n<meta property="og:site_name" content="${escapeHtml(values.siteName)}" />\n<meta property="og:image" content="${escapeHtml(values.image)}" />\n<meta property="og:image:secure_url" content="${escapeHtml(values.image)}" />\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />\n<meta property="og:image:type" content="${imageType}" />\n<meta property="og:url" content="${escapeHtml(values.url)}" />\n<meta name="twitter:card" content="summary_large_image" />\n<meta name="twitter:title" content="${escapeHtml(values.title)}" />\n<meta name="twitter:description" content="${escapeHtml(values.description)}" />\n<meta name="twitter:image" content="${escapeHtml(values.image)}" />\n<link rel="canonical" href="${escapeHtml(values.url)}" />`
-  return withoutDynamicTags.replace('</head>', `${tags}\n</head>`)
+  const tags = `<meta property="og:title" content="${escapeHtml(values.title)}" />\n<meta property="og:description" content="${escapeHtml(values.description)}" />\n<meta property="og:type" content="website" />\n<meta property="og:locale" content="pt_BR" />\n<meta property="og:site_name" content="${escapeHtml(values.siteName)}" />\n<meta property="og:image" content="${escapeHtml(values.image)}" />\n<meta property="og:image:secure_url" content="${escapeHtml(values.image)}" />\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />\n<meta property="og:image:type" content="${imageType}" />\n<meta property="og:url" content="${escapeHtml(values.url)}" />\n<meta name="twitter:card" content="summary_large_image" />\n<meta name="twitter:title" content="${escapeHtml(values.title)}" />\n<meta name="twitter:description" content="${escapeHtml(values.description)}" />\n<meta name="twitter:image" content="${escapeHtml(values.image)}" />\n<link rel="canonical" href="${escapeHtml(values.url)}" />`
+  const structuredData = renderStructuredData(request.path, brand, publicBaseUrl, description)
+  return withoutDynamicTags.replace('</head>', () => `${seoTags}\n${tags}\n<script type="application/ld+json">${structuredData}</script>\n</head>`)
 }
 app.get('*', asyncRoute(async (request, response, next) => {
   try {
+    const requestPath = request.path.replace(/\/+$/, '') || '/'
+    if (requestPath === '/api' || requestPath.startsWith('/api/') || requestPath === '/media' || requestPath.startsWith('/media/')) {
+      return response.status(404).set('X-Robots-Tag', 'noindex, nofollow').end()
+    }
     const html = await fs.readFile(indexFile, 'utf8')
-    const robots = config.allowIndexing ? 'index, follow' : 'noindex, nofollow'
     let brand = DEFAULT_BRAND_CONFIG
     try { brand = await readPublishedBrandConfig() } catch (error) { console.warn(JSON.stringify({ event: 'brand_config_html_fallback', code: error.code || 'BRAND_CONFIG_READ_FAILED' })) }
-    const runtimeConfig = JSON.stringify({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing, brand }).replace(/</g, '\\u003c')
-    response.type('html').send(renderPublicMetadata(html, request, brand, config.publicBaseUrl).replace('</head>', `<meta name="robots" content="${robots}" />\n</head>`).replace('<body>', `<body><script>window.__DOC_MOTOR_CONFIG__=${runtimeConfig}</script>`))
+    const route = { path: requestPath }
+    const found = isAppPage(requestPath) || resolveSeoPage(requestPath, brand, installationSeo.preset)
+    const robots = isIndexable(requestPath, brand, installationSeo.preset, config.allowIndexing) ? 'index, follow' : 'noindex, nofollow'
+    const runtimeConfig = JSON.stringify({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing, brand, seo: installationSeo, notFound: !found }).replace(/</g, '\\u003c')
+    response.status(found ? 200 : 404).set('X-Robots-Tag', robots).set('Cache-Control', 'no-store').type('html').send(
+      renderPublicMetadata(html, route, brand, config.publicBaseUrl)
+        .replace('</head>', () => `<meta name="robots" content="${robots}" />\n</head>`)
+        .replace('</body>', () => `<script>window.__DOC_MOTOR_CONFIG__=${runtimeConfig}</script></body>`)
+    )
   } catch (error) { next(error) }
 }))
 

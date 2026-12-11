@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { SeoPage } from './seo'
 
 export type BrandConfig = {
   siteName: string; shortName: string; slogan: string; description: string; logoPrimary: string; logoDark: string; logoFooter: string; heroDesktop: string; heroMobile: string; footerBanner: string; favicon: string; pwaIcon: string; pwaIconMaskable: string; socialImage: string;
   colors: { primary: string; secondary: string; accent: string; background: string }; fontFamily: 'system' | 'serif' | 'sans';
   home: { title: string; highlightText: string; subtitle: string; ctaLabel: string; ctaPath: string; featuredServiceCodes: string[]; visibleSections: { services: boolean; faq: boolean; contact: boolean } };
-  contact: { companyName: string; whatsapp: string; email: string }; seo: { title: string; description: string; shareTitle?: string; shareDescription?: string }; pwa: { name: string; shortName: string; themeColor: string; backgroundColor: string };
+  contact: { companyName: string; whatsapp: string; email: string }; seo: { title: string; description: string; shareTitle?: string; shareDescription?: string; pages?: Record<string, SeoPage> }; pwa: { name: string; shortName: string; themeColor: string; backgroundColor: string };
 }
 
 export const DEFAULT_BRAND: BrandConfig = {
@@ -24,7 +25,6 @@ function applyBrandTokens(brand: BrandConfig) {
   root.style.setProperty('--dm-accent', brand.colors.accent)
   root.style.setProperty('--dm-background', brand.colors.background)
   root.style.setProperty('--dm-font-family', brand.fontFamily === 'serif' ? 'Georgia, serif' : brand.fontFamily === 'sans' ? 'Arial, sans-serif' : 'Inter, system-ui, sans-serif')
-  document.title = brand.seo.title
   document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]').forEach((link) => { link.href = brand.favicon })
 }
 

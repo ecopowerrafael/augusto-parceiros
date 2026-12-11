@@ -1,0 +1,63 @@
+import { URL } from 'node:url'
+import routes from '../shared/seo-routes.json' with { type: 'json' }
+import despachanteEditorial from '../shared/seo-editorial-despachante.json' with { type: 'json' }
+
+const exactAppPaths = new Set(routes.applicationPages)
+const parameterizedAppPaths = routes.parameterizedPages.map((pattern) => new RegExp(pattern))
+export const isAppPage = (path) => exactAppPaths.has(path) || parameterizedAppPaths.some((pattern) => pattern.test(path))
+
+export function seoPreset(publicBaseUrl) {
+  const hostname = new URL(publicBaseUrl).hostname
+  return ['despachante.autos', 'www.despachante.autos'].includes(hostname) ? 'despachante' : 'default'
+}
+
+export function isSeoPage(path, preset) {
+  if (!Object.hasOwn(routes.pages, path)) return false
+  return !(path.startsWith('/guia/') || path === '/cadastro-de-motor-sem-nota-fiscal') || preset === 'despachante'
+}
+
+export function resolveSeoPage(path, brand, preset) {
+  if (!isSeoPage(path, preset)) return null
+  const editorial = preset === 'despachante' ? despachanteEditorial[path] : undefined
+  const overrides = Object.entries(brand.seo?.pages?.[path] || {}).filter(([key, value]) => value !== '' || key === 'body')
+  return { ...editorial, ...Object.fromEntries(overrides) }
+}
+
+export function canonicalUrl(publicBaseUrl, path) {
+  const url = new URL(publicBaseUrl)
+  url.pathname = path
+  url.search = ''
+  url.hash = ''
+  return url.toString()
+}
+
+export const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]))
+
+export function isIndexable(path, brand, preset, allowIndexing) {
+  return allowIndexing && path !== '/cadastro-parceiro' && resolveSeoPage(path, brand, preset)?.indexable === true
+}
+
+export function renderSitemap(brand, publicBaseUrl, allowIndexing) {
+  const preset = seoPreset(publicBaseUrl)
+  const urls = Object.keys(routes.pages).filter((path) => isIndexable(path, brand, preset, allowIndexing))
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map((path) => `  <url><loc>${escapeHtml(canonicalUrl(publicBaseUrl, path))}</loc></url>\n`).join('') + '</urlset>'
+}
+
+export function renderStructuredData(path, brand, publicBaseUrl, description) {
+  const origin = canonicalUrl(publicBaseUrl, '/')
+  const url = canonicalUrl(publicBaseUrl, path)
+  const organization = { '@type': 'Organization', '@id': `${origin}#organization`, name: brand.siteName, url: origin }
+  const provider = { '@id': organization['@id'] }
+  const graph = [organization, { '@type': 'WebSite', '@id': `${origin}#website`, name: brand.siteName, url: origin, publisher: provider }]
+  const label = routes.pages[path]
+  if (Object.hasOwn(routes.servicePages, path)) graph.push({ '@type': 'Service', name: label, description, url, provider })
+  if (path !== '/') {
+    const items = [{ name: 'Início', item: origin }]
+    if (Object.hasOwn(routes.servicePages, path) || path.startsWith('/guia/')) items.push({ name: 'Serviços', item: canonicalUrl(publicBaseUrl, '/servicos') })
+    if (path.startsWith('/parceiros/')) items.push({ name: 'Programa de parceiros', item: canonicalUrl(publicBaseUrl, '/parceiros') })
+    items.push({ name: label, item: url })
+    graph.push({ '@type': 'BreadcrumbList', itemListElement: items.map((item, index) => ({ '@type': 'ListItem', position: index + 1, ...item })) })
+  }
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
+}

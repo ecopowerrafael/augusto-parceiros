@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
+import routes from '../shared/seo-routes.json' with { type: 'json' }
 
 export const DEFAULT_BRAND_CONFIG = Object.freeze({
   siteName: 'Doc Motor',
@@ -26,7 +27,7 @@ export const DEFAULT_BRAND_CONFIG = Object.freeze({
   fontFamily: 'system',
   home: { title: 'Regularize seu veículo com segurança.', highlightText: '', subtitle: 'Consulte valores, contrate online e acompanhe sua regularização.', ctaLabel: 'Conheça nossos serviços', ctaPath: '/servicos', featuredServiceCodes: [], visibleSections: { services: true, faq: true, contact: true } },
   contact: { companyName: 'Doc Motor', whatsapp: '', email: '' },
-  seo: { title: 'Doc Motor — Documentação Veicular', description: 'Análise e orientação para regularização veicular.', shareTitle: 'Doc Motor — Documentação Veicular', shareDescription: 'Análise e orientação para regularização veicular.' },
+  seo: { title: 'Doc Motor — Documentação Veicular', description: 'Análise e orientação para regularização veicular.', shareTitle: 'Doc Motor — Documentação Veicular', shareDescription: 'Análise e orientação para regularização veicular.', pages: {} },
   pwa: { name: 'Doc Motor — Documentação Veicular', shortName: 'Doc Motor', themeColor: '#1942E8', backgroundColor: '#F4F4F1' },
 })
 
@@ -134,6 +135,24 @@ export async function diagnoseBrandAssetsStorage(environment = process.env) {
   }
 }
 
+function normalizeSeoPages(pages) {
+  return Object.fromEntries(Object.keys(routes.pages).flatMap((path) => {
+    const page = pages?.[path]
+    if (!page || typeof page !== 'object') return []
+    const fields = {}
+    for (const [key, max] of Object.entries({ title: 180, description: 300, h1: 180, subtitle: 300, body: 6000 })) {
+      if (typeof page[key] === 'string') fields[key] = page[key].trim().slice(0, max)
+    }
+    if (Array.isArray(page.faq)) {
+      fields.faq = page.faq.slice(0, 12).map((item) => ({
+        question: text(item?.question, '', 200), answer: text(item?.answer, '', 1200),
+      })).filter(({ question, answer }) => question && answer)
+    }
+    if (typeof page.indexable === 'boolean') fields.indexable = path !== '/cadastro-parceiro' && page.indexable
+    return [[path, fields]]
+  }))
+}
+
 export function normalizeBrandConfig(input = {}) {
   const source = input && typeof input === 'object' ? input : {}
   const colors = source.colors && typeof source.colors === 'object' ? source.colors : {}
@@ -150,12 +169,13 @@ export function normalizeBrandConfig(input = {}) {
     fontFamily: ['system', 'serif', 'sans'].includes(source.fontFamily) ? source.fontFamily : DEFAULT_BRAND_CONFIG.fontFamily,
     home: { title: text(home.title, DEFAULT_BRAND_CONFIG.home.title, 180), highlightText: text(home.highlightText, DEFAULT_BRAND_CONFIG.home.highlightText, 180), subtitle: text(home.subtitle, DEFAULT_BRAND_CONFIG.home.subtitle, 300), ctaLabel: text(home.ctaLabel, DEFAULT_BRAND_CONFIG.home.ctaLabel, 80), ctaPath, featuredServiceCodes: Array.isArray(home.featuredServiceCodes) ? home.featuredServiceCodes.filter((item) => typeof item === 'string' && /^[A-Z0-9_:-]{1,80}$/.test(item)).slice(0, 12) : [], visibleSections: { services: home.visibleSections?.services !== false, faq: home.visibleSections?.faq !== false, contact: home.visibleSections?.contact !== false } },
     contact: { companyName: text(contact.companyName, DEFAULT_BRAND_CONFIG.contact.companyName), whatsapp: text(contact.whatsapp, '', 30), email: text(contact.email, '', 180) },
-    seo: { title: text(seo.title, DEFAULT_BRAND_CONFIG.seo.title, 180), description: text(seo.description, DEFAULT_BRAND_CONFIG.seo.description, 300), shareTitle: text(seo.shareTitle, text(seo.title, DEFAULT_BRAND_CONFIG.seo.shareTitle, 180), 180), shareDescription: text(seo.shareDescription, text(seo.description, DEFAULT_BRAND_CONFIG.seo.shareDescription, 300), 300) },
+    seo: { title: text(seo.title, DEFAULT_BRAND_CONFIG.seo.title, 180), description: text(seo.description, DEFAULT_BRAND_CONFIG.seo.description, 300), shareTitle: text(seo.shareTitle, text(seo.title, DEFAULT_BRAND_CONFIG.seo.shareTitle, 180), 180), shareDescription: text(seo.shareDescription, text(seo.description, DEFAULT_BRAND_CONFIG.seo.shareDescription, 300), 300), pages: normalizeSeoPages(seo.pages) },
     pwa: { name: text(pwa.name, DEFAULT_BRAND_CONFIG.pwa.name, 180), shortName: text(pwa.shortName, DEFAULT_BRAND_CONFIG.pwa.shortName, 60), themeColor: color(pwa.themeColor, DEFAULT_BRAND_CONFIG.pwa.themeColor), backgroundColor: color(pwa.backgroundColor, DEFAULT_BRAND_CONFIG.pwa.backgroundColor) },
   }
 }
 
 export async function readPublishedBrandConfig(pool = getDatabasePool()) {
+  if (!pool) return normalizeBrandConfig(DEFAULT_BRAND_CONFIG)
   try {
     const [rows] = await pool.execute("SELECT config_json FROM brand_configurations WHERE status = 'PUBLISHED' ORDER BY version_no DESC LIMIT 1")
     const row = rows[0]

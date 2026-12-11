@@ -1,0 +1,120 @@
+/* global fetch */
+import fs from 'node:fs/promises'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { normalizeBrandConfig } from './brand-config.js'
+import { isIndexable, renderSitemap, resolveSeoPage } from './public-seo.js'
+
+const { origin } = vi.hoisted(() => ({ origin: 'https://despachante.autos' }))
+vi.mock('./config.js', async (original) => {
+  const { config, ...rest } = await original()
+  return { ...rest, config: { ...config, publicBaseUrl: origin, allowIndexing: true } }
+})
+vi.mock('./database.js', async (original) => {
+  const database = await original()
+  return {
+    ...database,
+    isDatabaseConfigured: () => true,
+    getDatabasePool: () => ({
+      execute: async (query) => {
+        if (query.includes('FROM brand_configurations')) return [[{ config_json: {
+          siteName: 'Despachante.Autos',
+          socialImage: '/media/brand/exemplo.png',
+          seo: { pages: { '/': { indexable: true }, '/servicos': { title: 'Catálogo local', indexable: false } } },
+        } }]]
+        if (query.includes('public_referral_number')) return [[{ referralCode: 'REP+TESTE' }]]
+        return [[]]
+      },
+    }),
+  }
+})
+
+describe('política de SEO por instalação', () => {
+  it('valida o JSON, restringe rotas e respeita a chave global', () => {
+    const brand = normalizeBrandConfig({ seo: { pages: {
+      '/': { title: '  Título publicado  ', indexable: true, faq: [{ question: 'Q?', answer: 'R.' }, { question: 'Incompleta' }] },
+      '/guia/baixa-de-gravame': { indexable: true },
+      '/cadastro-parceiro': { indexable: true },
+      '/admin': { indexable: true },
+    } } })
+    expect(brand.seo.pages['/']).toEqual({ title: 'Título publicado', indexable: true, faq: [{ question: 'Q?', answer: 'R.' }] })
+    expect(brand.seo.pages['/admin']).toBeUndefined()
+    expect(isIndexable('/', brand, 'despachante', false)).toBe(false)
+    expect(isIndexable('/cadastro-parceiro', brand, 'despachante', true)).toBe(false)
+    expect(renderSitemap(brand, origin, false)).not.toContain('<loc>')
+    expect(renderSitemap(brand, origin, true)).toContain(origin + '/guia/baixa-de-gravame')
+    expect(renderSitemap(brand, 'https://docmotor.online', true)).not.toContain('/guia/')
+    expect(resolveSeoPage('/', normalizeBrandConfig(), 'default')).not.toHaveProperty('h1')
+    expect(resolveSeoPage('/', normalizeBrandConfig(), 'despachante')?.h1).toBe('Seu despachante veicular online')
+  })
+})
+
+describe('SEO no servidor HTTP com o build de produção', () => {
+  let server
+  let base
+  beforeAll(async () => {
+    const readFile = fs.readFile.bind(fs)
+    vi.spyOn(fs, 'readFile').mockImplementation(async (file, ...options) => {
+      try { return await readFile(file, ...options) } catch (error) {
+        if (error.code !== 'ENOENT' || !/[\\/]dist[\\/]index\.html$/.test(String(file))) throw error
+        return readFile('index.html', ...options)
+      }
+    })
+    const { default: app } = await import('./app.js')
+    server = await new Promise((resolve) => { const instance = app.listen(0, '127.0.0.1', () => resolve(instance)) })
+    base = `http://127.0.0.1:${server.address().port}`
+  })
+  afterAll(async () => {
+    if (server) await new Promise((resolve) => server.close(resolve))
+    vi.restoreAllMocks()
+  })
+  const crawler = (path, options) => fetch(base + path, { ...options, headers: { 'User-Agent': 'facebookexternalhit/1.1', Host: 'localhost' } })
+
+  it('entrega metatags, JSON-LD e root vazio sem renderização antecipada', async () => {
+    const home = await crawler('/?ref=TESTE')
+    expect(home.status).toBe(200)
+    expect(home.headers.get('x-robots-tag')).toBe('index, follow')
+    const html = await home.text()
+    expect(html).toContain('<title>Despachante Online SP | Documentação Veicular — Despachante.Autos</title>')
+    expect(html).toContain('<link rel="canonical" href="https://despachante.autos/"')
+    expect(html).toContain('<meta property="og:image" content="https://despachante.autos/media/brand/exemplo.png"')
+    expect(html).toContain('<div id="root"></div>')
+    expect(html).not.toContain('<h1')
+    expect(html).not.toContain('Seu despachante veicular online')
+    const service = await crawler('/cadastro-de-motor-sem-nota-fiscal')
+    expect(service.status).toBe(200)
+    const serviceHtml = await service.text()
+    expect(serviceHtml).toContain('"@type":"Service"')
+    expect(serviceHtml).toContain('"@type":"BreadcrumbList"')
+    expect((await crawler('/servicos')).headers.get('x-robots-tag')).toBe('noindex, nofollow')
+    expect(await (await crawler('/servicos')).text()).toContain('<title>Catálogo local</title>')
+  })
+
+  it('mantém os redirecionamentos e exclui parâmetros de indicação do canonical', async () => {
+    const shortLink = await crawler('/rep1001', { redirect: 'manual' })
+    expect(shortLink.status).toBe(302)
+    expect(shortLink.headers.get('location')).toBe('/parceiros/cadastro?ref=REP%2BTESTE')
+    const oldLink = await crawler(shortLink.headers.get('location'), { redirect: 'manual' })
+    expect(oldLink.headers.get('location')).toBe('/cadastro-parceiro?ref=REP%2BTESTE')
+    const registration = await crawler(oldLink.headers.get('location'))
+    expect(registration.status).toBe(200)
+    expect(await registration.text()).toContain('<link rel="canonical" href="https://despachante.autos/cadastro-parceiro"')
+    const partner = await crawler('/ref0101', { redirect: 'manual' })
+    expect(partner.headers.get('location')).toBe('/')
+    expect(partner.headers.get('set-cookie')).toContain('doc_motor_referral_visitor')
+  })
+
+  it('entrega sitemap da instalação e mantém páginas privadas e inexistentes fora do índice', async () => {
+    const sitemap = await (await crawler('/sitemap.xml')).text()
+    expect(sitemap).toContain('<loc>https://despachante.autos/</loc>')
+    expect(sitemap).not.toContain('/servicos')
+    expect(await (await crawler('/robots.txt')).text()).toContain('Sitemap: https://despachante.autos/sitemap.xml')
+    for (const [path, status] of [['/perdido', 404], ['/admin/perdido', 404], ['/cliente/pedido/PRIVADO', 200], ['/pagamento/TOKEN', 200]]) {
+      const response = await crawler(path)
+      expect(response.status).toBe(status)
+      expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+      const html = await response.text()
+      expect(html).not.toContain('property="og:url"')
+      expect(html).not.toContain('rel="canonical"')
+    }
+  })
+})

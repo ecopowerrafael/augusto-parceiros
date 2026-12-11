@@ -48,7 +48,8 @@ export async function ensureRepresentativePublicNumber(connection, userId) {
 }
 
 export function createRepresentativeRouter({ databaseRequired }) {
-  const router = express.Router(); router.use(databaseRequired)
+  const router = express.Router()
+  router.use(['/api/representative', '/api/admin/representatives', '/api/admin/representative-commission-default'], databaseRequired)
   router.get('/api/admin/representatives/invite', requireAuth, requireRole('ADMINISTRATOR'), adminActive, asyncRoute(async (_request, response) => {
     response.json({ inviteUrl: `${config.publicBaseUrl}/cadastro-representante` })
   }))

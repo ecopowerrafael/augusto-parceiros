@@ -5,6 +5,8 @@
 - A personalização administrativa agora permite configurar título, descrição e imagem de compartilhamento (PNG/JPEG, recomendação 1200 × 630 px) no JSON de branding existente.
 - O HTML inicial das páginas públicas entrega metatags Open Graph e Twitter completas, com URLs HTTPS absolutas baseadas em `config.publicBaseUrl`, imagem pública e fallback seguro por instalação.
 - Links de serviços, parceiros, representantes e cadastro público preservam a identidade publicada e os parâmetros de indicação sem expor dados privados.
+- SEO por página no painel de personalização, com título, descrição, H1, texto, FAQ, preferência de indexação e prévia de busca. O Despachante.Autos recebe editorial próprio para São Paulo, páginas de regularização ligadas ao catálogo e guias de documentação.
+- Canonical, sitemap e dados estruturados usam o domínio da instalação. Páginas privadas e respostas 404 ficam fora do índice. Os links legados de cadastro de parceiros preservam a indicação até o formulário.
 
 ## 0.16.14 — identificação do veículo na contratação
 

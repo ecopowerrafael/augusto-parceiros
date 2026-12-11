@@ -1,0 +1,100 @@
+{
+  "/": {
+    "title": "Despachante Online SP | Documentação Veicular — Despachante.Autos",
+    "description": "Entenda suas pendências de documentação veicular em São Paulo. Consulte valores para regularizar motor, suspensão e outras modificações com atendimento online.",
+    "h1": "Seu despachante veicular online",
+    "subtitle": "Toda a praticidade de um despachante perto de você, sem precisar sair de casa.",
+    "body": "Antes de agendar uma vistoria ou reunir documentos, identifique o que precisa ser regularizado. Comece pelo catálogo de serviços para simular os casos atendidos ou consulte os guias para entender pendências de registro em São Paulo.",
+    "faq": [
+      { "question": "Preciso ir até um despachante em São Paulo?", "answer": "Você pode consultar valores e acompanhar os serviços do catálogo online. Vistorias e outras etapas presenciais, quando necessárias, dependem do procedimento aplicável." },
+      { "question": "A vistoria está incluída no orçamento?", "answer": "Nenhuma vistoria está incluída no orçamento. Quando necessária, ela deve ser contratada e paga separadamente." }
+    ]
+  },
+  "/servicos": {
+    "title": "Serviços de documentação veicular em SP | Despachante.Autos",
+    "description": "Escolha a regularização que seu veículo precisa e confira quais serviços têm orçamento disponível. Veja também guias de documentação veicular em São Paulo.",
+    "h1": "Serviços de documentação veicular",
+    "subtitle": "Encontre o fluxo adequado para seu veículo e confira a disponibilidade de orçamento."
+  },
+  "/cadastro-de-motor": {
+    "title": "Cadastro de motor em São Paulo | Despachante.Autos",
+    "description": "Trocou o motor? Veja o que conferir na identificação, nos comprovantes de origem e no cadastro do veículo antes de consultar valores.",
+    "h1": "Cadastro de motor após a troca",
+    "subtitle": "Use a identificação do motor instalado e os dados do veículo para iniciar a avaliação.",
+    "body": "Separe o documento do veículo, a numeração legível e os comprovantes de origem que tiver. Informe no orçamento se houve mudança nas características técnicas. Conferir esses dados antes da vistoria ajuda a identificar divergências que podem exigir análise individual.",
+    "faq": [{ "question": "O que fazer quando o motor está divergente na vistoria?", "answer": "Confira a numeração registrada no laudo e compare com os dados do veículo. Guarde o laudo e reúna os documentos de origem para avaliação. Se a identificação for ilegível, procure orientação antes de intervir na gravação." }]
+  },
+  "/cadastro-de-motor-sem-nota-fiscal": {
+    "title": "Cadastro de motor sem nota fiscal | Despachante.Autos",
+    "description": "Saiba como informar a falta da nota fiscal e quais dados reunir para avaliar a procedência do motor instalado.",
+    "h1": "Cadastro de motor sem nota fiscal",
+    "subtitle": "Informe no orçamento que não possui a nota para receber orientação conforme o caso.",
+    "body": "Reúna o documento do veículo, os registros disponíveis sobre a aquisição e o número do motor instalado. Se a declaração de procedência se aplicar ao seu caso, a identificação deve corresponder ao motor verificado no laudo.",
+    "faq": [{ "question": "Uma declaração basta para regularizar o motor?", "answer": "A necessidade e a aceitação da declaração dependem das regras aplicáveis e dos documentos do caso. A falta de nota deve ser informada desde a simulação." }]
+  },
+  "/suspensao-rebaixada": {
+    "title": "Regularizar carro rebaixado em SP | Despachante.Autos",
+    "description": "Veja como iniciar a avaliação de um carro rebaixado e quais dados sobre a suspensão e a instalação informar no orçamento.",
+    "h1": "Como regularizar um carro rebaixado",
+    "subtitle": "Descreva a suspensão instalada e indique se a alteração já foi realizada.",
+    "body": "Separe os comprovantes das peças e da instalação disponíveis. Informe se também foram alterados rodas ou pneus, pois essas mudanças precisam ser analisadas junto à suspensão. A avaliação orienta os próximos passos antes de você contratar.",
+    "faq": [{ "question": "Posso consultar valores se o carro já foi rebaixado?", "answer": "Sim. Informe a situação real no formulário para que os próximos passos reflitam a alteração já realizada." }]
+  },
+  "/suspensao-elevada": {
+    "title": "Regularizar suspensão elevada em SP | Despachante.Autos",
+    "description": "Veja como avaliar a regularização de veículo com suspensão elevada ou kit lift e quais informações reunir para o orçamento.",
+    "h1": "Regularização de suspensão elevada",
+    "subtitle": "Avalie a elevação de acordo com a categoria do veículo e as características da instalação.",
+    "body": "Tenha em mãos os dados do veículo, a descrição do kit e, quando disponíveis, os comprovantes das peças e do serviço. Se a elevação veio acompanhada de pneus de outra medida, declare as duas alterações para avaliar o conjunto.",
+    "faq": [{ "question": "Qual opção selecionar no orçamento?", "answer": "Selecione elevação no formulário de suspensão e descreva o que foi instalado. O resultado orienta se o caso precisa de análise especializada." }]
+  },
+  "/modificacoes-veiculares": {
+    "title": "Legalização de modificações veiculares em SP | Despachante.Autos",
+    "description": "Entenda como avaliar modificações veiculares em conjunto. Consulte o catálogo e informe as alterações para conhecer os próximos passos.",
+    "h1": "Legalização de modificações veiculares",
+    "subtitle": "Identifique as mudanças feitas no veículo e veja quais podem ser avaliadas pelo catálogo.",
+    "body": "Faça uma lista de todas as modificações e guarde os comprovantes disponíveis. Use o orçamento específico para motor ou suspensão quando esse for o seu caso. Para alteração de potência do motor, reúna as especificações originais e atuais e confirme o procedimento aplicável antes de contratar. O orçamento de outras modificações cobre as opções publicadas no formulário.",
+    "faq": [{ "question": "Uma alteração de potência pode exigir avaliação técnica?", "answer": "Sim. Informe as características originais e as modificadas ao buscar orientação. A compatibilidade técnica e a documentação devem ser analisadas para o veículo em questão." }]
+  },
+  "/rodas-e-pneus": {
+    "title": "Regularização de rodas e pneus em SP | Despachante.Autos",
+    "description": "Saiba o que conferir ao alterar as medidas de rodas e pneus e como informar a mudança no orçamento existente.",
+    "h1": "Alterações em rodas e pneus",
+    "subtitle": "Compare as medidas originais e atuais antes de preencher o formulário.",
+    "body": "Anote as medidas de cada eixo e indique se também houve mudança na altura do veículo. Escolha o fluxo de suspensão se as alterações ocorreram juntas, ou verifique as opções publicadas no formulário de outras modificações.",
+    "faq": [{ "question": "Devo fazer dois orçamentos se também alterei a suspensão?", "answer": "Comece pelo formulário de suspensão e indique a alteração adicional em rodas e pneus. Assim, a avaliação considera o conjunto informado." }]
+  },
+  "/guia/transferencia-sem-recibo": {
+    "title": "Transferência de veículo sem recibo em SP | Despachante.Autos",
+    "description": "Veja o que verificar quando falta o recibo de compra e venda e como localizar o procedimento oficial de transferência.",
+    "h1": "Transferência de veículo sem recibo",
+    "subtitle": "O primeiro passo é identificar qual documento de transferência foi emitido para o veículo.",
+    "body": "Verifique se o caso envolve CRV em papel ou autorização digital, se a venda já foi comunicada e se é possível obter a colaboração do proprietário registrado. Reúna os comprovantes e consulte o procedimento oficial aplicável antes de assumir despesas.",
+    "faq": [{ "question": "Um comprovante particular substitui o documento de transferência?", "answer": "O comprovante ajuda a explicar a compra. Confirme com o Detran-SP quais documentos são aceitos para a situação concreta." }]
+  },
+  "/guia/baixa-definitiva": {
+    "title": "Baixa definitiva de veículo em SP | Despachante.Autos",
+    "description": "Entenda quando a baixa definitiva pode se aplicar e o que conferir antes de iniciar o procedimento oficial.",
+    "h1": "Baixa definitiva de veículo",
+    "subtitle": "Confirme a situação do veículo e o motivo da baixa antes de iniciar o pedido.",
+    "body": "Identifique a hipótese aplicável, como perda total ou destinação para desmontagem. Confira a documentação e eventuais restrições no registro. O procedimento oficial pode exigir vistoria, conforme o caso.",
+    "faq": [{ "question": "A baixa permite que o veículo volte a circular?", "answer": "A baixa definitiva encerra o registro para circulação. Confirme a classificação com o órgão responsável antes de solicitar." }],
+    "source": "https://servicos.sp.gov.br/fcarta/fe16d636-9045-4acf-a222-ceb51076e807"
+  },
+  "/guia/veiculo-de-leilao": {
+    "title": "Regularização de veículo de leilão em SP | Despachante.Autos",
+    "description": "Confira a classificação do lote, os documentos da arrematação e a situação cadastral antes de regularizar um veículo de leilão.",
+    "h1": "Regularização de veículo de leilão",
+    "subtitle": "A classificação no edital define se o lote tem possibilidade de voltar à circulação.",
+    "body": "Verifique o edital, a documentação de arrematação e quem promoveu o leilão. Confira as restrições pendentes e o procedimento aplicável ao tipo de lote. Um lote classificado como sucata segue uma destinação diferente de um veículo conservado.",
+    "faq": [{ "question": "O mesmo procedimento vale para todo leilão?", "answer": "As etapas dependem do órgão ou entidade responsável, do edital e da classificação do lote. Confira o procedimento correspondente antes de agendar vistoria." }]
+  },
+  "/guia/baixa-de-gravame": {
+    "title": "Baixa de gravame de veículo em SP | Despachante.Autos",
+    "description": "Saiba o que conferir com a instituição financeira quando o financiamento foi quitado e o gravame ainda aparece no cadastro do veículo.",
+    "h1": "Baixa de gravame após a quitação",
+    "subtitle": "Confira o registro da restrição e a comunicação da quitação pela instituição financeira.",
+    "body": "Guarde o comprovante de quitação e peça à instituição credora que confirme a comunicação da baixa. Se a restrição persistir, consulte o registro do veículo e o procedimento oficial aplicável antes de iniciar uma transferência.",
+    "faq": [{ "question": "Uma consulta de gravame remove a restrição?", "answer": "A consulta permite verificar a situação registrada. A atualização da restrição segue o procedimento da instituição credora e do órgão de trânsito." }]
+  }
+}

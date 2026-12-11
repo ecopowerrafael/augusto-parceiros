@@ -1,0 +1,56 @@
+{
+  "pages": {
+    "/": "Página inicial",
+    "/servicos": "Serviços",
+    "/consultas": "Consultas",
+    "/cadastro-de-motor": "Cadastro de motor",
+    "/cadastro-de-motor-sem-nota-fiscal": "Motor sem nota fiscal",
+    "/suspensao-rebaixada": "Suspensão rebaixada",
+    "/suspensao-elevada": "Suspensão elevada",
+    "/modificacoes-veiculares": "Modificações veiculares",
+    "/rodas-e-pneus": "Rodas e pneus",
+    "/parceiros": "Programa de parceiros",
+    "/parceiros/desmanches": "Parcerias para desmanches",
+    "/parceiros/oficinas": "Parcerias para oficinas",
+    "/parceiros/comercios": "Parcerias para comércios",
+    "/parceiros/empreendedores": "Parcerias para empreendedores",
+    "/cadastro-parceiro": "Cadastro de parceiros",
+    "/guia/transferencia-sem-recibo": "Transferência sem recibo",
+    "/guia/baixa-definitiva": "Baixa definitiva",
+    "/guia/veiculo-de-leilao": "Veículo de leilão",
+    "/guia/baixa-de-gravame": "Baixa de gravame"
+  },
+  "servicePages": {
+    "/cadastro-de-motor": "ENGINE_REGISTRATION",
+    "/cadastro-de-motor-sem-nota-fiscal": "ENGINE_REGISTRATION",
+    "/suspensao-rebaixada": "LOWERED_SUSPENSION",
+    "/suspensao-elevada": "LOWERED_SUSPENSION",
+    "/modificacoes-veiculares": "OTHER_MODIFICATIONS",
+    "/rodas-e-pneus": "OTHER_MODIFICATIONS"
+  },
+  "applicationPages": [
+    "/login", "/cadastro-cliente", "/cadastro-representante", "/aguardando-aprovacao", "/acesso-nao-autorizado", "/area-do-parceiro",
+    "/termos-de-uso", "/politica-de-privacidade", "/recuperar-senha", "/redefinir-senha",
+    "/orcamento/cadastro-de-motor", "/orcamento/suspensao", "/orcamento/outras-modificacoes",
+    "/admin", "/admin/minha-conta", "/admin/parceiros", "/admin/representantes", "/admin/clientes", "/admin/orcamentos",
+    "/admin/servicos-e-precos", "/admin/configuracao-servicos", "/admin/simulador-declarativo", "/admin/servicos/regularizacao-motor",
+    "/admin/servicos/suspensao", "/admin/servicos/outras-modificacoes", "/admin/servicos/emissor-crlv", "/admin/servicos/consultas",
+    "/admin/consultas", "/admin/catalogo-modificacoes", "/admin/comissoes", "/admin/servicos-solicitados", "/admin/documentos-operacionais",
+    "/admin/perfis-documentais", "/admin/modelos-documentos", "/admin/dados-procurador", "/admin/central-operacional",
+    "/admin/saques", "/admin/chaves-api", "/admin/configuracoes", "/admin/personalizacao", "/admin/documentos-legais",
+    "/cliente", "/cliente/orcamentos", "/cliente/orcamento/vincular", "/cliente/regularizacoes", "/cliente/pagamentos", "/cliente/suporte", "/cliente/consultas", "/cliente/minha-conta",
+    "/parceiro", "/parceiro/minha-conta", "/parceiro/orcamentos", "/parceiro/carteira", "/parceiro/servicos-contratados",
+    "/parceiro/indicacoes", "/parceiro/divulgacao", "/parceiro/consultas", "/parceiro/servicos/consultas", "/parceiro/colaboradores",
+    "/parceiro/servicos/regularizacao-motor", "/parceiro/servicos/suspensao", "/parceiro/servicos/outras-modificacoes", "/parceiro/servicos/emissor-crlv",
+    "/representante", "/representante/parceiros", "/representante/carteira", "/representante/minha-conta"
+  ],
+  "parameterizedPages": [
+    "^/admin/(servicos-e-precos|servicos-solicitados)/[^/]+$",
+    "^/cliente/orcamento/(revisar/)?[^/]+$",
+    "^/cliente/pedido/[^/]+(/pagamento)?$",
+    "^/parceiro/(orcamento|servico)/[^/]+$",
+    "^/parceiro/pedido/[^/]+/pagamento$",
+    "^/orcamento/recuperar/[^/]+$",
+    "^/pagamento/[^/]+$"
+  ]
+}

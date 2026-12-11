@@ -1018,6 +1018,15 @@ body{font-family:var(--dm-font-family)}
 .luxury-hero-visual picture{display:block;height:auto;width:100%}
 .luxury-hero-visual img{display:block;height:auto;max-height:none;max-width:100%;object-fit:contain;width:100%}
 .brand-asset-card,.brand-asset-content,.brand-asset-preview{box-sizing:border-box;min-width:0}
+.brand-seo-editor,.brand-seo-faq{display:grid;gap:14px;min-width:0}
+.brand-seo-editor{border-top:1px solid var(--dm-line);margin-top:24px;padding-top:20px}
+.brand-seo-preview{border:1px solid var(--dm-line);border-radius:12px;padding:16px;overflow-wrap:anywhere}
+.brand-seo-preview strong{display:block;color:var(--dm-primary)}
+.brand-seo-preview p{margin:6px 0 0}
+.commercial-editorial{margin-block:24px;overflow-wrap:break-word}
+.commercial-editorial p{white-space:pre-line;line-height:1.65}
+.commercial-editorial li{margin-block:6px}
+.commercial-editorial a + a{margin-inline-start:16px}
 .brand-asset-preview{height:clamp(120px,14vw,190px);min-height:0;overflow:hidden;width:100%}
 .brand-asset-preview img{display:block;height:100%;max-height:100%;max-width:100%;object-fit:contain;width:100%}
 .brand-asset-favicon .brand-asset-preview,.brand-asset-pwaIcon .brand-asset-preview,.brand-asset-pwaIconMaskable .brand-asset-preview{aspect-ratio:1;max-width:190px}
