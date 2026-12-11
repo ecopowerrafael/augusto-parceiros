@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { useIsMobile } from '../../mobile/components/MobileScreen'
 
 type Tone = 'info' | 'success' | 'warning' | 'error' | 'neutral'
 
@@ -136,18 +137,26 @@ export function MobileBottomSheet({ title, open, onClose, children }: { title: s
 }
 
 export function MobileServiceQuoteView({ title, description, backHref = '/servicos', children }: { title: string; description?: string; backHref?: string; children: ReactNode }) {
+  const isMobile = useIsMobile()
+  if (!isMobile) return <>{children}</>
   return <div className="mobile-experience mobile-quote-page"><header className="mobile-experience-header"><a href={backHref} aria-label="Voltar para serviços">‹</a><div><span>ORÇAMENTO DE SERVIÇO</span><strong>{title}</strong>{description && <small>{description}</small>}</div></header><main className="mobile-experience-content">{children}</main></div>
 }
 
 export function MobileQuoteResultView({ title, status, amount, children }: { title: string; status?: ReactNode; amount?: ReactNode; children: ReactNode }) {
+  const isMobile = useIsMobile()
+  if (!isMobile) return <>{children}</>
   return <div className="mobile-experience mobile-result-view"><header className="mobile-result-header"><div><span>RESULTADO DO SERVIÇO</span><h1>{title}</h1></div>{status && <div className="mobile-result-status">{status}</div>}</header>{amount && <div className="mobile-result-amount">{amount}</div>}<div className="mobile-result-content">{children}</div></div>
 }
 
-export function MobileContractReviewView({ title, children }: { title: string; children: ReactNode }) {
+export function MobileContractReviewView({ title, children, mobile = true }: { title: string; children: ReactNode; mobile?: boolean }) {
+  const isMobile = useIsMobile()
+  if (!mobile || !isMobile) return <>{children}</>
   return <div className="mobile-experience mobile-contract-view"><header className="mobile-experience-header"><a href="/cliente" aria-label="Voltar para o painel">‹</a><div><span>CONTRATAÇÃO</span><strong>{title}</strong></div></header><main className="mobile-experience-content">{children}</main></div>
 }
 
-export function MobileCheckoutView({ title, order, children }: { title: string; order?: ReactNode; children: ReactNode }) {
+export function MobileCheckoutView({ title, order, children, mobile = true }: { title: string; order?: ReactNode; children: ReactNode; mobile?: boolean }) {
+  const isMobile = useIsMobile()
+  if (!mobile || !isMobile) return <>{children}</>
   return <div className="mobile-experience mobile-checkout-view"><header className="mobile-experience-header"><div><span>PAGAMENTO SEGURO</span><strong>{title}</strong>{order && <small>{order}</small>}</div></header><main className="mobile-experience-content">{children}</main></div>
 }
 
@@ -156,6 +165,8 @@ export function MobilePaymentSuccessView({ title = 'Pagamento confirmado!', chil
 }
 
 export function MobileOrderDetailsView({ title, order, children }: { title: string; order?: ReactNode; children: ReactNode }) {
+  const isMobile = useIsMobile()
+  if (!isMobile) return <>{children}</>
   return <div className="mobile-experience mobile-order-details-view"><header className="mobile-experience-header"><a href="/cliente" aria-label="Voltar para meus serviços">‹</a><div><span>ACOMPANHAMENTO</span><strong>{title}</strong>{order && <small>{order}</small>}</div></header><main className="mobile-experience-content">{children}</main></div>
 }
 

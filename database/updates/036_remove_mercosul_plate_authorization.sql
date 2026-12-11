@@ -56,6 +56,6 @@ AND (SELECT COUNT(*)
        AND (a.target_key = 'MERCOSUR_PLATE_AUTHORIZATION' OR a.payload LIKE '%MERCOSUR_PLATE_AUTHORIZATION%')) = 0;
 
 COMMIT;
-SELECT name, executed_at
+SELECT name, applied_at
 FROM `u891593158_doc`.`schema_migrations`
 WHERE name = '036_remove_mercosul_plate_authorization.sql';

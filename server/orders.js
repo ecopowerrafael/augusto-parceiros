@@ -44,6 +44,12 @@ const externalSettlementSchema = z.object({ amountCents: z.number().int().nonneg
 const addressSchema = z.object({ cep: z.string().trim().min(8).max(9), logradouro: z.string().trim().min(2).max(180), numero: z.string().trim().min(1).max(30), complemento: z.string().trim().max(120).optional().nullable(), bairro: z.string().trim().min(2).max(120), municipio: z.string().trim().min(2).max(120), uf: z.string().trim().length(2) }).strict()
 const brazilianUfCodes = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '))
 export const productionPaymentsAllowed = () => process.env.APP_ENV === 'production' && process.env.ALLOW_PRODUCTION_PAYMENTS === 'true'
+export const paymentCreatedMessage = (environment) => environment === 'PRODUCTION' ? 'Pagamento criado.' : 'Pagamento criado em ambiente de teste.'
+export const paymentCredentialMissingMessage = (environment) => environment === 'PRODUCTION'
+  ? 'A credencial do Mercado Pago para produção não está disponível.'
+  : environment === 'TEST'
+    ? 'A credencial de teste do Mercado Pago não está disponível.'
+    : 'A credencial do Mercado Pago para o ambiente configurado não está disponível.'
 
 const operationalDocumentSelect = `SELECT id, order_id, request_id, document_code, document_name, description, content_type, file_size, status, direction, purpose, recipient_user_id, requires_signature, rejection_reason, requested_at, due_at, uploaded_at, reviewed_at, created_at, updated_at FROM service_order_documents WHERE order_id = ? ORDER BY created_at ASC`
 const documentRequestSelect = `SELECT id, order_id, document_code, document_name, description, requirement_type, purpose, requested_by, recipient_user_id, due_at, status, requires_signature, return_document_id, created_at, updated_at FROM service_order_document_requests WHERE order_id = ? ORDER BY created_at ASC`
@@ -379,7 +385,7 @@ async function createPaymentAttempt({ pool, order, data, payerEmail }) {
     const ticketUrl = paymentMethod.ticket_url || transactionData.ticket_url || null
     const expiresAt = provider.payment?.expiration_time && !Number.isNaN(Date.parse(provider.payment.expiration_time)) ? new Date(provider.payment.expiration_time).toISOString() : null
     await pool.execute('UPDATE order_payments SET external_order_id = ?, external_payment_id = ?, status = ?, status_detail = ?, pix_qr_code = ?, pix_qr_code_base64 = ?, expires_at = ?, provider_snapshot = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [provider.id, provider.payment?.id || null, provider.status, provider.statusDetail, pixQrCode, pixQrCodeBase64, expiresAt, JSON.stringify({ id: provider.id, status: provider.status, status_detail: provider.statusDetail, provider_status: provider.providerPaymentStatus || provider.providerOrderStatus || null, provider_status_detail: provider.providerPaymentStatusDetail || provider.providerOrderStatusDetail || null, payment_id: provider.payment?.id || null, ticket_url: ticketUrl, expires_at: expiresAt }), paymentId])
-    return { payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, statusDetail: provider.statusDetail, method: data.method, pixQrCode, pixQrCodeBase64, ticketUrl, expiresAt }, message: 'Pagamento criado em ambiente de teste.' }
+    return { payment: { id: paymentId, externalOrderId: provider.id, status: provider.status, statusDetail: provider.statusDetail, method: data.method, pixQrCode, pixQrCodeBase64, ticketUrl, expiresAt }, message: paymentCreatedMessage(paymentSettings.environment) }
   } catch (error) {
     const failure = classifyMercadoPagoPaymentError(error)
     const diagnostic = { code: error.providerCode || failure.code, message: error.providerMessage || error.providerDetail || null, details: error.providerDetails || [], httpStatus: error.providerStatus || null, requestId: error.providerRequestId || null, environment: paymentSettings.environment, method: data.method, attemptId: paymentId }
@@ -473,7 +479,7 @@ export function createOrderRouter({ databaseRequired }) {
       return response.json({ reconciliation })
     } catch (error) {
       if (['PAYMENT_NOT_FOUND', 'PAYMENT_PROVIDER_REFERENCE_MISSING'].includes(error.code)) return response.status(409).json({ error: error.code, message: 'Ainda não existe uma tentativa de pagamento consultável.' })
-      if (error.code === 'MERCADO_PAGO_CREDENTIAL_MISSING') return response.status(503).json({ error: error.code, message: 'A credencial de teste do Mercado Pago não está disponível.' })
+      if (error.code === 'MERCADO_PAGO_CREDENTIAL_MISSING') return response.status(503).json({ error: error.code, message: paymentCredentialMissingMessage() })
       throw error
     }
   }))
@@ -896,7 +902,7 @@ export function createOrderRouter({ databaseRequired }) {
       await withTransaction((connection) => reconcilePaidOperationalStatus(connection, { orderId: order.id, actorUserId: request.auth.user.id, source: 'PAYMENT_RECONCILIATION' }))
       return response.json({ reconciliation: { confirmed: true, recovered: true, externalHonoraria: await recoverPartnerExternalHonoraria({ orderId: order.id, actorUserId: request.auth.user.id }) } })
     }
-    try { return response.json({ reconciliation: await reconcileOrderPayment({ pool: getDatabasePool(), orderId: order.id, paymentId: request.body?.paymentId || null }) }) } catch (error) { if (['PAYMENT_NOT_FOUND', 'PAYMENT_PROVIDER_REFERENCE_MISSING'].includes(error.code)) return response.status(409).json({ error: error.code, message: 'Ainda não existe uma tentativa de pagamento consultável.' }); if (error.code === 'MERCADO_PAGO_CREDENTIAL_MISSING') return response.status(503).json({ error: error.code, message: 'A credencial de teste do Mercado Pago não está disponível.' }); throw error }
+    try { return response.json({ reconciliation: await reconcileOrderPayment({ pool: getDatabasePool(), orderId: order.id, paymentId: request.body?.paymentId || null }) }) } catch (error) { if (['PAYMENT_NOT_FOUND', 'PAYMENT_PROVIDER_REFERENCE_MISSING'].includes(error.code)) return response.status(409).json({ error: error.code, message: 'Ainda não existe uma tentativa de pagamento consultável.' }); if (error.code === 'MERCADO_PAGO_CREDENTIAL_MISSING') return response.status(503).json({ error: error.code, message: paymentCredentialMissingMessage() }); throw error }
   }))
   router.post('/webhooks/mercado-pago', asyncRoute(async (request, response) => {
     const startedAt = Date.now(); const pool = getDatabasePool(); const signature = request.header('x-signature'); const requestId = request.header('x-request-id'); const queryDataId = request.query?.['data.id'] || request.query?.data_id; const dataId = String(queryDataId || request.body?.data?.id || '').slice(0, 120); const timestampRaw = String(signature || '').split(',').find((part) => part.trim().startsWith('ts='))?.split('=')[1] || ''; const timestampValue = Number(timestampRaw); const timestampUnit = Number.isFinite(timestampValue) && timestampValue > 1e12 ? 'milliseconds' : Number.isFinite(timestampValue) && timestampValue > 1e9 ? 'seconds' : 'invalid'

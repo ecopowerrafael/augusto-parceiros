@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.13 — homologação final de produção
+
+- A contratação de serviços aptos exibe orientação de viabilidade e início do processo após a confirmação do pagamento; serviços sujeitos a análise adicional preservam suas orientações específicas.
+- Shells móveis de orçamento, resultado, contratação e checkout passaram a renderizar somente em viewport móvel, evitando cabeçalhos móveis sem formatação no desktop.
+- A apresentação do Mercado Pago diferencia TEST e PRODUCTION, incluindo o CTA `Gerar Pix` e mensagens comerciais sem aviso de teste em produção; a seleção efetiva continua sob autoridade do backend.
+- Corrigida a consulta final da Migration 036 para usar `schema_migrations.applied_at`, sem criar nova migration ou executar SQL remoto.
+
+
 ## 0.16.12 — simplificação do gerenciamento de serviços e preços
 
 - A cobrança `MERCOSUR_PLATE_AUTHORIZATION` deixou de fazer parte da configuração comercial ativa e não entra em novos orçamentos; históricos e versões publicadas permanecem preservados.

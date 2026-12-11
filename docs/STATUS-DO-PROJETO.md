@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.16.13 — homologação final de produção
+
+- Implementação na branch `fix/0-16-13-production-readiness`, baseada em `28b15b04d2f09b71479b73f89fbcfe5b90142a9e`; publicação limitada à branch, sem merge, deploy, SQL remoto, pagamentos ou alteração de credenciais.
+- A contratação usa o texto de viabilidade somente para orçamentos `AVAILABLE`; resultados que exigem análise adicional preservam a orientação anterior e os contratos históricos não são alterados.
+- Os shells móveis de orçamento, resultado, contratação e checkout agora são condicionais ao viewport móvel; o desktop preserva sua composição própria e o mobile continua usando os componentes homologados.
+- A interface de pagamento deriva as mensagens e o CTA do ambiente retornado pelo backend. A permissão para pagamentos PRODUCTION continua condicionada a `APP_ENV=production` e `ALLOW_PRODUCTION_PAYMENTS=true`; nenhuma cobrança foi executada nesta etapa.
+- A consulta final dos artefatos da Migration 036 foi corrigida de `executed_at` para `applied_at`, conforme o schema existente; a migration não foi reexecutada.
+- A validação online da Hostinger e a homologação com credenciais de produção permanecem pendentes; a auditoria local não substitui essa conferência.
+
 ## 0.16.12 — simplificação do gerenciamento de serviços e preços
 
 - Implementação na branch `fix/0-16-12-service-pricing-management`, baseada em `fa4fe7c6d32a393db10eb53a17274d5647fb4500`; sem merge, deploy ou SQL remoto.
