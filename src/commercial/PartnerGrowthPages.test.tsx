@@ -2,6 +2,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PartnerGrowthPage } from './PartnerGrowthPages'
+import { BrandProvider, DEFAULT_BRAND } from '../brand/BrandProvider'
 
 describe('captação comercial de parceiros', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); document.head.innerHTML = '' })
@@ -35,5 +36,15 @@ describe('captação comercial de parceiros', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input).includes('/api/auth/me') ? new Response(JSON.stringify({ user: { role: 'PARTNER', status: 'ACTIVE' } }), { status: 200 }) : new Response(JSON.stringify({ items: [] }), { status: 200 }))
     render(<PartnerGrowthPage variant="general" />)
     await waitFor(() => expect(screen.getAllByRole('link', { name: /Ir para meu painel/ })[0].getAttribute('href')).toBe('/parceiro'))
+  })
+
+  it('usa logo e textos da marca publicada na página de parceiros', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+    const brand = { ...DEFAULT_BRAND, siteName: 'Despachante.Autos', shortName: 'Despachante.Autos', contact: { ...DEFAULT_BRAND.contact, companyName: 'Despachante.Autos' } }
+    render(<BrandProvider initialBrand={brand}><PartnerGrowthPage variant="general" /></BrandProvider>)
+    expect(screen.getAllByRole('img', { name: 'Despachante.Autos' })[0].getAttribute('src')).toBe(brand.logoPrimary)
+    expect(screen.getByText(/Despachante\.Autos apresenta possibilidades/)).toBeTruthy()
+    expect(screen.getByText(/Despachante\.Autos garante a regularização/)).toBeTruthy()
+    expect(screen.queryByText(/Doc Motor apresenta possibilidades/)).toBeNull()
   })
 })

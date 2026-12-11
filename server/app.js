@@ -296,8 +296,9 @@ app.post('/api/auth/forgot-password', databaseRequired, asyncRoute(async (reques
   const resetUrl = `${config.publicBaseUrl}/redefinir-senha?token=${encodeURIComponent(token)}`
   try {
     const transporter = createSmtpTransport(smtp)
-    const email = passwordRecoveryEmail({ name: rows[0].name, resetUrl, publicBaseUrl: config.publicBaseUrl })
-    await transporter.sendMail({ from: smtpFrom(smtp), to: rows[0].email, subject: 'Redefinição de senha — Doc Motor', html: email.html, text: email.text })
+    const brand = await readPublishedBrandConfig().catch(() => DEFAULT_BRAND_CONFIG)
+    const email = passwordRecoveryEmail({ name: rows[0].name, resetUrl, publicBaseUrl: config.publicBaseUrl, brand })
+    await transporter.sendMail({ from: smtpFrom(smtp), to: rows[0].email, subject: `Redefinição de senha — ${brand.siteName}`, html: email.html, text: email.text })
   } catch (error) {
     console.error(JSON.stringify({ event: 'password_recovery_email_failed', requestId: request.requestId, ...smtpErrorLog(error) }))
   }
@@ -522,7 +523,7 @@ app.post('/api/admin/integrations/smtp/test', databaseRequired, requireRole('ADM
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) return response.status(400).json({ error: 'INVALID_TEST_RECIPIENT' })
   try {
     const smtp = await readSmtpConfiguration(); if (!isSmtpConfigured(smtp)) return response.status(409).json({ error: 'SMTP_CONFIGURATION_INCOMPLETE' })
-    const transporter = createSmtpTransport(smtp); await transporter.verify(); await transporter.sendMail({ from: smtpFrom(smtp), to: recipient, subject: 'Teste de e-mail — Doc Motor', text: 'Este é um teste autorizado da configuração de e-mail do Doc Motor.' })
+    const brand = await readPublishedBrandConfig().catch(() => DEFAULT_BRAND_CONFIG); const transporter = createSmtpTransport(smtp); await transporter.verify(); await transporter.sendMail({ from: smtpFrom(smtp), to: recipient, subject: `Teste de e-mail — ${brand.siteName}`, text: `Este é um teste autorizado da configuração de e-mail do ${brand.siteName}.` })
     await writeAudit(request.auth.user.id, 'SMTP_TEST_SENT', 'integration_credentials', 'SMTP', { recipientDomain: recipient.split('@')[1], tlsMode: smtp.tlsMode })
     response.json({ status: 'sent', verified: true })
   } catch (error) {
@@ -822,16 +823,16 @@ app.use('/api/partner/modifications', createModificationsRouter({ databaseRequir
 app.use(createBrandConfigRouter({ databaseRequired, activeAccount }))
 
 app.use(express.static(dist, { index: false }))
-const publicPartnerMetadata = {
-  '/parceiros': { title: 'Programa de parceiros | Doc Motor', description: 'Ofereça regularização veicular aos seus clientes ou compartilhe o Doc Motor como parceiro.', image: '/assets/partner.png' },
-  '/parceiros/desmanches': { title: 'Parceria para desmanches e vendedores de motores | Doc Motor', description: 'Agregue a regularização documental à venda de motores e amplie as oportunidades de atendimento.', image: '/assets/service-motor.png' },
-  '/parceiros/oficinas': { title: 'Parceria para oficinas e centros automotivos | Doc Motor', description: 'Ofereça uma solução complementar de documentação veicular aos clientes da sua oficina.', image: '/assets/service-suspensao.png' },
-  '/parceiros/comercios': { title: 'Parceria para comércios | Doc Motor', description: 'Apresente serviços de documentação veicular aos clientes do seu comércio.', image: '/assets/hero.png' },
-  '/parceiros/empreendedores': { title: 'Parceria para afiliados e empreendedores | Doc Motor', description: 'Compartilhe o Doc Motor com sua rede e acompanhe as indicações elegíveis.', image: '/assets/partner.png' },
-}
+const publicPartnerMetadata = (brand) => ({
+  '/parceiros': { title: `Programa de parceiros | ${brand.siteName}`, description: `Ofereça regularização veicular aos seus clientes ou compartilhe ${brand.siteName} como parceiro.`, image: '/assets/partner.png' },
+  '/parceiros/desmanches': { title: `Parceria para desmanches e vendedores de motores | ${brand.siteName}`, description: 'Agregue a regularização documental à venda de motores e amplie as oportunidades de atendimento.', image: '/assets/service-motor.png' },
+  '/parceiros/oficinas': { title: `Parceria para oficinas e centros automotivos | ${brand.siteName}`, description: 'Ofereça uma solução complementar de documentação veicular aos clientes da sua oficina.', image: '/assets/service-suspensao.png' },
+  '/parceiros/comercios': { title: `Parceria para comércios | ${brand.siteName}`, description: 'Apresente serviços de documentação veicular aos clientes do seu comércio.', image: '/assets/hero.png' },
+  '/parceiros/empreendedores': { title: `Parceria para afiliados e empreendedores | ${brand.siteName}`, description: `Compartilhe ${brand.siteName} com sua rede e acompanhe as indicações elegíveis.`, image: '/assets/partner.png' },
+})
 const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]))
 function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_CONFIG) {
-  const metadata = publicPartnerMetadata[request.path] || { title: brand.seo.title, description: brand.seo.description, image: brand.logoPrimary }
+  const metadata = publicPartnerMetadata(brand)[request.path] || { title: brand.seo.title, description: brand.seo.description, image: brand.logoPrimary }
   const origin = `${request.protocol}://${request.get('host')}`
   const url = `${origin}${request.path === '/' ? '/' : request.path}`
   const values = { title: metadata.title, description: metadata.description, image: `${origin}${metadata.image}`, url }

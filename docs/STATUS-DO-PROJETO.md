@@ -7,6 +7,9 @@
 - Os cards preservam o catálogo publicado e usam `Consultar valores` para serviços de orçamento; consultas mantêm seu CTA específico.
 - A página elimina a marca fixa no eyebrow e utiliza o `BrandProvider` nos metadados, sem alterar o armazenamento/entrega de imagens.
 - Capturas reais do build local foram registradas em `docs/homologacao/0.16.6-mobile-services/`; a disponibilidade do catálogo/runtime local deve ser considerada na leitura da evidência.
+- A auditoria global de branding corrigiu a origem confirmada do logo legado em `/parceiros`: `PartnerGrowthPages`, metadados públicos, autenticação e e-mails operacionais agora resolvem a marca publicada. Defaults Doc Motor, identificadores técnicos e fixtures/documentos históricos foram preservados por allowlist justificada.
+- O guard percorre `src`, `server` e `public` e bloqueia novas referências visuais fixas fora da allowlist. Capturas locais em `docs/homologacao/0.16.6-branding-audit/` comprovam DOM, `currentSrc`, `naturalWidth`, visibilidade e ausência de overflow nas duas configurações, em 390px e 1440px.
+- A evidência é local com fixtures de configuração/assets; a homologação online real do domínio Despachante.Autos permanece necessária. Não houve SQL, migration, pagamento, merge ou deploy.
 - Não houve SQL, migration, pagamento, merge ou deploy.
 
 ## 0.16.5 — mídia institucional pública

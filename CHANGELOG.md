@@ -6,6 +6,9 @@
 - Mantida a grade de duas colunas com imagens 16:9, cards de altura uniforme e áreas de toque de pelo menos 44px.
 - Atualizado o CTA dos serviços de orçamento para `Consultar valores` e removida a referência fixa `SERVIÇOS DOC MOTOR`.
 - Metadados da página passam a usar o nome institucional publicado, preservando a identidade multimarcas.
+- A página `/parceiros`, páginas comerciais e autenticação pública passam a renderizar logos, títulos e mensagens novas a partir do `BrandProvider`; e-mails operacionais e metadados server-side também usam a identidade publicada.
+- O branding guard agora percorre `src`, `server` e `public`, com allowlist explícita para defaults, manifest, fixture histórica e fallback de e-mail; referências visuais fixas fora dessas exceções falham a verificação.
+- Homologação local com Chrome headless em 390px e 1440px para Doc Motor e Despachante.Autos: imagens com `naturalWidth > 0`, visíveis e sem overflow horizontal. Evidências em `docs/homologacao/0.16.6-branding-audit/`.
 - Nenhuma alteração foi feita no armazenamento/entrega de mídia, catálogo, regras comerciais, banco ou pagamentos.
 
 ## 0.16.5 — mídia institucional pública
