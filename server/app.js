@@ -1,4 +1,4 @@
-/* global console, process */
+/* global console, process, URL */
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
@@ -847,13 +847,29 @@ const publicPartnerMetadata = (brand) => ({
   '/parceiros/empreendedores': { title: `Parceria para afiliados e empreendedores | ${brand.siteName}`, description: `Compartilhe ${brand.siteName} com sua rede e acompanhe as indicações elegíveis.`, image: '/assets/partner.png' },
 })
 const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]))
-function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_CONFIG) {
-  const metadata = publicPartnerMetadata(brand)[request.path] || { title: brand.seo.title, description: brand.seo.description, image: brand.logoPrimary }
-  const origin = `${request.protocol}://${request.get('host')}`
-  const url = `${origin}${request.path === '/' ? '/' : request.path}`
-  const values = { title: metadata.title, description: metadata.description, image: `${origin}${metadata.image}`, url }
-  const withoutDynamicTags = html.replace(/<title>[^<]*<\/title>|<meta name="description"[^>]*>\s*|<meta property="og:(?:title|description|image|url|type|locale)"[^>]*>\s*|<meta name="twitter:[^"]+"[^>]*>\s*|<link rel="canonical"[^>]*>\s*/gi, '')
-  const tags = `<title>${escapeHtml(values.title)}</title>\n<meta name="description" content="${escapeHtml(values.description)}" />\n<meta property="og:title" content="${escapeHtml(values.title)}" />\n<meta property="og:description" content="${escapeHtml(values.description)}" />\n<meta property="og:type" content="website" />\n<meta property="og:locale" content="pt_BR" />\n<meta property="og:image" content="${escapeHtml(values.image)}" />\n<meta property="og:url" content="${escapeHtml(values.url)}" />\n<meta name="twitter:card" content="summary_large_image" />\n<meta name="twitter:title" content="${escapeHtml(values.title)}" />\n<meta name="twitter:description" content="${escapeHtml(values.description)}" />\n<meta name="twitter:image" content="${escapeHtml(values.image)}" />\n<link rel="canonical" href="${escapeHtml(values.url)}" />`
+function publicAbsoluteUrl(pathname, publicBaseUrl) {
+  try {
+    const base = new URL(publicBaseUrl)
+    const target = new URL(String(pathname || '/'), `${base.origin}/`)
+    return target.toString()
+  } catch { return `${String(publicBaseUrl || '').replace(/\/+$/, '')}/${String(pathname || '').replace(/^\/+/, '')}` }
+}
+
+function metadataImageType(pathname) {
+  if (/\.jpe?g(?:$|\?)/i.test(pathname)) return 'image/jpeg'
+  if (/\.webp(?:$|\?)/i.test(pathname)) return 'image/webp'
+  return 'image/png'
+}
+
+export function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_CONFIG, publicBaseUrl = config.publicBaseUrl) {
+  const pageMetadata = publicPartnerMetadata(brand)[request.path]
+  const title = pageMetadata?.title || brand.seo.shareTitle || brand.seo.title
+  const description = pageMetadata?.description || brand.seo.shareDescription || brand.seo.description
+  const imagePath = brand.socialImage || pageMetadata?.image || brand.logoPrimary || '/icons/icon-512x512.png'
+  const values = { title, description, image: publicAbsoluteUrl(imagePath, publicBaseUrl), url: publicAbsoluteUrl(request.path === '/' ? '/' : request.path, publicBaseUrl), siteName: brand.siteName }
+  const withoutDynamicTags = html.replace(/<title>[^<]*<\/title>|<meta name="description"[^>]*>\s*|<meta property="og:[^"]+"[^>]*>\s*|<meta name="twitter:[^"]+"[^>]*>\s*|<link rel="canonical"[^>]*>\s*/gi, '')
+  const imageType = metadataImageType(imagePath)
+  const tags = `<title>${escapeHtml(values.title)}</title>\n<meta name="description" content="${escapeHtml(values.description)}" />\n<meta property="og:title" content="${escapeHtml(values.title)}" />\n<meta property="og:description" content="${escapeHtml(values.description)}" />\n<meta property="og:type" content="website" />\n<meta property="og:locale" content="pt_BR" />\n<meta property="og:site_name" content="${escapeHtml(values.siteName)}" />\n<meta property="og:image" content="${escapeHtml(values.image)}" />\n<meta property="og:image:secure_url" content="${escapeHtml(values.image)}" />\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />\n<meta property="og:image:type" content="${imageType}" />\n<meta property="og:url" content="${escapeHtml(values.url)}" />\n<meta name="twitter:card" content="summary_large_image" />\n<meta name="twitter:title" content="${escapeHtml(values.title)}" />\n<meta name="twitter:description" content="${escapeHtml(values.description)}" />\n<meta name="twitter:image" content="${escapeHtml(values.image)}" />\n<link rel="canonical" href="${escapeHtml(values.url)}" />`
   return withoutDynamicTags.replace('</head>', `${tags}\n</head>`)
 }
 app.get('*', asyncRoute(async (request, response, next) => {
@@ -863,7 +879,7 @@ app.get('*', asyncRoute(async (request, response, next) => {
     let brand = DEFAULT_BRAND_CONFIG
     try { brand = await readPublishedBrandConfig() } catch (error) { console.warn(JSON.stringify({ event: 'brand_config_html_fallback', code: error.code || 'BRAND_CONFIG_READ_FAILED' })) }
     const runtimeConfig = JSON.stringify({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing, brand }).replace(/</g, '\\u003c')
-    response.type('html').send(renderPublicMetadata(html, request, brand).replace('</head>', `<meta name="robots" content="${robots}" />\n</head>`).replace('<body>', `<body><script>window.__DOC_MOTOR_CONFIG__=${runtimeConfig}</script>`))
+    response.type('html').send(renderPublicMetadata(html, request, brand, config.publicBaseUrl).replace('</head>', `<meta name="robots" content="${robots}" />\n</head>`).replace('<body>', `<body><script>window.__DOC_MOTOR_CONFIG__=${runtimeConfig}</script>`))
   } catch (error) { next(error) }
 }))
 

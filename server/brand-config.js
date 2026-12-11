@@ -26,7 +26,7 @@ export const DEFAULT_BRAND_CONFIG = Object.freeze({
   fontFamily: 'system',
   home: { title: 'Regularize seu veículo com segurança.', highlightText: '', subtitle: 'Consulte valores, contrate online e acompanhe sua regularização.', ctaLabel: 'Conheça nossos serviços', ctaPath: '/servicos', featuredServiceCodes: [], visibleSections: { services: true, faq: true, contact: true } },
   contact: { companyName: 'Doc Motor', whatsapp: '', email: '' },
-  seo: { title: 'Doc Motor — Documentação Veicular', description: 'Análise e orientação para regularização veicular.' },
+  seo: { title: 'Doc Motor — Documentação Veicular', description: 'Análise e orientação para regularização veicular.', shareTitle: 'Doc Motor — Documentação Veicular', shareDescription: 'Análise e orientação para regularização veicular.' },
   pwa: { name: 'Doc Motor — Documentação Veicular', shortName: 'Doc Motor', themeColor: '#1942E8', backgroundColor: '#F4F4F1' },
 })
 
@@ -92,13 +92,14 @@ export async function ensureBrandAssetsDirectory(environment = process.env) {
   return directory
 }
 
-export function validateBrandAsset({ type, body }) {
+export function validateBrandAsset({ slot, type, body }) {
   const normalizedType = String(type || '').split(';')[0].toLowerCase()
   const buffer = Buffer.isBuffer(body) ? body : Buffer.alloc(0)
   const signature = buffer.subarray(0, 8)
-  const valid = (normalizedType === 'image/png' && signature.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
+  const allowedType = slot === 'socialImage' ? ['image/png', 'image/jpeg'].includes(normalizedType) : Boolean(IMAGE_TYPES[normalizedType])
+  const valid = allowedType && ((normalizedType === 'image/png' && signature.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
     (normalizedType === 'image/jpeg' && signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff) ||
-    (normalizedType === 'image/webp' && buffer.subarray(0, 4).toString() === 'RIFF' && buffer.subarray(8, 12).toString() === 'WEBP')
+    (normalizedType === 'image/webp' && buffer.subarray(0, 4).toString() === 'RIFF' && buffer.subarray(8, 12).toString() === 'WEBP'))
   if (!buffer.length || !valid || !IMAGE_TYPES[normalizedType]) throw invalidBrandAsset('BRAND_ASSET_INVALID')
   return { type: normalizedType, extension: IMAGE_TYPES[normalizedType] }
 }
@@ -149,7 +150,7 @@ export function normalizeBrandConfig(input = {}) {
     fontFamily: ['system', 'serif', 'sans'].includes(source.fontFamily) ? source.fontFamily : DEFAULT_BRAND_CONFIG.fontFamily,
     home: { title: text(home.title, DEFAULT_BRAND_CONFIG.home.title, 180), highlightText: text(home.highlightText, DEFAULT_BRAND_CONFIG.home.highlightText, 180), subtitle: text(home.subtitle, DEFAULT_BRAND_CONFIG.home.subtitle, 300), ctaLabel: text(home.ctaLabel, DEFAULT_BRAND_CONFIG.home.ctaLabel, 80), ctaPath, featuredServiceCodes: Array.isArray(home.featuredServiceCodes) ? home.featuredServiceCodes.filter((item) => typeof item === 'string' && /^[A-Z0-9_:-]{1,80}$/.test(item)).slice(0, 12) : [], visibleSections: { services: home.visibleSections?.services !== false, faq: home.visibleSections?.faq !== false, contact: home.visibleSections?.contact !== false } },
     contact: { companyName: text(contact.companyName, DEFAULT_BRAND_CONFIG.contact.companyName), whatsapp: text(contact.whatsapp, '', 30), email: text(contact.email, '', 180) },
-    seo: { title: text(seo.title, DEFAULT_BRAND_CONFIG.seo.title, 180), description: text(seo.description, DEFAULT_BRAND_CONFIG.seo.description, 300) },
+    seo: { title: text(seo.title, DEFAULT_BRAND_CONFIG.seo.title, 180), description: text(seo.description, DEFAULT_BRAND_CONFIG.seo.description, 300), shareTitle: text(seo.shareTitle, text(seo.title, DEFAULT_BRAND_CONFIG.seo.shareTitle, 180), 180), shareDescription: text(seo.shareDescription, text(seo.description, DEFAULT_BRAND_CONFIG.seo.shareDescription, 300), 300) },
     pwa: { name: text(pwa.name, DEFAULT_BRAND_CONFIG.pwa.name, 180), shortName: text(pwa.shortName, DEFAULT_BRAND_CONFIG.pwa.shortName, 60), themeColor: color(pwa.themeColor, DEFAULT_BRAND_CONFIG.pwa.themeColor), backgroundColor: color(pwa.backgroundColor, DEFAULT_BRAND_CONFIG.pwa.backgroundColor) },
   }
 }
@@ -189,7 +190,7 @@ export function createBrandConfigRouter({ databaseRequired, activeAccount }) {
     const slot = ASSET_SLOTS[String(request.query.slot || '')]
     if (!slot) return response.status(400).json({ error: 'BRAND_ASSET_SLOT_INVALID' })
     let validated
-    try { validated = validateBrandAsset({ type: request.headers['content-type'], body: request.body }) } catch (error) { return response.status(400).json({ error: error.code || 'BRAND_ASSET_INVALID' }) }
+    try { validated = validateBrandAsset({ slot: slot.field, type: request.headers['content-type'], body: request.body }) } catch (error) { return response.status(400).json({ error: error.code || 'BRAND_ASSET_INVALID' }) }
     const filename = `${randomUUID()}.${validated.extension}`
     const directory = await ensureBrandAssetsDirectory()
     const target = await assertPrivateStoragePath({ root: directory, storageKey: filename })

@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.16.15 — Open Graph multimarca
+
+- Implementação na branch `fix/0-16-15-social-sharing`, baseada em `5b0871845a48f982294d911b3bfe4206ef9f6746`; sem merge, deploy, SQL remoto ou pagamentos.
+- A seção SEO do painel de personalização passa a configurar título, descrição e imagem social no JSON de branding. O slot social aceita somente PNG/JPEG, enquanto os demais assets preservam seus formatos já homologados.
+- O HTML inicial público agora contém Open Graph/Twitter completos, incluindo dimensões, tipo, site, canonical e URLs absolutas derivadas de `config.publicBaseUrl`, sem confiar no cabeçalho Host da requisição.
+- A validação local cobre metatags brutas, fallback de páginas de parceiros, isolamento da URL pública confiável e compatibilidade dos assets institucionais existentes. A validação online com crawlers sociais permanece pendente até publicação da branch.
+
 ## 0.16.14 — identificação do veículo na contratação
 
 - Implementação na branch `fix/0-16-14-vehicle-identification`, baseada em `be76f78d3121dadaed762114fde1d0e9a80b4b47`; publicação somente na branch, sem merge, deploy, SQL remoto ou pagamentos.

@@ -4,7 +4,7 @@ export type BrandConfig = {
   siteName: string; shortName: string; slogan: string; description: string; logoPrimary: string; logoDark: string; logoFooter: string; heroDesktop: string; heroMobile: string; footerBanner: string; favicon: string; pwaIcon: string; pwaIconMaskable: string; socialImage: string;
   colors: { primary: string; secondary: string; accent: string; background: string }; fontFamily: 'system' | 'serif' | 'sans';
   home: { title: string; highlightText: string; subtitle: string; ctaLabel: string; ctaPath: string; featuredServiceCodes: string[]; visibleSections: { services: boolean; faq: boolean; contact: boolean } };
-  contact: { companyName: string; whatsapp: string; email: string }; seo: { title: string; description: string }; pwa: { name: string; shortName: string; themeColor: string; backgroundColor: string };
+  contact: { companyName: string; whatsapp: string; email: string }; seo: { title: string; description: string; shareTitle?: string; shareDescription?: string }; pwa: { name: string; shortName: string; themeColor: string; backgroundColor: string };
 }
 
 export const DEFAULT_BRAND: BrandConfig = {

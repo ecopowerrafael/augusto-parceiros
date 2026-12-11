@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.15 — Open Graph multimarca
+
+- A personalização administrativa agora permite configurar título, descrição e imagem de compartilhamento (PNG/JPEG, recomendação 1200 × 630 px) no JSON de branding existente.
+- O HTML inicial das páginas públicas entrega metatags Open Graph e Twitter completas, com URLs HTTPS absolutas baseadas em `config.publicBaseUrl`, imagem pública e fallback seguro por instalação.
+- Links de serviços, parceiros, representantes e cadastro público preservam a identidade publicada e os parâmetros de indicação sem expor dados privados.
+
 ## 0.16.14 — identificação do veículo na contratação
 
 - A identificação veicular reutiliza categoria, marca/modelo e placa já persistidos no orçamento, com nomes amigáveis em português e fallback para “Não informado” somente quando não houver dados.

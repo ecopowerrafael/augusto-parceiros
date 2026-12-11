@@ -9,6 +9,7 @@ import { ASSET_SLOTS, createBrandConfigRouter, DEFAULT_BRAND_CONFIG, normalizeBr
 describe('brand configuration', () => {
   it('uses the Doc Motor defaults when no persisted configuration exists', () => {
     expect(normalizeBrandConfig()).toEqual(DEFAULT_BRAND_CONFIG)
+    expect(normalizeBrandConfig({ seo: { title: 'Título', description: 'Descrição' } }).seo).toMatchObject({ shareTitle: 'Título', shareDescription: 'Descrição' })
   })
 
   it('rejects unsafe public paths, domains, CSS-like values and external CTA targets', () => {
@@ -82,6 +83,7 @@ describe('brand configuration', () => {
     expect(validateBrandAsset({ type: 'image/jpeg', body: jpeg })).toMatchObject({ type: 'image/jpeg', extension: 'jpg' })
     const webp = Buffer.from('UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==', 'base64')
     expect(validateBrandAsset({ type: 'image/webp', body: webp })).toMatchObject({ type: 'image/webp', extension: 'webp' })
+    expect(() => validateBrandAsset({ slot: 'socialImage', type: 'image/webp', body: webp })).toThrow('BRAND_ASSET_INVALID')
     expect(() => validateBrandAsset({ type: 'image/svg+xml', body: Buffer.from('<svg />') })).toThrow('BRAND_ASSET_INVALID')
   })
 
