@@ -3,13 +3,20 @@
 USE `u891593158_doc`;
 SELECT DATABASE() AS selected_database;
 SELECT VERSION() AS mariadb_version;
-SELECT table_name,
-       IF(COUNT(*) = 1, 'PRESENT', 'MISSING') AS table_state
-FROM information_schema.tables
-WHERE table_schema = 'u891593158_doc'
-  AND table_name IN ('schema_migrations', 'billing_items', 'service_billing_items', 'service_versions', 'services', 'technical_rules', 'technical_rule_actions')
-GROUP BY table_name
-ORDER BY table_name;
+SELECT required.table_name,
+       IF(t.table_name IS NULL, 'MISSING', 'PRESENT') AS table_state
+FROM (
+  SELECT 'schema_migrations' AS table_name
+  UNION ALL SELECT 'billing_items'
+  UNION ALL SELECT 'service_billing_items'
+  UNION ALL SELECT 'service_versions'
+  UNION ALL SELECT 'services'
+  UNION ALL SELECT 'technical_rules'
+  UNION ALL SELECT 'technical_rule_actions'
+) required
+LEFT JOIN information_schema.tables t
+  ON t.table_schema = 'u891593158_doc' AND t.table_name = required.table_name
+ORDER BY required.table_name;
 SELECT COUNT(*) AS migration_036_count
 FROM `u891593158_doc`.`schema_migrations`
 WHERE name = '036_remove_mercosul_plate_authorization.sql';
