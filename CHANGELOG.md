@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.6 — otimização mobile da página de serviços
+
+- Compactada a composição mobile de `/servicos`, com título, subtítulo e espaçamento adequados para telas estreitas.
+- Mantida a grade de duas colunas com imagens 16:9, cards de altura uniforme e áreas de toque de pelo menos 44px.
+- Atualizado o CTA dos serviços de orçamento para `Consultar valores` e removida a referência fixa `SERVIÇOS DOC MOTOR`.
+- Metadados da página passam a usar o nome institucional publicado, preservando a identidade multimarcas.
+- Nenhuma alteração foi feita no armazenamento/entrega de mídia, catálogo, regras comerciais, banco ou pagamentos.
+
 ## 0.16.5 — mídia institucional pública
 
 - Adicionada a rota pública `/media/brand/:filename` para GET/HEAD, servindo exclusivamente o diretório institucional persistente com validação de caminho e symlink já existente.

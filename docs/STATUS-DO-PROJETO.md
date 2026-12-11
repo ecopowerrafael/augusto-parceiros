@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.16.6 — otimização mobile da página de serviços
+
+- Implementação local na branch `fix/0-16-6-brand-media-hardening`, baseada na `main` 0.16.5.
+- `/servicos` usa composição mobile compacta: título de 22–24px, subtítulo de 14px, margens de 12px, grid de duas colunas, imagens 16:9 e botões com altura mínima de 44px.
+- Os cards preservam o catálogo publicado e usam `Consultar valores` para serviços de orçamento; consultas mantêm seu CTA específico.
+- A página elimina a marca fixa no eyebrow e utiliza o `BrandProvider` nos metadados, sem alterar o armazenamento/entrega de imagens.
+- Capturas reais do build local foram registradas em `docs/homologacao/0.16.6-mobile-services/`; a disponibilidade do catálogo/runtime local deve ser considerada na leitura da evidência.
+- Não houve SQL, migration, pagamento, merge ou deploy.
+
 ## 0.16.5 — mídia institucional pública
 
 - Implementação na branch `fix/0-16-5-public-brand-media`, baseada em `5600907e043ca9783bb01bc0069b003c192035f6`.

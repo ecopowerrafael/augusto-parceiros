@@ -9,9 +9,10 @@ describe('frente comercial pública', () => {
   it('usa o catálogo publicado para habilitar o CTA de orçamento', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [{ code: 'ENGINE_REGISTRATION', name: 'Cadastro de motor' }] }), { status: 200 }))
     render(<CommercialServicesPage />)
-    await waitFor(() => expect(screen.getByRole('link', { name: /Iniciar regularização/ })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('link', { name: /Consultar valores/ })).toBeTruthy())
     expect(screen.queryByText('Cadastro de motor sem nota fiscal')).toBeNull()
     expect(screen.getByText('Modificações veiculares')).toBeTruthy()
+    expect(screen.getByText('NOSSOS SERVIÇOS')).toBeTruthy()
     expect(screen.getByText('O que você precisa regularizar?')).toBeTruthy()
     expect(screen.getAllByText('Atendimento especializado para este serviço.').length).toBeGreaterThan(0)
   })
