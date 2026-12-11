@@ -6,6 +6,8 @@
 - A nova rota pública `/media/brand/:filename` usa o mesmo diretório institucional persistente, permite somente GET/HEAD, retorna 404 para arquivos ausentes e preserva as validações contra traversal e symlinks.
 - URLs legadas `/api/brand-assets/:filename` continuam funcionando; configurações antigas são normalizadas para `/media/brand/` e novos uploads retornam a rota nova.
 - O upload administrativo continua autenticado e protegido por CSRF; documentos privados não são publicados.
+- A inicialização cria e valida `PRIVATE_DOCUMENTS_DIR/brand-assets`; `BRAND_ASSETS_DIR` legado permanece apenas como fallback de leitura temporário. Uploads novos sempre usam o diretório canônico.
+- O procedimento `npm run migrate:brand-assets` executa auditoria por padrão; com `--apply`, copia somente arquivos ausentes, não remove fontes e não sobrescreve conflitos, preservando nomes e URLs.
 - Homologação online sem cookies deve ser executada após a publicação da branch; não houve SQL, migration, pagamento ou deploy nesta etapa.
 
 ## 0.16.4 — responsividade da identidade mobile

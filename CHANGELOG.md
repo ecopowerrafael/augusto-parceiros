@@ -6,6 +6,8 @@
 - Uploads passam a retornar a nova URL; configurações publicadas com `/api/brand-assets/` são normalizadas sem migration, mantendo a rota legada compatível.
 - Upload administrativo, documentos privados, CSRF, autorização e isolamento por instalação permanecem protegidos.
 - O teste HTTP sem cookies cobre a rota nova, compatibilidade legada, GET/HEAD, 404, traversal, upload anônimo e documento privado.
+- O armazenamento canônico agora é `PRIVATE_DOCUMENTS_DIR/brand-assets`, criado na inicialização; `BRAND_ASSETS_DIR` é somente fallback temporário de leitura até a cópia opt-in.
+- O procedimento `npm run migrate:brand-assets` faz auditoria/dry-run e copia sem excluir nem sobrescrever conflitos, preservando os nomes e as URLs dos assets.
 
 ## 0.16.4 — responsividade da identidade mobile
 

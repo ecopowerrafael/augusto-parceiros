@@ -72,15 +72,17 @@ function safeAssetRoot(root) {
 }
 
 export function resolveBrandAssetsDirectory(environment = process.env) {
-  const explicit = String(environment.BRAND_ASSETS_DIR || '').trim()
-  if (explicit) {
-    if (!path.isAbsolute(explicit)) throw invalidBrandAsset('BRAND_ASSET_STORAGE_PATH_INVALID')
-    return safeAssetRoot(explicit)
-  }
   const privateRoot = String(environment.PRIVATE_DOCUMENTS_DIR || '').trim()
   if (privateRoot) return safeAssetRoot(path.join(privateDocumentsRoot(environment), 'brand-assets'))
   if (['staging', 'production'].includes(String(environment.APP_ENV || '').toLowerCase())) return safeAssetRoot(path.join(privateDocumentsRoot(environment), 'brand-assets'))
   return safeAssetRoot(path.resolve(process.cwd(), '.brand-assets'))
+}
+
+export function resolveLegacyBrandAssetsDirectory(environment = process.env) {
+  const explicit = String(environment.BRAND_ASSETS_DIR || '').trim()
+  if (!explicit) return null
+  if (!path.isAbsolute(explicit)) throw invalidBrandAsset('BRAND_ASSET_STORAGE_PATH_INVALID')
+  return safeAssetRoot(explicit)
 }
 
 export async function ensureBrandAssetsDirectory(environment = process.env) {
@@ -105,6 +107,30 @@ function assetFilename(filename) {
   const value = String(filename || '')
   if (!value || path.basename(value) !== value || !/^[A-Za-z0-9._-]+$/.test(value)) throw invalidBrandAsset('BRAND_ASSET_NOT_FOUND')
   return value
+}
+
+export async function resolveBrandAssetTarget(filename, environment = process.env) {
+  const key = assetFilename(filename)
+  const directories = [resolveBrandAssetsDirectory(environment), resolveLegacyBrandAssetsDirectory(environment)].filter((directory, index, all) => directory && all.indexOf(directory) === index)
+  for (const directory of directories) {
+    const target = await assertPrivateStoragePath({ root: directory, storageKey: key })
+    try {
+      const information = await fs.stat(target)
+      if (information.isFile()) return target
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+  }
+  return null
+}
+
+export async function diagnoseBrandAssetsStorage(environment = process.env) {
+  try {
+    await ensureBrandAssetsDirectory(environment)
+    return { operational: true, canonical: true, legacyConfigured: Boolean(resolveLegacyBrandAssetsDirectory(environment)), legacyFallbackEnabled: true }
+  } catch (error) {
+    return { operational: false, canonical: false, legacyConfigured: Boolean(String(environment.BRAND_ASSETS_DIR || '').trim()), legacyFallbackEnabled: true, errorCode: error.code || 'BRAND_ASSETS_STORAGE_UNAVAILABLE' }
+  }
 }
 
 export function normalizeBrandConfig(input = {}) {
@@ -190,8 +216,9 @@ export function createBrandConfigRouter({ databaseRequired, activeAccount }) {
 
 export async function serveBrandAsset(request, response) {
   try {
-    const directory = await ensureBrandAssetsDirectory()
-    const target = await assertPrivateStoragePath({ root: directory, storageKey: assetFilename(request.params.filename) })
+    await ensureBrandAssetsDirectory()
+    const target = await resolveBrandAssetTarget(request.params.filename)
+    if (!target) return response.status(404).end()
     response.set('Cache-Control', 'public, max-age=31536000, immutable')
     return response.sendFile(target, (error) => {
       if (error && !response.headersSent) response.status(error.statusCode === 404 ? 404 : 500).end()

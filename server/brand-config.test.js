@@ -2,10 +2,9 @@
 import express from 'express'
 import fs from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ASSET_SLOTS, createBrandConfigRouter, DEFAULT_BRAND_CONFIG, normalizeBrandConfig, resolveBrandAssetsDirectory, validateBrandAsset } from './brand-config.js'
+import { ASSET_SLOTS, createBrandConfigRouter, DEFAULT_BRAND_CONFIG, normalizeBrandConfig, resolveBrandAssetsDirectory, resolveLegacyBrandAssetsDirectory, validateBrandAsset } from './brand-config.js'
 
 describe('brand configuration', () => {
   it('uses the Doc Motor defaults when no persisted configuration exists', () => {
@@ -27,12 +26,16 @@ describe('brand configuration', () => {
   })
 
   it('serves public media and the legacy route without exposing other files', async () => {
-    const previousEnvironment = { appEnv: process.env.APP_ENV, assetsDir: process.env.BRAND_ASSETS_DIR }
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'docmotor-brand-test-'))
+    const previousEnvironment = { appEnv: process.env.APP_ENV, assetsDir: process.env.BRAND_ASSETS_DIR, privateDir: process.env.PRIVATE_DOCUMENTS_DIR }
+    const root = await fs.mkdtemp(path.join(process.cwd(), '.brand-assets-test-'))
+    const privateRoot = path.join(root, 'private-documents')
+    const canonicalRoot = path.join(privateRoot, 'brand-assets')
+    await fs.mkdir(canonicalRoot, { recursive: true })
     const image = await fs.readFile(new URL('../public/icons/icon-maskable-192x192.png', import.meta.url))
-    await fs.writeFile(path.join(root, 'fixture.png'), image, { flag: 'wx', mode: 0o640 })
+    await fs.writeFile(path.join(canonicalRoot, 'fixture.png'), image, { flag: 'wx', mode: 0o640 })
     process.env.APP_ENV = 'development'
-    process.env.BRAND_ASSETS_DIR = root
+    process.env.BRAND_ASSETS_DIR = path.join(root, 'legacy-assets')
+    process.env.PRIVATE_DOCUMENTS_DIR = privateRoot
     const app = express()
     app.use(createBrandConfigRouter({ databaseRequired: (_request, _response, next) => next(), activeAccount: (_request, _response, next) => next() }))
     const server = await new Promise((resolve) => { const instance = app.listen(0, '127.0.0.1', () => resolve(instance)) })
@@ -53,6 +56,7 @@ describe('brand configuration', () => {
       await fs.rm(root, { recursive: true, force: true })
       if (previousEnvironment.appEnv === undefined) delete process.env.APP_ENV; else process.env.APP_ENV = previousEnvironment.appEnv
       if (previousEnvironment.assetsDir === undefined) delete process.env.BRAND_ASSETS_DIR; else process.env.BRAND_ASSETS_DIR = previousEnvironment.assetsDir
+      if (previousEnvironment.privateDir === undefined) delete process.env.PRIVATE_DOCUMENTS_DIR; else process.env.PRIVATE_DOCUMENTS_DIR = previousEnvironment.privateDir
     }
   })
 
@@ -62,13 +66,15 @@ describe('brand configuration', () => {
     expect(brand.home.featuredServiceCodes).toEqual(['MOTOR_V1'])
   })
 
-  it('resolves explicit assets before the private documents fallback', () => {
-    expect(resolveBrandAssetsDirectory({ BRAND_ASSETS_DIR: 'C:/brands/current', PRIVATE_DOCUMENTS_DIR: 'C:/private-documents', APP_ENV: 'staging' })).toBe('C:\\brands\\current')
+  it('uses the persistent private documents directory as the canonical location', () => {
+    expect(resolveBrandAssetsDirectory({ BRAND_ASSETS_DIR: 'C:/brands/legacy', PRIVATE_DOCUMENTS_DIR: 'C:/private-documents', APP_ENV: 'staging' })).toBe('C:\\private-documents\\brand-assets')
     expect(resolveBrandAssetsDirectory({ PRIVATE_DOCUMENTS_DIR: 'C:/private-documents', APP_ENV: 'staging' })).toBe('C:\\private-documents\\brand-assets')
+    expect(resolveLegacyBrandAssetsDirectory({ BRAND_ASSETS_DIR: 'C:/brands/legacy' })).toBe('C:\\brands\\legacy')
   })
 
   it('rejects public asset roots and validates raster content signatures', () => {
-    expect(() => resolveBrandAssetsDirectory({ BRAND_ASSETS_DIR: 'C:/workspace/public/brand-assets' })).toThrow('BRAND_ASSET_STORAGE_INVALID')
+    expect(() => resolveLegacyBrandAssetsDirectory({ BRAND_ASSETS_DIR: 'C:/workspace/public/brand-assets' })).toThrow('BRAND_ASSET_STORAGE_INVALID')
+    expect(() => resolveBrandAssetsDirectory({ PRIVATE_DOCUMENTS_DIR: 'C:/workspace/public' })).toThrow('PRIVATE_STORAGE_INVALID')
     expect(() => validateBrandAsset({ type: 'image/png', body: Buffer.from('not-a-png') })).toThrow('BRAND_ASSET_INVALID')
     const png = readFileSync(new URL('../public/icons/icon-maskable-192x192.png', import.meta.url))
     expect(validateBrandAsset({ type: 'image/png', body: png })).toMatchObject({ type: 'image/png', extension: 'png' })
