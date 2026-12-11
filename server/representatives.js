@@ -2,6 +2,7 @@
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
+import { config } from './config.js'
 import { consumeRateLimit, hashPassword, inferDocumentType, isCnpj, isCpf, normalizeDocument, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 import { validateWithdrawalRequest } from './withdrawal-validation.js'
 import { listWithdrawalHistory } from './withdrawal-history.js'
@@ -15,8 +16,16 @@ export const normalizeRepresentativePeriod = (value) => ['7', '30', '90', '365']
 const parseAmount = parseRepresentativeAmount
 const validRepresentativeDocument = isValidRepresentativeDocument
 
+export const buildRepresentativeReferralUrl = (publicBaseUrl, code) => {
+  const baseUrl = String(publicBaseUrl || '').replace(/\/+$/, '')
+  return code && baseUrl ? `${baseUrl}/parceiros/cadastro?ref=${encodeURIComponent(String(code))}` : null
+}
+
 export function createRepresentativeRouter({ databaseRequired }) {
   const router = express.Router(); router.use(databaseRequired)
+  router.get('/api/admin/representatives/invite', requireAuth, requireRole('ADMINISTRATOR'), adminActive, asyncRoute(async (_request, response) => {
+    response.json({ inviteUrl: `${config.publicBaseUrl}/cadastro-representante` })
+  }))
   router.get('/api/representative/dashboard', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
     const period = normalizeRepresentativePeriod(request.query?.period)
     const periodStart = period === 'all' ? null : new Date(Date.now() - Number(period) * 86400000).toISOString().slice(0, 19).replace('T', ' ')
@@ -39,7 +48,7 @@ export function createRepresentativeRouter({ databaseRequired }) {
       WHERE l.representative_user_id = ? AND l.status = 'ACTIVE'`
     const statsParams = periodStart ? [periodStart, periodStart, periodStart, request.auth.user.id] : [request.auth.user.id]
     const [[stats]] = await pool.execute(statsSql, statsParams)
-    response.json({ profile: profileRows[0], partners, period, stats: { partners: Number(stats?.partners || 0), activePartners: Number(stats?.active_partners || 0), servicesInProgress: Number(stats?.services_in_progress || 0), completedServices: Number(stats?.completed_services || 0), creditedCents: Number(stats?.credited_cents || 0) } })
+    response.json({ profile: profileRows[0], referralUrl: buildRepresentativeReferralUrl(config.publicBaseUrl, profileRows[0].referral_code), partners, period, stats: { partners: Number(stats?.partners || 0), activePartners: Number(stats?.active_partners || 0), servicesInProgress: Number(stats?.services_in_progress || 0), completedServices: Number(stats?.completed_services || 0), creditedCents: Number(stats?.credited_cents || 0) } })
   }))
   router.get('/api/representative/wallet', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
     const environment = process.env.APP_ENV === 'production' ? 'PRODUCTION' : 'TEST'; const pool = getDatabasePool(); const [[wallet]] = await pool.execute('SELECT available_cents, reserved_cents FROM partner_wallet_balances WHERE beneficiary_user_id = ? AND financial_environment = ? LIMIT 1', [request.auth.user.id, environment]); const [items] = await pool.execute('SELECT entry_type, amount_cents, description, order_id, created_at FROM wallet_ledger WHERE beneficiary_user_id = ? AND financial_environment = ? ORDER BY created_at DESC LIMIT 100', [request.auth.user.id, environment]); response.json({ environment, wallet: { available_cents: Number(wallet?.available_cents || 0), reserved_cents: Number(wallet?.reserved_cents || 0) }, items })

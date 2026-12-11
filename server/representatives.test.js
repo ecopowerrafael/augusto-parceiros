@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidRepresentativeDocument, normalizeRepresentativePeriod, parseRepresentativeAmount } from './representatives.js'
+import { buildRepresentativeReferralUrl, isValidRepresentativeDocument, normalizeRepresentativePeriod, parseRepresentativeAmount } from './representatives.js'
 
 describe('validações administrativas de representantes', () => {
   it('aceita CPF/CNPJ válidos e rejeita documentos inválidos', () => {
@@ -18,5 +18,10 @@ describe('validações administrativas de representantes', () => {
   it('normaliza somente períodos comerciais suportados', () => {
     expect(normalizeRepresentativePeriod('30')).toBe('30')
     expect(normalizeRepresentativePeriod('999')).toBe('all')
+  })
+
+  it('gera o link do representante usando a instalação e preserva o código', () => {
+    expect(buildRepresentativeReferralUrl('https://despachante.autos/', 'REP-0101')).toBe('https://despachante.autos/parceiros/cadastro?ref=REP-0101')
+    expect(buildRepresentativeReferralUrl('https://docmotor.online', 'REP-0101')).toBe('https://docmotor.online/parceiros/cadastro?ref=REP-0101')
   })
 })

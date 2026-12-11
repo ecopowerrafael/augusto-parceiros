@@ -28,7 +28,8 @@ afterEach(() => {
 
 describe('jornada comercial do representante', () => {
   it('gera link absoluto estável para indicação sem expor dados adicionais', () => {
-    expect(representativeReferralUrl('REP 0101')).toBe('https://docmotor.online/parceiros/cadastro?ref=REP%200101')
+    expect(representativeReferralUrl('https://despachante.autos', 'REP 0101')).toBe('https://despachante.autos/parceiros/cadastro?ref=REP%200101')
+    expect(representativeReferralUrl('https://docmotor.online', 'REP 0101')).toBe('https://docmotor.online/parceiros/cadastro?ref=REP%200101')
   })
 
   it('mantém um único título principal nas páginas premium do representante', async () => {

@@ -41,6 +41,14 @@ const referralWithoutCompatibilityFallback = activeReferral.replace(/const legac
 if (!activeReferral || !activeReferral.includes('referralUrl') || !activeReferral.includes('brand.shortName') || /docmotor\.online/i.test(referralWithoutCompatibilityFallback)) {
   violations.push('src/auth/AuthPages.tsx (links do painel Meu link sem branding dinâmico seguro)')
 }
+const representativePages = fs.readFileSync(path.join(root, 'src/auth/RepresentativePages.tsx'), 'utf8')
+if (!representativePages.includes('referralUrl') || /docmotor\.online/i.test(representativePages)) {
+  violations.push('src/auth/RepresentativePages.tsx (links de representantes não usam URL da instalação)')
+}
+const representativeServer = fs.readFileSync(path.join(root, 'server/representatives.js'), 'utf8')
+if (!representativeServer.includes('config.publicBaseUrl') || !representativeServer.includes('buildRepresentativeReferralUrl') || /docmotor\.online/i.test(representativeServer)) {
+  violations.push('server/representatives.js (links de representantes sem resolução canônica)')
+}
 if (violations.length) {
   console.error('Branding guard: referências visuais fixas ou branding fora das exceções justificadas:')
   console.error(violations.join('\n'))
