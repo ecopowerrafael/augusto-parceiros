@@ -46,7 +46,7 @@ if (!representativePages.includes('referralUrl') || /docmotor\.online/i.test(rep
   violations.push('src/auth/RepresentativePages.tsx (links de representantes não usam URL da instalação)')
 }
 const representativeServer = fs.readFileSync(path.join(root, 'server/representatives.js'), 'utf8')
-if (!representativeServer.includes('config.publicBaseUrl') || !representativeServer.includes('buildRepresentativeReferralUrl') || /docmotor\.online/i.test(representativeServer)) {
+if (!representativeServer.includes('config.publicBaseUrl') || !representativeServer.includes('buildRepresentativeReferralUrl') || !representativeServer.includes('buildRepresentativeShortReferralUrl') || /docmotor\.online/i.test(representativeServer)) {
   violations.push('server/representatives.js (links de representantes sem resolução canônica)')
 }
 if (violations.length) {

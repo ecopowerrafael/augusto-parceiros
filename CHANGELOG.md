@@ -5,6 +5,7 @@
 - A identificação veicular reutiliza categoria, marca/modelo e placa já persistidos no orçamento, com nomes amigáveis em português e fallback para “Não informado” somente quando não houver dados.
 - A informação é exposta de forma segura nos detalhes de orçamento/pedido, acompanhamento, documentos, pagamento público e listagens autenticadas, sem alterar snapshots, regras comerciais ou o motor financeiro.
 - Links de indicação e convites de representantes agora são gerados pelo backend com `config.publicBaseUrl`, preservando o código `ref`, o vínculo por instalação e as ações de copiar, compartilhar, WhatsApp e QR Code.
+- A Migration 037 prepara identificadores curtos persistentes (`/rep1001`) com sequência própria, mantendo os links legados e sem alterar comissões ou vínculos.
 
 ## 0.16.13 — homologação final de produção
 

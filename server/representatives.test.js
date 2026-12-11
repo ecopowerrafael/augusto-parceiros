@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRepresentativeReferralUrl, isValidRepresentativeDocument, normalizeRepresentativePeriod, parseRepresentativeAmount } from './representatives.js'
+import { buildRepresentativeReferralUrl, buildRepresentativeShortReferralUrl, isValidRepresentativeDocument, normalizeRepresentativePeriod, parseRepresentativeAmount } from './representatives.js'
 
 describe('validações administrativas de representantes', () => {
   it('aceita CPF/CNPJ válidos e rejeita documentos inválidos', () => {
@@ -23,5 +23,10 @@ describe('validações administrativas de representantes', () => {
   it('gera o link do representante usando a instalação e preserva o código', () => {
     expect(buildRepresentativeReferralUrl('https://despachante.autos/', 'REP-0101')).toBe('https://despachante.autos/parceiros/cadastro?ref=REP-0101')
     expect(buildRepresentativeReferralUrl('https://docmotor.online', 'REP-0101')).toBe('https://docmotor.online/parceiros/cadastro?ref=REP-0101')
+  })
+
+  it('monta a URL curta somente para identificadores numéricos válidos', () => {
+    expect(buildRepresentativeShortReferralUrl('https://despachante.autos/', 1001)).toBe('https://despachante.autos/rep1001')
+    expect(buildRepresentativeShortReferralUrl('https://docmotor.online', 1000)).toBeNull()
   })
 })

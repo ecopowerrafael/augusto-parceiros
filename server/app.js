@@ -793,6 +793,19 @@ app.post('/api/partner/members', databaseRequired, requireRole('PARTNER'), activ
 
 app.get('/api/client/dashboard', databaseRequired, requireRole('CLIENT'), activeAccount, (request, response) => response.json({ user: request.auth.user, features: { vehicles: false, budgets: false, services: false, documents: false } }))
 
+app.get(/^\/rep([0-9]{4,})$/, databaseRequired, asyncRoute(async (request, response) => {
+  const publicNumber = Number(request.params[0])
+  if (!Number.isSafeInteger(publicNumber) || publicNumber < 1001) return response.status(404).json({ error: 'REPRESENTATIVE_REFERRAL_NOT_FOUND' })
+  let representative
+  try {
+    [[representative]] = await getDatabasePool().execute("SELECT rp.referral_code AS referralCode FROM representative_profiles rp JOIN users u ON u.id = rp.user_id WHERE rp.public_referral_number = ? AND u.role = 'REPRESENTATIVE' AND u.status = 'ACTIVE' LIMIT 1", [publicNumber])
+  } catch (error) {
+    if (!['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error?.code)) throw error
+  }
+  if (!representative?.referralCode) return response.status(404).json({ error: 'REPRESENTATIVE_REFERRAL_NOT_FOUND' })
+  response.redirect(302, `/parceiros/cadastro?ref=${encodeURIComponent(representative.referralCode)}`)
+}))
+
 app.get('/ref:code', asyncRoute(async (request, response) => {
   const visitorId = readReferralVisitor(request) || newReferralVisitor()
   try { await recordReferralVisit({ code: request.params.code, visitorId, clientUserId: request.auth?.user?.role === 'CLIENT' ? request.auth.user.id : null }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }

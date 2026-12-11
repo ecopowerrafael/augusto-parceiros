@@ -20,6 +20,32 @@ export const buildRepresentativeReferralUrl = (publicBaseUrl, code) => {
   const baseUrl = String(publicBaseUrl || '').replace(/\/+$/, '')
   return code && baseUrl ? `${baseUrl}/parceiros/cadastro?ref=${encodeURIComponent(String(code))}` : null
 }
+export const buildRepresentativeShortReferralUrl = (publicBaseUrl, publicNumber) => {
+  const baseUrl = String(publicBaseUrl || '').replace(/\/+$/, '')
+  const number = Number(publicNumber)
+  return baseUrl && Number.isSafeInteger(number) && number >= 1001 ? `${baseUrl}/rep${number}` : null
+}
+
+export async function ensureRepresentativePublicNumber(connection, userId) {
+  try {
+    const [[profile]] = await connection.execute('SELECT public_referral_number FROM representative_profiles WHERE user_id = ? FOR UPDATE', [userId])
+    if (!profile) return null
+    if (profile.public_referral_number !== null && profile.public_referral_number !== undefined) return Number(profile.public_referral_number)
+    const [[sequence]] = await connection.execute('SELECT next_number FROM representative_referral_sequences WHERE id = 1 FOR UPDATE')
+    const nextNumber = Number(sequence?.next_number)
+    if (!Number.isSafeInteger(nextNumber) || nextNumber < 1001) throw Object.assign(new Error('REPRESENTATIVE_REFERRAL_SEQUENCE_INVALID'), { code: 'REPRESENTATIVE_REFERRAL_SEQUENCE_INVALID' })
+    const [result] = await connection.execute('UPDATE representative_profiles SET public_referral_number = ? WHERE user_id = ? AND public_referral_number IS NULL', [nextNumber, userId])
+    if (result.affectedRows === 1) {
+      await connection.execute('UPDATE representative_referral_sequences SET next_number = next_number + 1, updated_at = UTC_TIMESTAMP() WHERE id = 1')
+      return nextNumber
+    }
+    const [[assigned]] = await connection.execute('SELECT public_referral_number FROM representative_profiles WHERE user_id = ? LIMIT 1', [userId])
+    return assigned?.public_referral_number === null || assigned?.public_referral_number === undefined ? null : Number(assigned.public_referral_number)
+  } catch (error) {
+    if (['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error?.code)) return null
+    throw error
+  }
+}
 
 export function createRepresentativeRouter({ databaseRequired }) {
   const router = express.Router(); router.use(databaseRequired)
@@ -48,7 +74,8 @@ export function createRepresentativeRouter({ databaseRequired }) {
       WHERE l.representative_user_id = ? AND l.status = 'ACTIVE'`
     const statsParams = periodStart ? [periodStart, periodStart, periodStart, request.auth.user.id] : [request.auth.user.id]
     const [[stats]] = await pool.execute(statsSql, statsParams)
-    response.json({ profile: profileRows[0], referralUrl: buildRepresentativeReferralUrl(config.publicBaseUrl, profileRows[0].referral_code), partners, period, stats: { partners: Number(stats?.partners || 0), activePartners: Number(stats?.active_partners || 0), servicesInProgress: Number(stats?.services_in_progress || 0), completedServices: Number(stats?.completed_services || 0), creditedCents: Number(stats?.credited_cents || 0) } })
+    const publicNumber = await withTransaction((connection) => ensureRepresentativePublicNumber(connection, request.auth.user.id))
+    response.json({ profile: profileRows[0], referralUrl: buildRepresentativeShortReferralUrl(config.publicBaseUrl, publicNumber) || buildRepresentativeReferralUrl(config.publicBaseUrl, profileRows[0].referral_code), partners, period, stats: { partners: Number(stats?.partners || 0), activePartners: Number(stats?.active_partners || 0), servicesInProgress: Number(stats?.services_in_progress || 0), completedServices: Number(stats?.completed_services || 0), creditedCents: Number(stats?.credited_cents || 0) } })
   }))
   router.get('/api/representative/wallet', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
     const environment = process.env.APP_ENV === 'production' ? 'PRODUCTION' : 'TEST'; const pool = getDatabasePool(); const [[wallet]] = await pool.execute('SELECT available_cents, reserved_cents FROM partner_wallet_balances WHERE beneficiary_user_id = ? AND financial_environment = ? LIMIT 1', [request.auth.user.id, environment]); const [items] = await pool.execute('SELECT entry_type, amount_cents, description, order_id, created_at FROM wallet_ledger WHERE beneficiary_user_id = ? AND financial_environment = ? ORDER BY created_at DESC LIMIT 100', [request.auth.user.id, environment]); response.json({ environment, wallet: { available_cents: Number(wallet?.available_cents || 0), reserved_cents: Number(wallet?.reserved_cents || 0) }, items })
