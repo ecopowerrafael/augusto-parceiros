@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.16.9 — modal para falhas técnicas de pagamento
+
+- Implementação na branch `fix/0-16-9-payment-error-modal`; falhas técnicas/comunicação usam diálogo centralizado com overlay, foco, ESC e bloqueio de scroll, sem recarregar a página ou criar cobrança adicional.
+- O aviso inline técnico e a mensagem `A tentativa foi preservada.` foram removidos; recusas reais continuam com sua apresentação específica.
+- Validação online, merge e deploy permanecem pendentes; nenhum pagamento, SQL, migration ou credencial foi alterado.
+
 ## 0.16.8 — homologação financeira multimarcas
 
 - Implementação local na branch `fix/0-16-8-payment-homologation`, baseada na `main` 0.16.7; não houve merge, deploy, SQL, migration, pagamento ou alteração de credenciais.

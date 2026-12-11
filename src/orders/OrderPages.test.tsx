@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MercadoPagoCardBrick, OrderTrackingPage, PartnerHonorariaStatus, PaymentPage } from './OrderPages'
+import { MercadoPagoCardBrick, OrderTrackingPage, PartnerHonorariaStatus, PaymentPage, PaymentTechnicalErrorDialog } from './OrderPages'
 
 describe('MercadoPagoCardBrick', () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -93,6 +93,38 @@ describe('MercadoPagoCardBrick', () => {
     render(<OrderTrackingPage orderId="order-30" partnerMode />)
     await waitFor(() => expect(screen.getByRole('link', { name: /Meus serviços/ })).toBeTruthy())
     expect(screen.queryByText('Minhas regularizações')).toBeNull()
+  })
+})
+
+describe('erro técnico de pagamento', () => {
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+  it('abre diálogo acessível, bloqueia o scroll e fecha por ESC sem recarregar', () => {
+    const onClose = vi.fn()
+    render(<PaymentTechnicalErrorDialog open onClose={onClose} />)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(document.activeElement).toBe(dialog)
+    expect(document.body.style.overflow).toBe('hidden')
+    expect(screen.getByText('Não foi possível concluir o pagamento devido a uma instabilidade na comunicação com o provedor de pagamentos. Tente novamente em instantes.')).toBeTruthy()
+    expect(screen.queryByText('A tentativa foi preservada.')).toBeNull()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    cleanup()
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('abre o diálogo automaticamente após falha técnica sem remover o checkout', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ order: { commercialNumber: 'OS-TECH-1', serviceName: 'Regularização de motor', totalCents: 16000, financialStatus: 'PENDING' }, payments: [{ id: 'payment-tech-1', status: 'FAILED', statusDetail: 'MERCADO_PAGO_ORDER_FAILED', method: 'PIX' }], paymentMethods: ['PIX'] }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    render(<PaymentPage orderId="order-tech-1" />)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Não foi possível concluir o pagamento' })).toBeTruthy()
+    expect(screen.queryByText('A tentativa foi preservada.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Gerar Pix de teste' })).toBeTruthy()
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 })
 

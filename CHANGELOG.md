@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.9 — modal para falhas técnicas de pagamento
+
+- Falhas técnicas ou de comunicação no pagamento agora abrem um diálogo centralizado, responsivo e acessível, sem substituir o checkout nem iniciar nova cobrança.
+- O botão `Tentar novamente` apenas fecha o diálogo; recusas reais do cartão permanecem no fluxo específico de recusa.
+- Não foram executados pagamentos, SQLs, migrations ou alterações de credenciais.
+
 ## 0.16.8 — homologação financeira multimarcas
 
 - A URL exibida no painel de integrações Mercado Pago passa a ser calculada pelo `PUBLIC_APP_URL` validado no servidor, preservando o isolamento entre instalações.
