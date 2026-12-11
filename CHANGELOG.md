@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.11 — branding na divulgação de parceiros
+
+- Links de indicação, QR Codes, WhatsApp, compartilhamento nativo e textos prontos usam a URL pública confiável da instalação e a identidade publicada.
+- A rota de referência continua preservando atribuição, códigos e regras comerciais; nenhum dado financeiro foi alterado.
+- Não foram executados SQLs, migrations, pagamentos ou alterações de credenciais.
+
 ## 0.16.10 — motivos reais de recusa e ajuste da Hero desktop
 
 - Respostas da Orders API agora preservam status, status_detail, IDs e request-id sanitizados, distinguindo recusa confirmada de falha inconclusiva.

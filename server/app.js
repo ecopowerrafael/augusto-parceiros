@@ -730,7 +730,8 @@ app.get('/api/partner/referral', databaseRequired, requireRole('PARTNER'), activ
   const [[company]] = await pool.execute("SELECT c.id FROM partner_companies c JOIN company_members cm ON cm.company_id = c.id WHERE cm.user_id = ? AND cm.company_role = 'OWNER' AND c.status = 'ACTIVE' LIMIT 1", [request.auth.user.id])
   if (!company) return response.status(403).json({ error: 'REFERRAL_MANAGEMENT_FORBIDDEN' })
   const referral = await withTransaction((connection) => ensurePartnerReferral(connection, company.id))
-  response.json({ referral })
+  const referralUrl = referral?.referralCode ? `${config.publicBaseUrl}/ref${encodeURIComponent(referral.referralCode)}` : null
+  response.json({ referral, referralUrl })
 }))
 
 app.get('/api/partner/referrals', databaseRequired, requireRole('PARTNER'), activeAccount, asyncRoute(async (request, response) => {

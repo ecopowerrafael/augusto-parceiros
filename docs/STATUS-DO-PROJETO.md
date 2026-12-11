@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.16.11 — branding na divulgação de parceiros
+
+- Implementação na branch `fix/0-16-11-partner-referral-branding`, baseada no `f875edb`; ainda sem merge ou deploy.
+- `/api/partner/referral` passa a devolver `referralUrl` construído com `config.publicBaseUrl`; a interface usa `brand.siteName/shortName` nos textos, QR Code, WhatsApp, compartilhamento e clipboard.
+- A atribuição `/ref<codigo>`, permissões e regras de comissões permanecem inalteradas. Homologação online das duas marcas continua pendente.
+
 ## 0.16.10 — motivos reais de recusa e ajuste da Hero desktop
 
 - Implementação local na branch `fix/0-16-10-payment-rejection-details`, baseada na versão 0.16.9; sem merge, deploy, SQL, migration, cobrança ou alteração de credenciais.

@@ -28,6 +28,19 @@ for (const file of files) {
     if (!staticBrandAllowlist.has(relative) && /\/assets\/brand\/doc-motor-|(?:aria-label|alt)=['"]Doc Motor/.test(line)) violations.push(`${relative}:${index + 1} (referência visual fixa de marca)`)
   })
 }
+const authPages = fs.readFileSync(path.join(root, 'src/auth/AuthPages.tsx'), 'utf8')
+const disclosureStart = authPages.indexOf('export function PartnerDisclosurePage')
+const legacyStart = authPages.indexOf('function PartnerDisclosurePageLegacy', disclosureStart)
+const activeDisclosure = disclosureStart >= 0 && legacyStart > disclosureStart ? authPages.slice(disclosureStart, legacyStart) : ''
+if (!activeDisclosure || !activeDisclosure.includes('referralUrl') || !activeDisclosure.includes('brandName') || !activeDisclosure.includes('navigator.share') || /Doc Motor|docmotor\.online/i.test(activeDisclosure)) {
+  violations.push('src/auth/AuthPages.tsx (divulgação ativa sem branding dinâmico seguro)')
+}
+const referralStart = authPages.indexOf('function PartnerReferralPage')
+const activeReferral = referralStart >= 0 && disclosureStart > referralStart ? authPages.slice(referralStart, disclosureStart) : ''
+const referralWithoutCompatibilityFallback = activeReferral.replace(/const legacyUrl = .*?; /g, '')
+if (!activeReferral || !activeReferral.includes('referralUrl') || !activeReferral.includes('brand.shortName') || /docmotor\.online/i.test(referralWithoutCompatibilityFallback)) {
+  violations.push('src/auth/AuthPages.tsx (links do painel Meu link sem branding dinâmico seguro)')
+}
 if (violations.length) {
   console.error('Branding guard: referências visuais fixas ou branding fora das exceções justificadas:')
   console.error(violations.join('\n'))
