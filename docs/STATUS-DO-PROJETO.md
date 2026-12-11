@@ -7,6 +7,7 @@
 - Endpoints de pedido/listagem expõem somente `vehicle_category`/`vehicle_model` derivados do snapshot, sem devolver o snapshot completo nas listagens. Financeiro, snapshots históricos e schema permanecem inalterados.
 - O dashboard do representante recebe `referralUrl` canônico do backend e o painel administrativo recebe o convite de cadastro pela mesma resolução pública; copiar, visualizar, WhatsApp, compartilhamento nativo e checagem de parceiro preservam o `ref` sem hardcode de domínio.
 - A URL curta `/rep<número>` é resolvida no backend para o `referral_code` persistido, com fallback ao link longo enquanto a Migration 037 não for importada; a migração não foi executada remotamente.
+- A Migration 037 foi revisada para precheck seguro antes da coluna existir e verify integral de tipo, índice, sequência, unicidade e registro. A ordem compatível é publicar o código 0.16.14 (compatível com 0.16.13 pelo fallback), importar 037 manualmente e então validar pelo verify.
 - Validação online e homologação visual continuam pendentes; os testes locais serão registrados no commit da branch.
 
 ## 0.16.13 — homologação final de produção

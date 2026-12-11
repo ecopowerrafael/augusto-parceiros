@@ -6,6 +6,7 @@
 - A informação é exposta de forma segura nos detalhes de orçamento/pedido, acompanhamento, documentos, pagamento público e listagens autenticadas, sem alterar snapshots, regras comerciais ou o motor financeiro.
 - Links de indicação e convites de representantes agora são gerados pelo backend com `config.publicBaseUrl`, preservando o código `ref`, o vínculo por instalação e as ações de copiar, compartilhar, WhatsApp e QR Code.
 - A Migration 037 prepara identificadores curtos persistentes (`/rep1001`) com sequência própria, mantendo os links legados e sem alterar comissões ou vínculos.
+- O precheck 037 não acessa a coluna antes de sua criação; o verify exige tipo, índice único, sequência consistente, ausência de duplicidades e registro único. A aplicação 0.16.13 permanece compatível durante a importação pelo fallback ao link longo.
 
 ## 0.16.13 — homologação final de produção
 
