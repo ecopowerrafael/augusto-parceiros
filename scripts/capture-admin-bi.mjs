@@ -1,4 +1,4 @@
-/* global console, URL, document, innerWidth */
+/* global console, URL, document, innerWidth, process */
 import { chromium } from 'playwright'
 import { existsSync } from 'node:fs'
 import { once } from 'node:events'
@@ -25,7 +25,7 @@ const data={period:{from:'2026-12-01',to:'2026-12-12'},environment:'TEST',stats,
   rankings:{partner:ranked(['Oficina Central','Auto Center Sul','Oficina Horizonte']),representative:ranked(['Clara Lima','Diego Alves','Alice Santos'])}}
 const responses={
   '/api/auth/me':{user:{id:'admin-local',name:'Marina Costa',email:'marina@example.org',role:'ADMINISTRATOR',status:'ACTIVE'}},
-  '/api/runtime-config':{version:'0.18.2',allowIndexing:false},'/api/notifications':{items:[],unread:0},
+  '/api/runtime-config':{version:'0.18.3',allowIndexing:false},'/api/notifications':{items:[],unread:0},
   '/api/orders/admin/list':{stats:{operational:{IN_ANALYSIS:12,IN_PROCESSING:8}}},
   '/api/wallet/admin/withdrawals':{items:Array.from({length:4},()=>({status:'REQUESTED'}))},
 }
@@ -40,6 +40,7 @@ try {
   for(const [width,height] of [[1440,900],[1920,1080],[390,844],[1024,768],[801,910]]){
     const page=await browser.newPage({viewport:{width,height},locale:'pt-BR',timezoneId:'America/Sao_Paulo',serviceWorkers:'block'})
     const errors=[],queries=[]
+    let partial=false
     page.on('pageerror',e=>errors.push(e.message))
     page.setDefaultTimeout(6000)
     await page.route('**/*',route=>{
@@ -49,6 +50,12 @@ try {
         queries.push(url.search)
         if(url.searchParams.has('detail'))return route.fulfill({json:{area:'orders',items:[{id:'local',label:'Pedido local · Cadastro de motor',cents:90000}],more:false}})
         if(url.searchParams.has('lookup'))return route.fulfill({json:{items:[{id:'MOTOR',label:'Cadastro de motor'}]}})
+        if(partial){
+          const unavailable=['free','gross','ticket','payments','conversion','cash','rankings.partner']
+          return route.fulfill({json:{...data,unavailable,requestId:'01234567-89ab-4def-8123-0123456789ab',
+            stats:{...stats,free:null,gross:null,ticket:null,payments:null,conversion:null},
+            cash:null,rankings:{...data.rankings,partner:null}}})
+        }
         return route.fulfill({json:data})
       }
       if(url.pathname.startsWith('/api/'))return route.fulfill({json:responses[url.pathname]||{}})
@@ -71,7 +78,7 @@ try {
       }
       return issues
     },root)
-    const shot=async(name,fullPage=false)=>page.screenshot({path:'docs/homologacao/0.18.2/'+name+'-'+width+'.png',fullPage})
+    const shot=async(name,fullPage=false)=>!process.argv.includes('--check-only')&&page.screenshot({path:'docs/homologacao/0.18.3/'+name+'-'+width+'.png',fullPage})
     if([390,1440,1920].includes(width))await shot('admin')
     if(width===1440)await shot('completo',true)
     console.log(width,await check())
@@ -87,6 +94,17 @@ try {
       await page.locator('.bi-kpis').waitFor()
       assert.ok(queries.some(q=>q.includes('service=MOTOR')))
       assert.deepEqual(await check(),[])
+      partial=true
+      await page.getByRole('button',{name:'Atualizar',exact:true}).click()
+      await page.getByText(/Alguns indicadores/).waitFor()
+      const balance=page.getByRole('button',{name:/Saldo disponível/})
+      assert.ok(await balance.isDisabled())
+      assert.match(await balance.innerText(),/indisponível/i)
+      assert.equal(await page.getByText(/Nenhum recebimento/).count(),0)
+      assert.ok(await page.getByText('Ranking indisponível.').isVisible())
+      assert.ok(await page.getByText('Clara Lima').isVisible())
+      assert.deepEqual(await check(),[])
+      if(width===1440)await shot('parcial',true)
     }
     assert.deepEqual(errors,[])
     await page.close()

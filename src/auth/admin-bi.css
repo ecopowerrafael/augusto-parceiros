@@ -32,6 +32,8 @@
 .app-shell .admin-bi button:hover { border-color:var(--bi-accent); color:var(--bi-accent); }
 .app-shell .admin-bi svg { flex-shrink:0; }
 .app-shell .admin-bi button:disabled { opacity:.45; cursor:default; }
+.app-shell .admin-bi :is(.bi-row,.bi-kpis button):disabled { opacity:1; }
+.app-shell .admin-bi .bi-warning { background:#fff7e6; color:#714d0a; border-left:3px solid var(--bi-gold); padding:10px 14px; margin:0; overflow-wrap:anywhere; }
 .admin-bi .bi-filters:not([hidden]) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) auto; gap:12px; align-items:end; }
 .admin-bi label { display:grid; gap:5px; color:var(--bi-text); font-size:12px; font-weight:600; }
 .admin-bi .bi-lookup { position:relative; }

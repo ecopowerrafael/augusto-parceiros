@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.3 — BI no MariaDB
+
+- Corrigido o erro de sintaxe dos rankings de parceiros e representantes no MariaDB 12.3.4. As quatro ordenações continuam disponíveis.
+- O painel sinaliza consultas indisponíveis e mantém os demais resultados. Os logs identificam o grupo, a requisição e o erro SQL sem incluir o texto da consulta ou dados pessoais.
+
 ## 0.18.2 — Visão executiva
 
 - Painel desktop de finanças, conversão e operação em `/admin`, com oito períodos, filtros de negócio, rankings e detalhes paginados. O resumo mobile permanece independente.

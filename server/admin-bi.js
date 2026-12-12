@@ -1,4 +1,6 @@
+/* global console */
 import { z } from 'zod'
+import { randomUUID } from 'node:crypto'
 import { requireRole } from './auth.js'
 import { withTransaction } from './database.js'
 import { financialPeriod } from './partner-financial-reporting.js'
@@ -24,7 +26,7 @@ export function biPeriod(query, now = new Date()) {
 
 const integer = value => {
   const n = Number(value)
-  if (!Number.isSafeInteger(n)) throw new Error('BI_RANGE')
+  if (value==null || !Number.isSafeInteger(n)) throw new Error('BI_RANGE')
   return n
 }
 const json = (field, path) => `NULLIF(JSON_UNQUOTE(JSON_EXTRACT(${field}, '$.${path}')), 'null')`
@@ -197,10 +199,39 @@ const options = {
 const dimensions = { partner:['b.partner_company_id','partner_companies c','c.id',company,'partner_net'],
   representative:['b.rep_id','users u','u.id','u.name','rep_net'] }
 
-export async function readBI(db, q, period, environment) {
+// Only statement-local errors can be isolated without losing the transaction snapshot.
+function recoverable(error) {
+  return !error.fatal && (error.message==='BI_RANGE' || /^(22|42)/.test(error.sqlState)
+    || [1267,1270,1271,3140,3141,4038,4039,4042].includes(error.errno))
+}
+
+function reportFailure(group, error, requestId) {
+  console.error(JSON.stringify({
+    event:'admin_bi_query_failed', group, requestId,
+    code:/^ER_[A-Z0-9_]+$/.test(error.code) ? error.code : error.message==='BI_RANGE' ? 'BI_RANGE' : 'BI_QUERY_FAILED',
+    errno:Number.isInteger(error.errno) ? error.errno : null,
+    sqlState:/^[A-Z0-9]{5}$/.test(error.sqlState) ? error.sqlState : null,
+  }))
+}
+
+export async function readBI(db, q, period, environment, requestId = randomUUID()) {
+  const unavailable = []
+  const run = async (group, operation, affected = [group]) => {
+    try {
+      return await operation()
+    } catch (error) {
+      if (q.lookup || q.detail || !recoverable(error)) {
+        error.biGroup=group
+        throw error
+      }
+      reportFailure(group,error,requestId)
+      unavailable.push(...affected)
+      return null
+    }
+  }
   if (q.lookup) {
     const [source,name] = options[q.lookup]
-    const [items] = await db.execute(`SELECT ${source} ${q.lookup==='representative'?'AND':'WHERE'} LOCATE(?,${name})>0 ORDER BY label,id LIMIT 30`,[q.search])
+    const [items] = await run('lookup.'+q.lookup,()=>db.execute(`SELECT ${source} ${q.lookup==='representative'?'AND':'WHERE'} LOCATE(?,${name})>0 ORDER BY label,id LIMIT 30`,[q.search]))
     return { items }
   }
   const args = [period.start,period.end,environment,q.service??null,q.partner??null,q.representative??null,q.mode??null]
@@ -217,40 +248,50 @@ export async function readBI(db, q, period, environment) {
     if (q.detail) {
       if (!Object.hasOwn(group.stats,q.detail)) continue
       const { amount,when } = group.stats[q.detail]
-      const rows = await select(cte,`SELECT ${id} AS id,${label} AS label,${amount||'NULL'} AS cents
-        ${from} AND (${when}) ORDER BY label,id,cents LIMIT ${pageSize+1} OFFSET ${(q.page-1)*pageSize}`)
-      return { area,more:rows.length>pageSize,items:rows.slice(0,pageSize).map(r=>({...r,cents:r.cents===null?null:integer(r.cents)})) }
+      return run('detail.'+q.detail,async()=>{
+        const rows = await select(cte,`SELECT ${id} AS id,${label} AS label,${amount||'NULL'} AS cents
+          ${from} AND (${when}) ORDER BY label,id,cents LIMIT ${pageSize+1} OFFSET ${(q.page-1)*pageSize}`)
+        return { area,more:rows.length>pageSize,items:rows.slice(0,pageSize).map(r=>({...r,cents:r.cents===null?null:integer(r.cents)})) }
+      })
     }
     const columns = Object.entries(group.stats).map(([key,{when,amount}]) =>
       `COALESCE(SUM(CASE WHEN ${when} THEN ${amount||1} ELSE 0 END),0) AS \`${key}\``)
-    const [row] = await select(cte,`SELECT ${columns.join(',')} ${from}`)
-    for (const [key,n] of Object.entries(row)) stats[key]=integer(n)
+    const keys = Object.keys(group.stats)
+    const values = await run('stats.'+keys[0],async()=>{
+      const [row] = await select(cte,`SELECT ${columns.join(',')} ${from}`)
+      return keys.map(key=>integer(row[key]))
+    },keys)
+    keys.forEach((key,i)=>{ stats[key]=values?.[i]??null })
   }
+  if (unavailable.includes('gross')) unavailable.push('ticket')
+  if (unavailable.includes('quotes')) unavailable.push('conversion')
   stats.ticket = stats.payments ? Math.round(stats.gross/stats.payments) : null
   stats.conversion = stats.quotes ? Math.round(1000*stats.converted/stats.quotes)/10 : null
   if (!stats.payments || stats.missingFees===stats.payments) stats.fees=null
   if (stats.unclassified || !stats.payments) stats.result=stats.own=null
   const monthly = Date.parse(period.to)-Date.parse(period.from)>90*86400000
-  const series = async (cte,sql) => (await select(cte,sql)).map(({label,...numbers})=>({
+  const series = (group,cte,sql) => run(group,async()=> (await select(cte,sql)).map(({label,...numbers})=>({
     label,...Object.fromEntries(Object.entries(numbers).map(([k,v])=>[k,v===null?null:integer(v)])),
-  }))
-  const cash = await series(sales,`SELECT ${bucket('paid_on',monthly)} AS label,SUM(received) gross,
+  })))
+  const cash = await series('cash',sales,`SELECT ${bucket('paid_on',monthly)} AS label,SUM(received) gross,
     IF(MIN(classified)=1,SUM(operating),NULL) AS operating FROM sales GROUP BY 1 ORDER BY 1`)
-  const byService = await series(sales,'SELECT service_name AS label,SUM(received) AS revenue FROM sales GROUP BY service_name ORDER BY revenue DESC,label LIMIT 10')
-  const methods = await series(sales,"SELECT COALESCE(method,'UNKNOWN') AS label,SUM(received) AS revenue FROM sales GROUP BY 1 ORDER BY revenue DESC")
-  const origins = await series(orderSource,`SELECT origin AS label,COUNT(*) contracts FROM scoped CROSS JOIN criteria f WHERE ${range('created_at')} GROUP BY origin ORDER BY contracts DESC`)
-  const registrationsByTime = await series(registrations,`SELECT ${bucket('created_at',monthly)} AS label,SUM(role='CLIENT') clients,
+  const byService = await series('byService',sales,'SELECT service_name AS label,SUM(received) AS revenue FROM sales GROUP BY service_name ORDER BY revenue DESC,label LIMIT 10')
+  const methods = await series('methods',sales,"SELECT COALESCE(method,'UNKNOWN') AS label,SUM(received) AS revenue FROM sales GROUP BY 1 ORDER BY revenue DESC")
+  const origins = await series('origins',orderSource,`SELECT origin AS label,COUNT(*) contracts FROM scoped CROSS JOIN criteria f WHERE ${range('created_at')} GROUP BY origin ORDER BY contracts DESC`)
+  const registrationsByTime = await series('registrationsByTime',registrations,`SELECT ${bucket('created_at',monthly)} AS label,SUM(role='CLIENT') clients,
     SUM(role='PARTNER') partners,SUM(role='REPRESENTATIVE') agents FROM profiles CROSS JOIN criteria f WHERE ${range('created_at')} GROUP BY 1 ORDER BY 1`)
-  const activity = await series(orderSource,`SELECT ${bucket('dt',monthly)} AS label,SUM(kind=1) contracts,SUM(kind=2) completed
+  const activity = await series('activity',orderSource,`SELECT ${bucket('dt',monthly)} AS label,SUM(kind=1) contracts,SUM(kind=2) completed
     FROM (SELECT created_at dt,1 kind FROM scoped UNION ALL SELECT done_on,2 FROM scoped) d CROSS JOIN criteria f WHERE ${range('dt')} GROUP BY 1 ORDER BY 1`)
   const rankings = {}
   for (const [kind,[id,table,key,name,earnings]] of Object.entries(dimensions)) {
-    rankings[kind] = await series(cohort,`SELECT ${name} AS label,COUNT(b.order_id) AS contracts,
-      SUM(b.revenue) AS revenue,ROUND(100*COUNT(b.order_id)/COUNT(*)) AS conversion,SUM(b.${earnings}) AS earnings
+    // MariaDB 12.3 rejects the bare alias CONVERSION, even when sorted by revenue.
+    rankings[kind] = await series('rankings.'+kind,cohort,`SELECT ${name} AS label,COUNT(b.order_id) AS contracts,
+      SUM(b.revenue) AS revenue,ROUND(100*COUNT(b.order_id)/COUNT(*)) AS \`conversion\`,SUM(b.${earnings}) AS earnings
       FROM cohort b JOIN ${table} ON ${key}=${id} GROUP BY ${key},${name}
-      ORDER BY ${q.sort} DESC,label,${key} LIMIT 10`)
+      ORDER BY \`${q.sort}\` DESC,label,${key} LIMIT 10`)
   }
-  return { environment,period,stats,monthly,cash,byService,methods,origins,registrationsByTime,activity,rankings }
+  return { environment,period,stats,monthly,cash,byService,methods,origins,registrationsByTime,activity,rankings,
+    ...(unavailable.length ? {unavailable,requestId} : {}) }
 }
 
 export function registerBI(app,{databaseRequired,activeAccount,asyncRoute,environment,transaction=withTransaction}) {
@@ -262,7 +303,16 @@ export function registerBI(app,{databaseRequired,activeAccount,asyncRoute,enviro
     }
     let period
     try { period=biPeriod(parsed.data) } catch { return res.status(400).json({error:'FINANCIAL_PERIOD_INVALID'}) }
-    const data = await transaction(db=>readBI(db,parsed.data,period,environment))
-    res.json(data)
+    const requestId = z.string().uuid().safeParse(req.requestId).success ? req.requestId : randomUUID()
+    res.set('X-Request-ID',requestId)
+    try {
+      const data = await transaction(db=>readBI(db,parsed.data,period,environment,requestId))
+      res.json(data)
+    } catch (error) {
+      // Do not forward SQL text, driver messages or bound values to debug middleware.
+      reportFailure(error.biGroup||'transaction',error,requestId)
+      const offline = error.fatal || ['ECONNREFUSED','ETIMEDOUT','PROTOCOL_CONNECTION_LOST','ENOTFOUND','EAI_AGAIN'].includes(error.code)
+      res.status(offline?503:500).json({error:offline?'DATABASE_NOT_READY':'DATABASE_QUERY_FAILED',requestId})
+    }
   }))
 }

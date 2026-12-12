@@ -9,9 +9,10 @@ type Ranking = {label:string;contracts:number;revenue:number;conversion:number;e
 type Report = {
   period: { from:string; to:string }; environment:string; monthly:boolean
   stats: Record<string,number|null>
-  cash: Row[]; byService: {label:string; revenue:number}[]; methods: {label:string; revenue:number}[]
-  origins: {label:string; contracts:number}[]; registrationsByTime: Row[]; activity: Row[]
-  rankings: Record<string,Ranking[]>
+  cash: Row[]|null; byService: {label:string; revenue:number}[]|null; methods: {label:string; revenue:number}[]|null
+  origins: {label:string; contracts:number}[]|null; registrationsByTime: Row[]|null; activity: Row[]|null
+  rankings: Record<string,Ranking[]|null>
+  unavailable?:string[]; requestId?:string
 }
 type Item = { id:string; label:string; cents:number|null }
 type List = { items:Item[]; more:boolean; area:string }
@@ -73,7 +74,8 @@ function Card({title,note,children}:{title:string;note?:string;children:ReactNod
   return <section className="bi-card"><h3>{title}</h3>{note&&<small>{note}</small>}{children}</section>
 }
 
-function Bars<K extends string>({rows,field,currency=false}:{rows:({label:string}&Record<K,number>)[];field:K;currency?:boolean}){
+function Bars<K extends string>({rows,field,currency=false}:{rows:({label:string}&Record<K,number>)[]|null;field:K;currency?:boolean}){
+  if(rows===null)return <p>Gráfico indisponível.</p>
   const max=Math.max(1,...rows.map(r=>Math.abs(r[field])))
   return rows.length?<div className="bi-bars">{rows.map((row,i)=><div key={i}>
     <span>{names[row.label]||row.label}</span><b>{currency?brl(row[field]):row[field]}</b>
@@ -81,7 +83,8 @@ function Bars<K extends string>({rows,field,currency=false}:{rows:({label:string
   </div>)}</div>:<p>Sem registros no período.</p>
 }
 
-function Trend({rows,series,currency=false}:{rows:Row[];series:Record<string,string>;currency?:boolean}){
+function Trend({rows,series,currency=false}:{rows:Row[]|null;series:Record<string,string>;currency?:boolean}){
+  if(rows===null)return <p>Gráfico indisponível.</p>
   if(!rows.length)return <p>Sem registros no período.</p>
   const keys=Object.keys(series)
   const values=rows.flatMap(r=>keys.map(k=>r[k]??0))
@@ -136,9 +139,10 @@ export function AdminBI(){
   const invalid=filters.period==='custom'&&(!filters.from||!filters.to||filters.from>filters.to)
   const {data,failed}=useReport<Report>(invalid?'':query,0,refresh)
   const stats=data?.stats||{}
-  const money=(k:string)=>brl(stats[k])
-  const metricRow=(key:string,monetary=true)=><button type="button" className="bi-row" key={key} onClick={()=>open(key)}>
-    <span>{names[key]}</span><b>{monetary?money(key):stats[key]??'—'}</b><ChevronRight size={14}/></button>
+  const unavailable=(key:string)=>data?.unavailable?.includes(key)
+  const value=(key:string,monetary=true)=>unavailable(key)?'Indisponível':monetary?brl(stats[key]):stats[key]??'—'
+  const metricRow=(key:string,monetary=true)=><button type="button" className="bi-row" key={key} disabled={unavailable(key)} onClick={()=>open(key)}>
+    <span>{names[key]}</span><b>{value(key,monetary)}</b><ChevronRight size={14}/></button>
   const blocks=[
     ['Receita e repasses',['taxes','thirdParty','honoraria','commissions','fees','external']],
     ['Carteiras e saques',['obligations','free','reserved','withdrawn','partnerCredits','repCredits']],
@@ -173,10 +177,11 @@ export function AdminBI(){
         <p>Carteiras e pendências mostram a posição atual. Saldo livre mais reservas compõe a obrigação. Saques pagos e créditos líquidos de reversões seguem a data do lançamento. Carteiras e saques usam apenas os titulares selecionados. Cadastros e falhas de envio abrangem toda a instalação no período.</p>
         <p>Contratações e conclusões usam suas próprias datas. Funil e rankings acompanham os orçamentos emitidos no período até hoje. A modalidade filtra a conversão, pois o orçamento ainda não tem modalidade. Gráficos mostram apenas datas com movimento.</p></details>
       </div>
-      <div className="bi-kpis">{metrics.map(([k,Icon,note])=><button key={k} onClick={()=>open(k)}>
-        <span><Icon size={18}/>{names[k]}<ArrowUpRight size={14}/></span><strong>{money(k)}</strong><small>{note}</small>
+      {!!data.unavailable?.length&&<p role="status" className="bi-warning">Alguns indicadores estão indisponíveis. Atualize o painel para tentar novamente. Referência {data.requestId}</p>}
+      <div className="bi-kpis">{metrics.map(([k,Icon,note])=><button key={k} disabled={unavailable(k)} onClick={()=>open(k)}>
+        <span><Icon size={18}/>{names[k]}<ArrowUpRight size={14}/></span><strong>{value(k)}</strong><small>{unavailable(k)?'Falha na consulta':note}</small>
       </button>)}</div>
-      {!stats.payments&&<p>Nenhum recebimento confirmado no período.</p>}
+      {stats.payments===0&&<p>Nenhum recebimento confirmado no período.</p>}
       {!!stats.unclassified&&<p role="status">Receita e resultado indisponíveis por falta de detalhamento em {stats.unclassified} pagamento(s). Os repasses exibem apenas valores identificados.</p>}
       <div className="bi-pair bi-main">
         <Card title="Fluxo de recebimentos" note={interval+' · valores em reais'}><Trend rows={data.cash} series={{gross:'Entradas',operating:'Resultado operacional'}} currency/></Card>
@@ -186,15 +191,17 @@ export function AdminBI(){
       <div className="bi-trio">{blocks.map(([title,keys])=><Card key={title} title={title}>{keys.map(k=>metricRow(k,!['payments','missingFees','unclassified'].includes(k)))}</Card>)}</div>
       <div className="bi-trio">
         <Card title="Recebimentos por serviço" note="Até 10 maiores entradas"><Bars rows={data.byService} field="revenue" currency/></Card>
-        <Card title="Entradas e obrigações" note="Composição dos recebimentos"><Bars field="value" currency rows={['result','taxes','thirdParty','honoraria','commissions','fees'].filter(k=>stats[k]!=null).map(k=>({label:k,value:stats[k]??0}))}/></Card>
+        <Card title="Entradas e obrigações" note="Composição dos recebimentos"><Bars field="value" currency rows={unavailable('gross')?null:['result','taxes','thirdParty','honoraria','commissions','fees'].filter(k=>stats[k]!=null).map(k=>({label:k,value:stats[k]??0}))}/></Card>
         <Card title="Meios de pagamento" note="Valores confirmados"><Bars rows={data.methods} field="revenue" currency/></Card>
       </div>
       {group('Relacionamento e conversão',Users)}
       <div className="bi-trio">
         <Card title="Clientes e rede">{['partners','newPartners','agents','newAgents','direct','referred'].map(k=>metricRow(k,false))}</Card>
         <Card title="Funil de orçamentos" note="Orçamentos emitidos no período">
-          <button className="bi-rate" onClick={()=>open('conversion')}>{stats.conversion===null?'—':stats.conversion.toLocaleString('pt-BR')+'%'} <span>de conversão</span></button>
-          {['quotes','converted','paidQuotes','doneQuotes'].map(k=><div key={k}>{metricRow(k,false)}<div className="bi-track"><em style={{width:100*(stats[k]||0)/(stats.quotes||1)+'%'}}/></div></div>)}
+          {unavailable('conversion')?<p>Conversão indisponível.</p>:<>
+            <button className="bi-rate" onClick={()=>open('conversion')}>{stats.conversion===null?'—':stats.conversion.toLocaleString('pt-BR')+'%'} <span>de conversão</span></button>
+            {['quotes','converted','paidQuotes','doneQuotes'].map(k=><div key={k}>{metricRow(k,false)}<div className="bi-track"><em style={{width:100*(stats[k]||0)/(stats.quotes||1)+'%'}}/></div></div>)}
+          </>}
         </Card>
         <Card title="Origem das contratações"><Bars rows={data.origins} field="contracts"/>{['contracted','completed'].map(k=>metricRow(k,false))}</Card>
       </div>
@@ -206,7 +213,7 @@ export function AdminBI(){
         {Object.entries({revenue:'Faturamento',contracts:'Serviços',conversion:'Conversão',earnings:'Repasses'}).map(([k,v])=><option key={k} value={k}>{v}</option>)}
       </select></div></div>
       <div className="bi-pair">{Object.entries(data.rankings).map(([kind,rows])=><Card key={kind} title={kind==='partner'?'Parceiros':'Representantes'} note="Top 10 · por orçamento emitido no período">
-        {!rows.length?<p>Sem registros no período.</p>:<table><thead><tr><th>Nome</th><th>Serviços</th><th>Recebido</th><th>Conv.</th><th>{kind==='partner'?'Honorários':'Comissões'}</th></tr></thead>
+        {rows===null?<p>Ranking indisponível.</p>:!rows.length?<p>Sem registros no período.</p>:<table><thead><tr><th>Nome</th><th>Serviços</th><th>Recebido</th><th>Conv.</th><th>{kind==='partner'?'Honorários':'Comissões'}</th></tr></thead>
           <tbody>{rows.map((r,i)=><tr key={i}><td>{r.label}</td><td>{r.contracts}</td><td>{brl(r.revenue)}</td><td>{r.conversion}%</td><td>{brl(r.earnings)}</td></tr>)}</tbody></table>}
       </Card>)}</div>
       {metric&&<Detail metric={metric} query={query} close={()=>open('')}/>}

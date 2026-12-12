@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.18.3 — Compatibilidade do BI com MariaDB
+
+- Branch `fix/0-18-3-admin-bi-mariadb`, base `a97ad59def8b57701fb341cb1394360ad1c903f9`. O alias de conversão nos rankings provocava erro 1064 no MariaDB 12.3.4. [Diagnóstico e reprodução](0.18.2-admin-bi.md).
+- HTTP 200 local para `/api/admin/bi?period=month&sort=revenue` no MariaDB 12.3.4 com 20 tabelas derivadas das migrations até 040 e no MySQL 8.0.46 com esquema mínimo. Dados sintéticos. Uma falha induzida na consulta de carteira preservou os demais resultados nos dois servidores.
+- 911 testes aprovados em 128 arquivos. Typecheck, lint, build e branding guard aprovados. Playwright local em 390, 801, 1024, 1440 e 1920 px, incluindo resposta parcial no desktop. Sem migration ou mudanças financeiras. A requisição original de produção não foi consultada.
+
 ## 0.18.2 — CRM e BI administrativo
 
 - Branch `feature/0-18-2-admin-business-intelligence`, base `abae2ef3e08bca7f0d75aa380b0b3b2483f0c762`. Sem migration ou alteração do motor financeiro.
