@@ -37,6 +37,22 @@ export function isIndexable(path, brand, preset, allowIndexing) {
   return allowIndexing && path !== '/cadastro-parceiro' && resolveSeoPage(path, brand, preset)?.indexable === true
 }
 
+export function renderRobots(publicBaseUrl, allowIndexing) {
+  if (allowIndexing) return `User-agent: *\nAllow: /\nSitemap: ${canonicalUrl(publicBaseUrl, '/sitemap.xml')}\n`
+  const preset = seoPreset(publicBaseUrl)
+  const publicPages = [...Object.keys(routes.pages).filter((path) => isSeoPage(path, preset)), '/parceiros/cadastro']
+  const previewPaths = [
+    ...publicPages.flatMap((path) => [`${path}$`, `${path}?`]),
+    '/media/brand/', '/assets/', '/icons/', '/ref',
+    ...Array.from({ length: 10 }, (_, digit) => `/rep${digit}`),
+  ]
+  return [
+    'User-agent: facebookexternalhit', 'User-agent: Facebot', 'User-agent: WhatsApp',
+    ...previewPaths.map((path) => `Allow: ${path}`), 'Disallow: /', '',
+    'User-agent: *', 'Disallow: /', '',
+  ].join('\n')
+}
+
 export function renderSitemap(brand, publicBaseUrl, allowIndexing) {
   const preset = seoPreset(publicBaseUrl)
   const urls = Object.keys(routes.pages).filter((path) => isIndexable(path, brand, preset, allowIndexing))

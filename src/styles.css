@@ -86,52 +86,6 @@
   .luxury-service-grid { grid-template-columns: 1fr; }
 }
 
-.partner-growth-page { background: #f5f7fb; color: #172033; }
-.partner-growth-header { position: relative; }
-.partner-growth-header img { height: 42px; width: auto; }
-.partner-growth-header nav { display: flex; align-items: center; gap: 24px; }
-.partner-growth-header nav a { font-size: .9rem; font-weight: 700; }
-.partner-growth-hero { background: linear-gradient(115deg, #071a47 0%, #102c73 58%, #1942e8 100%); color: #fff; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .8fr); min-height: 560px; overflow: hidden; }
-.partner-growth-hero-copy { align-self: center; max-width: 700px; padding: 76px clamp(24px, 8vw, 130px); }
-.partner-growth-hero h1 { font-size: clamp(2.7rem, 6vw, 5.8rem); letter-spacing: -.06em; line-height: .98; margin: 18px 0 24px; }
-.partner-growth-hero-copy > p:not(.commercial-eyebrow) { color: #dbe6ff; font-size: 1.2rem; line-height: 1.6; max-width: 640px; }
-.partner-growth-hero-copy small { color: #b9caff; display: block; line-height: 1.5; margin-top: 18px; max-width: 580px; }
-.partner-growth-hero > img { height: 100%; object-fit: cover; width: 100%; }
-.partner-growth-section { margin: 0 auto; max-width: 1180px; padding: 88px 24px; }
-.partner-growth-section h2, .partner-growth-faq h2, .partner-growth-final h2 { font-size: clamp(2rem, 4vw, 3.8rem); letter-spacing: -.06em; line-height: 1; margin: 12px 0 18px; }
-.partner-growth-muted { color: #64748b; line-height: 1.7; max-width: 560px; }
-.partner-models { display: grid; gap: 54px; grid-template-columns: .8fr 1.2fr; }
-.partner-model-grid { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
-.partner-model-grid article, .partner-benefit-grid p, .partner-audience-note { background: #fff; border: 1px solid #dbe4f0; border-radius: 14px; box-shadow: 0 12px 30px rgb(11 18 32 / 6%); padding: 26px; }
-.partner-model-grid svg, .partner-benefit-grid svg, .partner-audience-note svg { color: #1942e8; }
-.partner-model-grid h3 { margin: 24px 0 8px; }
-.partner-model-grid p, .partner-benefit-grid p, .partner-audience-note p { color: #64748b; line-height: 1.6; margin: 0; }
-.partner-growth-section-heading { margin-bottom: 34px; max-width: 760px; }
-.partner-benefit-grid { display: grid; gap: 14px; grid-template-columns: repeat(4, 1fr); }
-.partner-benefit-grid p { align-items: flex-start; display: flex; gap: 12px; }
-.partner-audience { align-items: center; display: grid; gap: 60px; grid-template-columns: 1fr 1fr; }
-.partner-audience-note { align-items: flex-start; display: flex; gap: 16px; }
-.partner-service-grid { display: grid; gap: 18px; grid-template-columns: repeat(3, 1fr); }
-.partner-service-grid article { background: #fff; border: 1px solid #dbe4f0; border-radius: 14px; overflow: hidden; }
-.partner-service-grid img { display: block; height: 180px; object-fit: cover; width: 100%; }
-.partner-service-grid article > div { padding: 22px; }
-.partner-service-grid span { color: #1942e8; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.partner-service-grid h3 { margin: 12px 0 20px; }
-.partner-service-grid a { align-items: center; color: #1942e8; display: inline-flex; font-weight: 800; gap: 7px; }
-.partner-steps { background: #0b1220; color: #fff; max-width: none; padding-left: max(24px, calc((100% - 1132px) / 2)); padding-right: max(24px, calc((100% - 1132px) / 2)); }
-.partner-step-grid { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
-.partner-step-grid div { border-top: 1px solid #334155; padding-top: 18px; }
-.partner-step-grid span { color: #8db0ff; font-family: 'DM Mono', monospace; font-size: .8rem; }
-.partner-step-grid svg { color: #8db0ff; margin-left: 12px; vertical-align: middle; }
-.partner-step-grid p { color: #dbe6ff; line-height: 1.5; }
-.partner-growth-faq { margin: 0 auto; max-width: 900px; padding: 88px 24px; }
-.partner-growth-faq details { border-bottom: 1px solid #dbe4f0; padding: 18px 0; }
-.partner-growth-faq summary { cursor: pointer; font-weight: 800; }
-.partner-growth-faq p { color: #64748b; line-height: 1.6; max-width: 720px; }
-.partner-growth-final { align-items: center; background: #e6edff; display: flex; gap: 30px; justify-content: space-between; padding: 72px max(24px, calc((100% - 1132px) / 2)); }
-@media(max-width:800px){.partner-growth-header nav a:not(.commercial-header-cta){display:none}.partner-growth-hero{grid-template-columns:1fr}.partner-growth-hero > img{height:260px;object-position:center}.partner-models,.partner-audience{grid-template-columns:1fr;gap:28px}.partner-benefit-grid,.partner-step-grid{grid-template-columns:1fr 1fr}.partner-service-grid{grid-template-columns:1fr}.partner-growth-final{align-items:flex-start;flex-direction:column}}
-@media(max-width:520px){.partner-growth-hero-copy{padding:58px 20px}.partner-growth-hero h1{font-size:clamp(2.5rem,12vw,4rem)}.partner-growth-section,.partner-growth-faq{padding:64px 20px}.partner-model-grid,.partner-benefit-grid,.partner-step-grid{grid-template-columns:1fr}.partner-growth-final{padding:56px 20px}.partner-growth-final .commercial-button{width:100%}}
-
 .partner-disclosure-card { background: #fff; border: 1px solid #dbe4f0; border-radius: 14px; box-shadow: 0 12px 30px rgb(11 18 32 / 6%); display: flex; gap: 32px; justify-content: space-between; margin: 20px 0; padding: 28px; }
 .partner-disclosure-card h2 { color: #172033; margin-top: 0; }
 .partner-disclosure-card > div:first-child { flex: 1; }

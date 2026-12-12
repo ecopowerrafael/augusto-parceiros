@@ -58,6 +58,29 @@ describe('orçamentos persistentes', () => {
     expect(hashBudgetToken('token-de-teste-seguro')).toBe(hash)
   })
 
+  it('estimates both partner modes from eligible charges and the live default without changing finance', async () => {
+    const catalog = [{ code: 'COLOR_CHANGE', name: 'Mudança de cor', status: 'ACTIVE', legal_status: 'CONFIRMED', requires_manual_review: 0 }]
+    loadActiveModificationCatalog.mockResolvedValueOnce(catalog)
+    execute.mockImplementation(async (sql, parameters) => {
+      if (sql.includes('FROM commission_settings')) return [[{ model: 'SERVICE_PERCENTAGE', percentage: 25 }]]
+      if (sql.includes('FROM services')) return parameters[0] === 'OTHER_MODIFICATIONS'
+        ? [[{ id: 'other', code: 'OTHER_MODIFICATIONS', name: 'Mudança de cor', version_id: 'v2' }]]
+        : [[]]
+      if (sql.includes('FROM service_billing_items')) {
+        const amount = sql.includes('visible_to_partner') ? 36000 : 24000
+        return [[{ code: 'ADDITIONAL_MODIFICATION', name: 'Regularização', billing_mode: 'REQUIRED', default_amount_cents: amount, amount_status: 'FIXED', charge_nature: 'OWN_SERVICE', payment_mode: 'DOC_MOTOR', include_in_total: 1 }]]
+      }
+      throw new Error(`Unexpected query: ${sql}`)
+    })
+    const { status, body } = await invokeBudgetRoute('GET', '/partner-earnings')
+    expect(status).toBe(200)
+    expect(body.examples).toEqual([
+      { serviceCode: 'OTHER_MODIFICATIONS', serviceName: 'Mudança de cor', scenario: expect.any(String), mode: 'affiliate', commissionCents: 6000 },
+      { serviceCode: 'OTHER_MODIFICATIONS', serviceName: 'Mudança de cor', scenario: expect.any(String), mode: 'commercial', commissionCents: 9000 },
+    ])
+    expect(execute.mock.calls.every(([sql]) => /^SELECT/i.test(sql))).toBe(true)
+  })
+
   it('separates commercial status from technical viability', () => {
     expect(budgetTechnicalStatus({ commercial_available: true })).toBe('COMMERCIAL_READY')
     expect(budgetTechnicalStatus({ commercial_available: false })).toBe('ANALYSIS_REQUIRED')

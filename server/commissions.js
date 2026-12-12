@@ -1,5 +1,20 @@
 export const COMMISSION_MODELS = ['NONE', 'SERVICE_PERCENTAGE', 'HONORARIUM_PERCENTAGE', 'FULL_HONORARIUM', 'FIXED_AMOUNT']
 
+export async function loadPartnerCommission(pool, companyId = null) {
+  let defaultConfig = null
+  try {
+    const [[settings]] = await pool.execute('SELECT default_model AS model, default_percentage AS percentage, default_fixed_amount_cents AS fixedAmountCents, honorarium_only FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
+    defaultConfig = settings || null
+    if (companyId) {
+      const [[override]] = await pool.execute('SELECT model, percentage, fixed_amount_cents AS fixedAmountCents, honorarium_only FROM partner_commission_overrides WHERE partner_company_id = ? LIMIT 1', [companyId])
+      return resolveCommissionConfig(defaultConfig, override)
+    }
+  } catch (error) {
+    if (!['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) throw error
+  }
+  return defaultConfig
+}
+
 export function validateCommissionConfig(config) {
   if (!COMMISSION_MODELS.includes(config.model)) throw new Error('INVALID_COMMISSION_MODEL')
   if (config.model.includes('PERCENTAGE') && (!Number.isFinite(Number(config.percentage)) || Number(config.percentage) < 0 || Number(config.percentage) > 100)) throw new Error('INVALID_COMMISSION_PERCENTAGE')

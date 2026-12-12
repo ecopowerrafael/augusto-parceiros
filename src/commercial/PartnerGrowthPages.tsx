@@ -1,44 +1,209 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, CheckCircle2, ClipboardCheck, Link2, ShieldCheck, Store } from 'lucide-react'
+import { ArrowRight, Calculator, ChevronDown, ClipboardCheck, Headphones, Link2, Monitor, Repeat2, Store, Wallet } from 'lucide-react'
+import { api } from '../auth/api'
 import { BrandLogo } from '../components/BrandLogo'
 import { useBrand } from '../brand/BrandProvider'
+import './PartnerGrowthPages.css'
 
-type CatalogService = { code: string; name: string; slug?: string; short_description?: string | null }
 type PartnerVariant = 'general' | 'desmanches' | 'oficinas' | 'comercios' | 'empreendedores'
+type Mode = 'commercial' | 'affiliate'
+type EarningsExample = { serviceCode: string; serviceName: string; scenario: string; commissionCents: number; mode: Mode }
+type CatalogService = { code: string; name: string }
 
+const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+const formatCents = (cents: number) => money.format(cents / 100)
+const modes = { commercial: 'Parceiro comercial', affiliate: 'Parceiro afiliado' }
 const serviceLinks = [
   { code: 'ENGINE_REGISTRATION', label: 'Cadastro de motor', href: '/cadastro-de-motor', image: '/assets/service-motor.png' },
   { code: 'LOWERED_SUSPENSION', label: 'Regularização de suspensão', href: '/suspensao-rebaixada', image: '/assets/service-suspensao.png' },
   { code: 'OTHER_MODIFICATIONS', label: 'Modificações veiculares', href: '/modificacoes-veiculares', image: '/assets/service-modificados.png' },
 ]
-
-const variants: Record<PartnerVariant, { path: string; title: string; description: string; kicker: string; image: string; audience: string; benefits: string[] }> = {
-  general: { path: '/parceiros', kicker: 'PROGRAMA DE PARCEIROS', title: 'Seus clientes. Seus honorários. Nossa tecnologia.', description: 'Ofereça serviços de documentação veicular aos seus clientes ou ganhe comissões compartilhando seu link de indicação.', image: '/assets/partner.png', audience: 'Para empresas e profissionais que querem ampliar o atendimento com uma jornada digital.', benefits: ['Orçamentos pelo painel ou pelo link personalizado.', 'Acompanhamento dos serviços contratados.', 'Carteira e comissões conforme as condições comerciais vigentes.', 'Atendimento digital sem prometer aprovação automática.'] },
-  desmanches: { path: '/parceiros/desmanches', kicker: 'PARA DESMANCHES E VENDEDORES DE MOTORES', title: 'Você vende motores, mas ainda não oferece a regularização?', description: 'O comprador do motor também precisa cuidar da documentação. Encaminhe essa demanda pelo Doc Motor e amplie a oportunidade de atendimento.', image: '/assets/service-motor.png', audience: 'Desmanches, autopeças e vendedores de motores com procedência lícita.', benefits: ['Agregue regularização à venda do motor.', 'Gere orçamentos pelo painel ou compartilhe seu link.', 'Acompanhe os serviços encaminhados.', 'Receba comissões conforme regras comerciais vigentes.'] },
-  oficinas: { path: '/parceiros/oficinas', kicker: 'PARA OFICINAS E CENTROS AUTOMOTIVOS', title: 'Você modifica o veículo. Nós ajudamos a regularizar a documentação.', description: 'Ofereça uma solução complementar aos clientes da sua oficina, com análise orientativa e acompanhamento digital.', image: '/assets/service-suspensao.png', audience: 'Oficinas mecânicas, centros automotivos, suspensão, rodas, pneus e preparação.', benefits: ['Apresente serviços de motor, suspensão e modificações elegíveis.', 'Consulte o catálogo publicado antes de encaminhar.', 'Acompanhe o relacionamento após a aprovação.', 'Não prometa aprovação quando a análise depender do caso concreto.'] },
-  comercios: { path: '/parceiros/comercios', kicker: 'PARA ESTABELECIMENTOS COMERCIAIS', title: 'Seu comércio pode oferecer muito mais.', description: 'Aproveite sua estrutura e sua carteira de clientes para apresentar serviços de documentação veicular com atendimento digital.', image: '/assets/hero.png', audience: 'Comércios e empresas que desejam oferecer uma nova solução aos próprios clientes.', benefits: ['Atendimento presencial ou encaminhamento pelo celular.', 'Link de indicação personalizado após aprovação.', 'Acompanhamento centralizado dos serviços.', 'Comissões somente conforme serviços elegíveis e concluídos.'] },
-  empreendedores: { path: '/parceiros/empreendedores', kicker: 'PARA AFILIADOS E EMPREENDEDORES', title: 'Transforme suas indicações em oportunidades de renda.', description: 'Compartilhe seu link personalizado do Doc Motor e acompanhe os serviços elegíveis, pagos e concluídos.', image: '/assets/partner.png', audience: 'Pessoas que desejam indicar o Doc Motor, mesmo sem possuir um estabelecimento físico.', benefits: ['Faça seu cadastro e aguarde a aprovação.', 'Obtenha seu link personalizado.', 'Compartilhe com sua rede de contatos.', 'Acompanhe indicações e resultados no painel.'] },
+const variants: Record<PartnerVariant, { audience: string; title: string; description: string; image: string }> = {
+  general: {
+    audience: 'Programa de parceiros',
+    title: 'Transforme seus clientes em novas oportunidades de renda.',
+    description: 'Ofereça serviços de documentação veicular aos seus clientes ou ganhe comissões pelas suas indicações. A equipe acompanha a regularização e você acompanha os resultados.',
+    image: '/assets/partner.png',
+  },
+  desmanches: {
+    audience: 'Para desmanches, autopeças e vendedores de motores',
+    title: 'Da venda do motor à regularização.',
+    description: 'Ajude quem compra motores de procedência lícita a cuidar da documentação. Apresente o serviço junto à venda e acompanhe cada encaminhamento pelo painel.',
+    image: '/assets/service-motor.png',
+  },
+  oficinas: {
+    audience: 'Para oficinas e centros automotivos',
+    title: 'Amplie o atendimento da sua oficina.',
+    description: 'Depois do serviço mecânico, ofereça apoio para regularizar motor, suspensão e outras modificações elegíveis. Sua equipe pode orçar no painel ou indicar pelo link.',
+    image: '/assets/service-suspensao.png',
+  },
+  comercios: {
+    audience: 'Para estabelecimentos comerciais',
+    title: 'Ofereça documentação veicular aos seus clientes.',
+    description: 'Aproveite o atendimento no balcão e pelo celular para apresentar uma nova solução. Faça orçamentos pelo painel ou envie seu link para o cliente começar quando puder.',
+    image: '/assets/hero.png',
+  },
+  empreendedores: {
+    audience: 'Para afiliados e empreendedores',
+    title: 'Ganhe comissões pelas suas indicações.',
+    description: 'Compartilhe seu link com a sua rede, mesmo sem um estabelecimento físico. Veja no painel quais clientes chegaram pela sua indicação e acompanhe os serviços.',
+    image: '/assets/partner.png',
+  },
 }
+const benefits = [
+  { Icon: Repeat2, title: 'Ganhos recorrentes', text: 'Novos serviços elegíveis podem render ganhos enquanto a indicação estiver vinculada.' },
+  { Icon: Wallet, title: 'Carteira digital', text: 'Consulte os créditos, acompanhe o extrato e solicite o saque do saldo disponível.' },
+  { Icon: Link2, title: 'Link exclusivo', text: 'Compartilhe seu link por mensagem, nas redes sociais ou no atendimento.' },
+  { Icon: ClipboardCheck, title: 'Serviços acompanhados', text: 'Veja orçamentos, pedidos e etapas da regularização no painel.' },
+  { Icon: Headphones, title: 'Atendimento humanizado', text: 'Conte com a equipe para orientar o cliente durante o serviço contratado.' },
+  { Icon: Monitor, title: 'Operação digital', text: 'Faça orçamentos e acompanhe serviços pelo celular ou computador.' },
+]
 
-
-function useCatalog() {
-  const [state, setState] = useState<{ loading: boolean; failed: boolean; items: CatalogService[] }>({ loading: true, failed: false, items: [] })
-  useEffect(() => { let active = true; void fetch('/api/services/catalog').then((response) => response.ok ? response.json() as Promise<{ items?: CatalogService[] }> : Promise.reject(new Error('catalog'))).then((body) => { if (active) setState({ loading: false, failed: false, items: body.items || [] }) }).catch(() => { if (active) setState({ loading: false, failed: true, items: [] }) }); return () => { active = false } }, [])
+function usePublicResource<T>(path: string, key: string) {
+  const [state, setState] = useState<{ loading: boolean; failed: boolean; items: T[] }>({ loading: true, failed: false, items: [] })
+  useEffect(() => {
+    const controller = new AbortController()
+    void api(path, { signal: controller.signal }).then((body) => {
+      if (!controller.signal.aborted) setState({ loading: false, failed: false, items: Array.isArray(body[key]) ? body[key] : [] })
+    }).catch(() => {
+      if (!controller.signal.aborted) setState({ loading: false, failed: true, items: [] })
+    })
+    return () => controller.abort()
+  }, [path, key])
   return state
 }
 
 function usePartnerCta() {
-  const [cta, setCta] = useState({ href: '/cadastro-parceiro', label: 'Quero ser parceiro' })
-  useEffect(() => { let active = true; void fetch('/api/auth/me', { credentials: 'include' }).then((response) => response.ok ? response.json() : null).then((body) => { if (active && body?.user?.role === 'PARTNER' && body.user.status === 'ACTIVE') setCta({ href: '/parceiro', label: 'Ir para meu painel' }) }).catch(() => undefined); return () => { active = false } }, [])
-  return cta
+  const [activePartner, setActivePartner] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    void api('/api/auth/me', { signal: controller.signal }).then(({ user }) => {
+      if (!controller.signal.aborted) setActivePartner(user?.role === 'PARTNER' && user.status === 'ACTIVE')
+    }).catch(() => undefined)
+    return () => controller.abort()
+  }, [])
+  return activePartner ? { href: '/parceiro', label: 'Ir para meu painel' } : { href: '/cadastro-parceiro', label: 'Quero ser parceiro' }
+}
+
+function EarningsCalculator({ examples, loading, failed }: { examples: EarningsExample[]; loading: boolean; failed: boolean }) {
+  const [selection, setSelection] = useState({ mode: '', service: '' })
+  const [quantity, setQuantity] = useState('10')
+  const availableModes = (Object.keys(modes) as Mode[]).filter((mode) => examples.some((example) => example.mode === mode))
+  const mode = availableModes.find((item) => item === selection.mode) ?? availableModes[0]
+  const services = examples.filter((example) => example.mode === mode)
+  const selected = services.find((example) => example.serviceCode === selection.service) ?? services[0]
+  const count = Math.min(1000, Math.max(0, Math.trunc(Number(quantity) || 0)))
+  return <section id="calculadora-ganhos" className="partner-program__calculator" aria-labelledby="partner-earnings-title">
+    <div>
+      <Calculator size={27} aria-hidden="true" />
+      <h2 id="partner-earnings-title">Calcule seus ganhos</h2>
+      <p>Escolha uma modalidade e veja quanto serviços pagos e concluídos podem render com a comissão padrão vigente.</p>
+    </div>
+    <div className="partner-program__calculation">
+      {selected && mode ? <>
+        <label>Modalidade<select value={mode} onChange={(event) => setSelection({ mode: event.target.value, service: selected.serviceCode })}>
+          {availableModes.map((item) => <option key={item} value={item}>{modes[item]}</option>)}
+        </select></label>
+        <label>Serviço<select value={selected.serviceCode} onChange={(event) => setSelection({ mode, service: event.target.value })}>
+          {services.map((example) => <option key={example.serviceCode} value={example.serviceCode}>{example.serviceName}</option>)}
+        </select></label>
+        <label>Serviços concluídos por mês<input type="number" min="0" max="1000" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} onBlur={() => setQuantity(String(count))} /></label>
+        <div className="partner-program__estimate">
+          <span>Estimativa mensal</span>
+          <output aria-live="polite">{formatCents(selected.commissionCents * count)}</output>
+          <small>{formatCents(selected.commissionCents)} por serviço · {selected.scenario}.</small>
+        </div>
+        <small>Os valores podem variar conforme o caso e as condições comerciais da parceria.</small>
+      </> : <p role="status">{loading ? 'Consultando as condições comerciais…' : failed ? 'Não foi possível consultar as condições comerciais agora.' : 'Ainda não há exemplos com condições comerciais disponíveis para simulação.'}</p>}
+    </div>
+  </section>
 }
 
 export function PartnerGrowthPage({ variant }: { variant: PartnerVariant }) {
   const { brand } = useBrand()
-  const replaceBrand = (value: string) => value.replaceAll('Doc Motor', brand.siteName)
-  const content = { ...variants[variant], title: replaceBrand(variants[variant].title), description: replaceBrand(variants[variant].description), audience: replaceBrand(variants[variant].audience), benefits: variants[variant].benefits.map(replaceBrand) }
-  const catalog = useCatalog()
-  const partnerCta = usePartnerCta()
-  const available = (code: string) => catalog.items.some((item) => item.code === code)
-  return <div className="commercial-page partner-growth-page"><header className="commercial-header partner-growth-header"><a href="/" aria-label={`${brand.siteName}, início`}><BrandLogo /></a><nav aria-label="Navegação comercial"><a href="/servicos">Serviços</a><a href="/parceiros">Programa de parceiros</a><a href="/login">Minha conta</a><a className="commercial-header-cta" href={partnerCta.href}>{partnerCta.label}</a></nav></header><main><section className="partner-growth-hero"><div className="partner-growth-hero-copy"><p className="commercial-eyebrow">{content.kicker}</p><h1>{content.title}</h1><p>{content.description}</p><div className="commercial-actions"><a className="commercial-button commercial-button-primary" href={partnerCta.href}>{partnerCta.label} <ArrowRight size={17} /></a><a className="commercial-button commercial-button-secondary" href={partnerCta.href === '/parceiro' ? '/parceiro' : '/login?next=%2Fparceiro'}>{partnerCta.href === '/parceiro' ? 'Abrir meu painel' : 'Já sou parceiro'}</a></div><small>Cadastro sujeito à análise e aprovação administrativa. Condições comerciais dependem da configuração vigente.</small></div><img src={content.image} alt="Ambiente e profissionais do segmento automotivo" /></section><section className="partner-growth-section partner-models"><div><p className="commercial-eyebrow">DUAS FORMAS DE ATUAÇÃO</p><h2>Escolha como participar.</h2><p className="partner-growth-muted">O cadastro é o mesmo. O parceiro pode atender clientes pelo painel ou divulgar seu link personalizado.</p></div><div className="partner-model-grid"><article><Store size={24} /><h3>Parceiro comercial</h3><p>Realiza orçamentos pelo painel e encaminha aos clientes.</p></article><article><Link2 size={24} /><h3>Parceiro afiliado</h3><p>Compartilha seu link para que os clientes iniciem seus próprios orçamentos.</p></article></div></section><section className="partner-growth-section"><div className="partner-growth-section-heading"><p className="commercial-eyebrow">BENEFÍCIOS DA PARCERIA</p><h2>Uma operação mais simples para você e seu cliente.</h2></div><div className="partner-benefit-grid">{content.benefits.map((benefit) => <p key={benefit}><CheckCircle2 size={20} />{benefit}</p>)}</div></section><section className="partner-growth-section partner-audience"><div><p className="commercial-eyebrow">PARA QUEM É</p><h2>{content.audience}</h2></div><div className="partner-audience-note"><ShieldCheck size={24} /><p>{brand.siteName} apresenta possibilidades de regularização conforme o catálogo e os dados informados. Nenhum orçamento representa garantia de aprovação pelo Detran.</p></div></section><section className="partner-growth-section"><div className="partner-growth-section-heading"><p className="commercial-eyebrow">SERVIÇOS DISPONÍVEIS</p><h2>Apresente soluções que já fazem parte do catálogo.</h2></div><div className="partner-service-grid">{serviceLinks.map((service) => <article key={service.code}><img src={service.image} alt="" /><div><span>{catalog.loading ? 'Consultando disponibilidade…' : catalog.failed ? 'Não foi possível consultar o catálogo agora.' : available(service.code) ? 'Disponível para orçamento' : 'Atendimento especializado'}</span><h3>{service.label}</h3>{!catalog.loading && !catalog.failed && available(service.code) && <a href={service.href}>Conhecer serviço <ArrowRight size={15} /></a>}</div></article>)}</div></section><section className="partner-growth-section partner-steps"><div className="partner-growth-section-heading"><p className="commercial-eyebrow">COMO FUNCIONA</p><h2>Da indicação ao acompanhamento.</h2></div><div className="partner-step-grid">{['Realize seu cadastro.', 'Aguarde a aprovação administrativa.', variant === 'empreendedores' ? 'Obtenha e compartilhe seu link.' : 'Apresente os serviços aos seus clientes.', 'Acompanhe os resultados no painel.'].map((step, index) => <div key={step}><span>0{index + 1}</span><ClipboardCheck size={20} /><p>{step}</p></div>)}</div></section><section className="partner-growth-faq"><h2>Dúvidas frequentes</h2><details><summary>É preciso ter uma empresa?</summary><p>Depende do modelo de atuação. Afiliados e empreendedores podem indicar sem estabelecimento físico, sempre sujeitos à aprovação cadastral.</p></details><details><summary>A comissão é garantida?</summary><p>Não. Comissões dependem das condições comerciais vigentes, do serviço elegível, do pagamento e da conclusão registrada.</p></details><details><summary>{brand.siteName} garante a regularização?</summary><p>Não. A análise é orientativa e a decisão final depende da documentação, das condições técnicas e do órgão competente.</p></details></section><section className="partner-growth-final"><h2>Pronto para oferecer uma solução mais completa?</h2><a className="commercial-button commercial-button-primary" href={partnerCta.href}>{partnerCta.label} <ArrowRight size={17} /></a></section></main><footer className="commercial-footer"><div><BrandLogo variant="footer" /><p>Plataforma de documentação veicular e apoio comercial.</p></div><div className="commercial-footer-links"><a href="/servicos">Serviços</a><a href="/parceiros">Seja parceiro</a><a href="/termos-de-uso">Termos de uso</a><a href="/politica-de-privacidade">Privacidade</a></div><small>© {new Date().getFullYear()} {brand.siteName}. Informações sujeitas à análise do caso concreto.</small></footer></div>
+  const content = variants[variant]
+  const catalog = usePublicResource<CatalogService>('/api/services/catalog', 'items')
+  const earnings = usePublicResource<EarningsExample>('/api/budgets/partner-earnings', 'examples')
+  const cta = usePartnerCta()
+  const availableServices = serviceLinks.filter((service) => catalog.items.some((item) => item.code === service.code))
+  const steps = [
+    'Envie seu cadastro e aguarde a análise.',
+    variant === 'empreendedores' ? 'Compartilhe seu link de indicação.' : 'Faça um orçamento ou compartilhe seu link de indicação.',
+    'Acompanhe os serviços e seus ganhos pelo painel.',
+  ]
+  const faq = [
+    ['Quanto posso ganhar como parceiro?', <>Os ganhos dependem do serviço e da modalidade. {earnings.items.length > 0 ? <>Veja os valores padrão vigentes na <a href="#calculadora-ganhos">calculadora de ganhos</a>. Condições personalizadas aparecem no painel.</> : 'Consulte as condições comerciais no painel após a aprovação.'}</>],
+    ['Quando minha comissão será liberada?', 'Nas modalidades com crédito em carteira, a comissão é liberada depois que o serviço pago é marcado como concluído. Isso reduz o risco de estornos e chargebacks.'],
+    ['Quanto tempo leva para aprovar meu cadastro?', 'A análise normalmente leva de 1 a 3 dias, conforme a demanda.'],
+    ['Preciso ter uma empresa?', 'Você pode atuar como afiliado ou empreendedor sem um estabelecimento físico. O cadastro aceita CPF ou CNPJ e passa por análise.'],
+    ['Preciso ter experiência com documentação veicular?', 'A plataforma orienta o atendimento e a equipe operacional explica ao cliente quais documentos e etapas são necessários.'],
+    ['Como funciona meu link de indicação?', 'O link identifica sua indicação e permite vincular automaticamente o cliente à sua parceria no cadastro, conforme as regras de atribuição.'],
+    ['Continuo ganhando se meu cliente contratar outro serviço?', 'Sim, quando o cliente ainda estiver atribuído à parceria e o novo serviço for elegível, pago e concluído. Consulte os vínculos e resultados no painel.'],
+    ['Como recebo meus ganhos?', 'Os créditos feitos pela plataforma ficam na carteira digital, com extrato e opção de solicitar saque. No pagamento líquido, você recebe seus honorários diretamente do cliente e paga à plataforma apenas o valor líquido.'],
+    ['Preciso cuidar dos processos no Detran?', 'A equipe executa as etapas incluídas no serviço contratado. Você e seu cliente acompanham o andamento e recebem orientação sobre os documentos necessários.'],
+    ['Posso vender diretamente aos meus clientes?', 'Sim. Pelo painel, você pode gerar orçamentos e enviar um link de pagamento ao cliente ou usar o pagamento líquido, quando disponível.'],
+    ['Quais serviços posso oferecer?', <>{availableServices.length > 0 && <>{availableServices.map((service) => service.label).join(', ')}. </>}Confira a disponibilidade no <a href="/servicos">catálogo publicado</a>.</>],
+  ] as const
+  const action = <a className="partner-program__cta" href={cta.href}>{cta.label}<ArrowRight size={18} aria-hidden="true" /></a>
+  return <div className="commercial-page partner-program">
+    <header className="partner-program__header">
+      <div className="partner-program__container">
+        <a href="/" aria-label={`${brand.siteName}, início`}><BrandLogo /></a>
+        <nav aria-label="Navegação comercial"><a href="/servicos">Serviços</a><a href="/parceiros">Programa de parceiros</a>{cta.href !== '/parceiro' && <a href="/login?next=%2Fparceiro">Entrar</a>}</nav>
+        {action}
+      </div>
+    </header>
+    <main>
+      <section className="partner-program__hero">
+        <div className="partner-program__container">
+          <div>
+            <p className="partner-program__label">{content.audience}</p>
+            <h1>{content.title}</h1>
+            <p className="partner-program__intro">{content.description}</p>
+            <div className="partner-program__actions">{action}<a href="#calculadora-ganhos">Simular ganhos <ArrowRight size={16} aria-hidden="true" /></a></div>
+          </div>
+          <img src={content.image} alt="" />
+        </div>
+      </section>
+      <div className="partner-program__container">
+        <section className="partner-program__section">
+          <h2>Escolha como atender seus clientes</h2>
+          <div className="partner-program__modes">
+            <article><Store size={25} aria-hidden="true" /><div><h3>{modes.commercial}</h3><p>Ofereça serviços diretamente aos seus clientes. Faça orçamentos pelo painel e escolha como encaminhar o pagamento.</p></div></article>
+            <article><Link2 size={25} aria-hidden="true" /><div><h3>{modes.affiliate}</h3><p>Compartilhe seu link exclusivo. O cliente inicia o atendimento e você pode receber comissão pelos serviços elegíveis.</p></div></article>
+          </div>
+        </section>
+        <EarningsCalculator examples={earnings.items} loading={earnings.loading} failed={earnings.failed} />
+        <section className="partner-program__section">
+          <h2>O que você ganha com a parceria</h2>
+          <div className="partner-program__benefits">{benefits.map(({ Icon, title, text }) =>
+            <article key={title}><Icon size={21} aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div></article>,
+          )}</div>
+        </section>
+        <section className="partner-program__section">
+          <h2>Serviços que você pode apresentar</h2>
+          {availableServices.length > 0
+            ? <div className="partner-program__services">{availableServices.map((service) =>
+              <a key={service.code} href={service.href}><img loading="lazy" src={service.image} alt="" /><span>{service.label}<ArrowRight size={17} aria-hidden="true" /></span></a>,
+            )}</div>
+            : <p>{catalog.loading ? 'Consultando o catálogo…' : catalog.failed ? 'O catálogo está temporariamente indisponível.' : 'Confira os serviços publicados no catálogo.'}</p>}
+          <a className="partner-program__text-link" href="/servicos">Ver catálogo completo <ArrowRight size={16} aria-hidden="true" /></a>
+        </section>
+        <section className="partner-program__section">
+          <h2>Como começar</h2>
+          <ol className="partner-program__steps">{steps.map((step, index) => <li key={step}><span aria-hidden="true">{index + 1}</span>{step}</li>)}</ol>
+        </section>
+        <section className="partner-program__section partner-program__faq">
+          <h2>Dúvidas frequentes</h2>
+          <div>{faq.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={19} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>
+        </section>
+        <section className="partner-program__final"><h2>Comece a oferecer documentação veicular</h2>{action}</section>
+      </div>
+    </main>
+    <footer className="commercial-footer">
+      <div><BrandLogo variant="footer" /><p>Plataforma de documentação veicular e apoio comercial.</p></div>
+      <div className="commercial-footer-links"><a href="/servicos">Serviços</a><a href="/termos-de-uso">Termos de uso</a><a href="/politica-de-privacidade">Privacidade</a></div>
+      <small>© {new Date().getFullYear()} {brand.siteName}. Informações sujeitas à análise do caso concreto.</small>
+    </footer>
+  </div>
 }

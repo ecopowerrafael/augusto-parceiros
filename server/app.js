@@ -31,8 +31,8 @@ import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocument
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import { associateReferralVisitor, ensurePartnerReferral, newReferralVisitor, readReferralVisitor, recordReferralVisit, REFERRAL_COOKIE, REFERRAL_VISITOR_MAX_AGE_SECONDS } from './referrals.js'
 import { createBrandConfigRouter, DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
-import { buildPublicManifest } from './public-manifest.js'
-import { canonicalUrl, escapeHtml, isAppPage, isIndexable, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
+import { buildPublicManifest, inspectPublicBrandImage } from './public-manifest.js'
+import { canonicalUrl, escapeHtml, isAppPage, isIndexable, renderRobots, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
 import seoRoutes from '../shared/seo-routes.json' with { type: 'json' }
 import {
   assertSameOrigin,
@@ -121,9 +121,7 @@ app.get('/api/legal/:kind', asyncRoute(async (request, response) => {
 app.get('/api/robots-diagnostic', requireRole('ADMINISTRATOR'), (_request, response) => response.json({ indexingAllowed: config.allowIndexing }))
 
 app.get('/robots.txt', (_request, response) => {
-  response.set('Cache-Control', 'no-cache').type('text/plain').send(config.allowIndexing
-    ? `User-agent: *\nAllow: /\nSitemap: ${canonicalUrl(config.publicBaseUrl, '/sitemap.xml')}\n`
-    : 'User-agent: *\nDisallow: /\n')
+  response.set('Cache-Control', 'no-cache').type('text/plain').send(renderRobots(config.publicBaseUrl, config.allowIndexing))
 })
 app.get('/sitemap.xml', asyncRoute(async (_request, response) => {
   const brand = config.allowIndexing ? await readPublishedBrandConfig() : DEFAULT_BRAND_CONFIG
@@ -873,34 +871,45 @@ const publicPartnerMetadata = (brand) => ({
   '/cadastro-parceiro': { title: `Cadastro de parceiros | ${brand.siteName}`, description: 'Conheça o programa e envie seu cadastro para análise.', image: '/assets/partner.png' },
 })
 
-function metadataImageType(pathname) {
-  if (/\.jpe?g(?:$|\?)/i.test(pathname)) return 'image/jpeg'
-  if (/\.webp(?:$|\?)/i.test(pathname)) return 'image/webp'
-  return 'image/png'
+async function socialImageMetadata(brand, pageMetadata, readImage) {
+  const candidates = new Set([brand.socialImage, pageMetadata?.image, brand.logoPrimary, '/icons/icon-512x512.png'])
+  for (const src of candidates) {
+    if (!src) continue
+    const image = await readImage(src)
+    if (image && ['image/png', 'image/jpeg'].includes(image.type)) return image
+  }
+  return null
 }
 
-export function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_CONFIG, publicBaseUrl = config.publicBaseUrl) {
+export async function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_CONFIG, publicBaseUrl = config.publicBaseUrl, readImage = (src) => inspectPublicBrandImage(src, dist)) {
   const seo = resolveSeoPage(request.path, brand, seoPreset(publicBaseUrl))
   const pageMetadata = publicPartnerMetadata(brand)[request.path]
   const title = seo?.title || (request.path === '/' ? brand.seo.title : `${seoRoutes.pages[request.path]} | ${brand.siteName}`)
   const description = seo?.description || brand.seo.description
-  const imagePath = brand.socialImage || pageMetadata?.image || brand.logoPrimary || '/icons/icon-512x512.png'
   const landingPage = seoRoutes.landingPages.includes(request.path) || request.path === '/guias'
   const values = {
     title: landingPage ? title : pageMetadata?.title || brand.seo.shareTitle || title,
     description: landingPage ? description : pageMetadata?.description || brand.seo.shareDescription || description,
-    image: canonicalUrl(publicBaseUrl, imagePath),
     url: canonicalUrl(publicBaseUrl, request.path),
     siteName: brand.siteName,
   }
-  const withoutDynamicTags = html.replace(/<title>[^<]*<\/title>|<meta name="description"[^>]*>\s*|<meta property="og:[^"]+"[^>]*>\s*|<meta name="twitter:[^"]+"[^>]*>\s*|<link rel="canonical"[^>]*>\s*/gi, '')
+  const withoutDynamicTags = html.replace(/<title>[^<]*<\/title>|<meta\s+[^>]*\b(?:name|property)=(?:"(?:description|og:[^"]+|twitter:[^"]+)"|'(?:description|og:[^']+|twitter:[^']+)')[^>]*>\s*|<link\s+[^>]*\brel=(?:"canonical"|'canonical')[^>]*>\s*/gi, '')
   const seoTags = `<title>${escapeHtml(title)}</title>\n<meta name="description" content="${escapeHtml(description)}" />`
   if (!seo) {
     const appTitle = isAppPage(request.path) ? brand.siteName : `Página não encontrada | ${brand.siteName}`
     return withoutDynamicTags.replace('</head>', () => `<title>${escapeHtml(appTitle)}</title>\n</head>`)
   }
-  const imageType = metadataImageType(imagePath)
-  const tags = `<meta property="og:title" content="${escapeHtml(values.title)}" />\n<meta property="og:description" content="${escapeHtml(values.description)}" />\n<meta property="og:type" content="website" />\n<meta property="og:locale" content="pt_BR" />\n<meta property="og:site_name" content="${escapeHtml(values.siteName)}" />\n<meta property="og:image" content="${escapeHtml(values.image)}" />\n<meta property="og:image:secure_url" content="${escapeHtml(values.image)}" />\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />\n<meta property="og:image:type" content="${imageType}" />\n<meta property="og:url" content="${escapeHtml(values.url)}" />\n<meta name="twitter:card" content="summary_large_image" />\n<meta name="twitter:title" content="${escapeHtml(values.title)}" />\n<meta name="twitter:description" content="${escapeHtml(values.description)}" />\n<meta name="twitter:image" content="${escapeHtml(values.image)}" />\n<link rel="canonical" href="${escapeHtml(values.url)}" />`
+  const image = await socialImageMetadata(brand, pageMetadata, readImage)
+  const imageUrl = image && escapeHtml(canonicalUrl(publicBaseUrl, image.src))
+  const imageTags = image ? [
+    `<meta property="og:image" content="${imageUrl}" />`,
+    `<meta property="og:image:secure_url" content="${imageUrl}" />`,
+    `<meta property="og:image:type" content="${image.type}" />`,
+    `<meta property="og:image:width" content="${image.width}" />`,
+    `<meta property="og:image:height" content="${image.height}" />`,
+  ].join('\n') + '\n' : ''
+  const twitterImage = image ? `<meta name="twitter:image" content="${imageUrl}" />\n` : ''
+  const tags = `<meta property="og:title" content="${escapeHtml(values.title)}" />\n<meta property="og:description" content="${escapeHtml(values.description)}" />\n<meta property="og:type" content="website" />\n<meta property="og:locale" content="pt_BR" />\n<meta property="og:site_name" content="${escapeHtml(values.siteName)}" />\n${imageTags}<meta property="og:url" content="${escapeHtml(values.url)}" />\n<meta name="twitter:card" content="summary_large_image" />\n<meta name="twitter:title" content="${escapeHtml(values.title)}" />\n<meta name="twitter:description" content="${escapeHtml(values.description)}" />\n${twitterImage}<link rel="canonical" href="${escapeHtml(values.url)}" />`
   const structuredData = renderStructuredData(request.path, brand, publicBaseUrl, description)
   return withoutDynamicTags.replace('</head>', () => `${seoTags}\n${tags}\n<script type="application/ld+json">${structuredData}</script>\n</head>`)
 }
@@ -918,7 +927,7 @@ app.get('*', asyncRoute(async (request, response, next) => {
     const robots = isIndexable(requestPath, brand, installationSeo.preset, config.allowIndexing) ? 'index, follow' : 'noindex, nofollow'
     const runtimeConfig = JSON.stringify({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing, brand, seo: installationSeo, notFound: !found }).replace(/</g, '\\u003c')
     response.status(found ? 200 : 404).set('X-Robots-Tag', robots).set('Cache-Control', 'no-store').type('html').send(
-      renderPublicMetadata(html, route, brand, config.publicBaseUrl)
+      (await renderPublicMetadata(html, route, brand, config.publicBaseUrl))
         .replace('</head>', () => `<meta name="robots" content="${robots}" />\n</head>`)
         .replace('</body>', () => `<script>window.__DOC_MOTOR_CONFIG__=${runtimeConfig}</script></body>`)
     )

@@ -4,6 +4,8 @@
 
 - Os dois endereços do manifesto usam a marca publicada no Node.js. O build deixa de incluir a cópia estática legada que a hospedagem podia servir no lugar da rota dinâmica.
 - Mantém a identidade das PWAs existentes na raiz do domínio e declara as dimensões e o formato dos ícones personalizados.
+- O Open Graph informa o tipo e as dimensões do arquivo disponível, com fallback para imagens válidas. O robots.txt permite prévias sociais nas páginas públicas e mantém o bloqueio geral quando a indexação está desativada.
+- A página de parceiros e suas quatro variantes ganham layout compacto, FAQ ampliada e estimativa de ganhos por modalidade com regras e valores do catálogo publicado.
 
 ## 0.16.15 — Open Graph multimarca
 

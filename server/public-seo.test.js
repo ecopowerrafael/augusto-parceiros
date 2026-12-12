@@ -1,10 +1,15 @@
 /* global fetch */
 import fs from 'node:fs/promises'
+import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { normalizeBrandConfig } from './brand-config.js'
-import { isIndexable, renderSitemap, resolveSeoPage } from './public-seo.js'
+import { isIndexable, renderRobots, renderSitemap, resolveSeoPage } from './public-seo.js'
 
 const { origin } = vi.hoisted(() => ({ origin: 'https://despachante.autos' }))
+vi.mock('./brand-config.js', async (original) => ({
+  ...await original(),
+  resolveBrandAssetTarget: async (filename) => filename === 'exemplo.png' ? path.resolve('public/icons/icon-512x512.png') : null,
+}))
 vi.mock('./config.js', async (original) => {
   const { config, ...rest } = await original()
   return { ...rest, config: { ...config, publicBaseUrl: origin, allowIndexing: true } }
@@ -29,6 +34,18 @@ vi.mock('./database.js', async (original) => {
 })
 
 describe('política de SEO por instalação', () => {
+  it('permite prévias sociais em rotas públicas sem liberar rastreamento genérico ou páginas privadas', () => {
+    const [social, defaults] = renderRobots(origin, false).trim().split('\n\n')
+    expect(social).toContain('User-agent: WhatsApp')
+    expect(social).toContain('Allow: /parceiros$')
+    expect(social).toContain('Allow: /cadastro-parceiro?')
+    expect(social).toContain('Allow: /media/brand/')
+    expect(social).toContain('Allow: /rep1')
+    expect(social).toContain('Allow: /ref')
+    expect(social).toContain('Disallow: /')
+    expect(social).not.toMatch(/Allow: \/(?:admin|api|cliente|representante)/)
+    expect(defaults).toBe('User-agent: *\nDisallow: /')
+  })
   it('valida o JSON, restringe rotas e respeita a chave global', () => {
     const brand = normalizeBrandConfig({ seo: { pages: {
       '/': { title: '  Título publicado  ', indexable: true, h1: 'Conflito', subtitle: 'Conflito', body: 'Conflito', faq: [{ question: 'Q?', answer: 'R.' }] },
@@ -81,6 +98,8 @@ describe('SEO no servidor HTTP com o build de produção', () => {
     expect(html).toContain('<title>Home comercial publicada</title>')
     expect(html).toContain('<link rel="canonical" href="https://despachante.autos/"')
     expect(html).toContain('<meta property="og:image" content="https://despachante.autos/media/brand/exemplo.png"')
+    expect(html).toContain('<meta property="og:image:width" content="512"')
+    expect(html).toContain('<meta property="og:image:height" content="512"')
     expect(html).toContain('<div id="root"></div>')
     expect(html).not.toContain('<h1')
     expect(html).not.toContain('Seu despachante veicular online')

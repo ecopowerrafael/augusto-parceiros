@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PartnerGrowthPage } from './PartnerGrowthPages'
 import { BrandProvider, DEFAULT_BRAND } from '../brand/BrandProvider'
@@ -10,26 +10,26 @@ describe('captação comercial de parceiros', () => {
   it('mantém páginas segmentadas com CTAs reais e catálogo publicado', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input).includes('/api/auth/me') ? new Response(JSON.stringify({ user: null }), { status: 200 }) : new Response(JSON.stringify({ items: [{ code: 'ENGINE_REGISTRATION' }, { code: 'OTHER_MODIFICATIONS' }] }), { status: 200 }))
     render(<PartnerGrowthPage variant="oficinas" />)
-    expect(screen.getByRole('heading', { name: /Você modifica o veículo/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Amplie o atendimento da sua oficina/ })).toBeTruthy()
     expect(screen.getAllByRole('link', { name: /Quero ser parceiro/ })[0].getAttribute('href')).toBe('/cadastro-parceiro')
-    await waitFor(() => expect(screen.getAllByText('Disponível para orçamento').length).toBeGreaterThan(0))
-    expect(screen.getAllByText('Atendimento especializado').length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /Conhecer serviço/ })[0].getAttribute('href')).toBe('/cadastro-de-motor')
+    const service = await screen.findByRole('link', { name: 'Cadastro de motor' })
+    expect(service.getAttribute('href')).toBe('/cadastro-de-motor')
+    expect(screen.queryByRole('link', { name: 'Regularização de suspensão' })).toBeNull()
   })
 
-  it('expõe conteúdo específico para afiliados sem prometer renda garantida', () => {
+  it('expõe conteúdo específico para afiliados e as condições para ganhos recorrentes', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input).includes('/api/auth/me') ? new Response(JSON.stringify({ user: null }), { status: 200 }) : new Response(JSON.stringify({ items: [] }), { status: 200 }))
     render(<PartnerGrowthPage variant="empreendedores" />)
-    expect(screen.getByText(/sem estabelecimento físico/)).toBeTruthy()
-    expect(screen.getByText(/Comissões dependem das condições comerciais/)).toBeTruthy()
-    expect(screen.queryByText(/renda garantida/i)).toBeNull()
+    expect(screen.getByText(/mesmo sem um estabelecimento físico/)).toBeTruthy()
+    expect(screen.getByText(/cliente ainda estiver atribuído/)).toBeTruthy()
+    await screen.findByText('Ainda não há exemplos com condições comerciais disponíveis para simulação.')
   })
 
   it('diferencia falha de catálogo de catálogo sem serviços publicados', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => String(input).includes('/api/auth/me') ? new Response(JSON.stringify({ user: null }), { status: 200 }) : Promise.reject(new Error('offline')))
     render(<PartnerGrowthPage variant="desmanches" />)
-    await waitFor(() => expect(screen.getAllByText('Não foi possível consultar o catálogo agora.')).toHaveLength(3))
-    expect(screen.queryByText('Atendimento especializado')).toBeNull()
+    await screen.findByText('O catálogo está temporariamente indisponível.')
+    expect(screen.getByRole('link', { name: 'Ver catálogo completo' }).getAttribute('href')).toBe('/servicos')
   })
 
   it('leva parceiro ativo ao painel em vez de exibir cadastro novamente', async () => {
@@ -38,13 +38,28 @@ describe('captação comercial de parceiros', () => {
     await waitFor(() => expect(screen.getAllByRole('link', { name: /Ir para meu painel/ })[0].getAttribute('href')).toBe('/parceiro'))
   })
 
-  it('usa logo e textos da marca publicada na página de parceiros', () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+  it('usa logo e textos da marca publicada na página de parceiros', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ items: [] }))
     const brand = { ...DEFAULT_BRAND, siteName: 'Despachante.Autos', shortName: 'Despachante.Autos', contact: { ...DEFAULT_BRAND.contact, companyName: 'Despachante.Autos' } }
     render(<BrandProvider initialBrand={brand}><PartnerGrowthPage variant="general" /></BrandProvider>)
     expect(screen.getAllByRole('img', { name: 'Despachante.Autos' })[0].getAttribute('src')).toBe(brand.logoPrimary)
-    expect(screen.getByText(/Despachante\.Autos apresenta possibilidades/)).toBeTruthy()
-    expect(screen.getByText(/Despachante\.Autos garante a regularização/)).toBeTruthy()
-    expect(screen.queryByText(/Doc Motor apresenta possibilidades/)).toBeNull()
+    expect(screen.getByText(/© .* Despachante\.Autos/)).toBeTruthy()
+    expect(screen.queryByText(/© .* Doc Motor/)).toBeNull()
+    await screen.findByText('Ainda não há exemplos com condições comerciais disponíveis para simulação.')
+  })
+
+  it('recalcula quantidade e modalidade com os valores recebidos e mantém as onze perguntas', async () => {
+    const service = { serviceCode: 'ENGINE_REGISTRATION', serviceName: 'Cadastro de motor', scenario: 'Automóvel em SP' }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => Response.json(String(input).includes('partner-earnings')
+      ? { examples: [{ ...service, mode: 'commercial', commissionCents: 12500 }, { ...service, mode: 'affiliate', commissionCents: 7500 }] }
+      : { items: [] }))
+    render(<PartnerGrowthPage variant="general" />)
+    const mode = await screen.findByLabelText('Modalidade')
+    expect(screen.getByRole('status').textContent).toMatch(/1\.250,00/)
+    fireEvent.change(screen.getByLabelText('Serviços concluídos por mês'), { target: { value: '3' } })
+    expect(screen.getByRole('status').textContent).toMatch(/375,00/)
+    fireEvent.change(mode, { target: { value: 'affiliate' } })
+    expect(screen.getByRole('status').textContent).toMatch(/225,00/)
+    expect(document.querySelectorAll('details')).toHaveLength(11)
   })
 })

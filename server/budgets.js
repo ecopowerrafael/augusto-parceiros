@@ -4,10 +4,12 @@ import { z } from 'zod'
 import { getDatabasePool, withTransaction } from './database.js'
 import { consumeRateLimit, requireAuth, requireCsrf, requireRole, writeAudit, writeAuditWithExecutor } from './auth.js'
 import { loadActiveModificationCatalog, loadEditor, simulateLoadedService } from './services.js'
+import { evaluateMotor } from './motor-flow.js'
+import { evaluateSuspension } from './suspension-flow.js'
 import { evaluateModifications } from './modifications-flow.js'
 import { HYBRID_SERVICES, isCommercialBillingReady } from './commercial-config.js'
 import { simulationRequestSchema } from './service-config.js'
-import { buildCommissionSnapshot } from './commissions.js'
+import { buildCommissionSnapshot, evaluateCommission, loadPartnerCommission } from './commissions.js'
 import { currentReferralAttribution, readReferralVisitor } from './referrals.js'
 
 const publicBudgetSchema = z.object({
@@ -33,7 +35,7 @@ const jsonParse = (value, fallback = null) => {
   try { return JSON.parse(value) } catch { return fallback }
 }
 
-async function loadPublicVersion(pool, serviceCode, role = 'PUBLIC') {
+async function loadPublishedBudgetService(pool, serviceCode, role) {
   const availability = role === 'PARTNER' ? 's.available_to_partner = 1' : role === 'ADMINISTRATOR' ? '1 = 1' : 's.available_to_client = 1'
   const [[service]] = await pool.execute(`SELECT s.id, s.code, s.name, s.slug, s.short_description, s.detailed_description, v.id AS version_id
     FROM services s JOIN service_versions v ON v.service_id = s.id
@@ -47,8 +49,13 @@ async function loadPublicVersion(pool, serviceCode, role = 'PUBLIC') {
   const spec = HYBRID_SERVICES.find((item) => item.code === service.code)
   const commercialReady = !spec || isCommercialBillingReady(spec, billing, new Date(), role === 'PARTNER' ? 'partner' : 'client')
   if (!commercialReady && service.code !== 'OTHER_MODIFICATIONS') return null
-  const editor = await loadEditor(service.version_id)
-  return { service, editor, billing, commercialReady }
+  return { service, billing, commercialReady }
+}
+
+async function loadPublicVersion(pool, serviceCode, role = 'PUBLIC') {
+  const published = await loadPublishedBudgetService(pool, serviceCode, role)
+  if (!published) return null
+  return { ...published, editor: await loadEditor(published.service.version_id) }
 }
 
 export function simulateBudgetService({ serviceCode, loaded, answers, modificationCatalog }) {
@@ -66,6 +73,66 @@ export function simulateBudgetService({ serviceCode, loaded, answers, modificati
     return { version: loaded.editor.version?.version_number || 1, result }
   }
   return simulateLoadedService({ ...loaded.editor, modificationCatalog }, { answers, fixtureContext: {} })
+}
+
+const exampleVehicle = { 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.state': 'SP' }
+const earningsScenarios = [
+  {
+    serviceCode: 'ENGINE_REGISTRATION',
+    evaluate: evaluateMotor,
+    scenario: 'Automóvel em SP, motor equivalente com nota fiscal',
+    answers: {
+      ...exampleVehicle, 'vehicle_target.power_cv': 100, 'vehicle_target.engine_cc': 1600, 'vehicle_target.fuel': 'FLEX',
+      'engine.has_invoice': 'YES', 'engine.identification_mode': 'MANUAL',
+      'vehicle_donor.power_cv': 100, 'vehicle_donor.engine_cc': 1600, 'vehicle_donor.fuel': 'FLEX',
+    },
+  },
+  {
+    serviceCode: 'LOWERED_SUSPENSION',
+    evaluate: evaluateSuspension,
+    scenario: 'Automóvel em SP, rebaixamento fixo instalado com notas fiscais',
+    answers: {
+      ...exampleVehicle, 'suspension.change_type': 'LOWERING', 'suspension.type': 'FIXED', 'suspension.already_done': 'YES',
+      'suspension.compliance': 'YES', 'suspension.parts_invoice': 'YES', 'suspension.installation_invoice': 'YES',
+      'wheels.include': 'NO', 'modifications.include': 'NO',
+    },
+  },
+  {
+    serviceCode: 'OTHER_MODIFICATIONS',
+    evaluate: evaluateModifications,
+    scenario: 'Automóvel em SP, mudança de cor por pintura',
+    answers: {
+      ...exampleVehicle, 'modifications.additional': [{
+        code: 'COLOR_CHANGE', description: 'Mudança de cor', compliance: 'YES',
+        details: { change_type: 'PAINTING', current_color: 'BLACK', new_color: 'WHITE', predominant_change: 'YES', coverage: 'YES', already_done: 'NO', prior_authorization: 'YES' },
+      }],
+    },
+  },
+]
+const commissionCharges = (result) => (result.items || []).map((item) => ({ amountCents: item.total_cents, chargeNature: item.charge_nature, isPublicFee: item.is_public_fee }))
+
+async function loadEarningsExamples(pool) {
+  const settings = await loadPartnerCommission(pool)
+  if (!settings) return []
+  const modificationCatalog = await loadActiveModificationCatalog(pool).catch((error) => error.code === 'ER_NO_SUCH_TABLE' ? [] : Promise.reject(error))
+  const examples = []
+  for (const { serviceCode, scenario, answers, evaluate } of earningsScenarios) {
+    const publicVersion = await loadPublishedBudgetService(pool, serviceCode, 'PUBLIC')
+    if (!publicVersion) continue
+    const partnerVersion = await loadPublishedBudgetService(pool, serviceCode, 'PARTNER')
+    for (const [mode, loaded] of [['affiliate', publicVersion], ['commercial', partnerVersion]]) {
+      if (!loaded?.commercialReady) continue
+      try {
+        const result = evaluate({ answers: canonicalBudgetAnswers(serviceCode, answers), billingItems: loaded.billing, modificationCatalog })
+        if (!result.commercial_available || !Number.isSafeInteger(result.total_cents)) continue
+        const { commissionCents } = evaluateCommission(settings, commissionCharges(result))
+        examples.push({ serviceCode, serviceName: loaded.service.name, mode, scenario, commissionCents })
+      } catch (error) {
+        if (!['INVALID_SIMULATION_INPUT', 'INVALID_SERVICE_CONFIGURATION', 'UNDEFINED_CHARGE_AMOUNT', 'COMMISSION_EXCEEDS_BALANCE'].includes(error.code || error.message)) throw error
+      }
+    }
+  }
+  return examples
 }
 
 async function loadBudgetSettings(pool) {
@@ -179,12 +246,7 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
     if (attribution) { companyId = attribution.partnerCompanyId; commercialOrigin = 'AFFILIATE_REFERRAL' }
   }
   const representativeCommission = await representativeCommissionForPartner(pool, companyId, serviceCode)
-  let commissionSnapshot = null
-  try {
-    const [[globalCommission]] = await pool.execute('SELECT default_model AS model, default_percentage AS percentage, default_fixed_amount_cents AS fixedAmountCents, honorarium_only FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
-    commissionSnapshot = globalCommission || null
-    if (companyId) { const [[override]] = await pool.execute('SELECT model, percentage, fixed_amount_cents AS fixedAmountCents, honorarium_only FROM partner_commission_overrides WHERE partner_company_id = ? LIMIT 1', [companyId]); if (override?.model) commissionSnapshot = override }
-  } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) throw error }
+  let commissionSnapshot = await loadPartnerCommission(pool, companyId)
   const budgetId = id()
   const commercialNumber = await withTransaction(async (connection) => {
     const [[sequence]] = await connection.execute('SELECT next_number FROM budget_sequences WHERE id = 1 FOR UPDATE')
@@ -194,7 +256,7 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
     const formatted = `DM-${now.getUTCFullYear()}-${String(number).padStart(6, '0')}`
     const pricing = { items: result.display_items || result.items || [], total_cents: result.total_cents, currency: 'BRL' }
     if (commissionSnapshot) {
-      commissionSnapshot = buildCommissionSnapshot(commissionSnapshot, (result.items || []).map((item) => ({ amountCents: item.total_cents, chargeNature: item.charge_nature, isPublicFee: item.is_public_fee })), { beneficiaryCompanyId: companyId, origin: commercialOrigin })
+      commissionSnapshot = buildCommissionSnapshot(commissionSnapshot, commissionCharges(result), { beneficiaryCompanyId: companyId, origin: commercialOrigin })
       commissionSnapshot.representative = representativeCommission && representativeCommission.enabled ? representativeCommission : null
     }
     await connection.execute(`INSERT INTO budgets
@@ -296,6 +358,11 @@ async function findAuthorizedBudget(pool, user, budgetId) {
 export function createBudgetRouter({ databaseRequired }) {
   const router = express.Router()
   router.use(databaseRequired)
+  router.get('/partner-earnings', asyncRoute(async (request, response) => {
+    response.setHeader('Cache-Control', 'no-store')
+    if (!(await consumeRateLimit(`public-partner-earnings:ip:${request.ip}`, 60, 900))) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
+    response.json({ examples: await loadEarningsExamples(getDatabasePool()) })
+  }))
   const csrfWhenAuthenticated = (request, response, next) => request.auth ? requireCsrf(request, response, next) : next()
   router.post('/public', csrfWhenAuthenticated, asyncRoute(async (request, response) => {
     const parsed = publicBudgetSchema.safeParse(request.body || {})

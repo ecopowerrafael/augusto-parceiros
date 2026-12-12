@@ -4,7 +4,7 @@ import { DEFAULT_BRAND_CONFIG, resolveBrandAssetTarget } from './brand-config.js
 
 const mimeTypes = new Map([['png', 'image/png'], ['jpg', 'image/jpeg'], ['webp', 'image/webp']])
 
-async function readIcon(src, purpose, dist) {
+export async function inspectPublicBrandImage(src, dist) {
   if (!src) return null
   const filename = /^\/media\/brand\/([A-Za-z0-9._-]+)$/.exec(src)?.[1]
   try {
@@ -12,11 +12,16 @@ async function readIcon(src, purpose, dist) {
     if (!target || (!filename && !target.startsWith(dist + path.sep))) return null
     const { width, height, type } = await imageSizeFromFile(target)
     if (!mimeTypes.has(type) || !width || !height) return null
-    return { src, sizes: `${width}x${height}`, type: mimeTypes.get(type), purpose }
+    return { src, width, height, type: mimeTypes.get(type) }
   } catch {
-    // A missing, unreadable or invalid optional icon cannot prevent manifest updates.
+    // An unavailable image cannot prevent a manifest or HTML response.
     return null
   }
+}
+
+async function readIcon(src, purpose, dist) {
+  const image = await inspectPublicBrandImage(src, dist)
+  return image && { src, sizes: `${image.width}x${image.height}`, type: image.type, purpose }
 }
 
 export async function buildPublicManifest(brand, version, dist) {
