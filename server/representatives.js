@@ -63,6 +63,17 @@ export function createRepresentativeRouter({ databaseRequired }) {
       (SELECT COUNT(*) FROM service_orders o WHERE o.partner_company_id = c.id AND o.operational_status = 'COMPLETED') AS completed_services
       FROM partner_companies c JOIN representative_partner_links l ON l.partner_company_id = c.id
       WHERE l.representative_user_id = ? AND l.status = 'ACTIVE' ORDER BY c.created_at DESC`, [request.auth.user.id])
+    let directClients = []; let directStats = { clients: 0, services: 0, completedServices: 0 }
+    try {
+      const [rows] = await pool.execute(`SELECT r.client_user_id AS id, CONCAT(LEFT(u.name, 1), '***') AS display_name, r.first_indication_at AS indicated_at,
+        COUNT(DISTINCT o.id) AS services, COUNT(DISTINCT CASE WHEN o.operational_status = 'COMPLETED' THEN o.id END) AS completed_services
+        FROM representative_client_referrals r JOIN users u ON u.id = r.client_user_id
+        LEFT JOIN service_orders o ON o.client_user_id = r.client_user_id
+        WHERE r.representative_user_id = ? AND r.client_user_id IS NOT NULL
+        GROUP BY r.client_user_id, u.name, r.first_indication_at ORDER BY r.first_indication_at DESC LIMIT 100`, [request.auth.user.id])
+      directClients = rows
+      directStats = { clients: rows.length, services: rows.reduce((total, row) => total + Number(row.services || 0), 0), completedServices: rows.reduce((total, row) => total + Number(row.completed_services || 0), 0) }
+    } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     const periodOrderClause = periodStart ? ' AND o.created_at >= ?' : ''
     const periodLedgerClause = periodStart ? ' AND wl2.created_at >= ?' : ''
     const statsSql = `SELECT COUNT(DISTINCT l.partner_company_id) AS partners,
@@ -76,7 +87,7 @@ export function createRepresentativeRouter({ databaseRequired }) {
     const statsParams = periodStart ? [periodStart, periodStart, periodStart, request.auth.user.id] : [request.auth.user.id]
     const [[stats]] = await pool.execute(statsSql, statsParams)
     const publicNumber = await withTransaction((connection) => ensureRepresentativePublicNumber(connection, request.auth.user.id))
-    response.json({ profile: profileRows[0], referralUrl: buildRepresentativeShortReferralUrl(config.publicBaseUrl, publicNumber) || buildRepresentativeReferralUrl(config.publicBaseUrl, profileRows[0].referral_code), partners, period, stats: { partners: Number(stats?.partners || 0), activePartners: Number(stats?.active_partners || 0), servicesInProgress: Number(stats?.services_in_progress || 0), completedServices: Number(stats?.completed_services || 0), creditedCents: Number(stats?.credited_cents || 0) } })
+    response.json({ profile: profileRows[0], referralUrl: buildRepresentativeShortReferralUrl(config.publicBaseUrl, publicNumber) || buildRepresentativeReferralUrl(config.publicBaseUrl, profileRows[0].referral_code), partners, directClients, period, stats: { partners: Number(stats?.partners || 0), activePartners: Number(stats?.active_partners || 0), directClients: directStats.clients, servicesFromDirectClients: directStats.services, servicesInProgress: Number(stats?.services_in_progress || 0), completedServices: Number(stats?.completed_services || 0) + directStats.completedServices, creditedCents: Number(stats?.credited_cents || 0) } })
   }))
   router.get('/api/representative/wallet', requireAuth, requireRole('REPRESENTATIVE'), activeAccount, asyncRoute(async (request, response) => {
     const environment = process.env.APP_ENV === 'production' ? 'PRODUCTION' : 'TEST'; const pool = getDatabasePool(); const [[wallet]] = await pool.execute('SELECT available_cents, reserved_cents FROM partner_wallet_balances WHERE beneficiary_user_id = ? AND financial_environment = ? LIMIT 1', [request.auth.user.id, environment]); const [items] = await pool.execute('SELECT entry_type, amount_cents, description, order_id, created_at FROM wallet_ledger WHERE beneficiary_user_id = ? AND financial_environment = ? ORDER BY created_at DESC LIMIT 100', [request.auth.user.id, environment]); response.json({ environment, wallet: { available_cents: Number(wallet?.available_cents || 0), reserved_cents: Number(wallet?.reserved_cents || 0) }, items })

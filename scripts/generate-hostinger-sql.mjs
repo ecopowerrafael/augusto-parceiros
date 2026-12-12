@@ -12,7 +12,7 @@ const quoteDatabase = `\`${databaseName}\``
 const applicationTables = new Set([
   'schema_migrations', 'users', 'partner_companies', 'company_members', 'client_profiles', 'sessions', 'password_reset_tokens', 'rate_limit_events', 'audit_logs',
   'notification_settings','notification_preferences','notification_subscriptions','notification_templates','notification_campaigns','notification_events','notifications','notification_deliveries','notification_attempts',
-  'brazilian_states', 'vehicle_categories', 'services', 'service_vehicle_categories', 'service_ufs', 'service_relations', 'service_versions', 'service_form_sections', 'service_form_fields', 'service_field_options', 'service_data_sources', 'service_external_queries', 'service_query_mappings', 'price_tables', 'billing_items', 'service_prices', 'service_price_components', 'service_billing_items', 'technical_rules', 'technical_rule_actions', 'technical_rule_services', 'service_documents', 'service_messages', 'commission_settings', 'partner_commission_overrides', 'application_settings', 'vehicle_lookup_cache', 'integration_credentials', 'vehicle_modifications', 'vehicle_modification_categories', 'vehicle_modification_ufs', 'vehicle_modification_documents', 'vehicle_modification_messages', 'budget_sequences', 'budgets', 'budget_public_tokens', 'order_sequences', 'service_orders', 'order_events', 'order_payments', 'payment_events', 'legal_documents', 'service_order_documents', 'service_order_document_events', 'partner_wallets', 'partner_wallet_balances', 'wallet_ledger', 'withdrawal_requests', 'service_order_number_migrations', 'partner_referrals', 'referral_attributions', 'referral_events', 'representative_profiles', 'representative_partner_links', 'representative_service_commissions', 'representative_referral_sequences', 'consultation_catalog', 'consultation_uf_prices', 'brand_configurations',
+  'brazilian_states', 'vehicle_categories', 'services', 'service_vehicle_categories', 'service_ufs', 'service_relations', 'service_versions', 'service_form_sections', 'service_form_fields', 'service_field_options', 'service_data_sources', 'service_external_queries', 'service_query_mappings', 'price_tables', 'billing_items', 'service_prices', 'service_price_components', 'service_billing_items', 'technical_rules', 'technical_rule_actions', 'technical_rule_services', 'service_documents', 'service_messages', 'commission_settings', 'partner_commission_overrides', 'application_settings', 'vehicle_lookup_cache', 'integration_credentials', 'vehicle_modifications', 'vehicle_modification_categories', 'vehicle_modification_ufs', 'vehicle_modification_documents', 'vehicle_modification_messages', 'budget_sequences', 'budgets', 'budget_public_tokens', 'order_sequences', 'service_orders', 'order_events', 'order_payments', 'payment_events', 'legal_documents', 'service_order_documents', 'service_order_document_events', 'partner_wallets', 'partner_wallet_balances', 'wallet_ledger', 'withdrawal_requests', 'service_order_number_migrations', 'partner_referrals', 'referral_attributions', 'referral_events', 'representative_profiles', 'representative_partner_links', 'representative_service_commissions', 'representative_referral_sequences', 'representative_client_referrals', 'consultation_catalog', 'consultation_uf_prices', 'brand_configurations',
 ])
 
 function qualifyCode(code) {
@@ -135,6 +135,9 @@ const verify037 = await read('database/hostinger/037_representative_short_referr
 const migration038 = await read('migrations/038_notifications.sql')
 const precheck038 = await read('database/hostinger/038_notifications_precheck.source.sql')
 const verify038 = await read('database/hostinger/038_notifications_verify.source.sql')
+const migration039 = await read('database/hostinger/039_representative_direct_referrals.source.sql')
+const precheck039 = await read('database/hostinger/039_representative_direct_referrals_precheck.source.sql')
+const verify039 = await read('database/hostinger/039_representative_direct_referrals_verify.source.sql')
 const precheck005 = `-- Pré-verificação somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_already_registered FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS required_base_tables_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name IN ('users', 'schema_migrations');\nSELECT COUNT(*) AS application_settings_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';`
 const verify005 = `-- Verificação posterior somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_count FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS application_settings_count FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';\nSELECT id, company_name, timezone FROM application_settings WHERE id = '55000000-0000-4000-8000-000000000001';`
 
@@ -144,7 +147,7 @@ const consolidated = (await read('database/install.sql')).split('-- Migration 03
   .replace(/^[\s\S]*?SELECT DATABASE\(\) AS selected_database;\s*/, '')
   .replaceAll('`u891593158_doc`', '`__DOCMOTOR_DATABASE__`')
   .replaceAll("'u891593158_doc'", "'__DOCMOTOR_DATABASE__'")
-const installSourceWith037 = `${consolidated.trimEnd()}\n\n-- Migration 038 — notificações\n${migration038}`
+const installSourceWith037 = `${consolidated.trimEnd()}\n\n-- Migration 038 — notificações\n${migration038}\n\n-- Migration 039 — indicação direta de clientes\n${migration039}`
 // Os artefatos 002–004 já foram validados e publicados; não os reescrevemos para evitar
 // qualificação cumulativa quando o gerador é executado novamente.
 await write(path.join(outputDirectory, '005_application_settings_precheck.sql'), header('Pré-verificação da Migration 005') + qualifySql(precheck005))
@@ -215,6 +218,9 @@ await write(path.join(outputDirectory, '037_representative_short_referrals_verif
 await write(path.join(outputDirectory, '038_notifications_precheck.sql'), header('Pré-verificação da Migration 038') + qualifySql(precheck038))
 await write(path.join(outputDirectory, '038_notifications.sql'), header('Atualização da Migration 038') + qualifySql(migration038))
 await write(path.join(outputDirectory, '038_notifications_verify.sql'), header('Verificação da Migration 038') + qualifySql(verify038))
+await write(path.join(outputDirectory, '039_representative_direct_referrals_precheck.sql'), header('Pré-verificação da Migration 039') + qualifySql(precheck039))
+await write(path.join(outputDirectory, '039_representative_direct_referrals.sql'), header('Atualização da Migration 039') + qualifySql(migration039))
+await write(path.join(outputDirectory, '039_representative_direct_referrals_verify.sql'), header('Verificação da Migration 039') + qualifySql(verify039))
 if (databaseName === defaultDatabaseName) await write('database/install.sql', header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith037))
 else await write(path.join(outputDirectory, 'install.sql'), header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith037))
 process.stdout.write(`SQLs Hostinger gerados para ${databaseName} em ${outputDirectory}\n`)

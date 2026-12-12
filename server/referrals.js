@@ -101,3 +101,58 @@ export async function associateReferralVisitor(pool, { visitorId, clientUserId }
   const connection = await pool.getConnection()
   try { await connection.beginTransaction(); const result = await run(connection); await connection.commit(); return result } catch (error) { await connection.rollback(); throw error } finally { connection.release() }
 }
+
+export async function recordRepresentativeVisit({ pool = getDatabasePool(), code, visitorId, clientUserId = null, now = new Date() }) {
+  const normalizedCode = String(code || '').trim().toUpperCase()
+  if (!/^[A-Z0-9]{4,32}$/.test(normalizedCode) || !visitorId) return { accepted: false, reason: 'INVALID_CODE' }
+  const run = async (connection) => {
+    const [[representative]] = await connection.execute("SELECT p.user_id AS representativeUserId, p.referral_code AS referralCode FROM representative_profiles p JOIN users u ON u.id = p.user_id WHERE p.referral_code = ? AND u.role = 'REPRESENTATIVE' AND u.status = 'ACTIVE' LIMIT 1", [normalizedCode])
+    if (!representative) return { accepted: false, reason: 'REFERRAL_NOT_AVAILABLE' }
+    const hash = visitorHash(visitorId)
+    const [[partnerAccount]] = clientUserId ? await connection.execute('SELECT partner_company_id AS partnerCompanyId, protected_until AS protectedUntil FROM referral_attributions WHERE client_user_id = ? ORDER BY protected_until DESC LIMIT 1 FOR UPDATE', [clientUserId]) : [[]]
+    const [[partnerVisitor]] = await connection.execute('SELECT partner_company_id AS partnerCompanyId, client_user_id AS clientUserId, protected_until AS protectedUntil FROM referral_attributions WHERE visitor_hash = ? LIMIT 1 FOR UPDATE', [hash])
+    if (partnerAccount || (partnerVisitor && (!partnerVisitor.clientUserId || partnerVisitor.clientUserId === clientUserId))) return { accepted: false, reason: 'REFERRAL_ACCOUNT_ALREADY_ASSIGNED', partnerCompanyId: partnerAccount?.partnerCompanyId || partnerVisitor?.partnerCompanyId }
+    const [[account]] = clientUserId ? await connection.execute('SELECT representative_user_id AS representativeUserId, protected_until AS protectedUntil FROM representative_client_referrals WHERE client_user_id = ? LIMIT 1 FOR UPDATE', [clientUserId]) : [[]]
+    const [[visitor]] = await connection.execute('SELECT representative_user_id AS representativeUserId, client_user_id AS clientUserId, protected_until AS protectedUntil FROM representative_client_referrals WHERE visitor_hash = ? LIMIT 1 FOR UPDATE', [hash])
+    const current = account || (visitor && (!visitor.clientUserId || visitor.clientUserId === clientUserId) ? visitor : null)
+    const protectedUntil = current?.protectedUntil ? new Date(current.protectedUntil).getTime() : 0
+    if (current && protectedUntil > now.getTime()) return { accepted: current.representativeUserId === representative.representativeUserId, retained: true, representativeUserId: current.representativeUserId, protectedUntil: new Date(protectedUntil) }
+    if (account && account.representativeUserId !== representative.representativeUserId) return { accepted: false, reason: 'REFERRAL_ACCOUNT_CONFLICT', representativeUserId: account.representativeUserId }
+    if (visitor?.clientUserId && visitor.clientUserId !== clientUserId) return { accepted: false, reason: 'REFERRAL_ACCOUNT_CONFLICT' }
+    const nextProtection = new Date(now.getTime() + PROTECTION_DAYS * 86400000)
+    await connection.execute(`INSERT INTO representative_client_referrals
+      (id, representative_user_id, client_user_id, visitor_hash, referral_code, source, first_indication_at, last_indication_at, protected_until)
+      VALUES (?, ?, ?, ?, ?, 'DIRECT_LINK', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)
+      ON DUPLICATE KEY UPDATE representative_user_id = VALUES(representative_user_id), client_user_id = COALESCE(client_user_id, VALUES(client_user_id)), referral_code = VALUES(referral_code), last_indication_at = UTC_TIMESTAMP(), protected_until = VALUES(protected_until)`, [randomUUID(), representative.representativeUserId, clientUserId, hash, representative.referralCode, nextProtection])
+    return { accepted: true, representativeUserId: representative.representativeUserId, protectedUntil: nextProtection, retained: false }
+  }
+  if (typeof pool.getConnection !== 'function') return run(pool)
+  const connection = await pool.getConnection()
+  try { await connection.beginTransaction(); const result = await run(connection); await connection.commit(); return result } catch (error) { await connection.rollback(); throw error } finally { connection.release() }
+}
+
+export async function currentRepresentativeAttribution(pool, { visitorId, clientUserId = null }) {
+  if (!visitorId && !clientUserId) return null
+  const hash = visitorId ? visitorHash(visitorId) : ''
+  const [[row]] = await pool.execute(`SELECT r.representative_user_id AS representativeUserId, r.referral_code AS referralCode, r.protected_until AS protectedUntil
+    FROM representative_client_referrals r JOIN users u ON u.id = r.representative_user_id AND u.role = 'REPRESENTATIVE' AND u.status = 'ACTIVE'
+    WHERE (r.client_user_id = ? OR (r.visitor_hash = ? AND (r.client_user_id IS NULL OR r.client_user_id = ?)))
+    ORDER BY CASE WHEN r.client_user_id = ? THEN 0 ELSE 1 END, r.protected_until > UTC_TIMESTAMP() DESC, r.last_indication_at DESC LIMIT 1`, [clientUserId, hash, clientUserId, clientUserId])
+  return row || null
+}
+
+export async function associateRepresentativeVisitor(pool, { visitorId, clientUserId }) {
+  if (!visitorId || !clientUserId) return { associated: false }
+  const run = async (connection) => {
+    const hash = visitorHash(visitorId)
+    const [[account]] = await connection.execute('SELECT representative_user_id AS representativeUserId, protected_until AS protectedUntil FROM representative_client_referrals WHERE client_user_id = ? LIMIT 1 FOR UPDATE', [clientUserId])
+    const [[anonymous]] = await connection.execute('SELECT representative_user_id AS representativeUserId, referral_code AS referralCode, protected_until AS protectedUntil FROM representative_client_referrals WHERE visitor_hash = ? AND client_user_id IS NULL LIMIT 1 FOR UPDATE', [hash])
+    if (!anonymous) return { associated: false, retained: Boolean(account) }
+    if (account && account.representativeUserId !== anonymous.representativeUserId) return { associated: false, retained: true, representativeUserId: account.representativeUserId }
+    const [result] = await connection.execute('UPDATE representative_client_referrals SET client_user_id = ? WHERE visitor_hash = ? AND client_user_id IS NULL', [clientUserId, hash])
+    return { associated: result.affectedRows > 0, representativeUserId: anonymous.representativeUserId, protectedUntil: anonymous.protectedUntil }
+  }
+  if (typeof pool.getConnection !== 'function') return run(pool)
+  const connection = await pool.getConnection()
+  try { await connection.beginTransaction(); const result = await run(connection); await connection.commit(); return result } catch (error) { await connection.rollback(); throw error } finally { connection.release() }
+}

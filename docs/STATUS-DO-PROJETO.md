@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.17.1 — Indicação direta de clientes por representantes
+
+- Implementação em `feature/0-17-1-representative-direct-referrals`, baseada em `dbda0b4769f8eecfcbbda443acc0a6ac18d8ba20`.
+- A atribuição direta usa `representative_client_referrals`, uma entidade separada das indicações de parceiros. O vínculo é único por cliente, protegido por janela de atribuição e não substitui vínculo existente.
+- Orçamentos de clientes indicados diretamente carregam a comissão configurada do representante no snapshot; a liberação continua dependente de pagamento confirmado e conclusão, usando a idempotência existente do ledger.
+- `/repNNNN` apresenta escolha; `/repNNNN/cliente` e `/repNNNN/parceiro` preservam o código durante a navegação. O link legado continua funcionando.
+- Migration 039, precheck, atualização e verify portáveis foram preparados. A importação manual deve ocorrer após o precheck e antes da ativação das rotas; não houve SQL remoto, pagamento, disparo real, merge ou deploy.
+
 ## 0.17.0 — Central de notificações implementada na branch dedicada
 
 - Branch feature/0-17-0-notifications na base db8cfe7cbf02d1bb05add8e46a4f960f4456b3d4. Projeta fontes transacionais existentes em fila independente. Substitui e-mails documentais diretos pela fila.

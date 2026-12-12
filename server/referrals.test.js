@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { associateReferralVisitor, currentReferralAttribution, readReferralVisitor, recordReferralVisit, referralCode } from './referrals.js'
+import { associateReferralVisitor, currentReferralAttribution, readReferralVisitor, recordReferralVisit, recordRepresentativeVisit, referralCode } from './referrals.js'
 
 describe('indicações de parceiros', () => {
   it('gera códigos escaláveis sem dados pessoais e lê apenas o cookie opaco', () => {
@@ -62,5 +62,22 @@ describe('indicações de parceiros', () => {
     expect(connection.execute).toHaveBeenCalledTimes(2)
     expect(connection.beginTransaction).toHaveBeenCalledOnce()
     expect(connection.commit).toHaveBeenCalledOnce()
+  })
+
+  it('atribui um cliente direto ao representante e não permite apropriar indicação de parceiro', async () => {
+    const pool = { execute: vi.fn()
+      .mockResolvedValueOnce([[{ representativeUserId: 'rep-1', referralCode: 'REPABC123' }]])
+      .mockResolvedValueOnce([[]])
+      .mockResolvedValueOnce([[]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }]) }
+    const result = await recordRepresentativeVisit({ pool, code: 'REPABC123', visitorId: 'direct-visitor' })
+    expect(result).toMatchObject({ accepted: true, representativeUserId: 'rep-1', retained: false })
+    expect(pool.execute).toHaveBeenCalledTimes(4)
+
+    const conflictPool = { execute: vi.fn()
+      .mockResolvedValueOnce([[{ representativeUserId: 'rep-1', referralCode: 'REPABC123' }]])
+      .mockResolvedValueOnce([[{ partnerCompanyId: 'partner-1', clientUserId: null }]]) }
+    await expect(recordRepresentativeVisit({ pool: conflictPool, code: 'REPABC123', visitorId: 'partner-visitor' })).resolves.toMatchObject({ accepted: false, reason: 'REFERRAL_ACCOUNT_ALREADY_ASSIGNED' })
+    expect(conflictPool.execute).toHaveBeenCalledTimes(2)
   })
 })

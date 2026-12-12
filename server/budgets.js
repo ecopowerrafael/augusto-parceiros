@@ -10,7 +10,7 @@ import { evaluateModifications } from './modifications-flow.js'
 import { HYBRID_SERVICES, isCommercialBillingReady } from './commercial-config.js'
 import { simulationRequestSchema } from './service-config.js'
 import { buildCommissionSnapshot, evaluateCommission, loadPartnerCommission } from './commissions.js'
-import { currentReferralAttribution, readReferralVisitor } from './referrals.js'
+import { currentReferralAttribution, currentRepresentativeAttribution, readReferralVisitor } from './referrals.js'
 
 const publicBudgetSchema = z.object({
   serviceCode: z.enum(['ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS']),
@@ -211,6 +211,17 @@ async function representativeCommissionForPartner(pool, partnerCompanyId, servic
   } catch (error) { if (['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) return null; throw error }
 }
 
+async function representativeCommissionForUser(pool, representativeUserId, serviceCode) {
+  if (!representativeUserId) return null
+  try {
+    const [[specific]] = await pool.execute('SELECT amount_cents, enabled FROM representative_service_commissions WHERE representative_user_id = ? AND service_code = ? LIMIT 1', [representativeUserId, serviceCode])
+    const [[profile]] = await pool.execute('SELECT commission_amount_cents, commission_enabled FROM representative_profiles WHERE user_id = ? LIMIT 1', [representativeUserId])
+    const amount = specific ? Number(specific.amount_cents) : Number(profile?.commission_amount_cents || 0)
+    const enabled = specific ? Boolean(specific.enabled) : Boolean(profile?.commission_enabled)
+    return { userId: representativeUserId, serviceCode, amountCents: Number.isSafeInteger(amount) && amount >= 0 ? amount : 0, enabled }
+  } catch (error) { if (['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) return null; throw error }
+}
+
 async function assertBudgetActor(pool, user) {
   if (!user || user.status !== 'ACTIVE') throw Object.assign(new Error('ACCOUNT_NOT_ACTIVE'), { code: 'ACCOUNT_NOT_ACTIVE' })
   if (user.role === 'PARTNER') {
@@ -241,11 +252,16 @@ async function createBudget({ pool, serviceCode, answers, request, revisedFromId
   const source = user?.role === 'PARTNER' ? 'PARTNER' : user?.role === 'ADMINISTRATOR' ? 'ADMIN' : 'PUBLIC'
   let companyId = user?.role === 'PARTNER' ? await partnerCompanyId(pool, user.id) : null
   let commercialOrigin = source === 'PARTNER' ? 'PARTNER_QUOTE' : 'DIRECT'
+  let directRepresentative = null
   if (!companyId && (user?.role === 'CLIENT' || !user)) {
     const attribution = await currentReferralAttribution(pool, { visitorId: readReferralVisitor(request), clientUserId: user?.role === 'CLIENT' ? user.id : null }).catch((error) => error.code === 'ER_NO_SUCH_TABLE' ? null : Promise.reject(error))
     if (attribution) { companyId = attribution.partnerCompanyId; commercialOrigin = 'AFFILIATE_REFERRAL' }
+    if (!companyId) {
+      const directAttribution = await currentRepresentativeAttribution(pool, { visitorId: readReferralVisitor(request), clientUserId: user?.role === 'CLIENT' ? user.id : null }).catch((error) => error.code === 'ER_NO_SUCH_TABLE' ? null : Promise.reject(error))
+      directRepresentative = directAttribution ? await representativeCommissionForUser(pool, directAttribution.representativeUserId, serviceCode) : null
+    }
   }
-  const representativeCommission = await representativeCommissionForPartner(pool, companyId, serviceCode)
+  const representativeCommission = directRepresentative || await representativeCommissionForPartner(pool, companyId, serviceCode)
   let commissionSnapshot = await loadPartnerCommission(pool, companyId)
   const budgetId = id()
   const commercialNumber = await withTransaction(async (connection) => {

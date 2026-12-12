@@ -30,7 +30,7 @@ import { diagnosePrivateDocumentsStorage } from './private-storage.js'
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
 import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocumentText } from './legal-documents.js'
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
-import { associateReferralVisitor, ensurePartnerReferral, newReferralVisitor, readReferralVisitor, recordReferralVisit, REFERRAL_COOKIE, REFERRAL_VISITOR_MAX_AGE_SECONDS } from './referrals.js'
+import { associateReferralVisitor, associateRepresentativeVisitor, ensurePartnerReferral, newReferralVisitor, readReferralVisitor, recordReferralVisit, recordRepresentativeVisit, REFERRAL_COOKIE, REFERRAL_VISITOR_MAX_AGE_SECONDS } from './referrals.js'
 import { createBrandConfigRouter, DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
 import { buildPublicManifest, inspectPublicBrandImage } from './public-manifest.js'
 import { canonicalUrl, escapeHtml, isAppPage, isIndexable, renderRobots, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
@@ -167,6 +167,7 @@ app.post('/api/auth/register/client', databaseRequired, asyncRoute(async (reques
     })
     const csrfToken = await createSession(user, request, response)
     try { await associateReferralVisitor(getDatabasePool(), { visitorId: readReferralVisitor(request), clientUserId: user.id }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+    try { await associateRepresentativeVisitor(getDatabasePool(), { visitorId: readReferralVisitor(request), clientUserId: user.id }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     return response.status(201).json({ user, csrfToken })
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'REGISTRATION_CONFLICT' })
@@ -808,6 +809,20 @@ app.post('/api/partner/members', databaseRequired, requireRole('PARTNER'), activ
 
 app.get('/api/client/dashboard', databaseRequired, requireRole('CLIENT'), activeAccount, (request, response) => response.json({ user: request.auth.user, features: { vehicles: false, budgets: false, services: false, documents: false } }))
 
+app.get(/^\/rep([0-9]{4,})\/(cliente|parceiro)$/, databaseRequired, asyncRoute(async (request, response) => {
+  const publicNumber = Number(request.params[0]); const choice = request.params[1]
+  if (!Number.isSafeInteger(publicNumber) || publicNumber < 1001) return response.status(404).json({ error: 'REPRESENTATIVE_REFERRAL_NOT_FOUND' })
+  const [[representative]] = await getDatabasePool().execute("SELECT rp.user_id AS representativeUserId, rp.referral_code AS referralCode FROM representative_profiles rp JOIN users u ON u.id = rp.user_id WHERE rp.public_referral_number = ? AND u.role = 'REPRESENTATIVE' AND u.status = 'ACTIVE' LIMIT 1", [publicNumber])
+  if (!representative?.referralCode) return response.status(404).json({ error: 'REPRESENTATIVE_REFERRAL_NOT_FOUND' })
+  if (choice === 'cliente') {
+    const visitorId = readReferralVisitor(request) || newReferralVisitor()
+    try { await recordRepresentativeVisit({ code: representative.referralCode, visitorId, clientUserId: request.auth?.user?.role === 'CLIENT' ? request.auth.user.id : null }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
+    response.setHeader('Set-Cookie', `${REFERRAL_COOKIE}=${encodeURIComponent(visitorId)}; Max-Age=${REFERRAL_VISITOR_MAX_AGE_SECONDS}; Path=/; HttpOnly; SameSite=Lax; Secure`)
+    return response.redirect(`/servicos?representativeReferralCode=${encodeURIComponent(representative.referralCode)}`)
+  }
+  return response.redirect(`/parceiros/cadastro?representativeReferralCode=${encodeURIComponent(representative.referralCode)}`)
+}))
+
 app.get(/^\/rep([0-9]{4,})$/, databaseRequired, asyncRoute(async (request, response) => {
   const publicNumber = Number(request.params[0])
   if (!Number.isSafeInteger(publicNumber) || publicNumber < 1001) return response.status(404).json({ error: 'REPRESENTATIVE_REFERRAL_NOT_FOUND' })
@@ -818,7 +833,7 @@ app.get(/^\/rep([0-9]{4,})$/, databaseRequired, asyncRoute(async (request, respo
     if (!['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error?.code)) throw error
   }
   if (!representative?.referralCode) return response.status(404).json({ error: 'REPRESENTATIVE_REFERRAL_NOT_FOUND' })
-  response.redirect(302, `/parceiros/cadastro?ref=${encodeURIComponent(representative.referralCode)}`)
+  response.type('html').set('X-Robots-Tag', 'noindex, nofollow').send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Como você quer seguir?</title></head><body><main><h1>Como você quer seguir?</h1><p>Escolha a forma de atendimento que combina com você.</p><p><a href="/rep${publicNumber}/cliente">Quero regularizar meu veículo</a></p><p><a href="/rep${publicNumber}/parceiro">Quero ser parceiro</a></p></main></body></html>`)
 }))
 
 app.get('/ref:code', asyncRoute(async (request, response) => {

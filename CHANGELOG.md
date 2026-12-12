@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.1 — Indicação direta de clientes por representantes
+
+- Adiciona atribuição direta persistida e protegida contra apropriação de clientes já atribuídos.
+- Mantém os vínculos representante–parceiro existentes e reaproveita o snapshot financeiro/configuração de comissão.
+- Expõe escolha de indicação em `/repNNNN`, com rotas específicas para cliente e parceiro, além de métricas mínimas no painel do representante.
+- Integra a indicação direta ao projetor de notificações sem replay retroativo.
+- Migration 039 e SQLs portáveis foram preparados para importação manual; nenhum SQL remoto, pagamento ou disparo real foi executado.
+
 ## 0.17.0 — Central de notificações
 
 - Central interna, preferências por categoria e dispositivos Web Push nos painéis compartilhados.

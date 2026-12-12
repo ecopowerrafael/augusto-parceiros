@@ -178,6 +178,17 @@ async function projectFinancialAndReferrals(pool, settings) {
     await projectEvent({ key: `representative:${link.id}`, type: 'PARTNER_LINKED' }, async (connection) =>
       (await userRows(connection, link.representative_user_id)).map((user) => withScope(user, '/representante/parceiros')), settings)
   }
+  try {
+    const [direct] = await pool.execute(`SELECT r.id, r.representative_user_id, r.client_user_id
+      FROM representative_client_referrals r
+      WHERE r.client_user_id IS NOT NULL AND r.created_at > ? AND r.created_at >= UTC_TIMESTAMP() - INTERVAL 90 DAY
+        AND NOT EXISTS (SELECT 1 FROM notification_events n WHERE n.event_key = CONCAT('representative-direct:', r.id))
+      ORDER BY r.created_at, r.id LIMIT 24`, [settings.started_at])
+    for (const referral of direct) {
+      await projectEvent({ key: `representative-direct:${referral.id}`, type: 'CLIENT_REFERRED' }, async (connection) =>
+        (await userRows(connection, referral.representative_user_id)).map((user) => withScope(user, '/representante')), settings)
+    }
+  } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
 }
 
 export async function projectInstalledNotifications(pool) {
