@@ -2,6 +2,8 @@
 
 ## 0.17.2 — Central de mídias e divulgação
 
+- Complementa o editor de QR com prévia real, arraste por mouse/toque, redimensionamento quadrado, coordenadas em pixels da arte original e JSON copiável/importável.
+- Fortalece o verify da Migration 040 para exigir estrutura, índice, FKs, InnoDB/collation e registro único.
 - Adiciona catálogo administrativo de artes privadas, publicação por público e desativação auditável.
 - Valida PNG/JPEG/WebP, dimensões e limites de pixels; mantém originais e miniaturas em `PRIVATE_DOCUMENTS_DIR/marketing-media`.
 - Gera QR Codes server-side usando o vínculo do usuário autenticado, sem aceitar URL ou código arbitrário.

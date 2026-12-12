@@ -6,6 +6,7 @@
 - O catálogo `/admin/midias-divulgacao` usa armazenamento privado persistente e a mesma política de sessão/CSRF do painel administrativo.
 - Parceiros e representantes recebem somente mídias publicadas para seu público; o download compõe o QR no backend com o vínculo da conta autenticada.
 - Migration 040, precheck, verify, instalador consolidado e gerador portátil foram preparados para importação manual. A execução MariaDB real, SQL remoto, pagamentos, disparos e deploy permanecem pendentes.
+- O editor de QR agora calcula coordenadas na resolução original, limita arraste/redimensionamento à arte e sincroniza campos numéricos e JSON. A suíte completa mantém 7 falhas herdadas da base 0.17.1, sem regressão atribuída à 0.17.2.
 
 ## 0.17.1 — Indicação direta de clientes por representantes
 
