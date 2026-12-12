@@ -137,6 +137,11 @@ describe('conclusão pelo endpoint administrativo com ledger existente', () => {
     const result = await invoke('', 'ADMINISTRATOR', { method: 'POST', url: '/order-1/document-requests/request-1/external-receipt', body: { action: 'RECEIVE', observation: 'Recebido presencialmente' } })
     expect(result.status).toBe(200); expect(state.requests[0].status).toBe('RECEIVED'); expect(state.events[0][2]).toBe('DOCUMENT_EXTERNAL_RECEIVED'); expect(state.audit).toHaveBeenCalled(); expect(state.execute.mock.calls.some(([sql]) => sql.includes('INSERT INTO service_order_documents'))).toBe(false)
   })
+  it('recebe e aprova externamente em uma única operação idempotente', async () => {
+    state.requests = [{ id: 'request-1', document_code: 'ENGINE_INVOICE', status: 'PENDING' }]
+    const result = await invoke('', 'ADMINISTRATOR', { method: 'POST', url: '/order-1/document-requests/request-1/external-receipt', body: { action: 'RECEIVE_AND_APPROVE', observation: 'Conferido presencialmente' } })
+    expect(result.status).toBe(200); expect(state.requests[0].status).toBe('APPROVED'); expect(state.events[0][2]).toBe('DOCUMENT_EXTERNAL_APPROVED'); expect(state.audit).toHaveBeenCalled()
+  })
   it('aprova externamente a versão assinada e permite concluir sem upload', async () => {
     state.order.operational_status = 'AWAITING_PAYMENT'
     state.requests = [{ id: 'request-1', document_code: 'POWER_OF_ATTORNEY', status: 'RECEIVED', requirement_type: 'REQUIRED' }]

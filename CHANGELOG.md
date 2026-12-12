@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.7 — Simplificação operacional
+
+- A vitrine compartilhada de mídias respeita o destino específico de parceiro e representante, com contador, miniaturas e CTA de altura normal.
+- O recebimento externo pode ser confirmado e aprovado em uma única operação transacional, mantendo idempotência, auditoria e validações de assinatura.
+- Nenhum pagamento, saque, disparo, SQL, migration, merge ou deploy foi executado.
+
 ## 0.17.6 — Integração de mídias e publicação comercial
 
 - Integra a prévia de mídias publicadas, com QR personalizado, à divulgação de parceiros e ao painel do representante.

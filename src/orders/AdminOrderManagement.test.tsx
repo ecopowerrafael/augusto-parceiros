@@ -80,6 +80,6 @@ describe('central administrativa de pedidos', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar recebimento externo' }))
     await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('/external-receipt'))).toBe(true))
     const call = fetcher.mock.calls.find(([url]) => String(url).endsWith('/external-receipt'))
-    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ action: 'RECEIVE', observation: 'Recebido presencialmente', signedConfirmed: true })
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ action: 'RECEIVE_AND_APPROVE', observation: 'Recebido presencialmente', signedConfirmed: true })
   })
 })

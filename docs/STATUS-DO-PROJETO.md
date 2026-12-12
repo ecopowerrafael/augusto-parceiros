@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.17.7 — Simplificação operacional em branch dedicada
+
+- Branch `fix/0-17-7-operational-experience`, baseada em `fcc571dc1934eca217df910b7a4079048591f505`.
+- A vitrine de mídias usa `/parceiro/midias-divulgacao` para parceiros e `/representante/divulgacao` para representantes.
+- O endpoint documental preserva RECEIVE/APPROVE legados e adiciona `RECEIVE_AND_APPROVE` em transação única, sem criar arquivo fictício.
+- Pagamentos, saques, notificações reais, SQL remoto, migrations, merge e deploy não foram executados.
+
 ## 0.17.6 — Integração de mídias e publicação comercial em branch dedicada
 
 - Branch `fix/0-17-6-commercial-prices`, baseada em `4151b6a7841546632165c3f01c0f7ad9afd8ac73`.

@@ -639,7 +639,7 @@ export function createOrderRouter({ databaseRequired }) {
   router.post('/:id/document-requests/:requestId/external-receipt', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
     const action = request.body?.action
     const observation = String(request.body?.observation || '').trim().slice(0, 1000)
-    if (!['RECEIVE', 'APPROVE'].includes(action) || !observation) return response.status(400).json({ error: 'EXTERNAL_RECEIPT_OBSERVATION_REQUIRED' })
+    if (!['RECEIVE', 'APPROVE', 'RECEIVE_AND_APPROVE'].includes(action) || !observation) return response.status(400).json({ error: 'EXTERNAL_RECEIPT_OBSERVATION_REQUIRED' })
     try {
       const result = await withTransaction(async (connection) => {
         const [[order]] = await connection.execute('SELECT * FROM service_orders WHERE id = ? FOR UPDATE', [request.params.id])
@@ -649,8 +649,9 @@ export function createOrderRouter({ databaseRequired }) {
         if (!item || item.status === 'CANCELLED') throw Object.assign(new Error('DOCUMENT_REQUEST_NOT_FOUND'), { code: 'DOCUMENT_REQUEST_NOT_FOUND' })
         const signatureRequired = Boolean(item.requires_signature) || ['POWER_OF_ATTORNEY', 'ENGINE_ORIGIN_DECLARATION'].includes(item.document_code) || item.document_code.endsWith('_SIGNED')
         if (signatureRequired && request.body?.signedConfirmed !== true) throw Object.assign(new Error('EXTERNAL_SIGNATURE_CONFIRMATION_REQUIRED'), { code: 'EXTERNAL_SIGNATURE_CONFIRMATION_REQUIRED' })
-        const eventType = action === 'APPROVE' ? 'DOCUMENT_EXTERNAL_APPROVED' : 'DOCUMENT_EXTERNAL_RECEIVED'
-        const status = action === 'APPROVE' ? 'APPROVED' : 'RECEIVED'
+        const approved = action !== 'RECEIVE'
+        const eventType = approved ? 'DOCUMENT_EXTERNAL_APPROVED' : 'DOCUMENT_EXTERNAL_RECEIVED'
+        const status = approved ? 'APPROVED' : 'RECEIVED'
         const [prior] = await connection.execute('SELECT id FROM order_events WHERE order_id = ? AND event_type = ? AND JSON_UNQUOTE(JSON_EXTRACT(metadata, \'$.requestId\')) = ? LIMIT 1', [order.id, eventType, item.id])
         if (prior.length && item.status === status) return { status, reused: true }
         if (action === 'APPROVE' && item.status !== 'RECEIVED') throw Object.assign(new Error('EXTERNAL_RECEIPT_REQUIRED'), { code: 'EXTERNAL_RECEIPT_REQUIRED' })
