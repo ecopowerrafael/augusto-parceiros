@@ -140,7 +140,7 @@ export function PartnerAreaPage() {
   return <Shell><section className="auth-card"><p className="auth-muted">{loading ? 'Verificando seu acesso…' : 'Redirecionando…'}</p></section></Shell>
 }
 
-export function StatusPage({ title, text, href = '/' }: { title: string; text: string; href?: string }) { return <Shell><section className="auth-card"><p className="auth-kicker">DOC MOTOR</p><h1>{title}</h1><p className="auth-muted">{text}</p><a className="auth-button auth-button-link" href={href}>Continuar</a></section></Shell> }
+export function StatusPage({ title, text, href = '/' }: { title: string; text: string; href?: string }) { const { brand } = useBrand(); return <Shell><section className="auth-card"><p className="auth-kicker">{brand.siteName}</p><h1>{title}</h1><p className="auth-muted">{text}</p><a className="auth-button auth-button-link" href={href}>Continuar</a></section></Shell> }
 
 function LogoutButton() { const logout = async () => { await api('/api/auth/logout', { method: 'POST' }).catch(() => undefined); sessionStorage.removeItem(csrfKey); window.location.assign('/login') }; return <button className="auth-button auth-secondary" onClick={logout}>Sair</button> }
 

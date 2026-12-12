@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.17.3 — Correções de rotas e auditoria financeira em branch dedicada
+
+- Branch `fix/0-17-3-production-regressions`, baseada em `4101d08ca7d9ec4bd29520f9b1dcc161105c574a`.
+- As rotas protegidas `/admin/midias-divulgacao`, `/parceiro/midias-divulgacao`, `/representante/divulgacao` e `/admin/notificacoes` foram incluídas no registro que autoriza a entrega do SPA; a autorização continua no painel autenticado.
+- `StatusPage` passa a usar `brand.siteName`, eliminando o texto comercial fixo.
+- O diagnóstico `docs/diagnostico-financeiro-jose-0.17.3.sql` contém somente SELECTs qualificados para `u891593158_despachante`; não houve SQL remoto, alteração financeira, merge ou deploy.
+
 ## 0.17.2 — Central de mídias e divulgação em branch dedicada
 
 - Branch `feature/0-17-2-marketing-media`, baseada em `c81afe55de76d72ddffb9144255d3f01cb253ee5`.

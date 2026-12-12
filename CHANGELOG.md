@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.3 — Correções de rotas e auditoria financeira
+
+- Registra no roteador SPA as áreas protegidas de mídias, divulgação e notificações, preservando autenticação, autorização e noindex.
+- Remove a identidade fixa do `StatusPage`, usando a marca publicada da instalação.
+- Adiciona diagnóstico somente-leitura do parceiro José, separado por ambiente financeiro, ledger, honorários externos, pagamentos, snapshots e saques.
+- Migrations 038–040 não foram executadas nem modificadas; nenhuma operação financeira ou deploy foi realizado.
+
 ## 0.17.2 — Central de mídias e divulgação
 
 - Complementa o editor de QR com prévia real, arraste por mouse/toque, redimensionamento quadrado, coordenadas em pixels da arte original e JSON copiável/importável.

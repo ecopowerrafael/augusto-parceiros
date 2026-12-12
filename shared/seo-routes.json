@@ -51,12 +51,12 @@
     "/admin/servicos/suspensao", "/admin/servicos/outras-modificacoes", "/admin/servicos/emissor-crlv", "/admin/servicos/consultas",
     "/admin/consultas", "/admin/catalogo-modificacoes", "/admin/comissoes", "/admin/servicos-solicitados", "/admin/documentos-operacionais",
     "/admin/perfis-documentais", "/admin/modelos-documentos", "/admin/dados-procurador", "/admin/central-operacional",
-    "/admin/saques", "/admin/chaves-api", "/admin/configuracoes", "/admin/personalizacao", "/admin/documentos-legais",
+    "/admin/saques", "/admin/chaves-api", "/admin/configuracoes", "/admin/personalizacao", "/admin/documentos-legais", "/admin/midias-divulgacao",
     "/cliente", "/cliente/orcamentos", "/cliente/orcamento/vincular", "/cliente/regularizacoes", "/cliente/pagamentos", "/cliente/suporte", "/cliente/consultas", "/cliente/minha-conta",
     "/parceiro", "/parceiro/minha-conta", "/parceiro/orcamentos", "/parceiro/carteira", "/parceiro/servicos-contratados",
-    "/parceiro/indicacoes", "/parceiro/divulgacao", "/parceiro/consultas", "/parceiro/servicos/consultas", "/parceiro/colaboradores",
+    "/parceiro/indicacoes", "/parceiro/divulgacao", "/parceiro/midias-divulgacao", "/parceiro/consultas", "/parceiro/servicos/consultas", "/parceiro/colaboradores",
     "/parceiro/servicos/regularizacao-motor", "/parceiro/servicos/suspensao", "/parceiro/servicos/outras-modificacoes", "/parceiro/servicos/emissor-crlv",
-    "/representante", "/representante/parceiros", "/representante/carteira", "/representante/minha-conta"
+    "/representante", "/representante/parceiros", "/representante/carteira", "/representante/minha-conta", "/representante/divulgacao"
   ],
   "parameterizedPages": [
     "^/admin/(servicos-e-precos|servicos-solicitados)/[^/]+$",

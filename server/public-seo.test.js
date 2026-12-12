@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { normalizeBrandConfig } from './brand-config.js'
-import { isIndexable, renderRobots, renderSitemap, resolveSeoPage } from './public-seo.js'
+import { isAppPage, isIndexable, renderRobots, renderSitemap, resolveSeoPage } from './public-seo.js'
 
 const { origin } = vi.hoisted(() => ({ origin: 'https://despachante.autos' }))
 vi.mock('./brand-config.js', async (original) => ({
@@ -66,6 +66,9 @@ describe('política de SEO por instalação', () => {
     expect(resolveSeoPage('/despachante-online', brand, 'despachante')?.h1).toBe('Seu despachante veicular online')
     expect(resolveSeoPage('/despachante-online', brand, 'default')).toBeNull()
     expect(resolveSeoPage('/guias', brand, 'default')).toBeNull()
+  })
+  it('entrega o SPA nas áreas autenticadas de mídias, divulgação e notificações', () => {
+    for (const path of ['/admin/midias-divulgacao', '/parceiro/midias-divulgacao', '/representante/divulgacao', '/admin/notificacoes']) expect(isAppPage(path)).toBe(true)
   })
 })
 
