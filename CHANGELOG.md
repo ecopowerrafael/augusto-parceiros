@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.1 — Layout da central de notificações
+
+- Editor de nova comunicação isolado em diálogo compacto, com canais horizontais, controles proporcionais e ações alinhadas.
+- Responsividade mobile, foco visual e bloqueio do scroll do fundo preservados sem alterar o backend ou a fila.
+
 ## 0.18.0 — Comunicação premium, identidade e lançamento público
 
 - Central administrativa de notificações com editor dedicado e indicadores operacionais.

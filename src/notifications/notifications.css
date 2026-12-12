@@ -48,3 +48,46 @@
 .notification-preferences fieldset label input:checked::before { transform: translateX(18px); }
 @media(max-width:480px) { .push-activation-modal { padding: 24px 20px; border-radius: 18px; } .push-activation-actions { display: grid; } }
 @media(max-width:760px) { .notification-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .notification-metrics > div:last-child { grid-column: span 2; } }
+
+/* Central administrativa: estilos isolados do restante do shell SaaS. */
+.notification-admin { color: #14213b; }
+.notification-admin .notification-tabs { align-items: center; }
+.notification-admin .notification-tabs .auth-button { width: auto; min-height: 36px; margin: 0; padding: 8px 12px; font-size: 12px; }
+.notification-composer-backdrop { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 24px; overflow-y: auto; background: rgb(7 21 43 / 58%); }
+.notification-composer-dialog { width: min(900px, 100%); max-height: min(820px, calc(100vh - 48px)); overflow: auto; border-radius: 18px; box-shadow: 0 24px 80px rgb(7 21 43 / 28%); }
+.notification-composer { box-sizing: border-box; display: grid; gap: 12px; margin: 0; padding: 24px; border: 1px solid #e2e7f0; border-radius: 18px; background: #fbfcff; }
+.notification-composer-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 2px; }
+.notification-composer-heading h2 { margin: 0; color: #14213b; font-size: 23px; letter-spacing: -.02em; }
+.notification-eyebrow { margin: 0 0 6px; color: var(--dm-primary, #1942e8); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.notification-close-button { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; padding: 0; border: 1px solid #dbe3ef; border-radius: 50%; background: #fff; color: #52627a; font-size: 22px; line-height: 1; cursor: pointer; }
+.notification-composer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.notification-composer > label:not(.notification-check), .notification-composer-grid > label { display: grid; gap: 6px; margin: 0; color: #263650; font-size: 13px; font-weight: 700; }
+.notification-composer input:not([type="checkbox"]), .notification-composer textarea, .notification-composer select { box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid #c7d1e0; border-radius: 9px; background: #fff; color: #14213b; font: inherit; font-size: 14px; }
+.notification-composer textarea { min-height: 110px; resize: vertical; }
+.notification-composer input:focus-visible, .notification-composer textarea:focus-visible, .notification-composer select:focus-visible { outline: 3px solid rgb(25 66 232 / 18%); border-color: var(--dm-primary, #1942e8); }
+.notification-channel-fieldset { min-width: 0; margin: 0; padding: 10px 12px 12px; border: 1px solid #e2e7f0; border-radius: 12px; }
+.notification-channel-fieldset legend { padding: 0 6px; color: #52627a; font-size: 12px; font-weight: 800; }
+.notification-channel-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.notification-admin .notification-channel-option { display: block; min-width: 0; margin: 0; cursor: pointer; }
+.notification-channel-option input, .notification-composer .notification-check input { width: 17px; height: 17px; min-height: 17px; margin: 0; accent-color: var(--dm-primary, #1942e8); }
+.notification-channel-option input { position: absolute; opacity: 0; pointer-events: none; }
+.notification-channel-content { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 10px; border: 1px solid #dbe3ef; border-radius: 9px; background: #fff; color: #52627a; font-size: 13px; font-weight: 800; transition: border-color .15s ease, background .15s ease, color .15s ease; }
+.notification-channel-option input:checked + .notification-channel-content { border-color: var(--dm-primary, #1942e8); background: #eef3ff; color: var(--dm-primary, #1942e8); }
+.notification-channel-option input:focus-visible + .notification-channel-content { outline: 3px solid rgb(25 66 232 / 18%); }
+.notification-composer .notification-check { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; color: #52627a; font-size: 13px; line-height: 1.35; }
+.notification-composer-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.notification-composer-actions .auth-button, .notification-composer-actions .notification-secondary-button { width: auto; min-height: 38px; margin: 0; padding: 8px 16px; border-radius: 9px; font-size: 13px; font-weight: 800; }
+.notification-composer-actions .notification-secondary-button { border: 1px solid #c7d1e0; background: #fff; color: #263650; cursor: pointer; }
+.notification-composer-actions .notification-secondary-button:hover, .notification-composer-actions .notification-secondary-button:focus-visible { border-color: var(--dm-primary, #1942e8); color: var(--dm-primary, #1942e8); }
+.notification-composer-actions > p, .notification-composer-actions > iframe, .notification-composer-actions > .notification-check { flex-basis: 100%; }
+.notification-composer-actions iframe { width: 100%; min-height: 260px; border: 1px solid #dbe3ef; border-radius: 9px; }
+.notification-composer-actions > .auth-button { background: var(--dm-primary, #1942e8); color: #fff; }
+@media (max-width: 760px) {
+  .notification-composer-backdrop { padding: 12px; place-items: start center; }
+  .notification-composer-dialog { max-height: calc(100vh - 24px); margin-top: 12px; }
+  .notification-composer { padding: 18px 16px; border-radius: 15px; }
+  .notification-composer-grid, .notification-channel-options { grid-template-columns: 1fr; }
+  .notification-composer-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .notification-composer-actions .auth-button, .notification-composer-actions .notification-secondary-button { width: 100%; }
+  .notification-composer-actions > p, .notification-composer-actions > iframe, .notification-composer-actions > .notification-check { grid-column: 1 / -1; }
+}

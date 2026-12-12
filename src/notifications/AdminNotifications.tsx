@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Bell, Inbox, Mail } from 'lucide-react'
 import { api } from '../auth/api'
 import './notifications.css'
 
@@ -9,6 +10,11 @@ type Campaign = { id: string; author: string; title: string; message: string; au
 type Delivery = { id: string; title: string; recipient: string; channel: string; status: string; attempts: number; error_code?: string }
 type User = { id: string; name: string; email: string; role: string }
 const channelLabels: Record<string, string> = { INTERNAL: 'Central interna', EMAIL: 'E-mail', PUSH: 'Push' }
+const channelOptions = [
+  { id: 'PUSH', label: 'Push', Icon: Bell },
+  { id: 'EMAIL', label: 'E-mail', Icon: Mail },
+  { id: 'INTERNAL', label: 'Central interna', Icon: Inbox },
+] as const
 const audiences: Record<string, string> = { ALL: 'Todos os usuários', CLIENT: 'Clientes', PARTNER: 'Parceiros', REPRESENTATIVE: 'Representantes', ADMINISTRATOR: 'Administradores', SPECIFIC: 'Usuários específicos' }
 const describe = (error: unknown) => error instanceof Error ? error.message : 'Não foi possível concluir a operação.'
 
@@ -17,7 +23,7 @@ export function AdminNotifications() {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
-  const [form, setForm] = useState({ audience: 'CLIENT', userIds: [] as string[], channels: ['INTERNAL'], category: 'ACCOUNT', title: '', message: '', destination: '/', testOnly: false })
+  const [form, setForm] = useState({ audience: 'CLIENT', userIds: [] as string[], channels: ['PUSH', 'EMAIL', 'INTERNAL'], category: 'ACCOUNT', title: '', message: '', destination: '/', testOnly: false })
   const [preview, setPreview] = useState<{ html: string; eligible?: number } | null>(null)
   const [confirmed, setConfirmed] = useState(false)
   const [requestId, setRequestId] = useState<string>(() => crypto.randomUUID())
@@ -49,6 +55,14 @@ export function AdminNotifications() {
     const timer = setInterval(load, 10000)
     return () => { controller.abort(); clearInterval(timer) }
   }, [tab, page])
+  useEffect(() => {
+    if (!composerOpen) return
+    const previousOverflow = document.body.style.overflow
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setComposerOpen(false); setPreview(null); setConfirmed(false) } }
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', closeOnEscape)
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', closeOnEscape) }
+  }, [composerOpen])
   const action = async (execute: () => Promise<void>) => {
     setBusy(true); setStatus('')
     try { await execute() } catch (error) { setStatus(describe(error)) } finally { setBusy(false) }
@@ -64,17 +78,18 @@ export function AdminNotifications() {
     <nav className="notification-tabs" aria-label="Gestão de notificações">{(['Nova comunicação', 'Histórico de disparos', 'Notificações automáticas', 'Templates de e-mail', 'Configurações'] as Tab[]).map((name) =>
       <button className="auth-button auth-button-small" aria-pressed={tab === name} key={name} onClick={() => { setTab(name); setPreview(null); setStatus('') }}>{name}</button>,
     )}</nav>
-    {tab === 'Nova comunicação' && <>{!composerOpen ? <button className="notification-new-button" type="button" onClick={() => setComposerOpen(true)}>＋ Nova comunicação</button> : <fieldset className="notification-composer" disabled={busy}><legend>Nova comunicação</legend>
+    {tab === 'Nova comunicação' && <><button className="notification-new-button" type="button" onClick={() => setComposerOpen(true)}>＋ Nova comunicação</button>{composerOpen && <div className="notification-composer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) { setComposerOpen(false); setPreview(null); setConfirmed(false) } }}><div className="notification-composer-dialog" role="dialog" aria-modal="true" aria-labelledby="notification-composer-title"><fieldset className="notification-composer" disabled={busy}><div className="notification-composer-heading"><div><p className="notification-eyebrow">CENTRAL DE COMUNICAÇÃO</p><h2 id="notification-composer-title">Nova comunicação</h2></div><button className="notification-close-button" type="button" aria-label="Fechar editor" onClick={() => { setComposerOpen(false); setPreview(null); setConfirmed(false) }}>×</button></div>
+      <div className="notification-composer-grid">
       <label>Público<select value={form.audience} onChange={(event) => change({ audience: event.target.value, userIds: [] })}>{Object.entries(audiences).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      <label>Categoria<select value={form.category} onChange={(event) => change({ category: event.target.value })}>{Object.entries(settings?.categories || {}).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label></div>
       {form.audience === 'SPECIFIC' && <><label>Buscar usuários<input value={search} onChange={(event) => setSearch(event.target.value)} /></label><button onClick={() => void action(async () => { const body = await api<{ items: User[] }>('/api/admin/notifications/users?q=' + encodeURIComponent(search)); setUsers(body.items) })}>Buscar</button>
         {users.map((user) => <label className="notification-check" key={user.id}><input type="checkbox" checked={form.userIds.includes(user.id)} onChange={(event) => change({ userIds: event.target.checked ? [...form.userIds, user.id] : form.userIds.filter((id) => id !== user.id) })} />{user.name} · {user.email}</label>)}</>}
-      <label>Categoria<select value={form.category} onChange={(event) => change({ category: event.target.value })}>{Object.entries(settings?.categories || {}).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      {Object.entries(channelLabels).map(([id, label]) => <label className="notification-check" key={id}><input type="checkbox" checked={form.channels.includes(id)} onChange={(event) => change({ channels: event.target.checked ? [...form.channels, id] : form.channels.filter((channel) => channel !== id) })} />{label}</label>)}
+      <fieldset className="notification-channel-fieldset"><legend>Canais de envio</legend><div className="notification-channel-options">{channelOptions.map(({ id, label, Icon }) => <label className="notification-channel-option" key={id}><input type="checkbox" checked={form.channels.includes(id)} onChange={(event) => change({ channels: event.target.checked ? [...form.channels, id] : form.channels.filter((channel) => channel !== id) })} /><span className="notification-channel-content"><Icon aria-hidden="true" size={17} strokeWidth={2} /><span>{label}</span></span></label>)}</div></fieldset>
       <label>Título<input maxLength={140} value={form.title} onChange={(event) => change({ title: event.target.value })} /></label>
-      <label>Mensagem<textarea maxLength={1500} rows={5} value={form.message} onChange={(event) => change({ message: event.target.value })} /></label>
+      <label>Mensagem<textarea maxLength={1500} rows={4} value={form.message} onChange={(event) => change({ message: event.target.value })} /></label>
       <label>Destino interno<select value={form.destination} onChange={(event) => change({ destination: event.target.value })}>{(settings?.paths || ['/']).map((path) => <option key={path}>{path}</option>)}</select></label>
       <label className="notification-check"><input type="checkbox" checked={form.testOnly} onChange={(event) => change({ testOnly: event.target.checked, destination: '/' })} />Teste somente para minha conta, com transporte simulado</label>
-      <button className="auth-button" onClick={() => void action(async () => setPreview(await api<{ html: string; eligible: number }>('/api/admin/notifications/preview', { method: 'POST', body: JSON.stringify(form) })))}>Preparar prévia</button>
+      <div className="notification-composer-actions"><button className="notification-secondary-button" type="button" onClick={() => void action(async () => setPreview(await api<{ html: string; eligible: number }>('/api/admin/notifications/preview', { method: 'POST', body: JSON.stringify(form) })))}>Visualizar</button>
       {preview && <><p>{preview.eligible} destinatários elegíveis na estimativa. O envio revalida as preferências.</p>{form.channels.includes('EMAIL') ? <iframe title="Prévia do e-mail" sandbox="" srcDoc={preview.html} /> : <p className="auth-muted">A prévia de e-mail fica oculta porque o canal está desativado.</p>}
         <label className="notification-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />Conferi conteúdo, público e canais. Confirmo o envio agora.</label>
         <button className="auth-button" disabled={!confirmed || !preview.eligible} onClick={() => void action(async () => {
@@ -82,8 +97,8 @@ export function AdminNotifications() {
           setStatus('Comunicação enviada para processamento. Acompanhe o progresso no histórico.'); setPreview(null); setConfirmed(false); setComposerOpen(false); setRequestId(result.id)
         })}>Enviar agora</button></>}
       <p>Mensagens promocionais exigem autorização na categoria Novidades e ofertas.</p>
-      <button className="auth-button auth-secondary" type="button" onClick={() => { setComposerOpen(false); setPreview(null); setConfirmed(false) }}>Cancelar</button>
-    </fieldset>}</>}
+      <button className="notification-secondary-button" type="button" onClick={() => { setComposerOpen(false); setPreview(null); setConfirmed(false) }}>Cancelar</button></div>
+    </fieldset></div></div>}</>}
     {tab === 'Histórico de disparos' && <><p>Aceitação pelo provedor não comprova entrega ou leitura. Resultado indeterminado requer conferência antes de qualquer reenvio.</p>
       {history.map((item) => <article key={item.id}><h3>{item.title}</h3><p>{item.message}</p><p>{item.author} · {audiences[item.audience]} · {new Date(item.created_at).toLocaleString('pt-BR')}</p><p>{item.channels.map((channel) => channelLabels[channel]).join(' · ')} · {item.recipients} destinatários</p><p>{item.accepted} aceitos · {item.failed} falhas · {item.unknown} indeterminados · {item.simulated} simulados</p></article>)}
       {!history.length && <p>Nenhuma comunicação registrada.</p>}<button disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button><span> Página {page} </span><button disabled={!more} onClick={() => setPage(page + 1)}>Próxima</button>

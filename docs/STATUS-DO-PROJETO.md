@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.18.1 — Correção visual na branch dedicada
+
+- Branch `fix/0-18-1-notification-layout`, baseada em `d22103a5fab7adb2e917a4511fd186aa0f552dc0`.
+- O compositor administrativo usa diálogo compacto com estilos isolados, canais selecionados por padrão e layout responsivo; backend, fila, consentimento e transportes não foram alterados.
+- Validações de código serão registradas após execução nesta branch; não houve merge, deploy, SQL, migration, pagamento ou disparo real.
+
 ## 0.18.0 — Preparação de lançamento em branch dedicada
 
 - Branch `feature/0-18-0-production-launch`, baseada em `04a8fea01e1157e4a77a375dc583f9ba87b8437e`.
