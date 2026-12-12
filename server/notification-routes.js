@@ -6,7 +6,8 @@ import { config } from './config.js'
 import { getDatabasePool, withTransaction } from './database.js'
 import { estimateAudience, deviceEligible } from './notification-campaigns.js'
 import { accountPaths, automaticEvents, categories, channels, digest, emailVariables, eventTypes, internalDestination, manualPaths, parseJson, roles, validEmailTemplate, validPushEndpoint, validPushKeys } from './notification-policy.js'
-import { automaticChannels, notificationsLive, notificationSettings, scopeAllows } from './notification-store.js'
+import { automaticChannels, enqueueNotification, eligibleSubscriptions, notificationsLive, notificationSettings, scopeAllows } from './notification-store.js'
+import { ensureNotificationCredentials, notificationCredentialStatus, updateNotificationSubject } from './notification-credentials.js'
 import { makeEmail, notificationBrand, readUnsubscribeToken, vapidConfiguration } from './notification-transports.js'
 import { isSmtpConfigured, readSmtpConfiguration } from './integrations/smtp.js'
 
@@ -96,7 +97,8 @@ export function createNotificationRouter({ databaseRequired }) {
   router.get('/api/notifications/preferences', ...account, handle(async (request, response) => {
     const [rows] = await getDatabasePool().execute('SELECT category,email_enabled,push_enabled,internal_enabled FROM notification_preferences WHERE user_id=?', [byUser(request)])
     const byCategory = Object.fromEntries(rows.map((row) => [row.category, { email: Boolean(row.email_enabled), push: Boolean(row.push_enabled), internal: Boolean(row.internal_enabled) }]))
-    response.json({ categories: Object.entries(categories).map(([id, label]) => ({ id, label, ...byCategory[id] || { email: id !== 'PROMOTIONS', push: false, internal: id !== 'PROMOTIONS' } })), vapidPublicKey: vapidConfiguration()?.publicKey || null })
+    const credentials = await ensureNotificationCredentials(getDatabasePool()).catch(() => null)
+    response.json({ categories: Object.entries(categories).map(([id, label]) => ({ id, label, ...byCategory[id] || { email: id !== 'PROMOTIONS', push: false, internal: id !== 'PROMOTIONS' } })), vapidPublicKey: credentials?.vapid.publicKey || vapidConfiguration()?.publicKey || null })
   }))
   router.put('/api/notifications/preferences/:category', ...account, requireCsrf, rateLimit('preferences', 70), handle(async (request, response) => {
     const data = preferenceSchema.safeParse(request.body)
@@ -106,8 +108,10 @@ export function createNotificationRouter({ databaseRequired }) {
   }))
   router.put('/api/notifications/device', ...account, requireCsrf, rateLimit('device', 25), handle(async (request, response) => {
     const { endpoint, keys, expirationTime } = request.body || {}
-    if (!vapidConfiguration() || !validPushEndpoint(endpoint) || !validPushKeys(keys) ||
+    if (!validPushEndpoint(endpoint) || !validPushKeys(keys) ||
       (expirationTime != null && (!Number.isSafeInteger(expirationTime) || expirationTime <= Date.now() || expirationTime > Date.now() + 10 * 365 * 86400000))) return invalid(response)
+    await ensureNotificationCredentials(getDatabasePool())
+    if (!vapidConfiguration() && !(await notificationCredentialStatus(getDatabasePool())).configured) return response.status(503).json({ error: 'VAPID_CONFIGURATION_INCOMPLETE' })
     const pool = getDatabasePool()
     const userId = byUser(request)
     const endpointHash = digest(endpoint)
@@ -151,12 +155,14 @@ export function createNotificationRouter({ databaseRequired }) {
   }))
 
   router.use('/api/notifications/unsubscribe/:token', (_request, response, next) => { response.set('Referrer-Policy', 'no-referrer'); next() })
-  router.get('/api/notifications/unsubscribe/:token', installed, rateLimit('unsubscribe', 30), (request, response) => {
+  router.get('/api/notifications/unsubscribe/:token', installed, rateLimit('unsubscribe', 30), handle(async (request, response) => {
+    await ensureNotificationCredentials(getDatabasePool()).catch(() => null)
     if (!readUnsubscribeToken(request.params.token)) return response.sendStatus(404)
     // Ordinary link previews and security scanners only visit this confirmation page.
     response.type('html').send('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preferências de e-mail</title><main><h1>Descadastrar e-mails desta categoria</h1><form method="post"><button name="List-Unsubscribe" value="One-Click">Confirmar descadastro</button></form></main></html>')
-  })
+  }))
   router.post('/api/notifications/unsubscribe/:token', installed, rateLimit('unsubscribe', 30), express.urlencoded({ extended: false, limit: '1kb' }), handle(async (request, response) => {
+    await ensureNotificationCredentials(getDatabasePool()).catch(() => null)
     const token = readUnsubscribeToken(request.params.token)
     if (!token || !category.safeParse(token.category).success || request.body?.['List-Unsubscribe'] !== 'One-Click') return invalid(response)
     await getDatabasePool().execute(`INSERT INTO notification_preferences (user_id,category,email_enabled,push_enabled,internal_enabled)
@@ -166,10 +172,45 @@ export function createNotificationRouter({ databaseRequired }) {
 
   router.get('/api/admin/notifications/settings', ...admin, handle(async (_request, response) => {
     const pool = getDatabasePool()
-    const [settings, smtp] = await Promise.all([notificationSettings(pool), readSmtpConfiguration(pool).catch(() => null)])
-    response.json({ live: config.appEnv === 'production' && notificationsLive, smtpConfigured: isSmtpConfigured(smtp), vapidConfigured: Boolean(vapidConfiguration()),
+    const [settings, smtp, credentials] = await Promise.all([notificationSettings(pool), readSmtpConfiguration(pool).catch(() => null), notificationCredentialStatus(pool)])
+    response.json({ live: config.appEnv === 'production' && notificationsLive, smtpConfigured: isSmtpConfigured(smtp), vapidConfigured: credentials.configured,
+      vapid: { configured: credentials.configured, source: credentials.source, subject: credentials.subject, partial: credentials.partial, canGenerate: !credentials.configured && !credentials.partial, unsubscribeConfigured: credentials.unsubscribeConfigured },
       retentionDays: 90, paths: manualPaths, events: automaticEvents.map((id) => ({ id, label: eventTypes[id][1], channels: automaticChannels(settings, id) })),
       categories, emailVariables })
+  }))
+  router.post('/api/admin/notifications/vapid/generate', ...admin, requireCsrf, rateLimit('vapid-generate', 3, 3600), handle(async (request, response) => {
+    const current = await notificationCredentialStatus(getDatabasePool())
+    if (current.configured || current.partial) return response.status(409).json({ error: current.configured ? 'VAPID_ALREADY_CONFIGURED' : 'VAPID_CONFIGURATION_PARTIAL' })
+    const subject = typeof request.body?.subject === 'string' ? request.body.subject.trim() : ''
+    if (subject && !/^mailto:[^\s@]+@[^\s@]+$/.test(subject)) return response.status(400).json({ error: 'VAPID_SUBJECT_INVALID' })
+    const credentials = await ensureNotificationCredentials(getDatabasePool(), { subject: subject || undefined })
+    await withTransaction(async (connection) => { await writeAuditWithExecutor(connection, byUser(request), 'NOTIFICATION_VAPID_GENERATED', 'notification_settings', '1', { source: credentials.source, subject: credentials.subject }) })
+    response.status(201).json({ configured: true, source: credentials.source, subject: credentials.subject, unsubscribeConfigured: true })
+  }))
+  router.put('/api/admin/notifications/vapid/subject', ...admin, requireCsrf, rateLimit('vapid-subject', 20, 3600), handle(async (request, response) => {
+    const subject = typeof request.body?.subject === 'string' ? request.body.subject.trim() : ''
+    if (!/^mailto:[^\s@]+@[^\s@]+$/.test(subject)) return response.status(400).json({ error: 'VAPID_SUBJECT_INVALID' })
+    const credentials = await updateNotificationSubject(getDatabasePool(), subject)
+    await withTransaction(async (connection) => { await writeAuditWithExecutor(connection, byUser(request), 'NOTIFICATION_VAPID_SUBJECT_UPDATED', 'notification_settings', '1', { subject }) })
+    response.json({ configured: true, subject: credentials.subject })
+  }))
+  router.post('/api/admin/notifications/self-test', ...admin, requireCsrf, rateLimit('self-test', 3, 3600), handle(async (request, response) => {
+    const parsed = z.object({ channel: z.enum(['EMAIL', 'PUSH']), requestId: uuid, confirm: z.literal(true) }).strict().safeParse(request.body)
+    if (!parsed.success) return invalid(response)
+    const pool = getDatabasePool()
+    await ensureNotificationCredentials(pool)
+    if (parsed.data.channel === 'EMAIL' && !isSmtpConfigured(await readSmtpConfiguration(pool))) return response.status(409).json({ error: 'SMTP_CONFIGURATION_INCOMPLETE' })
+    if (parsed.data.channel === 'PUSH' && !(await eligibleSubscriptions(pool, byUser(request))).length) return response.status(409).json({ error: 'PUSH_DEVICE_NOT_REGISTERED' })
+    const eventKey = `admin-self-test:${byUser(request)}:${parsed.data.requestId}`
+    const created = await withTransaction(async (connection) => {
+      const event = { key: eventKey, type: 'MANUAL', category: 'ACCOUNT', title: 'Teste da central de notificações', message: 'Este é um teste solicitado pelo administrador para o próprio dispositivo ou e-mail.', destination: accountPaths.ADMINISTRATOR, testOnly: false, environment: config.appEnv === 'production' ? 'PRODUCTION' : 'TEST' }
+      await enqueueNotification(connection, event, request.auth.user, [parsed.data.channel])
+      const [[row]] = await connection.execute('SELECT id FROM notifications WHERE event_key=? AND user_id=? LIMIT 1', [eventKey, byUser(request)])
+      await writeAuditWithExecutor(connection, byUser(request), 'NOTIFICATION_SELF_TEST_SCHEDULED', 'notification', row?.id || null, { channel: parsed.data.channel })
+      return Boolean(row)
+    })
+    if (!created) return response.status(409).json({ error: 'NOTIFICATION_CHANNEL_NOT_ENABLED' })
+    response.status(202).json({ scheduled: true, channel: parsed.data.channel, simulated: config.appEnv !== 'production' || !notificationsLive })
   }))
   router.put('/api/admin/notifications/automatic/:type', ...admin, requireCsrf, rateLimit('admin-config', 70), handle(async (request, response) => {
     const { type } = request.params

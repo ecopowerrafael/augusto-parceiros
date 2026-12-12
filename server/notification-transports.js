@@ -10,6 +10,7 @@ import { DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.j
 import { notificationEmail } from './email-templates.js'
 import { classifySmtpError, createSmtpTransport, isSmtpConfigured, readSmtpConfiguration, smtpFrom } from './integrations/smtp.js'
 import { accountPaths, applyEmailTemplate, eventTypes, internalDestination, validPushEndpoint, validPushKeys } from './notification-policy.js'
+import { activeUnsubscribeSecret, activeVapidConfiguration } from './notification-credentials.js'
 
 const restricted = new BlockList()
 for (const [address, prefix] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]]) restricted.addSubnet(address, prefix, 'ipv4')
@@ -37,13 +38,13 @@ export function vapidConfiguration(env = process.env) {
 }
 
 const signature = (body, secret) => createHmac('sha256', secret).update(`${config.publicBaseUrl}\n${body}`).digest('base64url')
-export function unsubscribeToken(userId, category, secret = process.env.NOTIFICATIONS_UNSUBSCRIBE_SECRET) {
+export function unsubscribeToken(userId, category, secret = activeUnsubscribeSecret() || process.env.NOTIFICATIONS_UNSUBSCRIBE_SECRET) {
   if (!secret || secret.length < 32) return null
   const body = Buffer.from(JSON.stringify([userId, category, Date.now() + 90 * 86400000])).toString('base64url')
   return `${body}.${signature(body, secret)}`
 }
 
-export function readUnsubscribeToken(token, secret = process.env.NOTIFICATIONS_UNSUBSCRIBE_SECRET) {
+export function readUnsubscribeToken(token, secret = activeUnsubscribeSecret() || process.env.NOTIFICATIONS_UNSUBSCRIBE_SECRET) {
   if (!secret || secret.length < 32 || !/^[A-Za-z0-9_-]{1,220}\.[A-Za-z0-9_-]{43}$/.test(token || '')) return null
   const [body, received] = token.split('.')
   if (!timingSafeEqual(Buffer.from(received), Buffer.from(signature(body, secret)))) return null
@@ -92,7 +93,7 @@ export async function sendNotificationEmail(pool, { user, email, headers, messag
 export async function sendNotificationPush({ device, notificationId }) {
   const keys = { p256dh: device.p256dh, auth: device.auth_secret }
   if (!validPushEndpoint(device.endpoint) || !validPushKeys(keys)) throw Object.assign(new Error('PUSH_SUBSCRIPTION_INVALID'), { code: 'PUSH_SUBSCRIPTION_INVALID' })
-  const vapidDetails = vapidConfiguration()
+  const vapidDetails = activeVapidConfiguration() || vapidConfiguration()
   if (!vapidDetails) throw Object.assign(new Error('PUSH_CONFIGURATION_INCOMPLETE'), { code: 'PUSH_CONFIGURATION_INCOMPLETE' })
   await webPush.sendNotification({ endpoint: device.endpoint, keys }, JSON.stringify({ notificationId, deviceId: device.id }), {
     vapidDetails, agent, timeout: 10000, TTL: 120, urgency: 'normal', topic: notificationId.replaceAll('-', '').slice(0, 32),

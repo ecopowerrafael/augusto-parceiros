@@ -6,6 +6,7 @@
 - Implementados sino, preferências, subscriptions por sessão, leases/backoff, administração segmentada e templates HTML. Transporte começa simulado e eventos TEST permanecem simulados.
 - Migration 038 e instalador preparados para importação manual. Validação estática não comprova execução MariaDB. Arquitetura, variáveis e roteiro em 0.17.0-notifications.md.
 - Revisão final local concluída: 60 testes direcionados, typecheck, lint, build, branding guard e diff-check aprovados. A execução MariaDB real, dispositivos físicos e transportes externos continuam pendentes de homologação do proprietário; não houve SQL remoto, disparos, pagamentos ou deploy.
+- Complemento: VAPID e segredo de descadastro usam `integration_credentials` criptografado, com geração concorrente/idempotente e teste administrativo restrito à própria conta. Não houve alteração retroativa da Migration 038.
 - A divergência Open Graph da 0.16.16 permanece pendente, fora do escopo desta versão.
 
 ## 0.16.16 — Manifesto multimarca

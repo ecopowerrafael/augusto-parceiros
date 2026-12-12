@@ -5,6 +5,7 @@
 - Central interna, preferências por categoria e dispositivos Web Push nos painéis compartilhados.
 - Fila MySQL, campanhas segmentadas, templates HTML com identidade publicada e processamento assíncrono com leases, deduplicação e tentativas.
 - Migration 038 manual e instalador consolidado com transporte simulado por padrão.
+- VAPID e segredo de descadastro podem ser gerados automaticamente, criptografados no cofre de credenciais existente e diagnosticados no painel; inclui teste controlado apenas para a própria conta do administrador.
 
 ## 0.16.16 — Manifesto multimarca
 

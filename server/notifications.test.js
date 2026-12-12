@@ -7,6 +7,7 @@ import { claimDelivery, processDelivery, recoverDeliveries, retrySeconds } from 
 import { enqueueNotification, projectEvent, scopeAllows } from './notification-store.js'
 import { DEFAULT_BRAND_CONFIG } from './brand-config.js'
 import { audienceQuery } from './notification-campaigns.js'
+import { notificationCredentialStatus } from './notification-credentials.js'
 
 describe('segurança, consentimento e isolamento das notificações', () => {
   it.each(['https://evil.test','//evil.test','/\\evil.test','/%2f%2fevil.test','/api/orders','/media/brand/a.png','/a%0d%0ab'])('rejeita destino %s', (path) => {
@@ -36,6 +37,14 @@ describe('segurança, consentimento e isolamento das notificações', () => {
     const live = {appEnv:'production',enabled:true,environment:'PRODUCTION',testOnly:false}
     expect(simulatedTransport(live)).toBe(false)
     for (const change of [{appEnv:'staging'},{enabled:false},{environment:'TEST'},{testOnly:true}]) expect(simulatedTransport({...live,...change})).toBe(true)
+  })
+  it('reconhece VAPID completo sem exigir geração ou banco', async () => {
+    vi.stubEnv('VAPID_SUBJECT', 'mailto:notificacoes@despachante.autos')
+    vi.stubEnv('VAPID_PUBLIC_KEY', 'A'.repeat(87))
+    vi.stubEnv('VAPID_PRIVATE_KEY', 'B'.repeat(43))
+    vi.stubEnv('NOTIFICATIONS_UNSUBSCRIBE_SECRET', 'C'.repeat(32))
+    await expect(notificationCredentialStatus(null)).resolves.toMatchObject({ configured: true, source: 'environment', unsubscribeConfigured: true, partial: false })
+    vi.unstubAllEnvs()
   })
   it('não seleciona outro usuário em envio de teste', () => {
     expect(audienceQuery({testOnly:true,actorId:'admin',audience:'ALL',userIds:['other']})).toEqual({clause:'u.id = ?',params:['admin']})

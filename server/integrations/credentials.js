@@ -39,6 +39,10 @@ export function decryptCredential(record) {
 function environmentCredential(integrationCode) {
   if (integrationCode === SIMPLES_API_INTEGRATION) return String(process.env.SIMPLES_API_KEY || '').trim() || null
   if (integrationCode === 'SMTP_PASSWORD') return String(process.env.SMTP_PASSWORD || '').trim() || null
+  if (integrationCode === 'VAPID_SUBJECT') return String(process.env.VAPID_SUBJECT || '').trim() || null
+  if (integrationCode === 'VAPID_PUBLIC_KEY') return String(process.env.VAPID_PUBLIC_KEY || '').trim() || null
+  if (integrationCode === 'VAPID_PRIVATE_KEY') return String(process.env.VAPID_PRIVATE_KEY || '').trim() || null
+  if (integrationCode === 'NOTIFICATIONS_UNSUBSCRIBE_SECRET') return String(process.env.NOTIFICATIONS_UNSUBSCRIBE_SECRET || '').trim() || null
   return null
 }
 

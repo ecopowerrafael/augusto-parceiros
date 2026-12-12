@@ -6,6 +6,7 @@ import { expandCampaign } from './notification-campaigns.js'
 import { projectNotifications } from './notification-events.js'
 import { runDocumentReminderMaintenance } from './order-document-maintenance.js'
 import { notificationsLive, notificationSettings, permittedAccount, scopeAllows, userPreference } from './notification-store.js'
+import { ensureNotificationCredentials } from './notification-credentials.js'
 import { accountPaths, channelAllowed, simulatedTransport } from './notification-policy.js'
 import { classifyDeliveryFailure, makeEmail, notificationBrand, sendNotificationEmail, sendNotificationPush, unsubscribeToken } from './notification-transports.js'
 
@@ -116,6 +117,7 @@ export function startNotificationWorker(pool, { interval = 15000, now = Date.now
     if (busy) return
     busy = true
     try {
+      await ensureNotificationCredentials(pool)
       const settings = await notificationSettings(pool)
       if (!settings) return
       // Each phase can recover independently from a transient projection failure.
