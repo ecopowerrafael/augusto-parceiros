@@ -30,4 +30,10 @@ describe('contrato de publicação de valores comerciais', () => {
     expect(isCommercialVersionIntegrityComplete(published, emptyDraft)).toBe(false)
     expect(isCommercialVersionIntegrityComplete(published, published)).toBe(true)
   })
+
+  it('não aceita perda de componentes durante a clonagem', () => {
+    const complete = { sections: 1, fields: 2, options: 3, billing: 2, externalQueries: 1, queryMappings: 1, rules: 1, ruleActions: 1, documents: 1, messages: 1 }
+    expect(isCommercialVersionIntegrityComplete(complete, complete)).toBe(true)
+    expect(isCommercialVersionIntegrityComplete(complete, { ...complete, billing: 1 })).toBe(false)
+  })
 })

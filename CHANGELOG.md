@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.6 — Integração de mídias e publicação comercial
+
+- Integra a prévia de mídias publicadas, com QR personalizado, à divulgação de parceiros e ao painel do representante.
+- Corrige a validação da clonagem comercial para ignorar somente cobranças inativas/arquivadas já excluídas pela clonagem, sem desativar a verificação dos demais componentes.
+- Fecha a confirmação de publicação em falhas, preservando os valores digitados e evitando confirmações concorrentes.
+- Nenhum SQL, pagamento, saque, disparo, merge ou deploy foi executado.
+
 ## 0.17.5 — Central de marketing premium e saldos históricos
 
 - Refatora a central administrativa de mídias com catálogo filtrável, indicadores, editor modal em três etapas e ações de publicação/duplicação/desativação.

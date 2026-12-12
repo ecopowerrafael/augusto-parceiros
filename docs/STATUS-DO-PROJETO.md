@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.17.6 — Integração de mídias e publicação comercial em branch dedicada
+
+- Branch `fix/0-17-6-commercial-prices`, baseada em `4151b6a7841546632165c3f01c0f7ad9afd8ac73`.
+- Divulgação de parceiros e painel do representante reutilizam o catálogo autenticado de mídias publicadas, exibindo até três prévias personalizadas e acesso ao catálogo completo.
+- A integridade da clonagem de versões compara cobranças efetivas, preservando a exclusão intencional de itens inativos/arquivados e recusando perdas dos demais componentes.
+- A publicação de preços fecha o diálogo em falha, mantém os valores digitados e impede chamadas concorrentes.
+- Pagamentos reais, SQL remoto, migrations, saques, disparos, merge e deploy não foram executados.
+
 ## 0.17.5 — Central de marketing premium em branch dedicada
 
 - Branch `feature/0-17-5-marketing-premium`, baseada em `7605dc7a4f363761d550aa9c227dc2d5b9308955`.

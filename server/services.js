@@ -167,7 +167,9 @@ async function readVersionComponentCounts(connection, versionId) {
   const [[sections]] = await connection.execute('SELECT COUNT(*) AS count FROM service_form_sections WHERE service_version_id = ?', [versionId])
   const [[fields]] = await connection.execute('SELECT COUNT(*) AS count FROM service_form_fields WHERE service_version_id = ?', [versionId])
   const [[options]] = await connection.execute('SELECT COUNT(*) AS count FROM service_field_options o JOIN service_form_fields f ON f.id = o.field_id WHERE f.service_version_id = ?', [versionId])
-  const [[billing]] = await connection.execute('SELECT COUNT(*) AS count FROM service_billing_items WHERE service_version_id = ?', [versionId])
+  // Cloning intentionally omits inactive/archived billing links, matching cloneVersion.
+  // Compare the effective commercial set while preserving historical published links.
+  const [[billing]] = await connection.execute("SELECT COUNT(*) AS count FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ? AND bi.status NOT IN ('INACTIVE', 'ARCHIVED')", [versionId])
   const [[externalQueries]] = await connection.execute('SELECT COUNT(*) AS count FROM service_external_queries WHERE service_version_id = ?', [versionId])
   const [[queryMappings]] = await connection.execute('SELECT COUNT(*) AS count FROM service_query_mappings m JOIN service_external_queries q ON q.id = m.query_id WHERE q.service_version_id = ?', [versionId])
   const [[rules]] = await connection.execute('SELECT COUNT(*) AS count FROM technical_rules WHERE service_version_id = ?', [versionId])
