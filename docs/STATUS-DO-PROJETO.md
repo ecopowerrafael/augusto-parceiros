@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.18.5 — Entrada unificada pelo Google
+
+- Branch `fix/0-18-5-google-auto-login`, base `9a1e770632e64d9b4de4205680f409b4d677b1a4`. O proprietário confirmou a aplicação manual da 041 no Despachante.Autos com `MIGRATION_041_OK`. Sem nova migration, alteração de credenciais ou mudança nas regras financeiras.
+- [Matriz de vinculação e roteiro local](AUTENTICACAO-E-PERMISSOES.md). Cliente novo aceita os termos no fluxo de entrada. Cadastros comerciais mantêm análise. Clientes vinculados retomam o orçamento pendente.
+- MariaDB 12.3.4 descartável, com HTTP local, tokens assinados de teste, SMTP em memória e dez pares de cadastros simultâneos. Validados conflito entre identidades, recusa de contas bloqueadas, rollback em falha de auditoria e preservação de indicações.
+- Chromium com fixtures locais em desktop, Android emulado e modo PWA simulado. Pendente de homologação da nova jornada com conta Google e entrega de e-mail reais.
+
 ## 0.18.4 — Login Google e cadastro simplificado
 
 - Branch `feature/0-18-4-google-auth`, base `ce756a7183f812003cfe9c1b2c5dfe6b3f062f87`. Cadastro inicial de cliente sem CPF ou telefone obrigatórios, complementação na contratação e vínculo Google mediante confirmação de titularidade. Aprovação comercial e atribuições anteriores preservadas.

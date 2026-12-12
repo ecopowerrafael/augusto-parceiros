@@ -1,19 +1,33 @@
 # Autenticação e permissões
 
-## 0.18.4 — Google Identity Services
+## 0.18.5 — Google Identity Services
 
 O servidor valida o ID token com `google-auth-library`, verifica o e-mail confirmado e consome um desafio de dez minutos em uma única operação. O hash associa cookie HttpOnly, origem da instalação, finalidade, sessão quando houver e nonce. Tokens de identidade permanecem apenas em memória no navegador até a submissão. A autenticação continua usando sessões locais.
 
 | Operação | Autorização |
 |---|---|
-| Login Google | Identidade pelo sub, conta ativa ou perfil comercial pendente limitado ao fluxo de aprovação |
-| Cadastro | Perfil fixado pela rota. Cliente ativo, parceiro e representante pendentes. Aceites explícitos |
-| Vincular | Conta ativa, CSRF, senha atual, identidade Google validada com mesmo e-mail. Nunca vincular pelo e-mail isoladamente |
+| Login Google | Primeiro busca pelo `sub`. Aceita conta ativa ou perfil comercial pendente limitado ao fluxo de aprovação. Não muda o e-mail local |
+| Primeira associação automática | E-mail confirmado, igual ao da conta após normalização de caixa, com autoridade do Google. Apenas CLIENT, PARTNER e REPRESENTATIVE elegíveis. Não substitui vínculo existente |
+| Primeiro vínculo administrativo ou de conta existente com endereço externo | Entrar com senha e usar Minha conta → Segurança. Exige conta ativa, CSRF, senha atual e identidade Google validada com o mesmo e-mail |
+| Cadastro pelo login ou cadastro de cliente | Novo CLIENT após aceites explícitos. CPF e WhatsApp pendentes até a contratação. Sem senha inicial |
+| Cadastro comercial pelo Google | Apenas nas telas comerciais, com requisitos próprios, aceites e aprovação pendente |
 | Desvincular | Conta ativa, CSRF e senha atual. Para uma conta sem senha, usar primeiro a recuperação por e-mail |
 | Configurar Client ID | Administrador ativo, CSRF e auditoria |
 | Completar dados | Própria conta ativa e CSRF. Cliente pode preencher CPF ausente. CPF preenchido fica protegido contra alteração pelo painel |
 
-O endereço continua vinculado ao pedido. Os dados de perfil não substituem a identificação documental. Consultar o [roteiro local](0.18.4-google-auth.md).
+O endereço continua vinculado ao pedido. Os dados de perfil não substituem a identificação documental. A configuração da [0.18.4](0.18.4-google-auth.md) continua válida. Não repetir a 041 em bancos já migrados.
+
+### Autoridade e confirmação
+
+Segundo a [orientação oficial do Google](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), o servidor usa o sufixo exato `@gmail.com` ou a declaração assinada `hd` do Workspace. Exige sempre `email_verified=true`. Nenhuma indicação de autoridade enviada pelo formulário é aceita.
+
+Quando não existe conta e o Google não é autoridade do endereço, o usuário confirma um código de oito dígitos. O envio é transacional pelo SMTP da instalação em produção, limitado por endereço e IP. A confirmação expira em até cinco minutos, depende do token assinado original, do navegador, da sessão e da finalidade. Somente o hash do desafio fica no banco. Fora de produção, ou se o SMTP falhar, a criação por esse caminho é interrompida. O cadastro convencional continua disponível.
+
+O login Google usa `READ COMMITTED` apenas na transação de resolução da conta para evitar impasses em buscas de chaves ainda inexistentes. Linhas existentes são bloqueadas para atualização. Os índices únicos de e-mail, usuário e sub impedem duplicidade. Em conflito concorrente, o servidor reavalia uma vez após rollback. A sessão só é emitida depois do commit.
+
+### Verificação local
+
+Executar `node scripts/verify-google-auth.mjs CAMINHO_DO_MARIADBD` com servidor descartável. Por padrão usa as definições consolidadas das tabelas e não executa a 041. A opção histórica `--verify-migration` é exclusiva de testes descartáveis de instalação. O teste usa certificados locais e caixa de saída em memória. Após o build, executar `node scripts/capture-google-auth.mjs --offline --check-only` para os fluxos do navegador com respostas simuladas.
 
 ## 0.17.0 — notificações
 

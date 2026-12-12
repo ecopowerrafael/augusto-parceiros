@@ -294,8 +294,7 @@ export function requireRole(...roles) {
   }
 }
 
-export async function consumeRateLimit(bucketKey, limit = 5, windowSeconds = 900) {
-  const pool = getDatabasePool()
+export async function consumeRateLimit(bucketKey, limit = 5, windowSeconds = 900, pool = getDatabasePool()) {
   if (!pool) return true
   const windowStart = new Date(Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000)
   const sqlDate = windowStart.toISOString().slice(0, 19).replace('T', ' ')

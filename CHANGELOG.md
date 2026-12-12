@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.5 — Entrada e cadastro com Google
+
+- O mesmo botão em Login e Cadastro de cliente abre o painel correto ou retoma o orçamento. Só novos clientes precisam confirmar os termos e a ciência da política de privacidade.
+- Uma conta Google já vinculada continua identificada pelo `sub`. A primeira associação automática exige e-mail confirmado do Gmail ou do Google Workspace, perfil não administrativo elegível e ausência de conflito.
+- Administradores e titulares de contas existentes com e-mail externo confirmam a vinculação em Minha conta. Novos cadastros Google com e-mail externo confirmam um código de uso único pelo SMTP institucional.
+- Cadastro, vínculo, perfil, auditoria e atribuição inicial são transacionais. As aprovações comerciais continuam obrigatórias. Nenhuma alteração de schema.
+
 ## 0.18.4 — Acesso pelo Google e cadastro simplificado
 
 - Login e cadastro com o botão oficial do Google. O administrador configura o Client ID por instalação em Chaves API. Minha conta permite vincular ou desvincular com confirmação de senha.

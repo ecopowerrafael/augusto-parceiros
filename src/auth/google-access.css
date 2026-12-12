@@ -1,6 +1,9 @@
 .gis-access,.gis-selected,.gis-settings,.gis-profile{box-sizing:border-box;min-width:0;max-width:100%;font-size:14px;line-height:1.45}
 .gis-access:not([hidden]){display:grid;justify-items:center;gap:8px;margin:16px 0;text-align:center}
 .gis-control{width:100%;min-width:0;max-width:360px;min-height:40px}
+.auth-card form.gis-enroll{display:grid;gap:14px;max-width:430px;margin:16px auto}
+.gis-enroll .gis-selected,.gis-enroll .auth-muted{margin:0}
+.gis-enroll button.auth-inline-link{background:transparent;border:0;cursor:pointer;justify-self:center}
 .gis-control>div{display:flex;justify-content:center}
 .gis-access p[role=alert],.gis-settings p[role=alert]{color:#a12c25;margin:0}
 .gis-selected,.gis-profile{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 14px;border-radius:14px;color:var(--dm-primary,#1942e8);background:color-mix(in srgb,currentColor 6%,transparent);font-weight:600;text-decoration:none;width:fit-content;margin:12px 0}

@@ -27,10 +27,18 @@ describe('identidade Google',()=>{
   it.each([{email_verified:false},{iss:'other'},{aud:'other'},{nonce:'other'},{sub:''},{exp:1},{exp:undefined}])('recusa declarações incompatíveis %o',async fields=>{
     await expect(verify({...claims,...fields})).rejects.toMatchObject({publicCode:'GOOGLE_INVALID'})
   })
+  it.each([
+    ['person@Gmail.com',undefined,true],
+    ['person@example.org','example.org',true],
+    ['person@gmail.com.example.org',undefined,false],
+    ['person@example.org',undefined,false],
+  ])('determina autoridade a partir do token assinado %s %s',async(email,hd,expected)=>{
+    expect((await verify({...claims,email,hd,authoritative:true})).authoritative).toBe(expected)
+  })
   it('limita a saída e não repassa exceções do provedor',async()=>{
     const verifier={verifyIdToken:vi.fn().mockRejectedValue(new Error('sensitive-jwt'))}
     await expect(validateGoogleToken('jwt','nonce','client',verifier)).rejects.toThrow(/^GOOGLE_INVALID$/)
     expect(verifier.verifyIdToken).toHaveBeenCalledWith({idToken:'jwt',audience:'client'})
-    expect(await verify({...claims,name:client.name,role:'ADMINISTRATOR'})).toEqual({name:client.name,email:client.email,sub:'10001'})
+    expect(await verify({...claims,name:client.name,role:'ADMINISTRATOR'})).toEqual({name:client.name,email:client.email,sub:'10001',authoritative:false})
   })
 })

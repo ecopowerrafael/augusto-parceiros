@@ -38,10 +38,12 @@ export function getDatabasePool() {
   return pool
 }
 
-export async function withTransaction(callback) {
+export async function withTransaction(callback, { readCommitted = false } = {}) {
   const connection = await getDatabasePool()?.getConnection()
   if (!connection) throw new Error('DATABASE_NOT_CONFIGURED')
   try {
+    // Applies only to the next transaction, never the entire pooled session.
+    if (readCommitted) await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
     await connection.beginTransaction()
     const result = await callback(connection)
     await connection.commit()

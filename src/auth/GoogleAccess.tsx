@@ -84,12 +84,27 @@ export function GoogleButton({purpose,onProof}:{purpose:Intent;onProof:(proof:Go
   </div>
 }
 
-export function useGoogleRegistration(purpose:Exclude<Intent,'login'|'link'>){
+export function useGoogleRegistration(purpose:'partner'|'representative'){
   const [google,select]=useState<GoogleProof>()
-  const reset=()=>select(undefined)
+  const [ticket,setTicket]=useState<string>()
+  const [emailCode,setCode]=useState('')
+  const reset=()=>{select(undefined);setTicket(undefined);setCode('')}
+  const needsConfirmation=(result:{status?:string;ticket?:unknown})=>{
+    if(result.status!=='EMAIL_REQUIRED'||typeof result.ticket!=='string')return false
+    setTicket(result.ticket)
+    return true
+  }
+  const confirmation=ticket&&<label className="auth-field">
+    Código de 8 dígitos enviado ao e-mail do Google
+    <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} required
+      value={emailCode} onChange={event=>setCode(event.target.value)}/>
+    <small>O código vale por até 5 minutos. Informe-o e confirme o cadastro.</small>
+  </label>
   const control=google?<div className="gis-selected"><CheckCircle2 size={19}/>Nome e e-mail pelo Google
     <button type="button" onClick={reset}>Trocar</button></div>:<GoogleButton purpose={purpose} onProof={select}/>
-  return {google,reset,control}
+  return {google,reset,control,confirmation,needsConfirmation,proof:google?{
+    google,password:undefined,passwordConfirmation:undefined,...(ticket&&{ticket,emailCode}),
+  }:{}}
 }
 
 type Person={name:string;email:string;role:string;cpf?:string|null;whatsapp?:string|null}

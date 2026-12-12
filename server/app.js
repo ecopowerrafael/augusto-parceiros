@@ -148,7 +148,7 @@ app.get('/api/auth/csrf', databaseRequired, requireAuth, asyncRoute(async (reque
   response.json({ csrfToken: rawCsrf })
 }))
 
-const registration = registerGoogleAuth(app, { databaseRequired, activeAccount, attachVisitor })
+const registration = registerGoogleAuth(app, { databaseRequired, activeAccount, attachVisitor, createClient })
 
 async function attachVisitor(connection, request, clientUserId) {
   const visitorId = readReferralVisitor(request)
@@ -163,24 +163,25 @@ async function attachVisitor(connection, request, clientUserId) {
   if (!existing) await associateRepresentativeVisitor(connection, { visitorId, clientUserId })
 }
 
+async function createClient(connection, request, data, identity) {
+  const userId = cryptoRandomId()
+  const email = data.email.toLowerCase()
+  const passwordHash = identity ? null : await hashPassword(data.password)
+  await connection.execute(
+    `INSERT INTO users (id, role, status, name, cpf, email, whatsapp, password_hash, terms_accepted_at, privacy_acknowledged_at)
+     VALUES (?, 'CLIENT', 'ACTIVE', ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+    [userId, data.name, data.cpf ?? null, email, data.whatsapp ?? null, passwordHash],
+  )
+  await connection.execute('INSERT INTO client_profiles (user_id) VALUES (?)', [userId])
+  if (identity) await bindGoogle(connection, userId, identity.sub)
+  await attachVisitor(connection, request, userId)
+  return { id: userId, role: 'CLIENT', status: 'ACTIVE', name: data.name, email, cpf: data.cpf ?? null, whatsapp: data.whatsapp ?? null }
+}
+
 app.post('/api/auth/register/client', databaseRequired, registration('client', clientRegistrationSchema), asyncRoute(async (request, response) => {
   if (!await consumeRateLimit(`register-client:${request.ip}`, 5, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
-  const data = request.registration
-  const email = data.email.toLowerCase()
   try {
-    const user = await withTransaction(async (connection) => {
-      const userId = cryptoRandomId()
-      const passwordHash = request.googleIdentity ? null : await hashPassword(data.password)
-      await connection.execute(
-        `INSERT INTO users (id, role, status, name, cpf, email, whatsapp, password_hash, terms_accepted_at, privacy_acknowledged_at)
-         VALUES (?, 'CLIENT', 'ACTIVE', ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-        [userId, data.name, data.cpf ?? null, email, data.whatsapp ?? null, passwordHash],
-      )
-      await connection.execute('INSERT INTO client_profiles (user_id) VALUES (?)', [userId])
-      await attachVisitor(connection, request, userId)
-      if (request.googleIdentity) await bindGoogle(connection, userId, request.googleIdentity.sub)
-      return { id: userId, role: 'CLIENT', status: 'ACTIVE', name: data.name, email, cpf: data.cpf ?? null, whatsapp: data.whatsapp ?? null }
-    })
+    const user = await withTransaction(connection => createClient(connection, request, request.registration))
     const csrfToken = await createSession(user, request, response)
     return response.status(201).json({ user, csrfToken })
   } catch (error) {
