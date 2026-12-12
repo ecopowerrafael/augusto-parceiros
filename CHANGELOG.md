@@ -6,6 +6,7 @@
 - Remove a identidade fixa do `StatusPage`, usando a marca publicada da instalação.
 - Adiciona diagnóstico somente-leitura do parceiro José, separado por ambiente financeiro, ledger, honorários externos, pagamentos, snapshots e saques.
 - Migrations 038–040 não foram executadas nem modificadas; nenhuma operação financeira ou deploy foi realizado.
+- Registra a causa provável da ocultação de saldos históricos por segregação `TEST`/`PRODUCTION` e o procedimento administrativo sem conversão automática ou duplicidade.
 
 ## 0.17.2 — Central de mídias e divulgação
 

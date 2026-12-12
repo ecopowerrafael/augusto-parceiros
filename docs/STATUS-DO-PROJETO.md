@@ -6,6 +6,7 @@
 - As rotas protegidas `/admin/midias-divulgacao`, `/parceiro/midias-divulgacao`, `/representante/divulgacao` e `/admin/notificacoes` foram incluídas no registro que autoriza a entrega do SPA; a autorização continua no painel autenticado.
 - `StatusPage` passa a usar `brand.siteName`, eliminando o texto comercial fixo.
 - O diagnóstico `docs/diagnostico-financeiro-jose-0.17.3.sql` contém somente SELECTs qualificados para `u891593158_despachante`; não houve SQL remoto, alteração financeira, merge ou deploy.
+- A auditoria confirmou no código que carteira, extrato, saques e relatório filtram o ambiente derivado de `APP_ENV`; créditos TEST antigos ficam ocultos em produção, mas sua existência/exclusão ainda requer conferência somente-leitura. Nenhuma regularização foi executada.
 
 ## 0.17.2 — Central de mídias e divulgação em branch dedicada
 
