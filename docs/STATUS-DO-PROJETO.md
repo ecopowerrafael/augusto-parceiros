@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.18.2 — CRM e BI administrativo
+
+- Branch `feature/0-18-2-admin-business-intelligence`, base `abae2ef3e08bca7f0d75aa380b0b3b2483f0c762`. Sem migration ou alteração do motor financeiro.
+- Suíte local com 910 testes aprovados em 128 arquivos. Agregações executadas em MySQL 8.0.46 descartável. Capturas com dados sintéticos e critérios em [BI administrativo](0.18.2-admin-bi.md).
+- Sem validação na instalação remota. Confirmar cobertura das tarifas, custos de consultas em volume real e compatibilidade do servidor de destino antes da promoção.
+
 ## 0.18.1 — Correção visual na branch dedicada
 
 - Branch `fix/0-18-1-notification-layout`, baseada em `d22103a5fab7adb2e917a4511fd186aa0f552dc0`.

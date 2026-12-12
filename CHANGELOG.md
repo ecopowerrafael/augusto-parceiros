@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.2 — Visão executiva
+
+- Painel desktop de finanças, conversão e operação em `/admin`, com oito períodos, filtros de negócio, rankings e detalhes paginados. O resumo mobile permanece independente.
+- Leitura administrativa agregada por ambiente, com separação entre entradas, retenções externas, créditos, reservas e saques. [Metodologia e validação local](docs/0.18.2-admin-bi.md).
+
 ## 0.18.1 — Layout da central de notificações
 
 - Validação em Chrome local corrigiu a distribuição das ações, a largura dos botões de configuração e o alinhamento dos seletores. As prévias exibem os canais selecionados.

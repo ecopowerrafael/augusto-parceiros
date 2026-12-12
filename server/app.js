@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { config } from './config.js'
+import { registerBI } from './admin-bi.js'
 import { classifyDatabaseError, getDatabasePool, isDatabaseConfigured, withTransaction } from './database.js'
 import { createPartnerServiceRouter, createPublicServiceRouter, createServiceRouter } from './services.js'
 import { createMotorRouter, createPublicMotorRouter } from './motor-flow.js'
@@ -349,6 +350,8 @@ app.post('/api/auth/reset-password', databaseRequired, asyncRoute(async (request
   }
   return response.json({ status: 'ok' })
 }))
+
+registerBI(app, { databaseRequired, activeAccount, asyncRoute, environment: config.appEnv === 'production' ? 'PRODUCTION' : 'TEST' })
 
 app.get('/api/admin/summary', databaseRequired, requireRole('ADMINISTRATOR'), asyncRoute(async (_request, response) => {
   const pool = getDatabasePool()
