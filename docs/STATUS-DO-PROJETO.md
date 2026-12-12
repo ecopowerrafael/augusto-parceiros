@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.17.5 — Central de marketing premium em branch dedicada
+
+- Branch `feature/0-17-5-marketing-premium`, baseada em `7605dc7a4f363761d550aa9c227dc2d5b9308955`.
+- A central `/admin/midias-divulgacao` usa editor modal em três etapas, indicadores, filtros, busca e cards compactos; mídias existentes permanecem preservadas.
+- A miniatura pública agora reutiliza a composição personalizada do QR do download, sem compartilhar cache entre usuários.
+- O diagnóstico financeiro continua somente-leitura; reconhecimento de créditos históricos exige aprovação, lastro e a rotina financeira transacional existente.
+- SQL remoto, pagamentos, disparos e deploy não foram executados.
+
 ## 0.17.4 — Correção da central de mídias em branch dedicada
 
 - Branch `fix/0-17-4-marketing-media-regressions`, baseada em `e5b8471c9da5c9ebff043ede6bb2c2dbf7111985`.

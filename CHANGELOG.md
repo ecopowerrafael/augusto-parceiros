@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.5 — Central de marketing premium e saldos históricos
+
+- Refatora a central administrativa de mídias com catálogo filtrável, indicadores, editor modal em três etapas e ações de publicação/duplicação/desativação.
+- Centraliza a composição do QR personalizado também nas miniaturas, mantendo isolamento por usuário e resolução original no download.
+- Adiciona diagnóstico somente-leitura e procedimento auditável para saldos históricos; nenhuma conversão financeira automática ou SQL remoto foi executada.
+
 ## 0.17.4 — Correção da central de mídias
 
 - O painel administrativo recebe URLs autenticadas para originais e miniaturas, inclusive rascunhos, e o editor exibe a arte original com coordenadas na resolução real.
