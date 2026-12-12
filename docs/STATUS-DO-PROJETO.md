@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.17.9 — Central de comunicação em branch dedicada
+
+- Branch `fix/0-17-9-notification-center`, baseada em `6c3ba795f6df212d86cdb058e9b75b9b29aa3554`.
+- O painel exibe métricas reais da fila e dos transportes; campanhas persistidas despertam o worker sem bloquear a requisição.
+- Preferências promocionais permanecem separadas das categorias operacionais.
+
 ## 0.17.8 — Ativação Push em branch dedicada
 
 - Branch `fix/0-17-8-notification-experience`, baseada em `2332675d5c2a15f8a3e4c140de5abf1c9b6d5f05`.

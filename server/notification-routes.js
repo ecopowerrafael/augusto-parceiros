@@ -10,6 +10,7 @@ import { automaticChannels, enqueueNotification, eligibleSubscriptions, notifica
 import { ensureNotificationCredentials, notificationCredentialStatus, updateNotificationSubject } from './notification-credentials.js'
 import { makeEmail, notificationBrand, readUnsubscribeToken, vapidConfiguration } from './notification-transports.js'
 import { isSmtpConfigured, readSmtpConfiguration } from './integrations/smtp.js'
+import { wakeNotificationWorker } from './notification-worker.js'
 
 const uuid = z.string().uuid()
 const channelList = z.array(z.enum(channels)).max(3).transform((values) => [...new Set(values)].sort())
@@ -172,8 +173,9 @@ export function createNotificationRouter({ databaseRequired }) {
 
   router.get('/api/admin/notifications/settings', ...admin, handle(async (_request, response) => {
     const pool = getDatabasePool()
-    const [settings, smtp, credentials] = await Promise.all([notificationSettings(pool), readSmtpConfiguration(pool).catch(() => null), notificationCredentialStatus(pool)])
+    const [settings, smtp, credentials, devices, queue, deliveryStats] = await Promise.all([notificationSettings(pool), readSmtpConfiguration(pool).catch(() => null), notificationCredentialStatus(pool), pool.execute('SELECT COUNT(*) AS total FROM notification_subscriptions').then(([rows]) => Number(rows[0]?.total || 0)), pool.execute("SELECT COUNT(*) AS total FROM notification_deliveries WHERE status IN ('QUEUED','CLAIMED','SENDING','UNKNOWN')").then(([rows]) => Number(rows[0]?.total || 0)), pool.execute("SELECT status,COUNT(*) AS total FROM notification_deliveries GROUP BY status").then(([rows]) => Object.fromEntries(rows.map((row) => [String(row.status), Number(row.total || 0)])))])
     response.json({ live: config.appEnv === 'production' && notificationsLive, smtpConfigured: isSmtpConfigured(smtp), vapidConfigured: credentials.configured,
+      metrics: { devices, queue, accepted: deliveryStats.ACCEPTED || 0, simulated: deliveryStats.SIMULATED || 0, failed: deliveryStats.FAILED || 0, unknown: deliveryStats.UNKNOWN || 0 },
       vapid: { configured: credentials.configured, source: credentials.source, subject: credentials.subject, partial: credentials.partial, canGenerate: !credentials.configured && !credentials.partial, unsubscribeConfigured: credentials.unsubscribeConfigured },
       retentionDays: 90, paths: manualPaths, events: automaticEvents.map((id) => ({ id, label: eventTypes[id][1], channels: automaticChannels(settings, id) })),
       categories, emailVariables })
@@ -286,6 +288,7 @@ export function createNotificationRouter({ databaseRequired }) {
       await writeAuditWithExecutor(connection, data.actorId, 'NOTIFICATION_CAMPAIGN_SCHEDULED', 'notification_campaign', id, { audience: data.audience, channels: data.channels, testOnly: data.testOnly })
       return { id, reused: false }
     })
+    if (!result.reused) wakeNotificationWorker(getDatabasePool())
     response.status(result.reused ? 200 : 202).json(result)
   }))
   router.get('/api/admin/notifications/campaigns', ...admin, handle(async (request, response) => {

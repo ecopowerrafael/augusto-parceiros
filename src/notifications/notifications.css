@@ -21,6 +21,11 @@
 .notification-admin .notification-check { display: inline-flex; gap: 8px; align-items: center; margin-right: 16px; }
 .notification-admin article { padding: 12px 0; border-bottom: 1px solid #dce2ec; }
 .notification-admin iframe { width: 100%; min-height: 420px; border: 1px solid #dce2ec; border-radius: 10px; }
+.notification-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.notification-metrics > div { display: grid; gap: 4px; min-width: 0; padding: 14px; border: 1px solid #e2e7f0; border-radius: 14px; background: linear-gradient(145deg,#fff,#f7f9fd); }
+.notification-metrics span { color: #68758c; font-size: 12px; }
+.notification-metrics strong { color: #14213b; font-size: 22px; }
+.notification-tabs .auth-button[aria-pressed="true"] { background: var(--dm-primary,#1942e8); color: #fff; }
 @media(max-width:760px) { .notification-panel { position: fixed; top: 65px; right: 14px; } .notification-preferences,.notification-admin { padding: 14px; } }
 .push-activation-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #07152bb8; }
 .push-activation-modal { position: relative; width: min(440px, 100%); border: 1px solid #dce2ec; border-radius: 22px; background: #fff; color: #14213b; padding: 30px; box-shadow: 0 24px 80px #07152b55; }
@@ -36,3 +41,4 @@
 .notification-preferences fieldset label input:checked { background: var(--dm-primary, #1942e8); }
 .notification-preferences fieldset label input:checked::before { transform: translateX(18px); }
 @media(max-width:480px) { .push-activation-modal { padding: 24px 20px; border-radius: 18px; } .push-activation-actions { display: grid; } }
+@media(max-width:760px) { .notification-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .notification-metrics > div:last-child { grid-column: span 2; } }

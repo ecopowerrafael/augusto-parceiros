@@ -3,7 +3,7 @@ import { api } from '../auth/api'
 import './notifications.css'
 
 type Tab = 'Nova comunicação' | 'Histórico de disparos' | 'Notificações automáticas' | 'Templates de e-mail' | 'Configurações'
-type Settings = { live: boolean; smtpConfigured: boolean; vapidConfigured: boolean; vapid: { configured: boolean; source: string | null; subject: string | null; partial: boolean; canGenerate: boolean; unsubscribeConfigured: boolean }; retentionDays: number; paths: string[]; events: Array<{ id: string; label: string; channels: string[] }>; categories: Record<string, string>; emailVariables: string[] }
+type Settings = { live: boolean; smtpConfigured: boolean; vapidConfigured: boolean; metrics: { devices: number; queue: number; accepted: number; simulated: number; failed: number; unknown: number }; vapid: { configured: boolean; source: string | null; subject: string | null; partial: boolean; canGenerate: boolean; unsubscribeConfigured: boolean }; retentionDays: number; paths: string[]; events: Array<{ id: string; label: string; channels: string[] }>; categories: Record<string, string>; emailVariables: string[] }
 type Template = { id: string; label: string; subject: string; message: string }
 type Campaign = { id: string; author: string; title: string; message: string; audience: string; channels: string[]; created_at: string; accepted: number; failed: number; unknown: number; simulated: number; recipients: number }
 type Delivery = { id: string; title: string; recipient: string; channel: string; status: string; attempts: number; error_code?: string }
@@ -45,7 +45,7 @@ export function AdminNotifications() {
       .then((body) => { if (!controller.signal.aborted) setDeliveries(body.items) })
       .catch((error) => { if (!controller.signal.aborted) setStatus(describe(error)) })
     load()
-    const timer = setInterval(load, 45000)
+    const timer = setInterval(load, 10000)
     return () => { controller.abort(); clearInterval(timer) }
   }, [tab, page])
   const action = async (execute: () => Promise<void>) => {
@@ -59,6 +59,7 @@ export function AdminNotifications() {
     setPreview(null)
   }
   return <section className="notification-admin">
+    {settings && <div className="notification-metrics" aria-label="Indicadores da central"><div><span>Dispositivos</span><strong>{settings.metrics.devices}</strong></div><div><span>Na fila</span><strong>{settings.metrics.queue}</strong></div><div><span>Aceitas</span><strong>{settings.metrics.accepted}</strong></div><div><span>Falhas</span><strong>{settings.metrics.failed}</strong></div><div><span>Indeterminadas</span><strong>{settings.metrics.unknown}</strong></div></div>}
     <nav className="notification-tabs" aria-label="Gestão de notificações">{(['Nova comunicação', 'Histórico de disparos', 'Notificações automáticas', 'Templates de e-mail', 'Configurações'] as Tab[]).map((name) =>
       <button className="auth-button auth-button-small" aria-pressed={tab === name} key={name} onClick={() => { setTab(name); setPreview(null); setStatus('') }}>{name}</button>,
     )}</nav>
@@ -73,12 +74,12 @@ export function AdminNotifications() {
       <label>Destino interno<select value={form.destination} onChange={(event) => change({ destination: event.target.value })}>{(settings?.paths || ['/']).map((path) => <option key={path}>{path}</option>)}</select></label>
       <label className="notification-check"><input type="checkbox" checked={form.testOnly} onChange={(event) => change({ testOnly: event.target.checked, destination: '/' })} />Teste somente para minha conta, com transporte simulado</label>
       <button className="auth-button" onClick={() => void action(async () => setPreview(await api<{ html: string; eligible: number }>('/api/admin/notifications/preview', { method: 'POST', body: JSON.stringify(form) })))}>Preparar prévia</button>
-      {preview && <><p>{preview.eligible} destinatários elegíveis na estimativa. O envio revalida as preferências.</p><iframe title="Prévia do e-mail" sandbox="" srcDoc={preview.html} />
-        <label className="notification-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />Conferi conteúdo, público e canais. Confirmo o agendamento.</label>
+      {preview && <><p>{preview.eligible} destinatários elegíveis na estimativa. O envio revalida as preferências.</p>{form.channels.includes('EMAIL') ? <iframe title="Prévia do e-mail" sandbox="" srcDoc={preview.html} /> : <p className="auth-muted">A prévia de e-mail fica oculta porque o canal está desativado.</p>}
+        <label className="notification-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />Conferi conteúdo, público e canais. Confirmo o envio agora.</label>
         <button className="auth-button" disabled={!confirmed || !preview.eligible} onClick={() => void action(async () => {
           const result = await api<{ id: string }>('/api/admin/notifications/campaigns', { method: 'POST', body: JSON.stringify({ ...form, requestId, confirm: true }) })
           setStatus('Comunicação agendada. Acompanhe os resultados no histórico.'); setPreview(null); setConfirmed(false); setRequestId(result.id)
-        })}>Agendar comunicação</button></>}
+        })}>Enviar agora</button></>}
       <p>Mensagens promocionais exigem autorização na categoria Novidades e ofertas.</p>
     </fieldset>}
     {tab === 'Histórico de disparos' && <><p>Aceitação pelo provedor não comprova entrega ou leitura. Resultado indeterminado requer conferência antes de qualquer reenvio.</p>

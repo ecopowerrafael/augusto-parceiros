@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.9 — Central de comunicação premium
+
+- Painel administrativo com indicadores, envio imediato assíncrono e prévia contextual por canal.
+- Worker existente pode ser despertado após persistência da campanha, preservando fila, leases e idempotência.
+- Nenhuma operação financeira, migration, disparo real ou deploy foi executado.
+
 ## 0.17.8 — Ativação Push e preferências de notificações
 
 - Ativação Push contextual após login, com adiamento persistido e recuperação segura de subscriptions já autorizadas.

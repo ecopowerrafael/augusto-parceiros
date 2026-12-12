@@ -11,6 +11,7 @@ import { accountPaths, channelAllowed, simulatedTransport } from './notification
 import { classifyDeliveryFailure, makeEmail, notificationBrand, sendNotificationEmail, sendNotificationPush, unsubscribeToken } from './notification-transports.js'
 
 const maximumAttempts = 5
+const workerWakers = new WeakMap()
 export const retrySeconds = (attempt) => Math.min(3600, 30 * 2 ** Math.max(0, attempt - 1))
 
 export async function recoverDeliveries(pool) {
@@ -145,6 +146,12 @@ export function startNotificationWorker(pool, { interval = 15000, now = Date.now
   }
   const timer = setInterval(() => void run(), interval)
   timer.unref()
+  workerWakers.set(pool, run)
   void run()
-  return () => clearInterval(timer)
+  return () => { clearInterval(timer); workerWakers.delete(pool) }
+}
+
+export function wakeNotificationWorker(pool) {
+  const run = workerWakers.get(pool)
+  if (run) void run()
 }
