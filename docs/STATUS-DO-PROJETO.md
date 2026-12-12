@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.18.0 — Preparação de lançamento em branch dedicada
+
+- Branch `feature/0-18-0-production-launch`, baseada em `04a8fea01e1157e4a77a375dc583f9ba87b8437e`.
+- `/admin/notificacoes` ganhou editor fechado por padrão, indicadores e estilo próprio; a prévia respeita os canais selecionados.
+- A ativação de `ALLOW_INDEXING=true` e `NOTIFICATIONS_LIVE_DELIVERY=true` permanece uma decisão operacional da instalação, não foi aplicada pelo código.
+
 ## 0.17.9 — Central de comunicação em branch dedicada
 
 - Branch `fix/0-17-9-notification-center`, baseada em `6c3ba795f6df212d86cdb058e9b75b9b29aa3554`.

@@ -31,6 +31,7 @@ export function AdminNotifications() {
   const [users, setUsers] = useState<User[]>([])
   const [vapidSubject, setVapidSubject] = useState('')
   const [testChannel, setTestChannel] = useState<'EMAIL' | 'PUSH'>('EMAIL')
+  const [composerOpen, setComposerOpen] = useState(false)
   useEffect(() => {
     void api<Settings>('/api/admin/notifications/settings').then((value) => { setSettings(value); setVapidSubject(value.vapid.subject || '') }).catch((error) => setStatus(describe(error)))
     void api<{ templates: Template[] }>('/api/admin/notifications/templates').then((body) => setTemplates(body.templates)).catch((error) => setStatus(describe(error)))
@@ -63,7 +64,7 @@ export function AdminNotifications() {
     <nav className="notification-tabs" aria-label="Gestão de notificações">{(['Nova comunicação', 'Histórico de disparos', 'Notificações automáticas', 'Templates de e-mail', 'Configurações'] as Tab[]).map((name) =>
       <button className="auth-button auth-button-small" aria-pressed={tab === name} key={name} onClick={() => { setTab(name); setPreview(null); setStatus('') }}>{name}</button>,
     )}</nav>
-    {tab === 'Nova comunicação' && <fieldset disabled={busy}><legend>Comunicação</legend>
+    {tab === 'Nova comunicação' && <>{!composerOpen ? <button className="notification-new-button" type="button" onClick={() => setComposerOpen(true)}>＋ Nova comunicação</button> : <fieldset className="notification-composer" disabled={busy}><legend>Nova comunicação</legend>
       <label>Público<select value={form.audience} onChange={(event) => change({ audience: event.target.value, userIds: [] })}>{Object.entries(audiences).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       {form.audience === 'SPECIFIC' && <><label>Buscar usuários<input value={search} onChange={(event) => setSearch(event.target.value)} /></label><button onClick={() => void action(async () => { const body = await api<{ items: User[] }>('/api/admin/notifications/users?q=' + encodeURIComponent(search)); setUsers(body.items) })}>Buscar</button>
         {users.map((user) => <label className="notification-check" key={user.id}><input type="checkbox" checked={form.userIds.includes(user.id)} onChange={(event) => change({ userIds: event.target.checked ? [...form.userIds, user.id] : form.userIds.filter((id) => id !== user.id) })} />{user.name} · {user.email}</label>)}</>}
@@ -78,10 +79,11 @@ export function AdminNotifications() {
         <label className="notification-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />Conferi conteúdo, público e canais. Confirmo o envio agora.</label>
         <button className="auth-button" disabled={!confirmed || !preview.eligible} onClick={() => void action(async () => {
           const result = await api<{ id: string }>('/api/admin/notifications/campaigns', { method: 'POST', body: JSON.stringify({ ...form, requestId, confirm: true }) })
-          setStatus('Comunicação agendada. Acompanhe os resultados no histórico.'); setPreview(null); setConfirmed(false); setRequestId(result.id)
+          setStatus('Comunicação enviada para processamento. Acompanhe o progresso no histórico.'); setPreview(null); setConfirmed(false); setComposerOpen(false); setRequestId(result.id)
         })}>Enviar agora</button></>}
       <p>Mensagens promocionais exigem autorização na categoria Novidades e ofertas.</p>
-    </fieldset>}
+      <button className="auth-button auth-secondary" type="button" onClick={() => { setComposerOpen(false); setPreview(null); setConfirmed(false) }}>Cancelar</button>
+    </fieldset>}</>}
     {tab === 'Histórico de disparos' && <><p>Aceitação pelo provedor não comprova entrega ou leitura. Resultado indeterminado requer conferência antes de qualquer reenvio.</p>
       {history.map((item) => <article key={item.id}><h3>{item.title}</h3><p>{item.message}</p><p>{item.author} · {audiences[item.audience]} · {new Date(item.created_at).toLocaleString('pt-BR')}</p><p>{item.channels.map((channel) => channelLabels[channel]).join(' · ')} · {item.recipients} destinatários</p><p>{item.accepted} aceitos · {item.failed} falhas · {item.unknown} indeterminados · {item.simulated} simulados</p></article>)}
       {!history.length && <p>Nenhuma comunicação registrada.</p>}<button disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button><span> Página {page} </span><button disabled={!more} onClick={() => setPage(page + 1)}>Próxima</button>

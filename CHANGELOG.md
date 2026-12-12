@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 — Comunicação premium, identidade e lançamento público
+
+- Central administrativa de notificações com editor dedicado e indicadores operacionais.
+- Campanhas persistidas continuam assíncronas; o worker existente é despertado após a gravação.
+- Auditoria de branding preserva defaults/fallbacks técnicos e não remove assets sem prova de uso seguro.
+
 ## 0.17.9 — Central de comunicação premium
 
 - Painel administrativo com indicadores, envio imediato assíncrono e prévia contextual por canal.
