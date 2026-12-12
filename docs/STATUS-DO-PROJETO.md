@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.18.4 — Login Google e cadastro simplificado
+
+- Branch `feature/0-18-4-google-auth`, base `ce756a7183f812003cfe9c1b2c5dfe6b3f062f87`. Cadastro inicial de cliente sem CPF ou telefone obrigatórios, complementação na contratação e vínculo Google mediante confirmação de titularidade. Aprovação comercial e atribuições anteriores preservadas.
+- A suíte passou com 922 testes em 129 arquivos. Migration 041, reimportação, autenticação HTTP e indicações verificadas em MariaDB 12.3.4 e MySQL 8.0.46 descartáveis. Tokens de teste assinados localmente com certificados de teste. Nenhum banco remoto atualizado.
+- [Roteiro, SQLs por instalação e capturas](0.18.4-google-auth.md). Pendente de importação manual e homologação com Client ID autorizado, conta Google real, Android físico e PWA instalada. Indexação, entrega de notificações e processamento financeiro permanecem inalterados.
+
 ## 0.18.3 — Compatibilidade do BI com MariaDB
 
 - Branch `fix/0-18-3-admin-bi-mariadb`, base `a97ad59def8b57701fb341cb1394360ad1c903f9`. O alias de conversão nos rankings provocava erro 1064 no MariaDB 12.3.4. [Diagnóstico e reprodução](0.18.2-admin-bi.md).

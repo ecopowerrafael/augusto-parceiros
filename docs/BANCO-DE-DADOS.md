@@ -1,5 +1,11 @@
 # Banco de dados
 
+## Migration 041 — identidade Google
+
+Permite `users.password_hash` nulo para novos usuários sociais. `users.cpf` e `whatsapp` já admitiam NULL. Os índices únicos de CPF e e-mail são mantidos. A tabela `google_identities` possui vínculo único por usuário e por sub binário. A tabela `google_auth_challenges` armazena hashes descartáveis com expiração indexada. Cada instalação usa seu próprio banco e Client ID criptografado em `integration_credentials`.
+
+Importação manual independente por instalação, após backup e antes da aplicação 0.18.4. Não restaurar a restrição NOT NULL após o primeiro cadastro sem senha. Para recuar a aplicação, manter a estrutura aditiva, garantir recuperação de senha e conferir a compatibilidade do login anterior com usuários sem senha. [Procedimento da 041](0.18.4-google-auth.md).
+
 ## Migration 038 — notificações
 
 Nove tabelas InnoDB isolam configuração, templates, subscriptions, preferências, campanhas, eventos projetados, central, fila e tentativas. Índices únicos deduplicam evento/destinatário e canal/dispositivo. A data inicial impede replay dos eventos anteriores. FKs e retenção incremental estão documentadas em 0.17.0-notifications.md. Preparada para importação manual, com validação SQL real pendente.

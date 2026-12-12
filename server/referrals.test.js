@@ -48,7 +48,7 @@ describe('indicações de parceiros', () => {
     const pool = { execute: vi.fn().mockResolvedValueOnce([[{ partnerCompanyId: 'partner-account', referralCode: 'DMACCOUNT', protectedUntil: new Date('2026-12-20T00:00:00Z'), lastIndicationAt: new Date('2026-12-01T00:00:00Z') }]]) }
     const result = await currentReferralAttribution(pool, { visitorId: 'shared-browser', clientUserId: 'client-2' })
     expect(result?.partnerCompanyId).toBe('partner-account')
-    expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining('client_user_id = ?'), ['client-2', expect.any(String), 'client-2', 'client-2'])
+    expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining('a.visitor_hash = ? AND a.client_user_id IS NULL AND ? IS NULL'), ['client-2', expect.any(String), 'client-2'])
   })
 
   it('preserva a atribuição protegida da conta ao associar um visitante em outro dispositivo', async () => {

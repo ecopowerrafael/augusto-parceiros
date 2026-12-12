@@ -45,7 +45,6 @@ export function passwordSchemaForRole(role) {
 const basePersonSchema = (passwordSchema) => z.object({
   name: z.string().trim().min(3).max(180),
   email: z.string().trim().email().max(255),
-  whatsapp: z.string().trim().min(8).max(30),
   password: passwordSchema,
   passwordConfirmation: z.string(),
   acceptTerms: z.literal(true),
@@ -54,11 +53,14 @@ const basePersonSchema = (passwordSchema) => z.object({
 
 const matchingPasswords = (schema) => schema.refine((data) => data.password === data.passwordConfirmation, { path: ['passwordConfirmation'], message: 'As senhas não conferem.' })
 
-export const clientRegistrationSchema = matchingPasswords(basePersonSchema(clientPasswordSchema).extend({
-  cpf: z.string().trim().refine(isCpf, 'CPF inválido.'),
-}))
+export const contactFields = {
+  cpf: z.string().trim().max(14).regex(/^[\d.-]+$/).refine(isCpf, 'CPF inválido.').transform(digits).optional(),
+  whatsapp: z.string().trim().max(30).regex(/^[+\d() -]+$/).refine(value=>digits(value).length>=8,'Telefone inválido.').optional(),
+}
+const clientFields = basePersonSchema(clientPasswordSchema).extend(contactFields)
+export const clientRegistrationSchema = matchingPasswords(clientFields)
 
-export const partnerRegistrationSchema = matchingPasswords(z.object({
+const partnerFields = z.object({
   email: z.string().trim().email().max(255),
   whatsapp: z.string().trim().min(8).max(30),
   password: partnerPasswordSchema,
@@ -79,13 +81,15 @@ export const partnerRegistrationSchema = matchingPasswords(z.object({
   state: z.string().trim().length(2).toUpperCase(),
   segment: z.enum(['Desmanche', 'Revenda de motores', 'Autopeças', 'Oficina mecânica', 'Centro automotivo', 'Revenda de veículos', 'Prestador de serviços', 'Outros']),
   representativeReferralCode: z.string().trim().max(32).optional().or(z.literal('')),
-})).superRefine((data, context) => {
+})
+const checkCompanyDocument = (data, context) => {
   const document = normalizeDocument(data.cpfCnpj)
   const type = inferDocumentType(document)
   if (!type) context.addIssue({ code: z.ZodIssueCode.custom, path: ['cpfCnpj'], message: 'CPF ou CNPJ inválido.' })
   else if (type === 'PF' && !isCpf(document)) context.addIssue({ code: z.ZodIssueCode.custom, path: ['cpfCnpj'], message: 'CPF inválido. Confira os números digitados.' })
   else if (type === 'PJ' && !isCnpj(document)) context.addIssue({ code: z.ZodIssueCode.custom, path: ['cpfCnpj'], message: 'CNPJ inválido. Confira os dados digitados.' })
-})
+}
+export const partnerRegistrationSchema = matchingPasswords(partnerFields).superRefine(checkCompanyDocument)
 
 export const collaboratorRegistrationSchema = matchingPasswords(z.object({
   name: z.string().trim().min(3).max(180),
@@ -95,7 +99,7 @@ export const collaboratorRegistrationSchema = matchingPasswords(z.object({
   passwordConfirmation: z.string(),
 }))
 
-export const representativeRegistrationSchema = matchingPasswords(z.object({
+const representativeFields = z.object({
   name: z.string().trim().min(3).max(180),
   email: z.string().trim().email().max(255),
   whatsapp: z.string().trim().min(8).max(30),
@@ -106,7 +110,15 @@ export const representativeRegistrationSchema = matchingPasswords(z.object({
   passwordConfirmation: z.string(),
   acceptTerms: z.literal(true),
   privacyAcknowledgement: z.literal(true),
-}))
+})
+export const representativeRegistrationSchema = matchingPasswords(representativeFields)
+
+const socialFields = fields => fields.omit({password:true,passwordConfirmation:true})
+export const googleRegistrationSchemas = {
+  client: socialFields(clientFields),
+  partner: socialFields(partnerFields).superRefine(checkCompanyDocument),
+  representative: socialFields(representativeFields).superRefine(checkCompanyDocument),
+}
 
 export const loginSchema = z.object({ email: z.string().trim().email().max(255), password: z.string().min(1).max(128) })
 export const forgotPasswordSchema = z.object({
@@ -311,7 +323,7 @@ export async function hashPassword(password) {
 }
 
 export async function verifyPassword(password, hash) {
-  return bcrypt.compare(password, hash)
+  return Boolean(hash) && bcrypt.compare(password, hash)
 }
 
 export function createPasswordResetToken() {

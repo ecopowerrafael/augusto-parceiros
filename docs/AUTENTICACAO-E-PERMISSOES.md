@@ -1,5 +1,20 @@
 # Autenticação e permissões
 
+## 0.18.4 — Google Identity Services
+
+O servidor valida o ID token com `google-auth-library`, verifica o e-mail confirmado e consome um desafio de dez minutos em uma única operação. O hash associa cookie HttpOnly, origem da instalação, finalidade, sessão quando houver e nonce. Tokens de identidade permanecem apenas em memória no navegador até a submissão. A autenticação continua usando sessões locais.
+
+| Operação | Autorização |
+|---|---|
+| Login Google | Identidade pelo sub, conta ativa ou perfil comercial pendente limitado ao fluxo de aprovação |
+| Cadastro | Perfil fixado pela rota. Cliente ativo, parceiro e representante pendentes. Aceites explícitos |
+| Vincular | Conta ativa, CSRF, senha atual, identidade Google validada com mesmo e-mail. Nunca vincular pelo e-mail isoladamente |
+| Desvincular | Conta ativa, CSRF e senha atual. Para uma conta sem senha, usar primeiro a recuperação por e-mail |
+| Configurar Client ID | Administrador ativo, CSRF e auditoria |
+| Completar dados | Própria conta ativa e CSRF. Cliente pode preencher CPF ausente. CPF preenchido fica protegido contra alteração pelo painel |
+
+O endereço continua vinculado ao pedido. Os dados de perfil não substituem a identificação documental. Consultar o [roteiro local](0.18.4-google-auth.md).
+
 ## 0.17.0 — notificações
 
 /api/notifications exige sessão e restringe operações ao usuário autenticado. Escopo documental/comercial é revalidado antes de projetar e entregar. Subscriptions vinculam-se à sessão atual. Payload Push contém somente IDs aleatórios e exige autorização atual para exibição.

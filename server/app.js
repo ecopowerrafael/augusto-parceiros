@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { config } from './config.js'
 import { registerBI } from './admin-bi.js'
+import { bindGoogle, registerGoogleAuth } from './google-auth.js'
 import { classifyDatabaseError, getDatabasePool, isDatabaseConfigured, withTransaction } from './database.js'
 import { createPartnerServiceRouter, createPublicServiceRouter, createServiceRouter } from './services.js'
 import { createMotorRouter, createPublicMotorRouter } from './motor-flow.js'
@@ -46,7 +47,6 @@ import {
   consumeRateLimit,
   createPasswordResetToken,
   createSession,
-  digits,
   forgotPasswordSchema,
   hashPassword,
   hashToken,
@@ -148,28 +148,40 @@ app.get('/api/auth/csrf', databaseRequired, requireAuth, asyncRoute(async (reque
   response.json({ csrfToken: rawCsrf })
 }))
 
-app.post('/api/auth/register/client', databaseRequired, asyncRoute(async (request, response) => {
-  if (!assertSameOrigin(request)) return response.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' })
-  const parsed = clientRegistrationSchema.safeParse(request.body)
-  if (!parsed.success) return response.status(400).json(validationError(parsed.error))
+const registration = registerGoogleAuth(app, { databaseRequired, activeAccount, attachVisitor })
+
+async function attachVisitor(connection, request, clientUserId) {
+  const visitorId = readReferralVisitor(request)
+  if (!visitorId) return
+  // Serialize competing logins. Never override a direct or partner attribution.
+  await connection.execute('SELECT id FROM users WHERE id = ? FOR UPDATE', [clientUserId])
+  const [[direct]] = await connection.execute('SELECT id FROM representative_client_referrals WHERE client_user_id = ? LIMIT 1 FOR UPDATE', [clientUserId])
+  if (direct) return
+  const partner = await associateReferralVisitor(connection, { visitorId, clientUserId })
+  if (partner.associated || partner.retained) return
+  const [[existing]] = await connection.execute('SELECT id FROM referral_attributions WHERE client_user_id = ? LIMIT 1 FOR UPDATE', [clientUserId])
+  if (!existing) await associateRepresentativeVisitor(connection, { visitorId, clientUserId })
+}
+
+app.post('/api/auth/register/client', databaseRequired, registration('client', clientRegistrationSchema), asyncRoute(async (request, response) => {
   if (!await consumeRateLimit(`register-client:${request.ip}`, 5, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
-  const data = parsed.data
+  const data = request.registration
   const email = data.email.toLowerCase()
   try {
     const user = await withTransaction(async (connection) => {
       const userId = cryptoRandomId()
-      const passwordHash = await hashPassword(data.password)
+      const passwordHash = request.googleIdentity ? null : await hashPassword(data.password)
       await connection.execute(
         `INSERT INTO users (id, role, status, name, cpf, email, whatsapp, password_hash, terms_accepted_at, privacy_acknowledged_at)
          VALUES (?, 'CLIENT', 'ACTIVE', ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-        [userId, data.name, digits(data.cpf), email, data.whatsapp, passwordHash],
+        [userId, data.name, data.cpf ?? null, email, data.whatsapp ?? null, passwordHash],
       )
       await connection.execute('INSERT INTO client_profiles (user_id) VALUES (?)', [userId])
-      return { id: userId, role: 'CLIENT', status: 'ACTIVE', name: data.name, email, cpf: digits(data.cpf), whatsapp: data.whatsapp }
+      await attachVisitor(connection, request, userId)
+      if (request.googleIdentity) await bindGoogle(connection, userId, request.googleIdentity.sub)
+      return { id: userId, role: 'CLIENT', status: 'ACTIVE', name: data.name, email, cpf: data.cpf ?? null, whatsapp: data.whatsapp ?? null }
     })
     const csrfToken = await createSession(user, request, response)
-    try { await associateReferralVisitor(getDatabasePool(), { visitorId: readReferralVisitor(request), clientUserId: user.id }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
-    try { await associateRepresentativeVisitor(getDatabasePool(), { visitorId: readReferralVisitor(request), clientUserId: user.id }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
     return response.status(201).json({ user, csrfToken })
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'REGISTRATION_CONFLICT' })
@@ -177,12 +189,9 @@ app.post('/api/auth/register/client', databaseRequired, asyncRoute(async (reques
   }
 }))
 
-app.post('/api/auth/register/partner', databaseRequired, asyncRoute(async (request, response) => {
-  if (!assertSameOrigin(request)) return response.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' })
-  const parsed = partnerRegistrationSchema.safeParse(request.body)
-  if (!parsed.success) return response.status(400).json(validationError(parsed.error))
+app.post('/api/auth/register/partner', databaseRequired, registration('partner', partnerRegistrationSchema), asyncRoute(async (request, response) => {
   if (!await consumeRateLimit(`register-partner:${request.ip}`, 5, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
-  const data = parsed.data
+  const data = request.registration
   const document = normalizeDocument(data.cpfCnpj)
   const inferredPersonType = inferDocumentType(document)
   if (!inferredPersonType) return response.status(400).json({ error: 'INVALID_DOCUMENT' })
@@ -192,7 +201,7 @@ app.post('/api/auth/register/partner', databaseRequired, asyncRoute(async (reque
     const user = await withTransaction(async (connection) => {
       const userId = cryptoRandomId()
       const companyId = cryptoRandomId()
-      const passwordHash = await hashPassword(data.password)
+      const passwordHash = request.googleIdentity ? null : await hashPassword(data.password)
       await connection.execute(
         `INSERT INTO users (id, role, status, name, email, whatsapp, password_hash, terms_accepted_at, privacy_acknowledged_at)
          VALUES (?, 'PARTNER', 'PENDING', ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
@@ -210,6 +219,7 @@ app.post('/api/auth/register/partner', databaseRequired, asyncRoute(async (reque
           if (representative) await connection.execute("INSERT INTO representative_partner_links (id, representative_user_id, partner_company_id, status, source) VALUES (?, ?, ?, 'ACTIVE', 'REFERRAL')", [cryptoRandomId(), representative.user_id, companyId])
         } catch (error) { if (!['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR'].includes(error.code)) throw error }
       }
+      if (request.googleIdentity) await bindGoogle(connection, userId, request.googleIdentity.sub)
       return { id: userId, role: 'PARTNER', status: 'PENDING', name: data.responsibleName, email, cpf: null, whatsapp: data.whatsapp, companyId }
     })
     const csrfToken = await createSession(user, request, response)
@@ -220,17 +230,15 @@ app.post('/api/auth/register/partner', databaseRequired, asyncRoute(async (reque
   }
 }))
 
-app.post('/api/auth/register/representative', databaseRequired, asyncRoute(async (request, response) => {
-  if (!assertSameOrigin(request)) return response.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' })
-  const parsed = representativeRegistrationSchema.safeParse(request.body)
-  if (!parsed.success) return response.status(400).json(validationError(parsed.error))
+app.post('/api/auth/register/representative', databaseRequired, registration('representative', representativeRegistrationSchema), asyncRoute(async (request, response) => {
   if (!await consumeRateLimit(`register-representative:${request.ip}`, 5, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
-  const data = parsed.data; const email = data.email.toLowerCase(); const document = normalizeDocument(data.cpfCnpj)
+  const data = request.registration; const email = data.email.toLowerCase(); const document = normalizeDocument(data.cpfCnpj)
   try {
     const user = await withTransaction(async (connection) => {
-      const userId = randomUUID(); const referralCode = `REP${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`; const passwordHash = await hashPassword(data.password); const [[commissionSettings]] = await connection.execute('SELECT representative_default_amount_cents FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
+      const userId = randomUUID(); const referralCode = `REP${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`; const passwordHash = request.googleIdentity ? null : await hashPassword(data.password); const [[commissionSettings]] = await connection.execute('SELECT representative_default_amount_cents FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
       await connection.execute(`INSERT INTO users (id, role, status, name, cpf, email, whatsapp, password_hash, terms_accepted_at, privacy_acknowledged_at) VALUES (?, 'REPRESENTATIVE', 'PENDING', ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`, [userId, data.name, document || null, email, data.whatsapp, passwordHash])
       await connection.execute('INSERT INTO representative_profiles (user_id, cpf_cnpj, city, state, referral_code, commission_amount_cents) VALUES (?, ?, ?, ?, ?, ?)', [userId, document || null, data.city || null, data.state, referralCode, Number(commissionSettings?.representative_default_amount_cents || 7500)])
+      if (request.googleIdentity) await bindGoogle(connection, userId, request.googleIdentity.sub)
       return { id: userId, role: 'REPRESENTATIVE', status: 'PENDING', name: data.name, email, cpf: document || null, whatsapp: data.whatsapp }
     })
     const csrfToken = await createSession(user, request, response); return response.status(201).json({ user, csrfToken, status: 'PENDING_APPROVAL' })
@@ -245,13 +253,11 @@ app.post('/api/auth/login', databaseRequired, asyncRoute(async (request, respons
   if (!await consumeRateLimit(`login:${request.ip}:${email}`, 8, 900)) return response.status(429).json({ error: 'TOO_MANY_REQUESTS' })
   const [rows] = await getDatabasePool().execute('SELECT id, role, status, name, email, cpf, whatsapp, password_hash FROM users WHERE email = ? LIMIT 1', [email])
   const user = rows[0]
-  const valid = user ? await verifyPassword(parsed.data.password, user.password_hash) : await bcrypt.compare(parsed.data.password, '$2b$12$P8sShDEiMudMS8KHptdtEuvg3TeNonKxaLu6TCBtvKUV15zY5.UIC')
-  if (!user || !valid || ['SUSPENDED', 'DISABLED'].includes(user.status)) return response.status(401).json({ error: 'INVALID_CREDENTIALS' })
+  const valid = user?.password_hash ? await verifyPassword(parsed.data.password, user.password_hash) : await bcrypt.compare(parsed.data.password, '$2b$12$P8sShDEiMudMS8KHptdtEuvg3TeNonKxaLu6TCBtvKUV15zY5.UIC')
+  if (!user?.password_hash || !valid || ['SUSPENDED', 'DISABLED'].includes(user.status)) return response.status(401).json({ error: 'INVALID_CREDENTIALS' })
+  if (user.role === 'CLIENT') await withTransaction(connection => attachVisitor(connection, request, user.id))
   await getDatabasePool().execute('UPDATE users SET last_login_at = UTC_TIMESTAMP() WHERE id = ?', [user.id])
   const csrfToken = await createSession(publicUser(user), request, response)
-  if (user.role === 'CLIENT') {
-    try { await associateReferralVisitor(getDatabasePool(), { visitorId: readReferralVisitor(request), clientUserId: user.id }) } catch (error) { if (error.code !== 'ER_NO_SUCH_TABLE') throw error }
-  }
   return response.json({ user: publicUser(user), csrfToken })
 }))
 

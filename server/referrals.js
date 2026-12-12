@@ -48,6 +48,11 @@ export async function recordReferralVisit({ pool = getDatabasePool(), code, visi
     const [[partner]] = await connection.execute("SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode FROM partner_referrals r JOIN partner_companies c ON c.id = r.partner_company_id WHERE r.referral_code = ? AND r.status = 'ACTIVE' AND c.status = 'ACTIVE' LIMIT 1", [normalizedCode])
     if (!partner) return { accepted: false, reason: 'REFERRAL_NOT_AVAILABLE' }
     const hash = visitorHash(visitorId)
+    if (clientUserId) {
+      await connection.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[clientUserId])
+      const [[direct]] = await connection.execute('SELECT id FROM representative_client_referrals WHERE client_user_id=? LIMIT 1 FOR UPDATE',[clientUserId])
+      if (direct) return {accepted:false, reason:'REFERRAL_ACCOUNT_ALREADY_ASSIGNED'}
+    }
     const [[accountAttribution]] = clientUserId ? await connection.execute('SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode, protected_until AS protectedUntil FROM referral_attributions WHERE client_user_id = ? ORDER BY protected_until DESC, last_indication_at DESC LIMIT 1 FOR UPDATE', [clientUserId]) : [[]]
     const [[visitorAttribution]] = await connection.execute('SELECT partner_company_id AS partnerCompanyId, referral_code AS referralCode, client_user_id AS clientUserId, protected_until AS protectedUntil FROM referral_attributions WHERE visitor_hash = ? LIMIT 1 FOR UPDATE', [hash])
     const current = accountAttribution || (visitorAttribution && (!visitorAttribution.clientUserId || visitorAttribution.clientUserId === clientUserId) ? visitorAttribution : null)
@@ -74,7 +79,9 @@ export async function currentReferralAttribution(pool, { visitorId, clientUserId
   if (!visitorId && !clientUserId) return null
   const hash = visitorId ? visitorHash(visitorId) : ''
   const [[row]] = await pool.execute(`SELECT a.partner_company_id AS partnerCompanyId, a.referral_code AS referralCode, a.protected_until AS protectedUntil, a.last_indication_at AS lastIndicationAt
-    FROM referral_attributions a JOIN partner_companies c ON c.id = a.partner_company_id AND c.status = 'ACTIVE' WHERE (a.client_user_id = ? OR (a.visitor_hash = ? AND (a.client_user_id IS NULL OR a.client_user_id = ?))) ORDER BY CASE WHEN a.client_user_id = ? THEN 0 ELSE 1 END, a.protected_until > UTC_TIMESTAMP() DESC, a.last_indication_at DESC LIMIT 1`, [clientUserId, hash, clientUserId, clientUserId])
+    FROM referral_attributions a JOIN partner_companies c ON c.id = a.partner_company_id AND c.status = 'ACTIVE'
+    WHERE a.client_user_id = ? OR (a.visitor_hash = ? AND a.client_user_id IS NULL AND ? IS NULL)
+    ORDER BY a.protected_until > UTC_TIMESTAMP() DESC, a.last_indication_at DESC LIMIT 1`, [clientUserId, hash, clientUserId])
   if (!row) return null
   return row
 }
@@ -109,6 +116,7 @@ export async function recordRepresentativeVisit({ pool = getDatabasePool(), code
     const [[representative]] = await connection.execute("SELECT p.user_id AS representativeUserId, p.referral_code AS referralCode FROM representative_profiles p JOIN users u ON u.id = p.user_id WHERE p.referral_code = ? AND u.role = 'REPRESENTATIVE' AND u.status = 'ACTIVE' LIMIT 1", [normalizedCode])
     if (!representative) return { accepted: false, reason: 'REFERRAL_NOT_AVAILABLE' }
     const hash = visitorHash(visitorId)
+    if (clientUserId) await connection.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[clientUserId])
     const [[partnerAccount]] = clientUserId ? await connection.execute('SELECT partner_company_id AS partnerCompanyId, protected_until AS protectedUntil FROM referral_attributions WHERE client_user_id = ? ORDER BY protected_until DESC LIMIT 1 FOR UPDATE', [clientUserId]) : [[]]
     const [[partnerVisitor]] = await connection.execute('SELECT partner_company_id AS partnerCompanyId, client_user_id AS clientUserId, protected_until AS protectedUntil FROM referral_attributions WHERE visitor_hash = ? LIMIT 1 FOR UPDATE', [hash])
     if (partnerAccount || (partnerVisitor && (!partnerVisitor.clientUserId || partnerVisitor.clientUserId === clientUserId))) return { accepted: false, reason: 'REFERRAL_ACCOUNT_ALREADY_ASSIGNED', partnerCompanyId: partnerAccount?.partnerCompanyId || partnerVisitor?.partnerCompanyId }
@@ -136,8 +144,8 @@ export async function currentRepresentativeAttribution(pool, { visitorId, client
   const hash = visitorId ? visitorHash(visitorId) : ''
   const [[row]] = await pool.execute(`SELECT r.representative_user_id AS representativeUserId, r.referral_code AS referralCode, r.protected_until AS protectedUntil
     FROM representative_client_referrals r JOIN users u ON u.id = r.representative_user_id AND u.role = 'REPRESENTATIVE' AND u.status = 'ACTIVE'
-    WHERE (r.client_user_id = ? OR (r.visitor_hash = ? AND (r.client_user_id IS NULL OR r.client_user_id = ?)))
-    ORDER BY CASE WHEN r.client_user_id = ? THEN 0 ELSE 1 END, r.protected_until > UTC_TIMESTAMP() DESC, r.last_indication_at DESC LIMIT 1`, [clientUserId, hash, clientUserId, clientUserId])
+    WHERE r.client_user_id = ? OR (r.visitor_hash = ? AND r.client_user_id IS NULL AND ? IS NULL)
+    ORDER BY r.protected_until > UTC_TIMESTAMP() DESC, r.last_indication_at DESC LIMIT 1`, [clientUserId, hash, clientUserId])
   return row || null
 }
 

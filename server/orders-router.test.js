@@ -38,10 +38,10 @@ vi.mock('./integrations/credentials.js', () => ({ resolveIntegrationCredential: 
 const { createOrderRouter } = await import('./orders.js')
 const router = createOrderRouter({ databaseRequired: (_request, _response, next) => next() })
 
-function invoke(method, url, body = {}, role = 'CLIENT') {
+function invoke(method, url, body = {}, role = 'CLIENT', contact = {cpf:'52998224725',whatsapp:'11999998888'}) {
   return new Promise((resolve, reject) => {
     const request = {
-      method, url, body, headers: {}, protocol: 'https', auth: { user: { id: role === 'PARTNER' ? 'partner-1' : 'client-1', role, status: 'ACTIVE', email: 'test@example.com' } },
+      method, url, body, headers: {}, protocol: 'https', auth: { user: { id: role === 'PARTNER' ? 'partner-1' : 'client-1', role, status: 'ACTIVE', email: 'test@example.com', ...contact } },
       get: () => 'docmotor.online',
     }
     const response = {
@@ -62,6 +62,12 @@ function createdOrder() {
 }
 
 describe('router de contratação de orçamento', () => {
+  it('pede identificação antes de criar um pedido de cliente com cadastro simplificado', async () => {
+    state.execute.mockReset().mockResolvedValueOnce([[state.budget]]).mockResolvedValueOnce([[]])
+    const response=await invoke('POST','/from-budget/budget-1',{acceptTerms:true,termsVersion:'2026-11-30',privacyVersion:'2026-11-30',idempotencyKey:'contract-key-123456'},'CLIENT',{})
+    expect(response).toEqual({status:409,body:{error:'CLIENT_PROFILE_REQUIRED'}})
+    expect(state.execute).toHaveBeenCalledTimes(2)
+  })
   it('exige aceite explícito antes de consultar o orçamento', async () => {
     state.execute.mockReset()
     const response = await invoke('POST', '/from-budget/budget-1', { acceptTerms: false })

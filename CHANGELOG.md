@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.4 — Acesso pelo Google e cadastro simplificado
+
+- Login e cadastro com o botão oficial do Google. O administrador configura o Client ID por instalação em Chaves API. Minha conta permite vincular ou desvincular com confirmação de senha.
+- CPF e telefone podem ser preenchidos depois da criação da conta de cliente, antes de uma nova contratação. O endereço continua na etapa documental. Cadastros comerciais continuam sujeitos a análise.
+- Os cadastros de parceiro aceitam os dois formatos de indicação do representante. A autenticação preserva a atribuição já vinculada à conta.
+- [Configuração, Migration 041 e validação local](docs/0.18.4-google-auth.md).
+
 ## 0.18.3 — BI no MariaDB
 
 - Corrigido o erro de sintaxe dos rankings de parceiros e representantes no MariaDB 12.3.4. As quatro ordenações continuam disponíveis.

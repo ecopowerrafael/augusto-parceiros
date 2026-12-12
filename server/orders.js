@@ -308,6 +308,9 @@ export async function createFromBudget({ budgetId, user, termsVersion, privacyVe
     const available = contractingMode === 'CLIENT_CHECKOUT' ? budget.available_to_client : budget.available_to_partner
     if (!budget.is_active || !available) throw Object.assign(new Error('SERVICE_NOT_AVAILABLE'), { code: 'SERVICE_NOT_AVAILABLE' })
     if (new Date(budget.valid_until).getTime() < Date.now()) throw Object.assign(new Error('BUDGET_EXPIRED'), { code: 'BUDGET_EXPIRED' })
+    if (contractingMode === 'CLIENT_CHECKOUT' && (!user.cpf || !user.whatsapp)) {
+      throw Object.assign(new Error('CLIENT_PROFILE_REQUIRED'), { code:'CLIENT_PROFILE_REQUIRED' })
+    }
     const commercialNumber = deriveOrderCommercialNumber(budget.commercial_number)
     const orderId = randomUUID()
     const terms = await currentLegalDocument(connection, 'TERMS_OF_USE', LEGAL_DOCUMENTS.terms)
@@ -432,6 +435,7 @@ export function createOrderRouter({ databaseRequired }) {
     const parsed = contractSchema.safeParse(request.body || {})
     if (!parsed.success) return response.status(400).json({ error: 'TERMS_CONFIRMATION_REQUIRED' })
     try { return response.status(201).json(await createFromBudget({ budgetId: request.params.budgetId, user: request.auth.user, termsVersion: parsed.data.termsVersion, privacyVersion: parsed.data.privacyVersion })) } catch (error) {
+      if (error.code === 'CLIENT_PROFILE_REQUIRED') return response.status(409).json({ error:error.code })
       if (['BUDGET_NOT_FOUND', 'SERVICE_NOT_AVAILABLE'].includes(error.code)) return response.status(404).json({ error: error.code })
       if (error.code === 'BUDGET_COMMERCIAL_NUMBER_INVALID') return response.status(409).json({ error: error.code })
       if (['BUDGET_NOT_CONTRACTABLE', 'BUDGET_EXPIRED'].includes(error.code)) return response.status(409).json({ error: error.code })
