@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.2 — Central de mídias e divulgação
+
+- Adiciona catálogo administrativo de artes privadas, publicação por público e desativação auditável.
+- Valida PNG/JPEG/WebP, dimensões e limites de pixels; mantém originais e miniaturas em `PRIVATE_DOCUMENTS_DIR/marketing-media`.
+- Gera QR Codes server-side usando o vínculo do usuário autenticado, sem aceitar URL ou código arbitrário.
+- Prepara a Migration 040, precheck, verify e geração portátil para as duas instalações; nenhum SQL remoto ou deploy foi executado.
+
 ## 0.17.1 — Indicação direta de clientes por representantes
 
 - Adiciona atribuição direta persistida e protegida contra apropriação de clientes já atribuídos.

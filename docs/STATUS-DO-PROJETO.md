@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.17.2 — Central de mídias e divulgação em branch dedicada
+
+- Branch `feature/0-17-2-marketing-media`, baseada em `c81afe55de76d72ddffb9144255d3f01cb253ee5`.
+- O catálogo `/admin/midias-divulgacao` usa armazenamento privado persistente e a mesma política de sessão/CSRF do painel administrativo.
+- Parceiros e representantes recebem somente mídias publicadas para seu público; o download compõe o QR no backend com o vínculo da conta autenticada.
+- Migration 040, precheck, verify, instalador consolidado e gerador portátil foram preparados para importação manual. A execução MariaDB real, SQL remoto, pagamentos, disparos e deploy permanecem pendentes.
+
 ## 0.17.1 — Indicação direta de clientes por representantes
 
 - Implementação em `feature/0-17-1-representative-direct-referrals`, baseada em `dbda0b4769f8eecfcbbda443acc0a6ac18d8ba20`.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, Link2, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, Image, Link2, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 import { NotificationBell } from '../notifications/NotificationCenter'
 import { useBrand } from '../brand/BrandProvider'
@@ -22,17 +22,17 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/admin/comissoes', label: 'Comissões', icon: WalletCards }, { href: '/admin/representantes', label: 'Representantes comerciais', icon: BriefcaseBusiness }, { href: '/admin/chaves-api', label: 'Integrações e APIs', icon: Settings2 },
     { href: '/admin/configuracoes', label: 'Configurações gerais', icon: Settings2 }, { href: '/admin/personalizacao', label: 'Personalização do site', icon: Settings2 }, { href: '/admin/documentos-legais', label: 'Documentos legais', icon: FileCheck2 },
     { href: '/admin/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText }, { href: '/admin/consultas', label: 'Consultas', icon: Search },
-    { href: '/admin/minha-conta', label: 'Minha conta', icon: UserRound }, { href: '/admin/notificacoes', label: 'Notificações', icon: Activity },
+    { href: '/admin/minha-conta', label: 'Minha conta', icon: UserRound }, { href: '/admin/notificacoes', label: 'Notificações', icon: Activity }, { href: '/admin/midias-divulgacao', label: 'Mídias de divulgação', icon: Image },
   ],
   PARTNER: [
     { href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList },
-    { href: '/parceiro/servicos-contratados', label: 'Meus serviços', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro/divulgacao', label: 'Divulgar', icon: Link2 }, { href: '/parceiro/colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
+    { href: '/parceiro/servicos-contratados', label: 'Meus serviços', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro/divulgacao', label: 'Divulgar', icon: Link2 }, { href: '/parceiro/midias-divulgacao', label: 'Mídias de divulgação', icon: Image }, { href: '/parceiro/colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
     { href: '/parceiro/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
     { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/parceiro/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText },
     { href: '/parceiro/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },
   ],
   REPRESENTATIVE: [
-    { href: '/representante', label: 'Início', icon: Home }, { href: '/representante/parceiros', label: 'Parceiros', icon: BriefcaseBusiness },
+    { href: '/representante', label: 'Início', icon: Home }, { href: '/representante/parceiros', label: 'Parceiros', icon: BriefcaseBusiness }, { href: '/representante/divulgacao', label: 'Divulgar', icon: Link2 },
     { href: '/representante/carteira', label: 'Carteira', icon: WalletCards }, { href: '/representante/minha-conta', label: 'Minha conta', icon: UserRound },
   ],
   CLIENT: [
@@ -53,7 +53,7 @@ const ADMIN_GROUPS: Array<[string, string[]]> = [
   ['Orçamentos', ['Orçamentos']],
   ['Parceiros', ['Parceiros', 'Representantes comerciais']],
   ['Clientes', ['Clientes']],
-  ['Comunicação', ['Notificações']],
+  ['Comunicação', ['Notificações', 'Mídias de divulgação']],
   ['Documentos', ['Documentos operacionais', 'Modelos de documentos', 'Dados do procurador']],
   ['Configuração de serviços', ['Serviços e preços', 'Catálogo de modificações', 'Consultas']],
   ['Financeiro', ['Saques', 'Comissões']],

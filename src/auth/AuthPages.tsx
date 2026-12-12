@@ -46,6 +46,7 @@ import { RepresentativeAdminPage } from '../orders/RepresentativeAdminPage'
 import { OperationalCenterPage } from '../orders/OperationalCenterPage'
 import { AdminOrderDetailPage } from '../orders/AdminOrderDetailPage'
 import { PartnerBudgetActions } from './PartnerBudgetActions'
+import { MarketingMediaAdminPage, MarketingMediaCatalogPage } from '../marketing/MarketingMediaPages'
 export type User = { id: string; role: string; status: string; name: string; email: string }
 type AdminSummary = { users?: Record<string, string | number>; partners?: Record<string, string | number> }
 
@@ -470,10 +471,11 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/admin/configuracoes') return <AdminManualSettingsPage user={user} />
     if (path === '/admin/personalizacao') return <DashboardFrame user={user} title="PERSONALIZAÇÃO DO SITE"><BrandCustomizationPage /></DashboardFrame>
     if (path === '/admin/notificacoes') return <DashboardFrame user={user} title="NOTIFICAÇÕES"><AdminNotifications /></DashboardFrame>
+    if (path === '/admin/midias-divulgacao') return <MarketingMediaAdminPage user={user} />
     if (path === '/admin/documentos-legais') return <LegalDocumentsAdminPage user={user} />
     return <AdminDashboard user={user} />
   }
-  if (role === 'REPRESENTATIVE') return <RepresentativeDashboardPage user={user} />
+  if (role === 'REPRESENTATIVE') { if (window.location.pathname === '/representante/divulgacao') return <MarketingMediaCatalogPage user={user} />; return <RepresentativeDashboardPage user={user} /> }
   if (role === 'PARTNER') {
     const path = window.location.pathname
     if (path === '/parceiro/minha-conta') return <AccountPage user={user} />
@@ -482,6 +484,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/parceiro/servicos-contratados') return <PartnerServicesPage user={user} />
     if (path === '/parceiro/indicacoes') return <PartnerReferralPage user={user} />
     if (path === '/parceiro/divulgacao') return <PartnerDisclosurePage user={user} />
+    if (path === '/parceiro/midias-divulgacao') return <MarketingMediaCatalogPage user={user} />
     if (path === '/parceiro/consultas' || path === '/parceiro/servicos/consultas') return <DashboardFrame user={user} title="CONSULTAS"><ConsultationCatalogPage audience="PARTNER" /></DashboardFrame>
     if (path === '/parceiro/colaboradores') return <PartnerCollaboratorsPage user={user} />
     if (path.startsWith('/parceiro/servico/')) { const orderId = decodeURIComponent(path.slice('/parceiro/servico/'.length)); return <OrderTrackingPage orderId={orderId} partnerMode /> }

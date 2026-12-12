@@ -2796,7 +2796,9 @@ SELECT 'notification_attempts', 'fk_notification_attempt_delivery', 'delivery_id
 )
 AND (SELECT COUNT(*) FROM `u891593158_doc`.`notification_settings` WHERE id=1 AND started_at IS NOT NULL AND JSON_VALID(automatic_channels))=1;
 
--- Migration 039 — atribuição direta de clientes a representantes
+
+-- Migration 039 — indicação direta de clientes
+-- Migration 039 — atribuição direta de clientes a representantes.
 CREATE TABLE IF NOT EXISTS `u891593158_doc`.`representative_client_referrals` (
   id CHAR(36) NOT NULL PRIMARY KEY,
   representative_user_id CHAR(36) NOT NULL,
@@ -2819,3 +2821,20 @@ CREATE TABLE IF NOT EXISTS `u891593158_doc`.`representative_client_referrals` (
 INSERT INTO `u891593158_doc`.`schema_migrations` (name)
 SELECT '039_representative_direct_referrals.sql'
 WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '039_representative_direct_referrals.sql');
+
+
+-- Migration 040 — mídias de divulgação
+-- Migration 040 — catálogo privado de mídias de divulgação.
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`marketing_media` (
+  id CHAR(36) NOT NULL PRIMARY KEY, title VARCHAR(180) NOT NULL, description VARCHAR(1000) NOT NULL DEFAULT '', category VARCHAR(80) NOT NULL DEFAULT 'GERAL', format VARCHAR(40) NOT NULL DEFAULT 'ARTE',
+  audience ENUM('PARTNERS','REPRESENTATIVES','BOTH') NOT NULL DEFAULT 'BOTH', include_qr TINYINT(1) NOT NULL DEFAULT 0, qr_destination ENUM('GENERAL','CLIENT','PARTNER') NOT NULL DEFAULT 'GENERAL',
+  original_path VARCHAR(500) NOT NULL, thumbnail_path VARCHAR(500) NOT NULL, mime_type VARCHAR(40) NOT NULL, width INT UNSIGNED NOT NULL, height INT UNSIGNED NOT NULL, qr_code JSON NULL,
+  status ENUM('DRAFT','PUBLISHED','INACTIVE') NOT NULL DEFAULT 'DRAFT', sort_order INT UNSIGNED NOT NULL DEFAULT 0, created_by CHAR(36) NULL, published_by CHAR(36) NULL, published_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_marketing_media_listing (status, audience, sort_order, created_at),
+  CONSTRAINT fk_marketing_media_created_by FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_marketing_media_published_by FOREIGN KEY (published_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO `u891593158_doc`.`schema_migrations` (name)
+SELECT '040_marketing_media.sql' WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '040_marketing_media.sql')
+  AND EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name = 'marketing_media' AND engine = 'InnoDB' AND table_collation = 'utf8mb4_unicode_ci');

@@ -32,6 +32,7 @@ import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocument
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import { associateReferralVisitor, associateRepresentativeVisitor, ensurePartnerReferral, newReferralVisitor, readReferralVisitor, recordReferralVisit, recordRepresentativeVisit, REFERRAL_COOKIE, REFERRAL_VISITOR_MAX_AGE_SECONDS } from './referrals.js'
 import { createBrandConfigRouter, DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
+import { createMarketingMediaRouter } from './marketing-media.js'
 import { buildPublicManifest, inspectPublicBrandImage } from './public-manifest.js'
 import { canonicalUrl, escapeHtml, isAppPage, isIndexable, renderRobots, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
 import seoRoutes from '../shared/seo-routes.json' with { type: 'json' }
@@ -881,6 +882,7 @@ app.use('/api/admin/modifications', createModificationsRouter({ databaseRequired
 app.use('/api/admin/commercial-config', createCommercialConfigRouter({ databaseRequired, activeAccount }))
 app.use('/api/partner/modifications', createModificationsRouter({ databaseRequired, activeAccount, role: 'PARTNER' }))
 app.use(createBrandConfigRouter({ databaseRequired, activeAccount }))
+app.use(createMarketingMediaRouter({ databaseRequired }))
 
 app.get('/index.html', (_request, response) => response.redirect(302, '/'))
 app.use(express.static(dist, { index: false }))

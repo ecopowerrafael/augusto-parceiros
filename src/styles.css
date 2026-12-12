@@ -994,3 +994,10 @@ body{font-family:var(--dm-font-family)}
   .brand-asset-preview{height:auto;min-height:140px}
   .brand-asset-favicon .brand-asset-preview,.brand-asset-pwaIcon .brand-asset-preview,.brand-asset-pwaIconMaskable .brand-asset-preview{max-width:none}
 }
+/* Central de mídias: arquivos permanecem privados e a composição é feita sob autorização. */
+.marketing-media-list,.marketing-media-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-top:1rem}
+.marketing-media-card,.marketing-media-tile{display:grid;gap:1rem;min-width:0}
+.marketing-media-preview{display:grid;place-items:center;min-height:150px;padding:1rem;border:1px solid var(--dm-border,#dbe2f0);border-radius:1rem;background:#f8faff;overflow:hidden}
+.marketing-media-preview img,.marketing-media-tile img{display:block;max-width:100%;max-height:360px;width:auto;height:auto;object-fit:contain;margin:auto}
+.marketing-media-tile h2,.marketing-media-tile p{margin:.2rem 0}
+.marketing-media-tile small{color:var(--dm-muted,#64748b)}
