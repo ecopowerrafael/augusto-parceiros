@@ -31,6 +31,7 @@ import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocument
 import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validateCommissionConfig } from './commissions.js'
 import { associateReferralVisitor, ensurePartnerReferral, newReferralVisitor, readReferralVisitor, recordReferralVisit, REFERRAL_COOKIE, REFERRAL_VISITOR_MAX_AGE_SECONDS } from './referrals.js'
 import { createBrandConfigRouter, DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
+import { buildPublicManifest } from './public-manifest.js'
 import { canonicalUrl, escapeHtml, isAppPage, isIndexable, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
 import seoRoutes from '../shared/seo-routes.json' with { type: 'json' }
 import {
@@ -75,7 +76,6 @@ const app = express()
 const installationSeo = { preset: seoPreset(config.publicBaseUrl), publicBaseUrl: config.publicBaseUrl }
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
-const publicManifest = (brand) => ({ version: config.version, name: brand.pwa.name, short_name: brand.pwa.shortName, description: brand.description, start_url: '/', display: 'standalone', background_color: brand.pwa.backgroundColor, theme_color: brand.pwa.themeColor, lang: 'pt-BR', icons: [{ src: brand.pwaIcon, sizes: '192x192', type: 'image/png' }, ...(brand.pwaIconMaskable ? [{ src: brand.pwaIconMaskable, sizes: '192x192', type: 'image/png', purpose: 'maskable' }] : []), { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }] })
 const databaseRequired = (_request, response, next) => isDatabaseConfigured() ? next() : response.status(503).json({ error: 'DATABASE_NOT_CONFIGURED' })
 const activeAccount = (request, response, next) => request.auth?.user.status === 'ACTIVE' ? next() : response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
 app.disable('x-powered-by')
@@ -129,12 +129,11 @@ app.get('/sitemap.xml', asyncRoute(async (_request, response) => {
   const brand = config.allowIndexing ? await readPublishedBrandConfig() : DEFAULT_BRAND_CONFIG
   response.set('Cache-Control', 'no-cache').type('application/xml').send(renderSitemap(brand, config.publicBaseUrl, config.allowIndexing))
 }))
-app.get('/manifest.json', asyncRoute(async (_request, response) => { const brand = await readPublishedBrandConfig().catch(() => DEFAULT_BRAND_CONFIG); response.set('Cache-Control', 'no-store, no-cache, must-revalidate'); response.type('application/json').send(JSON.stringify(publicManifest(brand))) }))
-app.get('/manifest.webmanifest', asyncRoute(async (_request, response, next) => {
-  try {
-    const brand = await readPublishedBrandConfig()
-    response.set('Cache-Control', 'no-store, no-cache, must-revalidate').type('application/manifest+json').send(JSON.stringify(publicManifest(brand)))
-  } catch (error) { next(error) }
+app.get(['/manifest.json', '/manifest.webmanifest'], asyncRoute(async (_request, response) => {
+  response.set('Cache-Control', 'no-store, no-cache, must-revalidate')
+  const brand = await readPublishedBrandConfig()
+  const manifest = await buildPublicManifest(brand, config.version, dist)
+  response.type('application/manifest+json').send(JSON.stringify(manifest))
 }))
 
 app.get('/api/auth/me', databaseRequired, (request, response) => {

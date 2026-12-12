@@ -19,7 +19,7 @@ const exceptions = [/^:root\{/, /\.auth-error\b/, /\.dm-status-error\b/, /\.paym
 const banned = [/\bbutton-red\b/, /var\(--red\)/]
 const violations = []
 // Defaults/manifest and the PDF fixture are intentional; runtime UI must use BrandProvider/BrandLogo.
-const staticBrandAllowlist = new Set(['src/brand/BrandProvider.tsx', 'server/brand-config.js', 'server/email-templates.js', 'public/manifest.json', 'src/simulator/document.test.ts'])
+const staticBrandAllowlist = new Set(['src/brand/BrandProvider.tsx', 'server/brand-config.js', 'server/email-templates.js', 'src/simulator/document.test.ts'])
 for (const file of files) {
   const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
   lines.forEach((line, index) => {

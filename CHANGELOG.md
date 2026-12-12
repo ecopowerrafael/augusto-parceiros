@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.16 — Manifesto multimarca
+
+- Os dois endereços do manifesto usam a marca publicada no Node.js. O build deixa de incluir a cópia estática legada que a hospedagem podia servir no lugar da rota dinâmica.
+- Mantém a identidade das PWAs existentes na raiz do domínio e declara as dimensões e o formato dos ícones personalizados.
+
 ## 0.16.15 — Open Graph multimarca
 
 - Restaura a apresentação comercial da 0.16.14. A home usa exclusivamente a personalização comercial, e o SEO da página inicial gerencia somente metadados, compartilhamento e indexação.

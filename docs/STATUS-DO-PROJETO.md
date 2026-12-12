@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.16.16 — Manifesto multimarca
+
+- A auditoria do Despachante.Autos em 0.16.15 encontrou `Last-Modified` e ausência de `X-Request-ID` em `/manifest.json`, inclusive com query de verificação. `/manifest.webmanifest` apresentava `X-Request-ID` e `Cache-Control: no-store, no-cache, must-revalidate`. O primeiro corpo correspondia ao arquivo estático distribuído no build.
+- O novo build remove o arquivo estático e ambos os caminhos usam a mesma leitura da marca publicada, versão do pacote e política de cache. `id`, `start_url` e `scope` resolvem para a raiz da instalação. A referência do HTML a `/manifest.webmanifest` permanece.
+- A grafia `Deachante.Autos` foi encontrada nos valores publicados de título SEO e compartilhamento, sem ocorrência no código da base. A personalização pode ser corrigida em **Personalização → SEO** e permaneceu intacta nesta versão.
+- Após a promoção autorizada, comparar o corpo e os cabeçalhos dos dois manifestos na Hostinger. A configuração de cache do servidor remoto permanece fora desta revisão.
+
 ## 0.16.15 — Open Graph multimarca
 
 - A revisão visual restaurou a home comercial da 0.16.14, incluindo título, destaque, subtítulo, banners, cards e FAQ. O painel SEO limita home, catálogo, consultas e páginas de parceiros a metadados e indexação, com compartilhamento no bloco de Open Graph. Campos editoriais antigos dessas páginas são descartados na normalização.
