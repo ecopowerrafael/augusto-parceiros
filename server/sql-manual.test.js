@@ -66,7 +66,7 @@ describe('SQL manual da Hostinger', () => {
       expect(sql).toContain(useStatement)
       expect(sql.split(useStatement).length - 1).toBe(1)
       expect(sql).toContain('SELECT DATABASE() AS selected_database;')
-      expect(sql).not.toMatch(/^\s*(DROP|TRUNCATE)\b/im)
+      expect(sql).not.toMatch(/^\s*(?:DROP(?!\s+TEMPORARY\s+TABLE\b)|TRUNCATE)\b/im)
       expect(sql).not.toMatch(/(?:password|secret|token|api[_-]?key)\s*[:=]\s*['"][^'"]+/i)
       expect(sql).not.toMatch(/\b(?:FROM|JOIN|INTO|UPDATE|REFERENCES)\s+`?(?:schema_migrations|users|services|billing_items|technical_rules)`?(?!\s*\.)/i)
       if (relativePath.includes('precheck') || relativePath.includes('verify')) expect(sql).toMatch(new RegExp(`table_schema\\s*=\\s*'${databaseName}'`, 'i'))

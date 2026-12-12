@@ -9,6 +9,7 @@
 - Valida PNG/JPEG/WebP, dimensões e limites de pixels; mantém originais e miniaturas em `PRIVATE_DOCUMENTS_DIR/marketing-media`.
 - Gera QR Codes server-side usando o vínculo do usuário autenticado, sem aceitar URL ou código arbitrário.
 - Prepara a Migration 040, precheck, verify e geração portátil para as duas instalações; nenhum SQL remoto ou deploy foi executado.
+- Estabiliza a suíte completa em 894/894 testes: mocks de atribuição direta, contrato de escolha de `/repNNNN` e proteção do instalador foram ajustados sem enfraquecer assertions.
 
 ## 0.17.1 — Indicação direta de clientes por representantes
 

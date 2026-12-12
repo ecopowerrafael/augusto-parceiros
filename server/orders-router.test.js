@@ -78,6 +78,7 @@ describe('router de contratação de orçamento', () => {
       const statement = String(sql)
       if (statement.includes('FROM budgets b')) return [[state.budget]]
       if (statement.includes('FROM service_orders WHERE budget_id')) return [[]]
+      if (statement.includes('FROM service_orders o LEFT JOIN budgets b') && statement.includes('WHERE o.id = ?')) return [[order]]
       if (statement.includes('FROM service_orders WHERE id')) return [[order]]
       return [{ affectedRows: 1 }, []]
     })
@@ -128,7 +129,7 @@ describe('router de contratação de orçamento', () => {
     const order = { id: 'order-net-direct', partner_company_id: 'company-1', contracting_mode: 'PARTNER_NET_PAYMENT', total_cents: 11200, financial_status: 'PENDING', partner_remuneration_status: 'PENDING_EXTERNAL', financial_snapshot: JSON.stringify({ partnerHonorariaCents: 4800 }) }
     state.execute.mockImplementation(async (sql) => {
       const statement = String(sql)
-      if (statement.includes('FROM service_orders o JOIN company_members')) return [[order]]
+      if (statement.includes('FROM service_orders o LEFT JOIN budgets b') && statement.includes('JOIN company_members')) return [[order]]
       if (statement.includes('FROM application_settings')) return [[{ mercado_pago_enabled: 1, mercado_pago_environment: 'TEST', mercado_pago_methods_json: '["PIX"]' }]]
       if (statement.includes('FROM order_payments WHERE provider')) return [[]]
       if (statement.includes('FROM order_payments WHERE order_id')) return [[]]
@@ -155,6 +156,8 @@ describe('router de contratação de orçamento', () => {
       if (statement.includes('FROM budgets b')) return [[state.budget]]
       if (statement.includes('FROM company_members cm JOIN partner_companies pc')) return [[{ company_id: 'company-1' }]]
       if (statement.includes('FROM service_orders WHERE budget_id')) return [[]]
+      if (statement.includes('FROM representative_client_referrals')) return [[]]
+      if (statement.includes('FROM service_orders o LEFT JOIN budgets b') && statement.includes('WHERE o.id = ?')) return [[order]]
       if (statement.includes('FROM service_orders WHERE id')) return [[order]]
       if (statement.includes('FROM legal_documents')) return [[]]
       return [{ affectedRows: 1 }, []]

@@ -47,6 +47,7 @@ describe('orçamentos persistentes', () => {
       if (String(sql).includes('FROM service_billing_items')) return [[{ code: 'SERVICE_FEE', default_amount_cents: 16000, amount_status: 'FIXED', charge_nature: 'HONORARY', payment_mode: 'DOC_MOTOR', item_status: 'PUBLISHED', visible_to_client: 1 }]]
       if (String(sql).includes('FROM application_settings')) return [[{ company_name: 'Doc Motor', support_whatsapp: '5515997118125', budget_validity_days: 7, public_budget_enabled: 1 }]]
       if (String(sql).includes('FROM commission_settings')) return [[]]
+      if (String(sql).includes('FROM representative_client_referrals')) return [[]]
       if (String(sql).includes('FROM budget_sequences')) return [[{ next_number: 4 }]]
       return [{ affectedRows: 1 }]
     })
@@ -124,6 +125,7 @@ describe('orçamentos persistentes', () => {
       if (text.includes('FROM application_settings')) return [[{ company_name: 'Doc Motor', support_whatsapp: '5515997118125', budget_validity_days: 7, public_budget_enabled: 1 }]]
       if (text.includes('FROM commission_settings')) return [[]]
       if (text.includes('FROM partner_referrals') || text.includes('FROM referral')) return [[]]
+      if (text.includes('FROM representative_client_referrals')) return [[]]
       if (text.includes('FROM budget_sequences')) return [[{ next_number: 9 }]]
       return [{ affectedRows: 1 }]
     })
@@ -146,6 +148,7 @@ describe('orçamentos persistentes', () => {
       if (text.includes('FROM application_settings')) return [[{ company_name: 'Doc Motor', support_whatsapp: '5515997118125', budget_validity_days: 7, public_budget_enabled: 1 }]]
       if (text.includes('FROM commission_settings')) return [[]]
       if (text.includes('FROM partner_referrals') || text.includes('FROM referral')) return [[]]
+      if (text.includes('FROM representative_client_referrals')) return [[]]
       if (text.includes('FROM budget_sequences')) return [[{ next_number: 10 }]]
       return [{ affectedRows: 1 }]
     })
