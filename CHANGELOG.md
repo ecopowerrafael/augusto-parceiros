@@ -2,6 +2,7 @@
 
 ## 0.18.1 — Layout da central de notificações
 
+- Validação em Chrome local corrigiu a distribuição das ações, a largura dos botões de configuração e o alinhamento dos seletores. As prévias exibem os canais selecionados.
 - Editor de nova comunicação isolado em diálogo compacto, com canais horizontais, controles proporcionais e ações alinhadas.
 - Responsividade mobile, foco visual e bloqueio do scroll do fundo preservados sem alterar o backend ou a fila.
 

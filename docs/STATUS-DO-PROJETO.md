@@ -4,7 +4,8 @@
 
 - Branch `fix/0-18-1-notification-layout`, baseada em `d22103a5fab7adb2e917a4511fd186aa0f552dc0`.
 - O compositor administrativo usa diálogo compacto com estilos isolados, canais selecionados por padrão e layout responsivo; backend, fila, consentimento e transportes não foram alterados.
-- Validações de código serão registradas após execução nesta branch; não houve merge, deploy, SQL, migration, pagamento ou disparo real.
+- Chrome local em 1440×900 e 390×844 com sessão administrativa e API simuladas. Após o build, reproduzir com `node scripts/capture-notifications.mjs`. Capturas em `docs/homologacao/0.18.1/`. Recursos externos bloqueados, fontes locais de fallback e nenhum envio real.
+- 49 testes direcionados, typecheck, lint, build, branding guard e verificação do diff aprovados.
 
 ## 0.18.0 — Preparação de lançamento em branch dedicada
 
