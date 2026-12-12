@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.4 — Correção da central de mídias
+
+- O painel administrativo recebe URLs autenticadas para originais e miniaturas, inclusive rascunhos, e o editor exibe a arte original com coordenadas na resolução real.
+- A composição de QR aceita registros legados em string ou objeto, valida limites antes de publicar e retorna PNG com MIME e nome de arquivo coerentes.
+- Download e compartilhamento validam a resposta HTTP e o `Content-Type`, impedindo que JSON de erro seja baixado como imagem.
+- O catálogo usa composição responsiva compacta, com duas colunas no mobile e ações de tamanho estável.
+- Nenhuma migration, operação financeira, deploy ou alteração de credenciais foi executada.
+
 ## 0.17.3 — Correções de rotas e auditoria financeira
 
 - Registra no roteador SPA as áreas protegidas de mídias, divulgação e notificações, preservando autenticação, autorização e noindex.

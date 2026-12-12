@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.17.4 — Correção da central de mídias em branch dedicada
+
+- Branch `fix/0-17-4-marketing-media-regressions`, baseada em `e5b8471c9da5c9ebff043ede6bb2c2dbf7111985`.
+- O endpoint administrativo agora entrega URLs privadas para original e thumbnail; o editor usa a imagem original como fundo e preserva a escala de coordenadas da arte.
+- A entrega personalizada valida QR legado string/objeto, gera PNG somente quando necessário e informa Content-Type/Content-Disposition consistentes.
+- O catálogo não baixa respostas JSON como imagens: valida HTTP e MIME e usa Web Share API com arquivo real ou download controlado.
+- Validados `server/marketing-media.test.js` (4 testes), typecheck e diff-check; a validação HTTP autenticada real e a homologação online permanecem pendentes, pois nenhum deploy ou acesso ao banco remoto foi executado.
+
 ## 0.17.3 — Correções de rotas e auditoria financeira em branch dedicada
 
 - Branch `fix/0-17-3-production-regressions`, baseada em `4101d08ca7d9ec4bd29520f9b1dcc161105c574a`.
