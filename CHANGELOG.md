@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.8 — Ativação Push e preferências de notificações
+
+- Ativação Push contextual após login, com adiamento persistido e recuperação segura de subscriptions já autorizadas.
+- Preferências de notificações preservadas por canal e categoria, sem alterar consentimento promocional ou o fluxo financeiro.
+- Refinamento visual da central de notificações para desktop e mobile.
+
 ## 0.17.7 — Simplificação operacional
 
 - A vitrine compartilhada de mídias respeita o destino específico de parceiro e representante, com contador, miniaturas e CTA de altura normal.

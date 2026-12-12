@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.17.8 — Ativação Push em branch dedicada
+
+- Branch `fix/0-17-8-notification-experience`, baseada em `2332675d5c2a15f8a3e4c140de5abf1c9b6d5f05`.
+- A ativação usa a estrutura existente de VAPID, Service Worker, subscriptions e preferências; não houve migration nem alteração financeira.
+- Permissão nativa somente após clique explícito; adiamento não repete o modal a cada navegação.
+
 ## 0.17.7 — Simplificação operacional em branch dedicada
 
 - Branch `fix/0-17-7-operational-experience`, baseada em `fcc571dc1934eca217df910b7a4079048591f505`.

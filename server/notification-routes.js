@@ -98,7 +98,7 @@ export function createNotificationRouter({ databaseRequired }) {
     const [rows] = await getDatabasePool().execute('SELECT category,email_enabled,push_enabled,internal_enabled FROM notification_preferences WHERE user_id=?', [byUser(request)])
     const byCategory = Object.fromEntries(rows.map((row) => [row.category, { email: Boolean(row.email_enabled), push: Boolean(row.push_enabled), internal: Boolean(row.internal_enabled) }]))
     const credentials = await ensureNotificationCredentials(getDatabasePool()).catch(() => null)
-    response.json({ categories: Object.entries(categories).map(([id, label]) => ({ id, label, ...byCategory[id] || { email: id !== 'PROMOTIONS', push: false, internal: id !== 'PROMOTIONS' } })), vapidPublicKey: credentials?.vapid.publicKey || vapidConfiguration()?.publicKey || null })
+    response.json({ categories: Object.entries(categories).map(([id, label]) => ({ id, label, ...byCategory[id] || { email: id !== 'PROMOTIONS', push: id !== 'PROMOTIONS', internal: id !== 'PROMOTIONS' } })), vapidPublicKey: credentials?.vapid.publicKey || vapidConfiguration()?.publicKey || null })
   }))
   router.put('/api/notifications/preferences/:category', ...account, requireCsrf, rateLimit('preferences', 70), handle(async (request, response) => {
     const data = preferenceSchema.safeParse(request.body)

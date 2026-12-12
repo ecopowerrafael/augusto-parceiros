@@ -22,3 +22,17 @@
 .notification-admin article { padding: 12px 0; border-bottom: 1px solid #dce2ec; }
 .notification-admin iframe { width: 100%; min-height: 420px; border: 1px solid #dce2ec; border-radius: 10px; }
 @media(max-width:760px) { .notification-panel { position: fixed; top: 65px; right: 14px; } .notification-preferences,.notification-admin { padding: 14px; } }
+.push-activation-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #07152bb8; }
+.push-activation-modal { position: relative; width: min(440px, 100%); border: 1px solid #dce2ec; border-radius: 22px; background: #fff; color: #14213b; padding: 30px; box-shadow: 0 24px 80px #07152b55; }
+.push-activation-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f3f6fb; color: #14213b; cursor: pointer; }
+.push-activation-kicker { color: var(--dm-primary, #1942e8); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.push-activation-modal h2 { margin: 10px 0 8px; font-size: clamp(22px, 4vw, 30px); }
+.push-activation-modal p { line-height: 1.55; }
+.push-activation-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+.push-activation-actions button { min-height: 46px; flex: 1 1 160px; }
+.notification-preferences fieldset label { position: relative; min-width: 170px; justify-content: space-between; border: 1px solid #e2e7f0; border-radius: 12px; padding: 8px 12px; background: #fbfcff; }
+.notification-preferences fieldset label input { appearance: none; width: 42px; height: 24px; margin: 0; border-radius: 999px; background: #c7d1e0; cursor: pointer; transition: background .2s ease; }
+.notification-preferences fieldset label input::before { content: ''; display: block; width: 18px; height: 18px; margin: 3px; border-radius: 50%; background: #fff; transition: transform .2s ease; box-shadow: 0 1px 3px #14213b44; }
+.notification-preferences fieldset label input:checked { background: var(--dm-primary, #1942e8); }
+.notification-preferences fieldset label input:checked::before { transform: translateX(18px); }
+@media(max-width:480px) { .push-activation-modal { padding: 24px 20px; border-radius: 18px; } .push-activation-actions { display: grid; } }
