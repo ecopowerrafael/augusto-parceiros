@@ -1,5 +1,9 @@
 # Arquitetura
 
+## 0.17.0 — comunicação assíncrona
+
+A comunicação reutiliza o shell SaaS e mantém consentimento por usuário. notification-events.js projeta fontes transacionais persistidas em fila própria. Deduplicação e fan-out são transacionais. notification-worker.js mantém leases e tentativas. SMTP usa integrations/smtp.js. Web Push restringe destinos no agente HTTPS. Ver 0.17.0-notifications.md.
+
 ## 0.14.13 — projeção financeira compartilhada do parceiro
 
 `server/partner-financial-reporting.js` é somente leitura e usa a transação existente para obter uma visão consistente de carteira, agregações e histórico. A empresa vem de `company_members`, nunca do parâmetro do cliente; cada fonte possui escopo de empresa e ambiente e exclui beneficiários representantes. Não cria ledger, liquidações, carteiras ou regras de remuneração paralelas.

@@ -92,6 +92,9 @@ export async function associateReferralVisitor(pool, { visitorId, clientUserId }
       return { associated: false, retained: true, partnerCompanyId: account.partnerCompanyId, protectedUntil: account.protectedUntil }
     }
     const [result] = await connection.execute('UPDATE referral_attributions SET client_user_id = ? WHERE visitor_hash = ? AND client_user_id IS NULL', [clientUserId, hash])
+    if (result.affectedRows > 0) await connection.execute(`INSERT INTO referral_events
+      (id,visitor_hash,client_user_id,partner_company_id,referral_code,event_type,accepted,protected_until)
+      VALUES (?,?,?,?,?,'CLIENT_ASSOCIATED',1,?)`, [randomUUID(), hash, clientUserId, anonymous.partnerCompanyId, anonymous.referralCode, new Date(Math.max(accountUntil, anonymousUntil))])
     return { associated: result.affectedRows > 0, partnerCompanyId: anonymous.partnerCompanyId, protectedUntil: new Date(Math.max(accountUntil, anonymousUntil)) }
   }
   if (typeof pool.getConnection !== 'function') return run(pool)

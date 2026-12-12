@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, Link2, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
+import { NotificationBell } from '../notifications/NotificationCenter'
 import { useBrand } from '../brand/BrandProvider'
 
 export type MobileRole = 'ADMINISTRATOR' | 'PARTNER' | 'CLIENT' | 'REPRESENTATIVE'
@@ -21,7 +22,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/admin/comissoes', label: 'Comissões', icon: WalletCards }, { href: '/admin/representantes', label: 'Representantes comerciais', icon: BriefcaseBusiness }, { href: '/admin/chaves-api', label: 'Integrações e APIs', icon: Settings2 },
     { href: '/admin/configuracoes', label: 'Configurações gerais', icon: Settings2 }, { href: '/admin/personalizacao', label: 'Personalização do site', icon: Settings2 }, { href: '/admin/documentos-legais', label: 'Documentos legais', icon: FileCheck2 },
     { href: '/admin/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText }, { href: '/admin/consultas', label: 'Consultas', icon: Search },
-    { href: '/admin/minha-conta', label: 'Minha conta', icon: UserRound },
+    { href: '/admin/minha-conta', label: 'Minha conta', icon: UserRound }, { href: '/admin/notificacoes', label: 'Notificações', icon: Activity },
   ],
   PARTNER: [
     { href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList },
@@ -52,6 +53,7 @@ const ADMIN_GROUPS: Array<[string, string[]]> = [
   ['Orçamentos', ['Orçamentos']],
   ['Parceiros', ['Parceiros', 'Representantes comerciais']],
   ['Clientes', ['Clientes']],
+  ['Comunicação', ['Notificações']],
   ['Documentos', ['Documentos operacionais', 'Modelos de documentos', 'Dados do procurador']],
   ['Configuração de serviços', ['Serviços e preços', 'Catálogo de modificações', 'Consultas']],
   ['Financeiro', ['Saques', 'Comissões']],
@@ -70,7 +72,7 @@ export const bottomNavigation = (role: MobileRole): SharedNavItem[] => role === 
 export function MobileAppHeader({ user, open, onToggle }: { user: MobileUser; open: boolean; onToggle: () => void }) {
   const { brand } = useBrand()
   const filterPage = ['/cliente/orcamentos', '/parceiro/orcamentos', '/admin/orcamentos', '/admin/servicos-solicitados'].includes(window.location.pathname)
-  return <header className="mobile-app-header"><a href="/" aria-label={`${brand.siteName}, início`}><BrandLogo variant="dark" /></a><span className="mobile-app-profile">{profileLabel(user.role as MobileRole)}</span>{filterPage && <ResponsiveFilterToggle />}<button className="mobile-app-menu-button" type="button" aria-expanded={open} aria-controls="mobile-app-drawer" aria-label={open ? 'Fechar menu' : 'Abrir menu'} onClick={onToggle}>{open ? <X size={21} /> : <Menu size={21} />}</button></header>
+  return <header className="mobile-app-header"><a href="/" aria-label={`${brand.siteName}, início`}><BrandLogo variant="dark" /></a><span className="mobile-app-profile">{profileLabel(user.role as MobileRole)}</span><NotificationBell />{filterPage && <ResponsiveFilterToggle />}<button className="mobile-app-menu-button" type="button" aria-expanded={open} aria-controls="mobile-app-drawer" aria-label={open ? 'Fechar menu' : 'Abrir menu'} onClick={onToggle}>{open ? <X size={21} /> : <Menu size={21} />}</button></header>
 }
 
 export function ResponsiveFilterToggle() {

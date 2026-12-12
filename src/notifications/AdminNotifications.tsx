@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import { api } from '../auth/api'
+import './notifications.css'
+
+type Tab = 'Nova comunicação' | 'Histórico de disparos' | 'Notificações automáticas' | 'Templates de e-mail' | 'Configurações'
+type Settings = { live: boolean; smtpConfigured: boolean; vapidConfigured: boolean; retentionDays: number; paths: string[]; events: Array<{ id: string; label: string; channels: string[] }>; categories: Record<string, string>; emailVariables: string[] }
+type Template = { id: string; label: string; subject: string; message: string }
+type Campaign = { id: string; author: string; title: string; message: string; audience: string; channels: string[]; created_at: string; accepted: number; failed: number; unknown: number; simulated: number; recipients: number }
+type Delivery = { id: string; title: string; recipient: string; channel: string; status: string; attempts: number; error_code?: string }
+type User = { id: string; name: string; email: string; role: string }
+const channelLabels: Record<string, string> = { INTERNAL: 'Central interna', EMAIL: 'E-mail', PUSH: 'Push' }
+const audiences: Record<string, string> = { ALL: 'Todos os usuários', CLIENT: 'Clientes', PARTNER: 'Parceiros', REPRESENTATIVE: 'Representantes', ADMINISTRATOR: 'Administradores', SPECIFIC: 'Usuários específicos' }
+const describe = (error: unknown) => error instanceof Error ? error.message : 'Não foi possível concluir a operação.'
+
+export function AdminNotifications() {
+  const [tab, setTab] = useState<Tab>('Nova comunicação')
+  const [settings, setSettings] = useState<Settings | null>(null)
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [form, setForm] = useState({ audience: 'CLIENT', userIds: [] as string[], channels: ['INTERNAL'], category: 'ACCOUNT', title: '', message: '', destination: '/', testOnly: false })
+  const [preview, setPreview] = useState<{ html: string; eligible?: number } | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
+  const [requestId, setRequestId] = useState<string>(() => crypto.randomUUID())
+  const [history, setHistory] = useState<Campaign[]>([])
+  const [deliveries, setDeliveries] = useState<Delivery[]>([])
+  const [page, setPage] = useState(1)
+  const [more, setMore] = useState(false)
+  const [templates, setTemplates] = useState<Template[]>([])
+  const [templateId, setTemplateId] = useState('')
+  const [search, setSearch] = useState('')
+  const [users, setUsers] = useState<User[]>([])
+  useEffect(() => {
+    void api<Settings>('/api/admin/notifications/settings').then(setSettings).catch((error) => setStatus(describe(error)))
+    void api<{ templates: Template[] }>('/api/admin/notifications/templates').then((body) => setTemplates(body.templates)).catch((error) => setStatus(describe(error)))
+  }, [])
+  useEffect(() => {
+    if (tab !== 'Histórico de disparos') return
+    const controller = new AbortController()
+    const load = () => void api<{ items: Campaign[]; hasMore: boolean }>('/api/admin/notifications/campaigns?page=' + page, { signal: controller.signal })
+      .then((body) => { if (!controller.signal.aborted) { setHistory(body.items); setMore(body.hasMore) } })
+      .catch((error) => { if (!controller.signal.aborted) setStatus(describe(error)) })
+    void api<{ items: Delivery[] }>('/api/admin/notifications/deliveries?page=' + page, { signal: controller.signal })
+      .then((body) => { if (!controller.signal.aborted) setDeliveries(body.items) })
+      .catch((error) => { if (!controller.signal.aborted) setStatus(describe(error)) })
+    load()
+    const timer = setInterval(load, 45000)
+    return () => { controller.abort(); clearInterval(timer) }
+  }, [tab, page])
+  const action = async (execute: () => Promise<void>) => {
+    setBusy(true); setStatus('')
+    try { await execute() } catch (error) { setStatus(describe(error)) } finally { setBusy(false) }
+  }
+  const change = (patch: Partial<typeof form>) => { setForm({ ...form, ...patch }); setPreview(null); setConfirmed(false); setRequestId(crypto.randomUUID()) }
+  const template = templates.find((item) => item.id === templateId) || templates[0]
+  const updateTemplate = (patch: Partial<Template>) => {
+    if (template) setTemplates(templates.map((item) => item.id === template.id ? { ...item, ...patch } : item))
+    setPreview(null)
+  }
+  return <section className="notification-admin">
+    <nav className="notification-tabs" aria-label="Gestão de notificações">{(['Nova comunicação', 'Histórico de disparos', 'Notificações automáticas', 'Templates de e-mail', 'Configurações'] as Tab[]).map((name) =>
+      <button className="auth-button auth-button-small" aria-pressed={tab === name} key={name} onClick={() => { setTab(name); setPreview(null); setStatus('') }}>{name}</button>,
+    )}</nav>
+    {tab === 'Nova comunicação' && <fieldset disabled={busy}><legend>Comunicação</legend>
+      <label>Público<select value={form.audience} onChange={(event) => change({ audience: event.target.value, userIds: [] })}>{Object.entries(audiences).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      {form.audience === 'SPECIFIC' && <><label>Buscar usuários<input value={search} onChange={(event) => setSearch(event.target.value)} /></label><button onClick={() => void action(async () => { const body = await api<{ items: User[] }>('/api/admin/notifications/users?q=' + encodeURIComponent(search)); setUsers(body.items) })}>Buscar</button>
+        {users.map((user) => <label className="notification-check" key={user.id}><input type="checkbox" checked={form.userIds.includes(user.id)} onChange={(event) => change({ userIds: event.target.checked ? [...form.userIds, user.id] : form.userIds.filter((id) => id !== user.id) })} />{user.name} · {user.email}</label>)}</>}
+      <label>Categoria<select value={form.category} onChange={(event) => change({ category: event.target.value })}>{Object.entries(settings?.categories || {}).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      {Object.entries(channelLabels).map(([id, label]) => <label className="notification-check" key={id}><input type="checkbox" checked={form.channels.includes(id)} onChange={(event) => change({ channels: event.target.checked ? [...form.channels, id] : form.channels.filter((channel) => channel !== id) })} />{label}</label>)}
+      <label>Título<input maxLength={140} value={form.title} onChange={(event) => change({ title: event.target.value })} /></label>
+      <label>Mensagem<textarea maxLength={1500} rows={5} value={form.message} onChange={(event) => change({ message: event.target.value })} /></label>
+      <label>Destino interno<select value={form.destination} onChange={(event) => change({ destination: event.target.value })}>{(settings?.paths || ['/']).map((path) => <option key={path}>{path}</option>)}</select></label>
+      <label className="notification-check"><input type="checkbox" checked={form.testOnly} onChange={(event) => change({ testOnly: event.target.checked, destination: '/' })} />Teste somente para minha conta, com transporte simulado</label>
+      <button className="auth-button" onClick={() => void action(async () => setPreview(await api<{ html: string; eligible: number }>('/api/admin/notifications/preview', { method: 'POST', body: JSON.stringify(form) })))}>Preparar prévia</button>
+      {preview && <><p>{preview.eligible} destinatários elegíveis na estimativa. O envio revalida as preferências.</p><iframe title="Prévia do e-mail" sandbox="" srcDoc={preview.html} />
+        <label className="notification-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />Conferi conteúdo, público e canais. Confirmo o agendamento.</label>
+        <button className="auth-button" disabled={!confirmed || !preview.eligible} onClick={() => void action(async () => {
+          const result = await api<{ id: string }>('/api/admin/notifications/campaigns', { method: 'POST', body: JSON.stringify({ ...form, requestId, confirm: true }) })
+          setStatus('Comunicação agendada. Acompanhe os resultados no histórico.'); setPreview(null); setConfirmed(false); setRequestId(result.id)
+        })}>Agendar comunicação</button></>}
+      <p>Mensagens promocionais exigem autorização na categoria Novidades e ofertas.</p>
+    </fieldset>}
+    {tab === 'Histórico de disparos' && <><p>Aceitação pelo provedor não comprova entrega ou leitura. Resultado indeterminado requer conferência antes de qualquer reenvio.</p>
+      {history.map((item) => <article key={item.id}><h3>{item.title}</h3><p>{item.message}</p><p>{item.author} · {audiences[item.audience]} · {new Date(item.created_at).toLocaleString('pt-BR')}</p><p>{item.channels.map((channel) => channelLabels[channel]).join(' · ')} · {item.recipients} destinatários</p><p>{item.accepted} aceitos · {item.failed} falhas · {item.unknown} indeterminados · {item.simulated} simulados</p></article>)}
+      {!history.length && <p>Nenhuma comunicação registrada.</p>}<button disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button><span> Página {page} </span><button disabled={!more} onClick={() => setPage(page + 1)}>Próxima</button>
+      <h3>Processamento por canal</h3>{deliveries.map((item) => <article key={item.id}><strong>{item.title}</strong><p>{item.recipient} · {channelLabels[item.channel]} · {({ QUEUED: 'Na fila', CLAIMED: 'Em preparação', SENDING: 'Em envio', AVAILABLE: 'Disponível na central', ACCEPTED: 'Aceito pelo provedor', SIMULATED: 'Simulado', FAILED: 'Falha', SKIPPED: 'Ignorado por elegibilidade', UNKNOWN: 'Resultado indeterminado' } as Record<string, string>)[item.status] || 'Em acompanhamento'} · {item.attempts} tentativas</p>{item.error_code && <small>Referência técnica {item.error_code}</small>}</article>)}
+    </>}
+    {tab === 'Notificações automáticas' && <>{settings?.events.map((item) => <fieldset disabled={busy} key={item.id}><legend>{item.label}</legend>{Object.entries(channelLabels).map(([id, label]) =>
+      <label className="notification-check" key={id}><input type="checkbox" checked={item.channels.includes(id)} onChange={(event) => void action(async () => {
+        const next = event.target.checked ? [...item.channels, id] : item.channels.filter((channel) => channel !== id)
+        await api('/api/admin/notifications/automatic/' + item.id, { method: 'PUT', body: JSON.stringify({ channels: next }) })
+        setSettings((current) => current && { ...current, events: current.events.map((value) => value.id === item.id ? { ...value, channels: next } : value) })
+        setStatus('Canais atualizados.')
+      })} />{label}</label>,
+    )}</fieldset>)}</>}
+    {tab === 'Templates de e-mail' && template && <fieldset disabled={busy}><legend>Template</legend>
+      <label>Evento<select value={template.id} onChange={(event) => { setTemplateId(event.target.value); setPreview(null) }}>{templates.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+      <p>Variáveis permitidas — {settings?.emailVariables.map((name) => '{{' + name + '}}').join(', ')}</p>
+      <label>Assunto<input value={template.subject} maxLength={180} onChange={(event) => updateTemplate({ subject: event.target.value })} /></label>
+      <label>Mensagem<textarea rows={6} maxLength={3000} value={template.message} onChange={(event) => updateTemplate({ message: event.target.value })} /></label>
+      <div className="builder-inline"><button onClick={() => void action(async () => setPreview(await api<{ html: string }>('/api/admin/notifications/templates/' + template.id, { method: 'POST', body: JSON.stringify({ subject: template.subject, message: template.message }) })))}>Visualizar</button>
+        <button className="auth-button" onClick={() => void action(async () => { await api('/api/admin/notifications/templates/' + template.id, { method: 'PUT', body: JSON.stringify({ subject: template.subject, message: template.message }) }); setStatus('Template salvo.') })}>Salvar template</button></div>
+      {preview && <iframe sandbox="" title="Prévia do template" srcDoc={preview.html} />}
+    </fieldset>}
+    {tab === 'Configurações' && settings && <><p>Transporte externo — {settings.live ? 'Habilitado para eventos de produção' : 'Simulado'}</p><p>SMTP — {settings.smtpConfigured ? 'Configurado' : 'Configuração pendente'}</p><p>VAPID — {settings.vapidConfigured ? 'Configurado' : 'Configuração pendente'}</p><p>Histórico interno — {settings.retentionDays} dias.</p><p>As chaves são configuradas nas variáveis protegidas da instalação. Eventos TEST e envios de teste são simulados.</p></>}
+    <p role="status">{status}</p>
+  </section>
+}

@@ -5,6 +5,18 @@ const escapeHtml = (value) => String(value ?? '')
 const safeText = (value, fallback = '') => String(value ?? fallback).replace(/[\r\n\t]+/g, ' ').trim()
 const brandName = (brand) => safeText(brand?.siteName, 'Doc Motor')
 
+export function notificationEmail({ name, brand, publicBaseUrl, title, message, service, status, destination, cta = 'Acessar plataforma', note = '', preferences }) {
+  const firstName = safeText(name).split(/\s+/)[0] || 'cliente'
+  const base = publicBaseUrl.replace(/\/$/, '')
+  const logo = brand?.logoPrimary?.startsWith('/') && !brand.logoPrimary.startsWith('//') ? brand.logoPrimary : '/assets/brand/doc-motor-logo-retangular.png'
+  const color = /^#[0-9a-f]{6}$/i.test(brand?.colors?.primary || '') ? brand.colors.primary : '#1942E8'
+  const details = [service ? `Serviço: ${service}` : '', status ? `Situação: ${status}` : ''].filter(Boolean)
+  const text = [`Olá, ${firstName}!`, title, message, ...details, destination, note, `Equipe ${brandName(brand)} · ${base}`, preferences && `Preferências: ${preferences}`].filter(Boolean).join('\n\n')
+  const safeMessage = escapeHtml(message).replace(/\r?\n/g, '<br>')
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head><body style="margin:0;background:#f2f4f7;font-family:Arial,Helvetica,sans-serif;color:#111e39"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="600" cellspacing="0" cellpadding="0" style="background:#fff;width:100%;max-width:600px;border-top:5px solid ${color}"><tr><td style="padding:24px"><img width="148" style="display:block;max-width:100%;height:auto" src="${escapeHtml(base + logo)}" alt="${escapeHtml(brandName(brand))}"></td></tr><tr><td style="padding:0 24px 24px"><h1 style="font-size:24px;line-height:1.25">${escapeHtml(title)}</h1><p>Olá, ${escapeHtml(firstName)}!</p><p style="line-height:1.6">${safeMessage}</p>${details.map((item) => `<p style="font-size:14px">${escapeHtml(item)}</p>`).join('')}<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="border:2px solid ${color};border-radius:7px"><a href="${escapeHtml(destination)}" style="display:inline-block;padding:12px 18px;color:#111e39;text-decoration:none;font-weight:bold">${escapeHtml(cta)}</a></td></tr></table>${note ? `<p style="font-size:14px;line-height:1.6">${escapeHtml(note)}</p>` : ''}</td></tr><tr><td style="padding:15px 24px;background:#f8fafc;font-size:13px;line-height:1.6">Equipe ${escapeHtml(brandName(brand))}<br><a href="${escapeHtml(base)}">${escapeHtml(base)}</a>${preferences ? ` · <a href="${escapeHtml(preferences)}">Preferências e descadastro</a>` : ''}</td></tr></table></td></tr></table></body></html>`
+  return { html, text }
+}
+
 export function passwordRecoveryEmail({ name, resetUrl, publicBaseUrl, brand }) {
   const firstName = safeText(name).split(/\s+/)[0] || 'cliente'
   const safeName = escapeHtml(firstName)

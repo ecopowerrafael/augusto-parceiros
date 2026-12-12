@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 — Central de notificações
+
+- Central interna, preferências por categoria e dispositivos Web Push nos painéis compartilhados.
+- Fila MySQL, campanhas segmentadas, templates HTML com identidade publicada e processamento assíncrono com leases, deduplicação e tentativas.
+- Migration 038 manual e instalador consolidado com transporte simulado por padrão.
+
 ## 0.16.16 — Manifesto multimarca
 
 - Os dois endereços do manifesto usam a marca publicada no Node.js. O build deixa de incluir a cópia estática legada que a hospedagem podia servir no lugar da rota dinâmica.

@@ -46,7 +46,7 @@
     "/login", "/cadastro-cliente", "/cadastro-representante", "/aguardando-aprovacao", "/acesso-nao-autorizado", "/area-do-parceiro",
     "/termos-de-uso", "/politica-de-privacidade", "/recuperar-senha", "/redefinir-senha",
     "/orcamento/cadastro-de-motor", "/orcamento/suspensao", "/orcamento/outras-modificacoes",
-    "/admin", "/admin/minha-conta", "/admin/parceiros", "/admin/representantes", "/admin/clientes", "/admin/orcamentos",
+    "/admin", "/admin/minha-conta", "/admin/notificacoes", "/admin/parceiros", "/admin/representantes", "/admin/clientes", "/admin/orcamentos",
     "/admin/servicos-e-precos", "/admin/configuracao-servicos", "/admin/simulador-declarativo", "/admin/servicos/regularizacao-motor",
     "/admin/servicos/suspensao", "/admin/servicos/outras-modificacoes", "/admin/servicos/emissor-crlv", "/admin/servicos/consultas",
     "/admin/consultas", "/admin/catalogo-modificacoes", "/admin/comissoes", "/admin/servicos-solicitados", "/admin/documentos-operacionais",

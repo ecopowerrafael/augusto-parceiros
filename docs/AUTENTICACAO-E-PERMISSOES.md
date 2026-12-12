@@ -1,5 +1,11 @@
 # Autenticação e permissões
 
+## 0.17.0 — notificações
+
+/api/notifications exige sessão e restringe operações ao usuário autenticado. Escopo documental/comercial é revalidado antes de projetar e entregar. Subscriptions vinculam-se à sessão atual. Payload Push contém somente IDs aleatórios e exige autorização atual para exibição.
+
+/api/admin/notifications exige administrador ativo. Mutações usam CSRF. Campanhas exigem rate limit, confirmação e idempotência. Descadastro usa token HMAC da instalação/categoria, GET de confirmação e POST One-Click. Publicidade depende de opt-in por canal. Ver 0.17.0-notifications.md.
+
 ## 0.14.13 — demonstrativo financeiro do parceiro
 
 O relatório `/api/wallet/report` exige sessão, perfil PARTNER e conta ativa. Preserva a política atual da carteira: membros OWNER e COLLABORATOR de empresa ACTIVE possuem acesso financeiro à própria empresa. Não existe uma permissão financeira granular persistida na estrutura atual; esta versão não cria concessões nem amplia o acesso a empresas de terceiros. A empresa e o ambiente são resolvidos no backend e não podem ser escolhidos por parâmetros. A interface traduz os vínculos e conserva gerenciamento de equipe somente para o responsável. Saques TEST continuam bloqueados pelo endpoint existente.

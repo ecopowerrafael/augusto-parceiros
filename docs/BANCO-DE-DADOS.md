@@ -1,5 +1,9 @@
 # Banco de dados
 
+## Migration 038 — notificações
+
+Nove tabelas InnoDB isolam configuração, templates, subscriptions, preferências, campanhas, eventos projetados, central, fila e tentativas. Índices únicos deduplicam evento/destinatário e canal/dispositivo. A data inicial impede replay dos eventos anteriores. FKs e retenção incremental estão documentadas em 0.17.0-notifications.md. Preparada para importação manual, com validação SQL real pendente.
+
 ## Migration 034 — contratação pelo parceiro
 
 A Migration 034 adiciona os cinco campos comerciais em `service_orders` e as tabelas `order_payment_links` e `order_external_settlements`. Os vínculos de pedido usam `ON DELETE RESTRICT` para impedir que histórico de pagamento ou honorária externa desapareça com a exclusão física de um pedido; referências de usuário/empresa continuam com `SET NULL` quando aplicável. A importação manual usa precheck, update e verify qualificados para `u891593158_doc`; a migration só é registrada após a confirmação das cinco FKs, dos três índices únicos e da estrutura das colunas. O proprietário importou e homologou a migration na Hostinger (MariaDB 12.3.4); não reexecutar.

@@ -1,7 +1,7 @@
 {
   "name": "doc-motor",
   "private": true,
-  "version": "0.16.16",
+  "version": "0.17.0",
   "type": "module",
   "engines": {
     "node": ">=20 <25"
@@ -43,6 +43,7 @@
     "tesseract.js": "^7.0.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
+    "web-push": "3.6.7",
     "zod": "^3.23.8"
   },
   "devDependencies": {

@@ -10,10 +10,6 @@ import { consumeRateLimit, requireAuth, requireCsrf, requireRole, writeAudit, wr
 import { buildMercadoPagoOrderPayload, createMercadoPagoOrder, fetchMercadoPagoOrder, isUncertainMercadoPagoError, resolveMercadoPagoAccessToken, verifyMercadoPagoSignature } from './integrations/mercado-pago.js'
 import { resolveIntegrationCredential } from './integrations/credentials.js'
 import { LEGAL_DOCUMENTS, legalDocumentText } from './legal-documents.js'
-import { operationalDocumentRequestEmail } from './email-templates.js'
-import { readPublishedBrandConfig } from './brand-config.js'
-import { config } from './config.js'
-import { createSmtpTransport, isSmtpConfigured, readSmtpConfiguration, smtpFrom } from './integrations/smtp.js'
 import { canonicalOperationalDocumentCode, collapseEquivalentOperationalRequests, detectDocumentContentType, documentStorageKey, operationalDocumentCodesForLookup, OPERATIONAL_STATUSES, operationalDocumentsForOrder, validateDocumentPayload } from './order-documents.js'
 import { documentGenerationAvailability, documentRequestView, normalizeDocumentRequest, normalizeOperationalData, operationalChecklist, operationalDocumentGroups, operationalDocumentJourney, operationalDocumentView, operationalNextAction } from './operational-documents.js'
 import { canAccessOperationalRow, operationalRequestRecipientUserId } from './operational-access.js'
@@ -638,10 +634,6 @@ export function createOrderRouter({ databaseRequired }) {
       await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_REQUESTED', 'service_order_document_request', requestId, { orderId, documentCode: data.documentCode, purpose: data.purpose })
     })
     const [[created]] = await pool.execute('SELECT * FROM service_order_document_requests WHERE id = ?', [requestId])
-    try {
-      const [[recipient]] = await pool.execute('SELECT name, email, role FROM users WHERE id = ? LIMIT 1', [recipientUserId]); const smtp = await readSmtpConfiguration(pool)
-      if (recipient?.email && isSmtpConfigured(smtp) && !created.notification_sent_at) { const recipientPath = recipient.role === 'PARTNER' ? `/parceiro/servico/${encodeURIComponent(orderId)}` : `/cliente/pedido/${encodeURIComponent(orderId)}`; const brand = await readPublishedBrandConfig(pool).catch(() => undefined); const email = operationalDocumentRequestEmail({ name: recipient.name, orderNumber: order.commercial_number, documentName: data.documentName, description: data.description, orderUrl: `${config.publicBaseUrl}${recipientPath}`, brand }); await createSmtpTransport(smtp).sendMail({ from: smtpFrom(smtp), to: recipient.email, subject: `Documento solicitado — pedido ${order.commercial_number}`, text: email.text, html: email.html }); await pool.execute('UPDATE service_order_document_requests SET notification_sent_at = UTC_TIMESTAMP() WHERE id = ?', [requestId]) }
-    } catch (error) { console.error(JSON.stringify({ event: 'operational_document_notification_failed', requestId, code: String(error?.code || 'SMTP_FAILED').slice(0, 60) })) }
     response.status(201).json({ request: documentRequestView(created), reused: false })
   }))
   router.post('/:id/document-requests/:requestId/external-receipt', requireAuth, requireRole('ADMINISTRATOR'), requireCsrf, asyncRoute(async (request, response) => {
@@ -705,7 +697,6 @@ export function createOrderRouter({ databaseRequired }) {
         await writeAuditWithExecutor(connection, request.auth.user.id, 'DOCUMENT_SENT', 'service_order_document', id, { orderId, purpose, recipientUserId })
       })
     } catch (error) { await fs.rm(filePath, { force: true }); if (error.code === 'DOCUMENT_REQUEST_NOT_FOUND') return response.status(404).json({ error: error.code }); throw error }
-    try { const [[recipientInfo]] = await pool.execute('SELECT name, email, role FROM users WHERE id = ? LIMIT 1', [recipientUserId]); const smtp = await readSmtpConfiguration(pool); if (recipientInfo?.email && isSmtpConfigured(smtp)) { const recipientPath = recipientInfo.role === 'PARTNER' ? `/parceiro/servico/${encodeURIComponent(orderId)}` : `/cliente/pedido/${encodeURIComponent(orderId)}`; const brand = await readPublishedBrandConfig(pool).catch(() => undefined); const email = operationalDocumentRequestEmail({ name: recipientInfo.name, orderNumber: order.commercial_number, documentName, description: description || (purpose === 'FOR_SIGNATURE' ? 'Documento aguardando assinatura e devolução.' : 'Documento enviado pela equipe.'), orderUrl: `${config.publicBaseUrl}${recipientPath}`, brand }); await createSmtpTransport(smtp).sendMail({ from: smtpFrom(smtp), to: recipientInfo.email, subject: `Documento enviado — pedido ${order.commercial_number}`, text: email.text, html: email.html }) } } catch (error) { console.error(JSON.stringify({ event: 'operational_document_sent_notification_failed', documentId: id, code: String(error?.code || 'SMTP_FAILED').slice(0, 60) })) }
     response.status(201).json({ document: { id, documentCode, documentName, status: 'RECEIVED', direction: 'ADMIN_TO_USER', purpose }, returnRequestId: createdReturnRequest })
   }))
   router.get('/:id/documents', requireAuth, asyncRoute(async (request, response) => {

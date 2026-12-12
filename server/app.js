@@ -24,7 +24,8 @@ import { fetchSimplesBalance, normalizeBalanceResponse } from './integrations/si
 import { getCredentialMetadata, removeIntegrationCredential, resolveIntegrationCredential, saveIntegrationCredential, SIMPLES_API_INTEGRATION } from './integrations/credentials.js'
 import { lookupVehicleByPlate, readLookupSettings } from './integrations/vehicle-lookup.js'
 import { createSmtpTransport, isSmtpConfigured, readSmtpConfiguration, smtpErrorLog, smtpFrom } from './integrations/smtp.js'
-import { passwordRecoveryEmail } from './email-templates.js'
+import { passwordNotificationEmail } from './notification-transports.js'
+import { createNotificationRouter } from './notification-routes.js'
 import { diagnosePrivateDocumentsStorage } from './private-storage.js'
 import { isPartnerCompanyStatus, partnerUserStatusForCompanyStatus } from './partner-flow.js'
 import { LEGAL_DOCUMENTS, legalDocumentFromRow, legalDocumentKind, legalDocumentText } from './legal-documents.js'
@@ -305,11 +306,16 @@ app.post('/api/auth/forgot-password', databaseRequired, asyncRoute(async (reques
     return response.json(generic)
   }
   const resetUrl = `${config.publicBaseUrl}/redefinir-senha?token=${encodeURIComponent(token)}`
+  // Recuperação de senha é comunicação essencial: em produção ela segue o
+  // SMTP administrativo já configurado, independentemente da ativação dos
+  // transportes opcionais da central de notificações. Fora de produção,
+  // continua sem envio externo.
+  if (config.appEnv !== 'production') return response.json(generic)
   try {
     const transporter = createSmtpTransport(smtp)
     const brand = await readPublishedBrandConfig().catch(() => DEFAULT_BRAND_CONFIG)
-    const email = passwordRecoveryEmail({ name: rows[0].name, resetUrl, publicBaseUrl: config.publicBaseUrl, brand })
-    await transporter.sendMail({ from: smtpFrom(smtp), to: rows[0].email, subject: `Redefinição de senha — ${brand.siteName}`, html: email.html, text: email.text })
+    const email = await passwordNotificationEmail(getDatabasePool(), rows[0], brand, resetUrl)
+    await transporter.sendMail({ from: smtpFrom(smtp), to: rows[0].email, ...email })
   } catch (error) {
     console.error(JSON.stringify({ event: 'password_recovery_email_failed', requestId: request.requestId, ...smtpErrorLog(error) }))
   }
@@ -717,11 +723,11 @@ app.patch('/api/admin/partners/:id/status', databaseRequired, requireRole('ADMIN
       const approvedBy = status === 'ACTIVE' ? request.auth.user.id : null
       await connection.execute('UPDATE partner_companies SET status = ?, rejection_reason = ?, approved_at = COALESCE(?, approved_at), approved_by = COALESCE(?, approved_by), updated_at = UTC_TIMESTAMP() WHERE id = ?', [status, reason, approvedAt, approvedBy, request.params.id])
       await connection.execute('UPDATE users u JOIN company_members cm ON cm.user_id = u.id SET u.status = ?, u.approved_at = COALESCE(?, u.approved_at), u.approved_by = COALESCE(?, u.approved_by), u.updated_at = UTC_TIMESTAMP() WHERE cm.company_id = ?', [partnerUserStatusForCompanyStatus(status), approvedAt, approvedBy, request.params.id])
+      await writeAuditWithExecutor(connection, request.auth.user.id, `PARTNER_${status}`, 'partner_company', request.params.id, { reason })
       return true
     })
     if (!result) return response.status(404).json({ error: 'PARTNER_NOT_FOUND' })
     if (status === 'ACTIVE') await getDatabasePool().getConnection().then(async (connection) => { try { await ensurePartnerReferral(connection, request.params.id) } finally { connection.release() } }).catch((error) => { if (error.code !== 'ER_NO_SUCH_TABLE') throw error })
-    await writeAudit(request.auth.user.id, `PARTNER_${status}`, 'partner_company', request.params.id, { reason })
     return response.json({ status })
   } catch (error) {
     console.error(JSON.stringify({ event: 'admin_partner_status_failed', requestId: request.requestId, companyId: request.params.id, targetStatus: status, code: error.code || 'UNKNOWN', errno: error.errno || null, sqlState: error.sqlState || null }))
@@ -839,6 +845,7 @@ app.use('/api/services', createPublicServiceRouter({ databaseRequired }))
 app.use('/api/public/motor', createPublicMotorRouter({ databaseRequired }))
 app.use('/api/public/suspension', createSuspensionRouter({ databaseRequired, role: 'PUBLIC' }))
 app.use('/api/public/modifications', createModificationsRouter({ databaseRequired, role: 'PUBLIC' }))
+app.use(createNotificationRouter({ databaseRequired }))
 app.use('/api/budgets', createBudgetRouter({ databaseRequired }))
 app.use('/api/orders', createOrderRouter({ databaseRequired }))
 app.use('/api/orders', createClientDocumentGenerationRouter({ databaseRequired }))
@@ -936,7 +943,7 @@ app.get('*', asyncRoute(async (request, response, next) => {
 
 app.use((error, request, response, _next) => {
   void _next
-  console.error(JSON.stringify({ event: 'unhandled_request_error', requestId: request.requestId || null, method: request.method, path: request.path, code: error.code || 'UNKNOWN', stage: request.documentGenerationStage || request.publicationStage || null, versionId: request.publicationVersionId || null, errno: error.errno || null, sqlState: error.sqlState || null, message: config.debug ? error.message : 'request_failed' }))
+  console.error(JSON.stringify({ event: 'unhandled_request_error', requestId: request.requestId || null, method: request.method, path: request.path.startsWith('/api/notifications/unsubscribe/') ? '/api/notifications/unsubscribe/[redacted]' : request.path, code: error.code || 'UNKNOWN', stage: request.documentGenerationStage || request.publicationStage || null, versionId: request.publicationVersionId || null, errno: error.errno || null, sqlState: error.sqlState || null, message: config.debug ? error.message : 'request_failed' }))
   if (response.headersSent) return
   const databaseUnavailable = error.code === 'DATABASE_NOT_CONFIGURED' || ['ECONNREFUSED', 'ETIMEDOUT', 'PROTOCOL_CONNECTION_LOST', 'ENOTFOUND', 'EAI_AGAIN'].includes(error.code)
   const sqlExecutionFailure = String(error.code || '').startsWith('ER_')

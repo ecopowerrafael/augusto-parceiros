@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.17.0 — Central de notificações implementada na branch dedicada
+
+- Branch feature/0-17-0-notifications na base db8cfe7cbf02d1bb05add8e46a4f960f4456b3d4. Projeta fontes transacionais existentes em fila independente. Substitui e-mails documentais diretos pela fila.
+- Implementados sino, preferências, subscriptions por sessão, leases/backoff, administração segmentada e templates HTML. Transporte começa simulado e eventos TEST permanecem simulados.
+- Migration 038 e instalador preparados para importação manual. Validação estática não comprova execução MariaDB. Arquitetura, variáveis e roteiro em 0.17.0-notifications.md.
+- Revisão final local concluída: 60 testes direcionados, typecheck, lint, build, branding guard e diff-check aprovados. A execução MariaDB real, dispositivos físicos e transportes externos continuam pendentes de homologação do proprietário; não houve SQL remoto, disparos, pagamentos ou deploy.
+- A divergência Open Graph da 0.16.16 permanece pendente, fora do escopo desta versão.
+
 ## 0.16.16 — Manifesto multimarca
 
 - A auditoria do Despachante.Autos em 0.16.15 encontrou `Last-Modified` e ausência de `X-Request-ID` em `/manifest.json`, inclusive com query de verificação. `/manifest.webmanifest` apresentava `X-Request-ID` e `Cache-Control: no-store, no-cache, must-revalidate`. O primeiro corpo correspondia ao arquivo estático distribuído no build.

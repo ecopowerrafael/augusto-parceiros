@@ -1,0 +1,24 @@
+.notification-center { position: relative; }
+.notification-bell { position: relative; display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid #dce2ec; border-radius: 12px; background: white; color: #14213b; cursor: pointer; }
+.notification-bell > span { position: absolute; right: -4px; top: -4px; background: var(--dm-primary); color: white; border-radius: 20px; padding: 2px 5px; font-size: 11px; }
+.notification-panel { position: absolute; right: 0; top: 50px; width: min(390px, calc(100vw - 28px)); max-height: 75vh; overflow: auto; z-index: 120; border: 1px solid #dce2ec; border-radius: 16px; background: white; color: #14213b; padding: 16px; box-shadow: 0 12px 40px #14213b30; }
+.notification-panel header, .notification-panel nav, .notification-panel li > div { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.notification-panel h2 { font-size: 20px; margin: 0 0 12px; }
+.notification-panel button { min-height: 44px; cursor: pointer; }
+.notification-panel button:not(.auth-button), .notification-admin button:not(.auth-button) { border: 1px solid #c7d1e0; border-radius: 9px; padding: 9px 12px; background: #f8fafc; color: #14213b; cursor: pointer; }
+.notification-panel button:disabled, .notification-admin button:disabled { opacity: .5; cursor: default; }
+.notification-panel ul { padding: 0; list-style: none; }
+.notification-panel li { padding: 12px; margin: 6px 0; border-bottom: 1px solid #dce2ec; }
+.notification-panel .is-unread { background: #f0f4ff; border-radius: 10px; }
+.notification-panel p { font-size: 14px; line-height: 1.5; }
+.notification-panel time { display: block; font-size: 12px; margin-bottom: 8px; }
+.notification-preferences, .notification-admin { background: white; border: 1px solid #dce2ec; border-radius: 16px; padding: 20px; margin-top: 16px; min-width: 0; }
+.notification-preferences fieldset { display: flex; gap: 16px; flex-wrap: wrap; border: 1px solid #dce2ec; border-radius: 10px; margin: 12px 0; padding: 12px; }
+.notification-preferences label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.notification-admin .notification-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.notification-admin label { display: grid; gap: 5px; margin: 12px 0; }
+.notification-admin input, .notification-admin textarea, .notification-admin select { padding: 10px; min-height: 44px; border: 1px solid #c7d1e0; border-radius: 9px; max-width: 100%; }
+.notification-admin .notification-check { display: inline-flex; gap: 8px; align-items: center; margin-right: 16px; }
+.notification-admin article { padding: 12px 0; border-bottom: 1px solid #dce2ec; }
+.notification-admin iframe { width: 100%; min-height: 420px; border: 1px solid #dce2ec; border-radius: 10px; }
+@media(max-width:760px) { .notification-panel { position: fixed; top: 65px; right: 14px; } .notification-preferences,.notification-admin { padding: 14px; } }
