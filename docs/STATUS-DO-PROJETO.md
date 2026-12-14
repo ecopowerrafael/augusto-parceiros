@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.18.9 — Menu de serviços do parceiro
+
+- Branch `fix/0-18-9-partner-menu`, baseada em `0d75b59d933cb033ce622d4f0ad986513a0cac38`.
+- `roleNavigation('PARTNER')` agora entrega `Início`, Cadastro de motor, Regularizar suspensão e Outras modificações nessa ordem; o desktop e o drawer mobile/PWA consomem essa mesma fonte.
+- Teste direcionado verifica a ordem e a preservação dos itens restantes. Nenhuma regra, permissão, rota ou estrutura de banco foi modificada.
+
 ## 0.18.8 — Redesign profissional de representantes
 
 - Branch `fix/0-18-8-representative-design`, baseada em `36c8acdc8a4e7a29aaaf1154114df69cc7fc542a`.

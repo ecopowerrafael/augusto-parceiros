@@ -25,10 +25,10 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/admin/minha-conta', label: 'Minha conta', icon: UserRound }, { href: '/admin/notificacoes', label: 'Notificações', icon: Activity }, { href: '/admin/midias-divulgacao', label: 'Mídias de divulgação', icon: Image },
   ],
   PARTNER: [
-    { href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList },
-    { href: '/parceiro/servicos-contratados', label: 'Meus serviços', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro/divulgacao', label: 'Divulgar', icon: Link2 }, { href: '/parceiro/midias-divulgacao', label: 'Mídias de divulgação', icon: Image }, { href: '/parceiro/colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
-    { href: '/parceiro/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
-    { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/parceiro/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText },
+    { href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront },
+    { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench }, { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 },
+    { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList }, { href: '/parceiro/servicos-contratados', label: 'Meus serviços', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro/divulgacao', label: 'Divulgar', icon: Link2 }, { href: '/parceiro/midias-divulgacao', label: 'Mídias de divulgação', icon: Image }, { href: '/parceiro/colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
+    { href: '/parceiro/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText },
     { href: '/parceiro/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },
   ],
   REPRESENTATIVE: [

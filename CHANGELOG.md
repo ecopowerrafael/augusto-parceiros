@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.9 — Menu de serviços do parceiro
+
+- Cadastro de motor, Regularizar suspensão e Outras modificações passaram imediatamente abaixo de Início no menu do parceiro.
+- A mesma ordem é reutilizada pelo menu lateral desktop e pelo drawer mobile/PWA; rotas, ícones, permissões e os demais itens foram preservados.
+- Nenhuma funcionalidade de cliente, representante ou administrador, banco de dados, migration ou deploy foi alterada.
+
 ## 0.18.8 — Redesign profissional de representantes
 
 - Reproduzida a referência visual fornecida exclusivamente em `/seja-representante` e `/seja-representante/cadastro`, com composição premium responsiva e CSS isolado.
