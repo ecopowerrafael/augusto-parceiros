@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.18.7 — Cadastro exclusivo de representantes
+
+- Branch `feature/0-18-7-representative-registration`, baseada em `6d5887138bb7bea99b84d97d61beb633cfd55b09`.
+- `/seja-representante` e `/seja-representante/cadastro` são acessíveis somente por URL direta, fora do menu, rodapé e sitemap, com `noindex,nofollow`.
+- O cadastro público reutiliza o fluxo de representante, cria `REPRESENTATIVE/PENDING`, mantém CPF/CNPJ opcional no início, aceita Google e não autoaprova.
+- A central administrativa recupera os botões de novo usuário/cliente/parceiro/representante com modal contextual, empresa, comissão e status, preservando auditoria e estruturas existentes.
+- Validação MariaDB descartável, capturas locais e execução da suíte completa ainda devem ser registradas após a conclusão desta branch; nenhum SQL remoto, pagamento ou deploy foi executado.
+
 ## 0.18.6 — Gestão de usuários e CRM comercial
 
 - Branch `feature/0-18-6-user-management`, baseada em `38f141119d36fd383462d23879e9450bc857fc10`.

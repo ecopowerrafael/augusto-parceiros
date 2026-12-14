@@ -12,7 +12,7 @@ import { ensureRepresentativePublicNumber } from './representatives.js'
 import { DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
 import { createSmtpTransport, readSmtpConfiguration, smtpFrom } from './integrations/smtp.js'
 import { passwordNotificationEmail } from './notification-transports.js'
-import { isCnpj, isCpf, issuePasswordReset, normalizeDocument, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
+import { hashPassword, isCnpj, isCpf, issuePasswordReset, normalizeDocument, passwordPolicyError, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const adminActive = (request, response, next) => request.auth?.user.status === 'ACTIVE' ? next() : response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
@@ -34,6 +34,27 @@ const validCompanyDocument = (personType, value) => {
   if (personType === 'PF') return isCpf(document) ? document : null
   if (personType === 'PJ') return isCnpj(document) ? document : null
   return null
+}
+
+async function createAdministrativeUser(actorId, body) {
+  const role = asText(body.role, 24).toUpperCase()
+  if (!allowedRoles.has(role)) throw error('TARGET_ROLE_INVALID')
+  const name = asText(body.name); const email = asText(body.email, 255).toLowerCase(); const whatsapp = asText(body.whatsapp, 30)
+  if (name.length < 3 || !email.includes('@')) throw error('USER_DATA_INVALID')
+  const status = allowedStatuses.has(String(body.status || '').toUpperCase()) ? String(body.status).toUpperCase() : 'PENDING'
+  const password = asText(body.password, 128)
+  if (password && passwordPolicyError(password, role)) throw error('PASSWORD_POLICY_INVALID')
+  const user = await withTransaction(async (connection) => {
+    const userId = randomUUID(); const current = { id: userId, role, status, name, email, whatsapp, cpf: normalizeDocument(body.cpfCnpj || body.cpf || '') || null }
+    await connection.execute("INSERT INTO users (id,role,status,name,email,cpf,whatsapp,password_hash,approved_at,approved_by,terms_accepted_at,privacy_acknowledged_at) VALUES (?,?,?,?,?,?,?, ?,IF(?='ACTIVE',UTC_TIMESTAMP(),NULL),IF(?='ACTIVE',?,NULL),UTC_TIMESTAMP(),UTC_TIMESTAMP())", [userId, role, status, name, email, current.cpf, whatsapp || null, password ? await hashPassword(password) : await hashPassword(randomUUID()), status, status, actorId])
+    if (role === 'CLIENT') await connection.execute('INSERT INTO client_profiles (user_id) VALUES (?)', [userId])
+    if (role === 'REPRESENTATIVE') await ensureRepresentativeProfile(connection, current, { commissionAmountCents: body.commissionAmountCents })
+    if (role === 'PARTNER') await ensurePartnerCompany(connection, current, { company: body.company, partnerCompanyId: body.partnerCompanyId }, actorId)
+    await writeAuditWithExecutor(connection, actorId, 'USER_CREATED_ADMIN', 'user', userId, { role, status, passwordDelivery: password ? 'ADMIN_DEFINED' : 'RECOVERY_REQUIRED' })
+    return { id: userId, role, status, name, email, cpf: current.cpf, whatsapp: whatsapp || null }
+  })
+  if (!password) await issuePasswordReset(user.id).catch(() => null)
+  return { user, recoveryRequired: !password }
 }
 
 export function filtersFromQuery(query) {
@@ -306,6 +327,9 @@ function errorResponse(response, caught) {
 export function createUserManagementRouter({ databaseRequired }) {
   const router = express.Router()
   const admin = [databaseRequired, requireAuth, requireRole('ADMINISTRATOR'), adminActive]
+  router.post('/api/admin/user-management/users', ...admin, requireCsrf, asyncRoute(async (request, response) => {
+    try { return response.status(201).json(await createAdministrativeUser(request.auth.user.id, request.body || {})) } catch (caught) { return errorResponse(response, caught) }
+  }))
   router.get('/api/admin/user-management', ...admin, asyncRoute(async (request, response) => response.json(await listUsers(request))))
   router.get('/api/admin/user-management/users/:id', ...admin, asyncRoute(async (request, response) => response.json(await fetchUserDetail(request.params.id))))
   router.get('/api/admin/user-management/users/:id/role-impact', ...admin, asyncRoute(async (request, response) => response.json(await roleImpact(request.params.id, asText(request.query.targetRole, 24).toUpperCase()))))

@@ -43,7 +43,7 @@
     "/rodas-e-pneus": "OTHER_MODIFICATIONS"
   },
   "applicationPages": [
-    "/login", "/cadastro-cliente", "/cadastro-representante", "/aguardando-aprovacao", "/acesso-nao-autorizado", "/area-do-parceiro",
+    "/login", "/cadastro-cliente", "/cadastro-representante", "/seja-representante", "/seja-representante/cadastro", "/aguardando-aprovacao", "/acesso-nao-autorizado", "/area-do-parceiro",
     "/termos-de-uso", "/politica-de-privacidade", "/recuperar-senha", "/redefinir-senha",
     "/orcamento/cadastro-de-motor", "/orcamento/suspensao", "/orcamento/outras-modificacoes",
     "/admin", "/admin/minha-conta", "/admin/notificacoes", "/admin/parceiros", "/admin/representantes", "/admin/clientes", "/admin/orcamentos",

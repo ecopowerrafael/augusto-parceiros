@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.7 — Cadastro exclusivo de representantes e central administrativa
+
+- Criada a landing page direta `/seja-representante`, com noindex/nofollow, identidade dinâmica e cadastro REPRESENTATIVE pendente sem autoaprovação.
+- CPF/CNPJ permanece opcional no cadastro inicial e é validado quando informado; Google reutiliza o fluxo oficial existente.
+- Restaurado o cadastro administrativo contextual para usuários, clientes, parceiros e representantes, com modal compacto, status inicial, empresa parceira e comissão configurável.
+- Preservadas conversões de função, vínculos, carteiras, indicações, login Google e auditoria da 0.18.6; nenhuma migration ou operação remota foi executada.
+
 ## 0.18.6 — Gestão de usuários e CRM comercial
 
 - Central administrativa compartilhada em `/admin/usuarios`, mantendo `/admin/clientes`, `/admin/parceiros` e `/admin/representantes` como listagens filtradas.

@@ -89,6 +89,9 @@ const checkCompanyDocument = (data, context) => {
   else if (type === 'PF' && !isCpf(document)) context.addIssue({ code: z.ZodIssueCode.custom, path: ['cpfCnpj'], message: 'CPF inválido. Confira os números digitados.' })
   else if (type === 'PJ' && !isCnpj(document)) context.addIssue({ code: z.ZodIssueCode.custom, path: ['cpfCnpj'], message: 'CNPJ inválido. Confira os dados digitados.' })
 }
+const checkOptionalDocument = (data, context) => {
+  if (String(data.cpfCnpj || '').trim()) checkCompanyDocument(data, context)
+}
 export const partnerRegistrationSchema = matchingPasswords(partnerFields).superRefine(checkCompanyDocument)
 
 export const collaboratorRegistrationSchema = matchingPasswords(z.object({
@@ -103,7 +106,7 @@ const representativeFields = z.object({
   name: z.string().trim().min(3).max(180),
   email: z.string().trim().email().max(255),
   whatsapp: z.string().trim().min(8).max(30),
-  cpfCnpj: z.string().trim().min(1).max(32),
+  cpfCnpj: z.string().trim().max(32).optional().or(z.literal('')),
   city: z.string().trim().max(120).optional().or(z.literal('')),
   state: z.string().trim().length(2).toUpperCase(),
   password: partnerPasswordSchema,
@@ -111,13 +114,13 @@ const representativeFields = z.object({
   acceptTerms: z.literal(true),
   privacyAcknowledgement: z.literal(true),
 })
-export const representativeRegistrationSchema = matchingPasswords(representativeFields)
+export const representativeRegistrationSchema = matchingPasswords(representativeFields).superRefine(checkOptionalDocument)
 
 const socialFields = fields => fields.omit({password:true,passwordConfirmation:true})
 export const googleRegistrationSchemas = {
   client: socialFields(clientFields),
   partner: socialFields(partnerFields).superRefine(checkCompanyDocument),
-  representative: socialFields(representativeFields).superRefine(checkCompanyDocument),
+  representative: socialFields(representativeFields).superRefine(checkOptionalDocument),
 }
 
 export const loginSchema = z.object({ email: z.string().trim().email().max(255), password: z.string().min(1).max(128) })

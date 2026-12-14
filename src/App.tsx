@@ -29,6 +29,7 @@ const LoginPage = lazy(() => import('./auth/AuthPages').then((module) => ({ defa
 const PartnerAreaPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.PartnerAreaPage })))
 const PartnerRegistrationPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.PartnerRegistrationPage })))
 const RepresentativeRegistrationPage = lazy(() => import('./auth/RepresentativePages').then((module) => ({ default: module.RepresentativeRegistrationPage })))
+const RepresentativePublicLandingPage = lazy(() => import('./auth/RepresentativePages').then((module) => ({ default: module.RepresentativePublicLandingPage })))
 const PartnerStatusPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.PartnerStatusPage })))
 const PasswordRecoveryPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.PasswordRecoveryPage })))
 const ResetPasswordPage = lazy(() => import('./auth/AuthPages').then((module) => ({ default: module.ResetPasswordPage })))
@@ -91,6 +92,8 @@ function App() {
   if (path === '/cadastro-cliente') return <RouteBoundary><ClientRegistrationPage /></RouteBoundary>
   if (path === '/cadastro-parceiro' || path === '/parceiros/cadastro') return <RouteBoundary><PartnerRegistrationPage /></RouteBoundary>
   if (path === '/cadastro-representante') return <RouteBoundary><RepresentativeRegistrationPage /></RouteBoundary>
+  if (path === '/seja-representante') return <RouteBoundary><RepresentativePublicLandingPage /></RouteBoundary>
+  if (path === '/seja-representante/cadastro') return <RouteBoundary><RepresentativeRegistrationPage /></RouteBoundary>
   if (path === '/aguardando-aprovacao') return <RouteBoundary><PartnerStatusPage /></RouteBoundary>
   if (path === '/acesso-nao-autorizado') return <RouteBoundary><StatusPage title="Acesso não autorizado." text="Seu perfil não possui permissão para esta área." href="/" /></RouteBoundary>
   if (path === '/admin' || path.startsWith('/admin/')) return <RouteBoundary><DashboardPage role="ADMINISTRATOR" /></RouteBoundary>
