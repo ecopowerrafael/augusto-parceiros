@@ -34,7 +34,8 @@ export function canonicalUrl(publicBaseUrl, path) {
 export const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]))
 
 export function isIndexable(path, brand, preset, allowIndexing) {
-  return allowIndexing && path !== '/cadastro-parceiro' && resolveSeoPage(path, brand, preset)?.indexable === true
+  const page = resolveSeoPage(path, brand, preset)
+  return allowIndexing && path !== '/cadastro-parceiro' && Boolean(page) && page.indexable !== false
 }
 
 export function renderRobots(publicBaseUrl, allowIndexing) {

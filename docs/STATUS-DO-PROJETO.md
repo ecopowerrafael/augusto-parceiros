@@ -5,6 +5,7 @@
 - Branch `fix/0-18-9-partner-menu`, baseada em `0d75b59d933cb033ce622d4f0ad986513a0cac38`.
 - `roleNavigation('PARTNER')` agora entrega `Início`, Cadastro de motor, Regularizar suspensão e Outras modificações nessa ordem; o desktop e o drawer mobile/PWA consomem essa mesma fonte.
 - Teste direcionado verifica a ordem e a preservação dos itens restantes. Nenhuma regra, permissão, rota ou estrutura de banco foi modificada.
+- O sitemap usa a rota Express antes dos arquivos estáticos e agora inclui páginas públicas sem override de indexação somente quando `ALLOW_INDEXING=true`; `false` explícito, páginas privadas e instalações staging continuam fora.
 
 ## 0.18.8 — Redesign profissional de representantes
 

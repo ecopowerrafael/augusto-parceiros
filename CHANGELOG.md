@@ -5,6 +5,7 @@
 - Cadastro de motor, Regularizar suspensão e Outras modificações passaram imediatamente abaixo de Início no menu do parceiro.
 - A mesma ordem é reutilizada pelo menu lateral desktop e pelo drawer mobile/PWA; rotas, ícones, permissões e os demais itens foram preservados.
 - Nenhuma funcionalidade de cliente, representante ou administrador, banco de dados, migration ou deploy foi alterada.
+- Corrigido o fallback de indexação do sitemap: páginas públicas sem override recebem entrada quando `ALLOW_INDEXING=true`, enquanto `indexable:false`, áreas privadas e o bloqueio global continuam prevalecendo.
 
 ## 0.18.8 — Redesign profissional de representantes
 

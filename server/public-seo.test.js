@@ -67,6 +67,15 @@ describe('política de SEO por instalação', () => {
     expect(resolveSeoPage('/despachante-online', brand, 'default')).toBeNull()
     expect(resolveSeoPage('/guias', brand, 'default')).toBeNull()
   })
+  it('inclui páginas públicas sem override explícito quando a instalação permite indexação', () => {
+    const brand = normalizeBrandConfig()
+    const sitemap = renderSitemap(brand, origin, true)
+    expect(sitemap).toContain(`<loc>${origin}/</loc>`)
+    expect(sitemap).toContain(`<loc>${origin}/servicos</loc>`)
+    expect(sitemap).toContain(`<loc>${origin}/despachante-online</loc>`)
+    expect(sitemap).not.toContain(`${origin}/cadastro-parceiro`)
+    expect(renderSitemap(brand, origin, false)).not.toContain('<loc>')
+  })
   it('entrega o SPA nas áreas autenticadas de mídias, divulgação e notificações', () => {
     for (const path of ['/admin/midias-divulgacao', '/parceiro/midias-divulgacao', '/representante/divulgacao', '/admin/notificacoes']) expect(isAppPage(path)).toBe(true)
   })
@@ -154,10 +163,15 @@ describe('SEO no servidor HTTP com o build de produção', () => {
   })
 
   it('entrega sitemap da instalação e mantém páginas privadas e inexistentes fora do índice', async () => {
-    const sitemap = await (await crawler('/sitemap.xml')).text()
+    const sitemapResponse = await crawler('/sitemap.xml')
+    expect(sitemapResponse.status).toBe(200)
+    expect(sitemapResponse.headers.get('content-type')).toMatch(/application\/xml/)
+    const sitemap = await sitemapResponse.text()
+    expect(sitemap).toMatch(/^<\?xml version="1\.0" encoding="UTF-8"\?>/)
     expect(sitemap).toContain('<loc>https://despachante.autos/</loc>')
     expect(sitemap).not.toContain('/servicos')
     expect(await (await crawler('/robots.txt')).text()).toContain('Sitemap: https://despachante.autos/sitemap.xml')
+    await expect(fs.access(path.resolve('dist/sitemap.xml'))).rejects.toMatchObject({ code: 'ENOENT' })
     for (const [path, status] of [['/perdido', 404], ['/admin/perdido', 404], ['/cliente/pedido/PRIVADO', 200], ['/pagamento/TOKEN', 200]]) {
       const response = await crawler(path)
       expect(response.status).toBe(status)
