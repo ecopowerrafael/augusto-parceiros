@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.8 — Redesign profissional de representantes
+
+- Reproduzida a referência visual fornecida exclusivamente em `/seja-representante` e `/seja-representante/cadastro`, com composição premium responsiva e CSS isolado.
+- O cadastro reutiliza autenticação Google, CSRF, termos, validações e aprovação administrativa existentes; não usa handlers demonstrativos nem cria contas fora do fluxo oficial.
+- O simulador consulta a comissão pública vigente no backend, sem expor dados privados ou fixar valor comercial no frontend.
+- Preservados `noindex,nofollow`, ausência nos menus/sitemap e o restante da aplicação. Não houve migration, operação financeira, merge ou deploy.
+- Capturas reais em Chromium, 1440×900 e 390×844, com verificação de overflow e checkboxes de 17px em `docs/homologacao/0.18.8-representative-design/`.
+
 ## 0.18.7 — Cadastro exclusivo de representantes e central administrativa
 
 - Criada a landing page direta `/seja-representante`, com noindex/nofollow, identidade dinâmica e cadastro REPRESENTATIVE pendente sem autoaprovação.

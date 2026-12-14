@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.18.8 — Redesign profissional de representantes
+
+- Branch `fix/0-18-8-representative-design`, baseada em `36c8acdc8a4e7a29aaaf1154114df69cc7fc542a`.
+- As rotas públicas `/seja-representante` e `/seja-representante/cadastro` receberam composições independentes inspiradas nos modelos fornecidos; as demais páginas não foram alteradas.
+- `/api/public/representative-program` expõe somente a comissão pública vigente para o simulador. O cadastro continua usando os endpoints e controles existentes, com perfil `REPRESENTATIVE/PENDING`, Google e aceite explícito.
+- A marca é renderizada por `BrandLogo`, sem filtros de silhueta; o CSS é escopado aos prefixos `rep-program-*` e `rep-signup-*`. As páginas seguem fora de menus/sitemap e com `noindex,nofollow`.
+- Chromium local: quatro capturas reais (landing/cadastro em desktop e mobile), sem overflow; checkboxes calculados em `17px × 17px`. Typecheck, lint e build aprovados. Nenhum SQL, pagamento, migration, merge ou deploy foi executado.
+
 ## 0.18.7 — Cadastro exclusivo de representantes
 
 - Branch `feature/0-18-7-representative-registration`, baseada em `6d5887138bb7bea99b84d97d61beb633cfd55b09`.

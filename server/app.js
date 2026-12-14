@@ -247,6 +247,11 @@ app.post('/api/auth/register/representative', databaseRequired, registration('re
   } catch (error) { if (error.code === 'ER_DUP_ENTRY') return response.status(409).json({ error: 'REGISTRATION_CONFLICT' }); throw error }
 }))
 
+app.get('/api/public/representative-program', databaseRequired, asyncRoute(async (_request, response) => {
+  const [[settings]] = await getDatabasePool().execute('SELECT representative_default_amount_cents FROM commission_settings WHERE id = ? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
+  response.json({ commissionAmountCents: Number(settings?.representative_default_amount_cents || 0) })
+}))
+
 app.post('/api/auth/login', databaseRequired, asyncRoute(async (request, response) => {
   if (!assertSameOrigin(request)) return response.status(403).json({ error: 'ORIGIN_NOT_ALLOWED' })
   const parsed = loginSchema.safeParse(request.body)
