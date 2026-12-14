@@ -6,6 +6,7 @@
 - CPF/CNPJ permanece opcional no cadastro inicial e é validado quando informado; Google reutiliza o fluxo oficial existente.
 - Restaurado o cadastro administrativo contextual para usuários, clientes, parceiros e representantes, com modal compacto, status inicial, empresa parceira e comissão configurável.
 - Preservadas conversões de função, vínculos, carteiras, indicações, login Google e auditoria da 0.18.6; nenhuma migration ou operação remota foi executada.
+- Homologação visual local em Chromium nas rotas administrativas e na landing, em 1440×900 e 390×844, sem overflow; capturas em `docs/homologacao/0.18.7-representative-registration/`.
 
 ## 0.18.6 — Gestão de usuários e CRM comercial
 

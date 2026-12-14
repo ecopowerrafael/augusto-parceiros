@@ -6,7 +6,8 @@
 - `/seja-representante` e `/seja-representante/cadastro` são acessíveis somente por URL direta, fora do menu, rodapé e sitemap, com `noindex,nofollow`.
 - O cadastro público reutiliza o fluxo de representante, cria `REPRESENTATIVE/PENDING`, mantém CPF/CNPJ opcional no início, aceita Google e não autoaprova.
 - A central administrativa recupera os botões de novo usuário/cliente/parceiro/representante com modal contextual, empresa, comissão e status, preservando auditoria e estruturas existentes.
-- Validação MariaDB descartável, capturas locais e execução da suíte completa ainda devem ser registradas após a conclusão desta branch; nenhum SQL remoto, pagamento ou deploy foi executado.
+- Chromium local capturou `/admin/usuarios`, `/admin/clientes`, `/admin/parceiros`, `/admin/representantes`, `/seja-representante` e os quatro modais em 1440×900 e 390×844, sem overflow. O logo da landing recebeu limite responsivo isolado.
+- MariaDB portátil 12.3.4 executou `scripts/test-user-management-db.mjs` via helper descartável: seis conversões, rollback, concorrência, financeiro, Google, sessões e autorização aprovados. Nenhum SQL remoto, pagamento ou deploy foi executado.
 
 ## 0.18.6 — Gestão de usuários e CRM comercial
 
