@@ -50,6 +50,7 @@ import { AdminOrderDetailPage } from '../orders/AdminOrderDetailPage'
 import { PartnerBudgetActions } from './PartnerBudgetActions'
 import { MarketingMediaAdminPage, MarketingMediaCatalogPage } from '../marketing/MarketingMediaPages'
 import { MarketingMediaShowcase } from '../marketing/MarketingMediaShowcase'
+import { AdminUserManagementPage } from './AdminUserManagementPage'
 export type User = { id: string; role: string; status: string; name: string; email: string; cpf?:string|null; whatsapp?:string|null }
 function finishLogin(result:ApiResult) {
   if (!result.user || !result.csrfToken) throw new Error('Não foi possível iniciar sua sessão. Tente novamente.')
@@ -518,9 +519,10 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
   if (role === 'ADMINISTRATOR') {
     const path = window.location.pathname
     if (path === '/admin/minha-conta') return <AccountPage user={user} />
-    if (path === '/admin/parceiros') return <AdminPartnersPage user={user} />
-    if (path === '/admin/representantes') return <CommercialRepresentativeAdminPage user={user} />
-    if (path === '/admin/clientes') return <AdminUsersPage user={user} />
+    if (path === '/admin/usuarios') return <AdminUserManagementPage user={user} />
+    if (path === '/admin/parceiros') return new URLSearchParams(window.location.search).get('view') === 'legacy' ? <AdminPartnersPage user={user} /> : <AdminUserManagementPage user={user} initialRole="PARTNER" />
+    if (path === '/admin/representantes') return new URLSearchParams(window.location.search).get('view') === 'legacy' ? <CommercialRepresentativeAdminPage user={user} /> : <AdminUserManagementPage user={user} initialRole="REPRESENTATIVE" />
+    if (path === '/admin/clientes') return new URLSearchParams(window.location.search).get('view') === 'legacy' ? <AdminUsersPage user={user} /> : <AdminUserManagementPage user={user} initialRole="CLIENT" />
     if (path === '/admin/orcamentos') return <PremiumAdminBudgetListPage user={user} />
     if (path === '/admin/servicos-e-precos') return <DashboardFrame user={user} title="SERVIÇOS E PREÇOS"><ServiceManagementPanel /></DashboardFrame>
     if (path.startsWith('/admin/servicos-e-precos/')) { const serviceId = decodeURIComponent(path.slice('/admin/servicos-e-precos/'.length)); return <ServiceEditorPage user={user} serviceId={serviceId} /> }

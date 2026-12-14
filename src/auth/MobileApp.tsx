@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, Image, Link2, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, Image, Link2, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, Users, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 import { NotificationBell } from '../notifications/NotificationCenter'
 import { useBrand } from '../brand/BrandProvider'
@@ -14,7 +14,7 @@ const profileLabel = (role: MobileRole) => role === 'ADMINISTRATOR' ? 'Admin' : 
 const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
   ADMINISTRATOR: [
     { href: '/admin', label: 'Início', icon: Home }, { href: '/admin/servicos-solicitados', label: 'Pedidos', icon: ClipboardList },
-    { href: '/admin/orcamentos', label: 'Orçamentos', icon: FileText }, { href: '/admin/parceiros', label: 'Parceiros', icon: BriefcaseBusiness },
+    { href: '/admin/orcamentos', label: 'Orçamentos', icon: FileText }, { href: '/admin/usuarios', label: 'Gestão de usuários', icon: Users }, { href: '/admin/parceiros', label: 'Parceiros', icon: BriefcaseBusiness },
     { href: '/admin/clientes', label: 'Clientes', icon: UserRound }, { href: '/admin/documentos-operacionais', label: 'Documentos operacionais', icon: FileCheck2 }, { href: '/admin/central-operacional', label: 'Central operacional', icon: ClipboardList }, { href: '/admin/modelos-documentos', label: 'Modelos de documentos', icon: FileText },
     { href: '/admin/saques', label: 'Saques', icon: WalletCards }, { href: '/admin/servicos-e-precos', label: 'Serviços e preços', icon: Settings2 },
     { href: '/admin/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/admin/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
@@ -52,7 +52,7 @@ const ADMIN_GROUPS: Array<[string, string[]]> = [
   ['Pedidos', ['Pedidos']],
   ['Orçamentos', ['Orçamentos']],
   ['Parceiros', ['Parceiros', 'Representantes comerciais']],
-  ['Clientes', ['Clientes']],
+  ['Clientes', ['Clientes', 'Gestão de usuários']],
   ['Comunicação', ['Notificações', 'Mídias de divulgação']],
   ['Documentos', ['Documentos operacionais', 'Modelos de documentos', 'Dados do procurador']],
   ['Configuração de serviços', ['Serviços e preços', 'Catálogo de modificações', 'Consultas']],

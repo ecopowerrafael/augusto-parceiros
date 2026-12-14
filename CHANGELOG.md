@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.6 — Gestão de usuários e CRM comercial
+
+- Central administrativa compartilhada em `/admin/usuarios`, mantendo `/admin/clientes`, `/admin/parceiros` e `/admin/representantes` como listagens filtradas.
+- Busca por dados cadastrais e vínculos, filtros de status/período, ordenação, paginação, ficha detalhada, edição, recuperação de acesso e ações administrativas com auditoria.
+- Conversões CLIENT/PARTNER/REPRESENTATIVE preservam o mesmo `user_id`, perfis históricos, carteiras, ledger, saques, indicações e snapshots. Conversões sensíveis exigem motivo, confirmação e decisão explícita sobre vínculos ativos.
+- Não foi criada Migration 042: as estruturas existentes são suficientes. A validação MariaDB descartável permanece pendente quando o binário local não estiver disponível; nenhum SQL remoto foi executado.
+- Typecheck, lint, build, branding guard, diff-check, capturas locais e teste direcionado aprovados. A suíte completa registrou 925 testes aprovados e 4 ignorados; o único timeout padrão do runner em `server/public-seo.test.js` passou com hook de 30 s.
+
 ## 0.18.5 — Entrada e cadastro com Google
 
 - O mesmo botão em Login e Cadastro de cliente abre o painel correto ou retoma o orçamento. Só novos clientes precisam confirmar os termos e a ciência da política de privacidade.

@@ -35,6 +35,7 @@ import { COMMISSION_MODELS, evaluateCommission, resolveCommissionConfig, validat
 import { associateReferralVisitor, associateRepresentativeVisitor, ensurePartnerReferral, newReferralVisitor, readReferralVisitor, recordReferralVisit, recordRepresentativeVisit, REFERRAL_COOKIE, REFERRAL_VISITOR_MAX_AGE_SECONDS } from './referrals.js'
 import { createBrandConfigRouter, DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
 import { createMarketingMediaRouter } from './marketing-media.js'
+import { createUserManagementRouter } from './user-management.js'
 import { buildPublicManifest, inspectPublicBrandImage } from './public-manifest.js'
 import { canonicalUrl, escapeHtml, isAppPage, isIndexable, renderRobots, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
 import seoRoutes from '../shared/seo-routes.json' with { type: 'json' }
@@ -893,6 +894,7 @@ app.use('/api/admin/commercial-config', createCommercialConfigRouter({ databaseR
 app.use('/api/partner/modifications', createModificationsRouter({ databaseRequired, activeAccount, role: 'PARTNER' }))
 app.use(createBrandConfigRouter({ databaseRequired, activeAccount }))
 app.use(createMarketingMediaRouter({ databaseRequired }))
+app.use(createUserManagementRouter({ databaseRequired }))
 
 app.get('/index.html', (_request, response) => response.redirect(302, '/'))
 app.use(express.static(dist, { index: false }))
