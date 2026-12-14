@@ -12,17 +12,29 @@ import { ensureRepresentativePublicNumber } from './representatives.js'
 import { DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
 import { createSmtpTransport, readSmtpConfiguration, smtpFrom } from './integrations/smtp.js'
 import { passwordNotificationEmail } from './notification-transports.js'
-import { issuePasswordReset, normalizeDocument, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
+import { isCnpj, isCpf, issuePasswordReset, normalizeDocument, requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const adminActive = (request, response, next) => request.auth?.user.status === 'ACTIVE' ? next() : response.status(403).json({ error: 'ACCOUNT_NOT_ACTIVE' })
 const allowedRoles = new Set(['CLIENT', 'PARTNER', 'REPRESENTATIVE'])
 const allowedStatuses = new Set(['ACTIVE', 'PENDING', 'SUSPENDED', 'DISABLED'])
+const linkPolicies = new Set(['END', 'TRANSFER'])
 const sortColumns = { newest: 'u.created_at DESC, u.id DESC', oldest: 'u.created_at ASC, u.id ASC', name: 'u.name ASC, u.id ASC', email: 'u.email ASC, u.id ASC', status: 'u.status ASC, u.created_at DESC' }
 
 const error = (code, statusCode = 400, details = undefined) => Object.assign(new Error(code), { code, statusCode, details })
 const asText = (value, max = 180) => String(value ?? '').trim().slice(0, max)
 const asDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value) : null
+const asAmountCents = (value) => {
+  if (value === undefined || value === null || value === '') return null
+  const amount = Number(value)
+  return Number.isSafeInteger(amount) && amount >= 0 && amount <= 100000000 ? amount : null
+}
+const validCompanyDocument = (personType, value) => {
+  const document = normalizeDocument(value)
+  if (personType === 'PF') return isCpf(document) ? document : null
+  if (personType === 'PJ') return isCnpj(document) ? document : null
+  return null
+}
 
 export function filtersFromQuery(query) {
   const filters = ['u.role <> \'ADMINISTRATOR\'']
@@ -116,6 +128,16 @@ async function roleImpact(userId, targetRole, executor = getDatabasePool()) {
   if (!user) throw error('USER_NOT_FOUND', 404)
   const [[links]] = await executor.execute("SELECT COUNT(*) AS total FROM representative_partner_links WHERE representative_user_id=? AND status='ACTIVE' FOR UPDATE", [userId])
   const [[memberships]] = await executor.execute('SELECT COUNT(*) AS total, SUM(company_role=\'OWNER\') AS owners FROM company_members WHERE user_id=? FOR UPDATE', [userId])
+  const [[ownedCompanies]] = await executor.execute("SELECT COUNT(*) AS total FROM company_members WHERE user_id=? AND company_role='OWNER'", [userId])
+  const [[uncoveredCompanies]] = await executor.execute(`SELECT COUNT(*) AS total
+    FROM company_members cm
+    WHERE cm.user_id=? AND cm.company_role='OWNER'
+      AND NOT EXISTS (
+        SELECT 1 FROM company_members replacement
+        JOIN users replacement_user ON replacement_user.id=replacement.user_id
+        WHERE replacement.company_id=cm.company_id AND replacement.user_id<>?
+          AND replacement.company_role='OWNER' AND replacement_user.role='PARTNER' AND replacement_user.status='ACTIVE'
+      )`, [userId, userId])
   const [[withdrawals]] = await executor.execute("SELECT COUNT(*) AS total FROM withdrawal_requests WHERE (beneficiary_user_id=? OR partner_company_id IN (SELECT company_id FROM company_members WHERE user_id=?)) AND status IN ('REQUESTED','APPROVED') FOR UPDATE", [userId, userId])
   const [environments] = await executor.execute(`SELECT DISTINCT financial_environment FROM wallet_ledger WHERE beneficiary_user_id=?
     UNION SELECT DISTINCT financial_environment FROM partner_wallet_balances WHERE beneficiary_user_id=?`, [userId, userId])
@@ -124,74 +146,154 @@ async function roleImpact(userId, targetRole, executor = getDatabasePool()) {
     currentRole: user.role,
     targetRole,
     currentStatus: user.status,
-    impacts: { activeRepresentativeLinks: activeLinks, companyMemberships: Number(memberships?.total || 0), ownedCompanies: Number(memberships?.owners || 0), pendingWithdrawals: Number(withdrawals?.total || 0), financialEnvironments: environments.map((item) => item.financial_environment).filter(Boolean) },
+    impacts: { activeRepresentativeLinks: activeLinks, companyMemberships: Number(memberships?.total || 0), ownedCompanies: Number(ownedCompanies?.total || 0), companiesWithoutAlternativeResponsible: Number(uncoveredCompanies?.total || 0), pendingWithdrawals: Number(withdrawals?.total || 0), financialEnvironments: environments.map((item) => item.financial_environment).filter(Boolean) },
     requiresRepresentativeLinkPolicy: activeLinks > 0 && user.role === 'REPRESENTATIVE' && targetRole !== 'REPRESENTATIVE',
+    requiresPartnerResponsibilityPolicy: Number(ownedCompanies?.total || 0) > 0 && user.role === 'PARTNER' && targetRole !== 'PARTNER',
     preserved: ['user_id', 'pedidos', 'orçamentos', 'carteiras', 'ledger', 'saques', 'indicações', 'snapshots'],
   }
 }
 
-async function ensurePartnerCompany(connection, user, body) {
+async function ensurePartnerCompany(connection, user, body, actorId) {
   const [memberships] = await connection.execute('SELECT company_id,company_role FROM company_members WHERE user_id=? ORDER BY created_at FOR UPDATE', [user.id])
   let companyId = asText(body.partnerCompanyId, 80) || memberships[0]?.company_id
+  let companyStatus = null
   if (companyId) {
-    const [[company]] = await connection.execute('SELECT id FROM partner_companies WHERE id=? FOR UPDATE', [companyId])
+    const [[company]] = await connection.execute('SELECT id,status FROM partner_companies WHERE id=? FOR UPDATE', [companyId])
     if (!company) throw error('PARTNER_COMPANY_NOT_FOUND', 404)
+    companyStatus = company.status
   } else {
     const company = body.company && typeof body.company === 'object' ? body.company : null
     const personType = asText(company?.personType, 2).toUpperCase()
     const legalName = asText(company?.legalName)
-    const cpfCnpj = normalizeDocument(asText(company?.cpfCnpj, 30))
+    const cpfCnpj = validCompanyDocument(personType, company?.cpfCnpj)
     const responsibleName = asText(company?.responsibleName || user.name)
     const email = asText(company?.email || user.email, 255).toLowerCase()
     const whatsapp = asText(company?.whatsapp || user.whatsapp, 30)
     const segment = asText(company?.segment, 80)
+    companyStatus = ['PENDING', 'ACTIVE'].includes(String(company?.status || '').toUpperCase()) ? String(company.status).toUpperCase() : 'PENDING'
     if (!['PF', 'PJ'].includes(personType) || legalName.length < 3 || !cpfCnpj || !email.includes('@') || whatsapp.length < 8 || !segment) throw error('PARTNER_COMPANY_DATA_INVALID')
-    const companyStatus = ['PENDING', 'ACTIVE'].includes(String(company?.status || '').toUpperCase()) ? String(company.status).toUpperCase() : 'PENDING'
     companyId = randomUUID()
     await connection.execute(`INSERT INTO partner_companies (id,person_type,legal_name,trade_name,cpf_cnpj,responsible_name,email,whatsapp,zip_code,address,address_number,complement,neighborhood,city,state,segment,status)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [companyId, personType, legalName, asText(company?.tradeName) || null, cpfCnpj, responsibleName, email, whatsapp, asText(company?.zipCode, 10) || null, asText(company?.address) || null, asText(company?.addressNumber, 20) || null, asText(company?.complement, 120) || null, asText(company?.neighborhood, 120) || null, asText(company?.city, 120) || null, asText(company?.state, 2).toUpperCase() || null, segment, companyStatus])
   }
+  await connection.execute(`UPDATE partner_companies
+    SET status=?, approved_at=IF(?='ACTIVE',COALESCE(approved_at,UTC_TIMESTAMP()),NULL), approved_by=IF(?='ACTIVE',COALESCE(approved_by,?),NULL), rejection_reason=IF(?='ACTIVE',NULL,rejection_reason), updated_at=UTC_TIMESTAMP()
+    WHERE id=?`, [companyStatus, companyStatus, companyStatus, actorId, companyStatus, companyId])
   if (!memberships.some((item) => item.company_id === companyId)) {
     const [[owner]] = await connection.execute("SELECT user_id FROM company_members WHERE company_id=? AND company_role='OWNER' LIMIT 1 FOR UPDATE", [companyId])
     await connection.execute('INSERT INTO company_members (company_id,user_id,company_role) VALUES (?,?,?)', [companyId, user.id, owner ? 'COLLABORATOR' : 'OWNER'])
   }
-  return companyId
+  return { companyId, companyStatus }
 }
 
 async function ensureRepresentativeProfile(connection, user, body) {
-  const [[existing]] = await connection.execute('SELECT user_id,referral_code FROM representative_profiles WHERE user_id=? FOR UPDATE', [user.id])
+  const [[existing]] = await connection.execute('SELECT user_id,referral_code,commission_amount_cents FROM representative_profiles WHERE user_id=? FOR UPDATE', [user.id])
+  const requestedAmount = asAmountCents(body.commissionAmountCents)
+  if (body.commissionAmountCents !== undefined && requestedAmount === null) throw error('REPRESENTATIVE_COMMISSION_INVALID')
+  let amountCents = requestedAmount
   if (!existing) {
     const [[settings]] = await connection.execute('SELECT representative_default_amount_cents FROM commission_settings WHERE id=? LIMIT 1', ['45000000-0000-4000-8000-000000000001'])
+    amountCents = amountCents ?? asAmountCents(settings?.representative_default_amount_cents)
+    if (amountCents === null) throw error('REPRESENTATIVE_COMMISSION_CONFIGURATION_MISSING', 503)
     const referralCode = `REP${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`
     await connection.execute(`INSERT INTO representative_profiles (user_id,cpf_cnpj,city,state,referral_code,commission_amount_cents)
-      VALUES (?,?,?,?,?,?)`, [user.id, normalizeDocument(user.cpf || '') || null, asText(body.city, 120) || null, asText(body.state, 2).toUpperCase() || null, referralCode, Number(settings?.representative_default_amount_cents || 7500)])
+      VALUES (?,?,?,?,?,?)`, [user.id, normalizeDocument(user.cpf || '') || null, asText(body.city, 120) || null, asText(body.state, 2).toUpperCase() || null, referralCode, amountCents])
+  } else if (requestedAmount !== null) {
+    await connection.execute('UPDATE representative_profiles SET commission_amount_cents=?, updated_at=UTC_TIMESTAMP() WHERE user_id=?', [requestedAmount, user.id])
   }
   return ensureRepresentativePublicNumber(connection, user.id)
 }
 
-async function convertUser(userId, actorId, body) {
+async function reconcileRepresentativeLinks(connection, user, targetRole, body, actorId) {
+  if (user.role !== 'REPRESENTATIVE' || targetRole === 'REPRESENTATIVE') return { policy: null, transferred: 0, ended: 0 }
+  const [links] = await connection.execute("SELECT id,partner_company_id FROM representative_partner_links WHERE representative_user_id=? AND status='ACTIVE' ORDER BY started_at FOR UPDATE", [user.id])
+  if (!links.length) return { policy: null, transferred: 0, ended: 0 }
+  const policy = asText(body.linkPolicy, 24).toUpperCase()
+  if (!linkPolicies.has(policy)) throw error('ACTIVE_REPRESENTATIVE_LINKS_REQUIRE_DECISION', 409)
+  if (policy === 'END') {
+    await connection.execute("UPDATE representative_partner_links SET status='ENDED', ended_at=COALESCE(ended_at,UTC_TIMESTAMP()), updated_at=UTC_TIMESTAMP() WHERE representative_user_id=? AND status='ACTIVE'", [user.id])
+    await writeAuditWithExecutor(connection, actorId, 'REPRESENTATIVE_LINKS_ENDED_ROLE_CHANGE', 'user', user.id, { count: links.length, targetRole })
+    return { policy, transferred: 0, ended: links.length }
+  }
+  const replacementId = asText(body.replacementRepresentativeUserId, 80)
+  const [[replacement]] = await connection.execute("SELECT id FROM users WHERE id=? AND id<>? AND role='REPRESENTATIVE' AND status='ACTIVE' FOR UPDATE", [replacementId, user.id])
+  if (!replacement) throw error('REPRESENTATIVE_TRANSFER_TARGET_INVALID', 409)
+  let transferred = 0
+  for (const link of links) {
+    const [[existing]] = await connection.execute("SELECT id FROM representative_partner_links WHERE representative_user_id=? AND partner_company_id=? AND status='ACTIVE' LIMIT 1 FOR UPDATE", [replacementId, link.partner_company_id])
+    await connection.execute("UPDATE representative_partner_links SET status='ENDED', ended_at=COALESCE(ended_at,UTC_TIMESTAMP()), updated_at=UTC_TIMESTAMP() WHERE id=? AND status='ACTIVE'", [link.id])
+    if (!existing) {
+      await connection.execute("INSERT INTO representative_partner_links (id,representative_user_id,partner_company_id,status,source,assigned_by) VALUES (?,?,?,'ACTIVE','ADMIN_TRANSFER',?)", [randomUUID(), replacementId, link.partner_company_id, actorId])
+    }
+    transferred += 1
+  }
+  await writeAuditWithExecutor(connection, actorId, 'REPRESENTATIVE_LINKS_TRANSFERRED_ROLE_CHANGE', 'user', user.id, { count: transferred, replacementRepresentativeUserId: replacementId, targetRole })
+  return { policy, transferred, ended: links.length }
+}
+
+async function reconcilePartnerOwnership(connection, user, targetRole, body, actorId) {
+  if (user.role !== 'PARTNER' || targetRole === 'PARTNER') return { policy: null, transferred: 0, demoted: 0 }
+  const [ownedCompanies] = await connection.execute("SELECT cm.company_id,c.status FROM company_members cm JOIN partner_companies c ON c.id=cm.company_id WHERE cm.user_id=? AND cm.company_role='OWNER' ORDER BY cm.company_id FOR UPDATE", [user.id])
+  if (!ownedCompanies.length) return { policy: null, transferred: 0, demoted: 0 }
+  const policy = asText(body.partnerPolicy, 24).toUpperCase()
+  if (!linkPolicies.has(policy)) throw error('PARTNER_COMPANY_RESPONSIBILITY_REQUIRE_DECISION', 409)
+  const replacementId = asText(body.replacementPartnerUserId, 80)
+  if (policy === 'TRANSFER') {
+    const [[replacement]] = await connection.execute("SELECT id FROM users WHERE id=? AND id<>? AND role='PARTNER' AND status='ACTIVE' FOR UPDATE", [replacementId, user.id])
+    if (!replacement) throw error('PARTNER_TRANSFER_TARGET_INVALID', 409)
+  }
+  let transferred = 0
+  let demoted = 0
+  for (const company of ownedCompanies) {
+    const [owners] = await connection.execute("SELECT cm.user_id,u.role,u.status FROM company_members cm JOIN users u ON u.id=cm.user_id WHERE cm.company_id=? AND cm.company_role='OWNER' FOR UPDATE", [company.company_id])
+    const alternative = owners.some((owner) => owner.user_id !== user.id && owner.role === 'PARTNER' && owner.status === 'ACTIVE')
+    if (policy === 'END' && !alternative) throw error('COMPANY_RESPONSIBLE_REQUIRED', 409, { companyId: company.company_id })
+    if (policy === 'TRANSFER') {
+      const [[membership]] = await connection.execute('SELECT company_role FROM company_members WHERE company_id=? AND user_id=? FOR UPDATE', [company.company_id, replacementId])
+      if (membership?.company_role !== 'OWNER') {
+        if (membership) await connection.execute("UPDATE company_members SET company_role='OWNER' WHERE company_id=? AND user_id=?", [company.company_id, replacementId])
+        else await connection.execute("INSERT INTO company_members (company_id,user_id,company_role) VALUES (?,?,'OWNER')", [company.company_id, replacementId])
+      }
+      await connection.execute("UPDATE company_members SET company_role='COLLABORATOR' WHERE company_id=? AND user_id=? AND company_role='OWNER'", [company.company_id, user.id])
+      transferred += 1
+    } else {
+      await connection.execute("UPDATE company_members SET company_role='COLLABORATOR' WHERE company_id=? AND user_id=? AND company_role='OWNER'", [company.company_id, user.id])
+      demoted += 1
+    }
+  }
+  await writeAuditWithExecutor(connection, actorId, policy === 'TRANSFER' ? 'PARTNER_COMPANY_RESPONSIBILITY_TRANSFERRED' : 'PARTNER_COMPANY_RESPONSIBILITY_ENDED', 'user', user.id, { count: ownedCompanies.length, replacementPartnerUserId: policy === 'TRANSFER' ? replacementId : null, targetRole })
+  return { policy, transferred, demoted }
+}
+
+export async function convertUser(userId, actorId, body) {
   const targetRole = asText(body.targetRole, 24).toUpperCase()
   if (!allowedRoles.has(targetRole)) throw error('TARGET_ROLE_INVALID')
+  const expectedRole = asText(body.expectedRole, 24).toUpperCase()
+  if (!allowedRoles.has(expectedRole)) throw error('EXPECTED_ROLE_REQUIRED')
   if (body.confirm !== true) throw error('ROLE_CHANGE_CONFIRMATION_REQUIRED')
   const reason = asText(body.reason, 500)
   if (reason.length < 10) throw error('ROLE_CHANGE_REASON_REQUIRED')
   return withTransaction(async (connection) => {
     const [[user]] = await connection.execute("SELECT id,role,status,name,email,cpf,whatsapp FROM users WHERE id=? AND role<>'ADMINISTRATOR' FOR UPDATE", [userId])
     if (!user) throw error('USER_NOT_FOUND', 404)
-    const [[activeLinks]] = await connection.execute("SELECT COUNT(*) AS total FROM representative_partner_links WHERE representative_user_id=? AND status='ACTIVE' FOR UPDATE", [userId])
-    if (Number(activeLinks?.total || 0) > 0 && user.role === 'REPRESENTATIVE' && targetRole !== 'REPRESENTATIVE' && String(body.linkPolicy || '').toUpperCase() !== 'END') throw error('ACTIVE_REPRESENTATIVE_LINKS_REQUIRE_DECISION', 409)
+    if (user.role !== expectedRole) throw error('ROLE_CHANGED_CONCURRENTLY', 409, { currentRole: user.role })
     const impacts = await roleImpact(userId, targetRole, connection)
+    const representativeLinks = await reconcileRepresentativeLinks(connection, user, targetRole, body, actorId)
+    const partnerOwnership = await reconcilePartnerOwnership(connection, user, targetRole, body, actorId)
     let companyId = null
-    if (targetRole === 'PARTNER') companyId = await ensurePartnerCompany(connection, user, body)
+    let companyStatus = null
+    if (targetRole === 'PARTNER') {
+      const company = await ensurePartnerCompany(connection, user, body, actorId)
+      companyId = company.companyId
+      companyStatus = company.companyStatus
+    }
     if (targetRole === 'REPRESENTATIVE') await ensureRepresentativeProfile(connection, user, body)
     if (targetRole === 'CLIENT') await connection.execute('INSERT INTO client_profiles (user_id) VALUES (?) ON DUPLICATE KEY UPDATE updated_at=UTC_TIMESTAMP()', [userId])
-    if (user.role === 'REPRESENTATIVE' && targetRole !== 'REPRESENTATIVE' && Number(activeLinks?.total || 0) > 0) {
-      await connection.execute("UPDATE representative_partner_links SET status='ENDED', ended_at=COALESCE(ended_at,UTC_TIMESTAMP()), updated_at=UTC_TIMESTAMP() WHERE representative_user_id=? AND status='ACTIVE'", [userId])
-    }
-    await connection.execute('UPDATE users SET role=?, updated_at=UTC_TIMESTAMP() WHERE id=?', [targetRole, userId])
+    const nextStatus = targetRole === 'PARTNER' && companyStatus === 'PENDING' && user.status === 'ACTIVE' ? 'PENDING' : targetRole === 'PARTNER' && companyStatus === 'ACTIVE' && user.status === 'PENDING' ? 'ACTIVE' : user.status
+    await connection.execute("UPDATE users SET role=?, status=?, approved_at=IF(?='ACTIVE',COALESCE(approved_at,UTC_TIMESTAMP()),approved_at), approved_by=IF(?='ACTIVE',COALESCE(approved_by,?),approved_by), updated_at=UTC_TIMESTAMP() WHERE id=?", [targetRole, nextStatus, nextStatus, nextStatus, actorId, userId])
     await connection.execute('UPDATE sessions SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE user_id=?', [userId])
-    await writeAuditWithExecutor(connection, actorId, 'USER_ROLE_CHANGED', 'user', userId, { previousRole: user.role, targetRole, reason, linkPolicy: body.linkPolicy || null, companyId, impacts: impacts.impacts })
-    return { id: userId, previousRole: user.role, role: targetRole, status: user.status, companyId, preserved: impacts.preserved }
+    await writeAuditWithExecutor(connection, actorId, 'USER_ROLE_CHANGED', 'user', userId, { previousRole: user.role, expectedRole, targetRole, reason, linkPolicy: body.linkPolicy || null, partnerPolicy: body.partnerPolicy || null, companyId, companyStatus, representativeLinks, partnerOwnership, impacts: impacts.impacts })
+    return { id: userId, previousRole: user.role, role: targetRole, status: nextStatus, companyId, companyStatus, representativeLinks, partnerOwnership, preserved: impacts.preserved }
   })
 }
 

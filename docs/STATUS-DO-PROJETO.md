@@ -5,8 +5,9 @@
 - Branch `feature/0-18-6-user-management`, baseada em `38f141119d36fd383462d23879e9450bc857fc10`.
 - Criada a central compartilhada de usuários com filtros por perfil/status/período, busca por dados cadastrais e vínculos, paginação, ficha administrativa, edição, status, recuperação e auditoria.
 - Conversões CLIENT/PARTNER/REPRESENTATIVE são transacionais, preservam `user_id`, perfis antigos, empresas, carteiras, ledger, saques, indicações e sessões revogadas. ADMINISTRATOR não pode ser convertido.
+- A saída de parceiro exige outro responsável parceiro ativo ou transferência explícita; vínculos de representante podem ser transferidos com histórico encerrado, sem apropriação ou comissão retroativa. Comissão personalizada e CPF/CNPJ usam validações/configurações existentes; concorrência exige a função esperada e falha sem sobrescrever a primeira conversão.
 - Migration 042 não é necessária: `users`, perfis, empresas, vínculos, carteiras, sequências e `audit_logs` já existem nas estruturas aplicadas. As conversões criam apenas o perfil/associação faltante dentro da transação.
-- Typecheck, lint, build, branding guard e teste direcionado aprovados; a suíte completa fechou com 925 testes aprovados e 4 ignorados em 129 arquivos. `server/public-seo.test.js` precisou de hook timeout de 30 s quando executado isoladamente. A verificação MariaDB 12.3.4 real depende de servidor descartável; nenhum banco remoto foi acessado.
+- Typecheck, lint, build, branding guard, teste direcionado e integração descartável MySQL 8.0.46 aprovados. A suíte completa fechou com 929 testes aprovados em 130 arquivos, sem testes ignorados, com hook de 30 s. MariaDB 12.3.4 real não está instalado; nenhum banco remoto foi acessado.
 - Capturas locais da central, detalhes e conversão em 1440×900, 1920×1080 e 390×844 estão em `docs/homologacao/0.18.6-user-management/`.
 
 ## 0.18.5 — Entrada unificada pelo Google

@@ -18,6 +18,7 @@
     "provision-admin": "node scripts/provision-admin.mjs",
     "generate:pdf-examples": "vite-node scripts/generate-pdf-examples.ts",
     "test": "vitest run",
+    "test:user-management:db": "node scripts/test-user-management-db.mjs",
     "check:branding": "node scripts/check-branding.mjs",
     "verify:opencv": "node scripts/verify-opencv-runtime.mjs",
     "benchmark:ocr": "node scripts/benchmark-ocr.mjs",

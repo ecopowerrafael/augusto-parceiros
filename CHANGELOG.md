@@ -6,7 +6,8 @@
 - Busca por dados cadastrais e vínculos, filtros de status/período, ordenação, paginação, ficha detalhada, edição, recuperação de acesso e ações administrativas com auditoria.
 - Conversões CLIENT/PARTNER/REPRESENTATIVE preservam o mesmo `user_id`, perfis históricos, carteiras, ledger, saques, indicações e snapshots. Conversões sensíveis exigem motivo, confirmação e decisão explícita sobre vínculos ativos.
 - Não foi criada Migration 042: as estruturas existentes são suficientes. A validação MariaDB descartável permanece pendente quando o binário local não estiver disponível; nenhum SQL remoto foi executado.
-- Typecheck, lint, build, branding guard, diff-check, capturas locais e teste direcionado aprovados. A suíte completa registrou 925 testes aprovados e 4 ignorados; o único timeout padrão do runner em `server/public-seo.test.js` passou com hook de 30 s.
+- Typecheck, lint, build, branding guard, diff-check, capturas locais e teste direcionado aprovados. A suíte completa registrou 929 testes aprovados em 130 arquivos, sem testes ignorados, com hook de 30 s.
+- Auditoria final: empresas não ficam sem responsável, vínculos de representantes podem ser transferidos preservando histórico, comissão personalizada usa configuração/validação existentes e conversões concorrentes são rejeitadas quando a função esperada mudou. Integração real executada em MySQL 8.0.46 descartável; MariaDB 12.3.4 permanece pendente por indisponibilidade local.
 
 ## 0.18.5 — Entrada e cadastro com Google
 
