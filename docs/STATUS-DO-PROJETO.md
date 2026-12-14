@@ -7,7 +7,7 @@
 - Conversões CLIENT/PARTNER/REPRESENTATIVE são transacionais, preservam `user_id`, perfis antigos, empresas, carteiras, ledger, saques, indicações e sessões revogadas. ADMINISTRATOR não pode ser convertido.
 - A saída de parceiro exige outro responsável parceiro ativo ou transferência explícita; vínculos de representante podem ser transferidos com histórico encerrado, sem apropriação ou comissão retroativa. Comissão personalizada e CPF/CNPJ usam validações/configurações existentes; concorrência exige a função esperada e falha sem sobrescrever a primeira conversão.
 - Migration 042 não é necessária: `users`, perfis, empresas, vínculos, carteiras, sequências e `audit_logs` já existem nas estruturas aplicadas. As conversões criam apenas o perfil/associação faltante dentro da transação.
-- Typecheck, lint, build, branding guard, teste direcionado e integração descartável MySQL 8.0.46 aprovados. A suíte completa fechou com 929 testes aprovados em 130 arquivos, sem testes ignorados, com hook de 30 s. MariaDB 12.3.4 real não está instalado; nenhum banco remoto foi acessado.
+- Typecheck, lint, build, branding guard, teste direcionado e integração descartável MariaDB `12.3.4-MariaDB` aprovados. A suíte completa fechou com 929 testes aprovados em 130 arquivos, sem testes ignorados. A distribuição portátil reutilizável fica em `.local/mariadb-12.3.4/mariadb-12.3.4-winx64`; cada execução usa banco descartável em loopback e não acessa banco remoto.
 - Capturas locais da central, detalhes e conversão em 1440×900, 1920×1080 e 390×844 estão em `docs/homologacao/0.18.6-user-management/`.
 
 ## 0.18.5 — Entrada unificada pelo Google
