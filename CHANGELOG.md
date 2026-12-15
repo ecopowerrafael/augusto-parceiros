@@ -12,6 +12,7 @@
 - A mesma ordem é reutilizada pelo menu lateral desktop e pelo drawer mobile/PWA; rotas, ícones, permissões e os demais itens foram preservados.
 - Nenhuma funcionalidade de cliente, representante ou administrador, banco de dados, migration ou deploy foi alterada.
 - Corrigido o fallback de indexação do sitemap: páginas públicas sem override recebem entrada quando `ALLOW_INDEXING=true`, enquanto `indexable:false`, áreas privadas e o bloqueio global continuam prevalecendo.
+- O simulador de ganhos em `/parceiros` agora projeta o crescimento acumulado da rede em 3, 6 e 12 meses usando a comissão vigente da API, com gráfico, tabela mensal, hipótese de serviços diretos e meta de 22 novos parceiros mensais.
 
 ## 0.18.8 — Redesign profissional de representantes
 

@@ -14,6 +14,8 @@
 - `roleNavigation('PARTNER')` agora entrega `Início`, Cadastro de motor, Regularizar suspensão e Outras modificações nessa ordem; o desktop e o drawer mobile/PWA consomem essa mesma fonte.
 - Teste direcionado verifica a ordem e a preservação dos itens restantes. Nenhuma regra, permissão, rota ou estrutura de banco foi modificada.
 - O sitemap usa a rota Express antes dos arquivos estáticos e agora inclui páginas públicas sem override de indexação somente quando `ALLOW_INDEXING=true`; `false` explícito, páginas privadas e instalações staging continuam fora.
+- `/parceiros` mantém a landing existente e recebeu somente o simulador acumulado: 10 parceiros/mês por padrão, cenários de 3/6/12 meses, 12 meses detalhados, crescimento opcional de serviços diretos e meta de 22 parceiros/mês. A comissão permanece dinâmica via `/api/budgets/partner-earnings`.
+- Teste direcionado 6/6, typecheck, lint, build e Chromium local 1440×900/390×844 aprovados. Capturas em `docs/homologacao/0.18.9-partner-earnings/`. A limpeza de assets 0.18.10 permaneceu fora do commit.
 
 ## 0.18.8 — Redesign profissional de representantes
 

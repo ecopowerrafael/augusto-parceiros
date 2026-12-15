@@ -48,18 +48,24 @@ describe('captação comercial de parceiros', () => {
     await screen.findByText('Ainda não há exemplos com condições comerciais disponíveis para simulação.')
   })
 
-  it('recalcula quantidade e modalidade com os valores recebidos e mantém as onze perguntas', async () => {
+  it('projeta crescimento acumulado da rede com a comissão recebida e mantém as onze perguntas', async () => {
     const service = { serviceCode: 'ENGINE_REGISTRATION', serviceName: 'Cadastro de motor', scenario: 'Automóvel em SP' }
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => Response.json(String(input).includes('partner-earnings')
       ? { examples: [{ ...service, mode: 'commercial', commissionCents: 12500 }, { ...service, mode: 'affiliate', commissionCents: 7500 }] }
       : { items: [] }))
     render(<PartnerGrowthPage variant="general" />)
     const mode = await screen.findByLabelText('Modalidade')
-    expect(screen.getByRole('status').textContent).toMatch(/1\.250,00/)
-    fireEvent.change(screen.getByLabelText('Serviços concluídos por mês'), { target: { value: '3' } })
-    expect(screen.getByRole('status').textContent).toMatch(/375,00/)
+    expect(screen.getByText('Pequenas metas. Grandes possibilidades.')).toBeTruthy()
+    expect(screen.getAllByText('R$ 7.500,00').length).toBeGreaterThan(0)
+    expect(screen.getByText('R$ 502.500,00 acumulados em 12 meses')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Novos parceiros por mês'), { target: { value: '22' } })
+    expect(screen.getAllByText(/15\.000,00/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: /Simular um novo parceiro por dia útil/ }))
+    expect((screen.getByLabelText('Novos parceiros por mês') as HTMLInputElement).value).toBe('22')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Crescer serviços diretos/ }))
+    expect(screen.getAllByText(/180\.000,00/).length).toBeGreaterThan(0)
     fireEvent.change(mode, { target: { value: 'affiliate' } })
-    expect(screen.getByRole('status').textContent).toMatch(/225,00/)
+    expect(screen.getAllByText(/108\.000,00/).length).toBeGreaterThan(0)
     expect(document.querySelectorAll('details')).toHaveLength(11)
   })
 })

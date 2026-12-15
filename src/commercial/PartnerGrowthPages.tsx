@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Calculator, ChevronDown, ClipboardCheck, Headphones, Link2, Monitor, Repeat2, Store, Wallet } from 'lucide-react'
 import { api } from '../auth/api'
 import { BrandLogo } from '../components/BrandLogo'
@@ -85,35 +85,79 @@ function usePartnerCta() {
   return activePartner ? { href: '/parceiro', label: 'Ir para meu painel' } : { href: '/cadastro-parceiro', label: 'Quero ser parceiro' }
 }
 
+type ProjectionRow = {
+  month: number
+  partners: number
+  partnerServices: number
+  directServices: number
+  totalServices: number
+  monthlyCommissionCents: number
+  cumulativeCommissionCents: number
+}
+
+const integerValue = (value: string, fallback: number, max: number) => Math.min(max, Math.max(0, Math.trunc(Number(value) || fallback)))
+
 function EarningsCalculator({ examples, loading, failed }: { examples: EarningsExample[]; loading: boolean; failed: boolean }) {
-  const [selection, setSelection] = useState({ mode: '', service: '' })
-  const [quantity, setQuantity] = useState('10')
+  const [selection, setSelection] = useState<{ mode?: Mode; service?: string }>({})
+  const [newPartners, setNewPartners] = useState('10')
+  const [servicesPerPartner, setServicesPerPartner] = useState('5')
+  const [directServices, setDirectServices] = useState('10')
+  const [directGrowth, setDirectGrowth] = useState(false)
   const availableModes = (Object.keys(modes) as Mode[]).filter((mode) => examples.some((example) => example.mode === mode))
   const mode = availableModes.find((item) => item === selection.mode) ?? availableModes[0]
   const services = examples.filter((example) => example.mode === mode)
   const selected = services.find((example) => example.serviceCode === selection.service) ?? services[0]
-  const count = Math.min(1000, Math.max(0, Math.trunc(Number(quantity) || 0)))
+  const partnerCount = integerValue(newPartners, 10, 1000)
+  const serviceCount = integerValue(servicesPerPartner, 5, 1000)
+  const directCount = integerValue(directServices, 10, 1000)
+  const projections = useMemo<ProjectionRow[]>(() => {
+    if (!selected) return []
+    let cumulativeCommissionCents = 0
+    return Array.from({ length: 12 }, (_, index) => {
+      const month = index + 1
+      const partners = partnerCount * month
+      const monthlyDirectServices = directGrowth ? directCount * month : directCount
+      const partnerServices = partners * serviceCount
+      const totalServices = partnerServices + monthlyDirectServices
+      const monthlyCommissionCents = totalServices * selected.commissionCents
+      cumulativeCommissionCents += monthlyCommissionCents
+      return { month, partners, partnerServices, directServices: monthlyDirectServices, totalServices, monthlyCommissionCents, cumulativeCommissionCents }
+    })
+  }, [directCount, directGrowth, partnerCount, selected, serviceCount])
+  const projectionAt = (month: number) => projections[month - 1]
+  const maxMonthlyCommission = Math.max(...projections.map((row) => row.monthlyCommissionCents), 1)
+  const goalText = partnerCount === 22
+    ? 'Imagine conquistar um novo parceiro por dia útil. Enquanto você conquista novos parceiros, os anteriores continuam gerando oportunidades de comissões.'
+    : 'Imagine conquistar apenas um novo parceiro a cada três dias. Enquanto você conquista novos parceiros, os anteriores continuam gerando oportunidades de comissões.'
+  const setNumber = (setter: (value: string) => void, value: string, fallback: number, max: number) => setter(String(integerValue(value, fallback, max)))
   return <section id="calculadora-ganhos" className="partner-program__calculator" aria-labelledby="partner-earnings-title">
-    <div>
+    <div className="partner-program__calculator-intro">
       <Calculator size={27} aria-hidden="true" />
-      <h2 id="partner-earnings-title">Calcule seus ganhos</h2>
-      <p>Escolha uma modalidade e veja quanto serviços pagos e concluídos podem render com a comissão padrão vigente.</p>
+      <p className="partner-program__calculator-label">PROJEÇÃO DE CRESCIMENTO</p>
+      <h2 id="partner-earnings-title">Pequenas metas. Grandes possibilidades.</h2>
+      <p>{goalText}</p>
+      <p className="partner-program__calculator-note">Projeção condicionada à permanência da rede ativa, produtividade e conclusão dos serviços. Não representa garantia de renda.</p>
     </div>
     <div className="partner-program__calculation">
       {selected && mode ? <>
-        <label>Modalidade<select value={mode} onChange={(event) => setSelection({ mode: event.target.value, service: selected.serviceCode })}>
+        <label>Modalidade<select value={mode} onChange={(event) => setSelection({ mode: event.target.value as Mode })}>
           {availableModes.map((item) => <option key={item} value={item}>{modes[item]}</option>)}
         </select></label>
         <label>Serviço<select value={selected.serviceCode} onChange={(event) => setSelection({ mode, service: event.target.value })}>
           {services.map((example) => <option key={example.serviceCode} value={example.serviceCode}>{example.serviceName}</option>)}
         </select></label>
-        <label>Serviços concluídos por mês<input type="number" min="0" max="1000" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} onBlur={() => setQuantity(String(count))} /></label>
-        <div className="partner-program__estimate">
-          <span>Estimativa mensal</span>
-          <output aria-live="polite">{formatCents(selected.commissionCents * count)}</output>
-          <small>{formatCents(selected.commissionCents)} por serviço · {selected.scenario}.</small>
+        <label>Novos parceiros por mês<input aria-label="Novos parceiros por mês" type="number" min="0" max="1000" step="1" value={newPartners} onChange={(event) => setNewPartners(event.target.value)} onBlur={() => setNumber(setNewPartners, newPartners, 10, 1000)} /></label>
+        <label>Serviços mensais por parceiro<input aria-label="Serviços mensais por parceiro" type="number" min="0" max="1000" step="1" value={servicesPerPartner} onChange={(event) => setServicesPerPartner(event.target.value)} onBlur={() => setNumber(setServicesPerPartner, servicesPerPartner, 5, 1000)} /></label>
+        <label>Serviços diretos por mês<input aria-label="Serviços diretos por mês" type="number" min="0" max="1000" step="1" value={directServices} onChange={(event) => setDirectServices(event.target.value)} onBlur={() => setNumber(setDirectServices, directServices, 10, 1000)} /></label>
+        <label className="partner-program__checkbox"><input type="checkbox" checked={directGrowth} onChange={(event) => setDirectGrowth(event.target.checked)} /><span><strong>Crescer serviços diretos</strong><small>Hipótese de simulação: os serviços diretos iniciais também são multiplicados pelo mês.</small></span></label>
+        <button className="partner-program__simulation-button" type="button" onClick={() => setNewPartners('22')}>Simular um novo parceiro por dia útil <ArrowRight size={16} aria-hidden="true" /></button>
+        <div className="partner-program__commission-reference"><span>Comissão vigente</span><strong>{formatCents(selected.commissionCents)} por serviço</strong><small>{selected.scenario} · {modes[mode]}</small></div>
+        <div className="partner-program__projection-grid" aria-label="Projeções acumuladas">
+          {[3, 6, 12].map((month) => { const row = projectionAt(month); return <article key={month}><span>{month} meses</span><strong>{formatCents(row.monthlyCommissionCents)}</strong><small>{row.partners} parceiros ativos · {row.totalServices} serviços no mês</small></article> })}
         </div>
-        <small>Os valores podem variar conforme o caso e as condições comerciais da parceria.</small>
+        <div className="partner-program__chart-block"><div className="partner-program__chart-heading"><div><strong>Evolução mensal</strong><small>Comissão mensal projetada</small></div><output aria-live="polite">{formatCents(projectionAt(12).cumulativeCommissionCents)} acumulados em 12 meses</output></div><div className="partner-program__chart" role="img" aria-label="Gráfico de evolução mensal das comissões">{projections.map((row) => <div className="partner-program__chart-column" key={row.month}><span style={{ height: `${Math.max(5, (row.monthlyCommissionCents / maxMonthlyCommission) * 100)}%` }} title={`Mês ${row.month}: ${formatCents(row.monthlyCommissionCents)}`} /><small>M{row.month}</small></div>)}</div></div>
+        <div className="partner-program__table-wrap"><table className="partner-program__projection-table"><caption>Tabela mensal de parceiros, serviços e comissões</caption><thead><tr><th>Mês</th><th>Parceiros ativos</th><th>Serviços</th><th>Comissão mensal</th><th>Total acumulado</th></tr></thead><tbody>{projections.map((row) => <tr key={row.month}><th scope="row">{row.month}</th><td>{row.partners}</td><td>{row.totalServices}<small>{row.partnerServices} rede · {row.directServices} diretos</small></td><td>{formatCents(row.monthlyCommissionCents)}</td><td>{formatCents(row.cumulativeCommissionCents)}</td></tr>)}</tbody></table></div>
+        <small className="partner-program__calculation-disclaimer">Os valores são projeções matemáticas com base na comissão vigente retornada pela plataforma. Serviços precisam ser elegíveis, pagos e concluídos; produtividade, atribuição e regras comerciais podem variar.</small>
       </> : <p role="status">{loading ? 'Consultando as condições comerciais…' : failed ? 'Não foi possível consultar as condições comerciais agora.' : 'Ainda não há exemplos com condições comerciais disponíveis para simulação.'}</p>}
     </div>
   </section>

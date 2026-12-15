@@ -77,6 +77,44 @@
 .partner-program__faq p a { color: var(--partner-accent); text-decoration: underline; }
 .partner-program__final { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 32px; padding: 19px; border-radius: 14px; background: var(--partner-tint); }
 .partner-program__final h2 { margin: 0; }
+.partner-program__calculator { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
+.partner-program__calculator-intro { min-width: 0; }
+.partner-program__calculator-label { margin: 16px 0 5px !important; color: var(--partner-accent); font-size: .72rem; font-weight: 800; letter-spacing: .16em; }
+.partner-program__calculator-intro > p:not(.partner-program__calculator-label) { color: var(--partner-muted); }
+.partner-program__calculator-note { margin-top: 13px !important; font-size: .84rem; }
+.partner-program__checkbox { grid-column: 1 / -1; display: flex !important; grid-template-columns: none !important; align-items: flex-start; gap: 9px !important; padding: 10px 11px; border: 1px solid var(--partner-stroke); border-radius: 9px; background: white; }
+.partner-program__checkbox input { flex: 0 0 17px; width: 17px; height: 17px; min-height: 17px; margin: 2px 0 0; accent-color: var(--partner-accent); }
+.partner-program__checkbox span { display: grid; gap: 2px; }
+.partner-program__checkbox strong { font-size: .84rem; }
+.partner-program__checkbox small { color: var(--partner-muted); }
+.partner-program__simulation-button { grid-column: 1 / -1; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 13px; border: 1px solid var(--partner-accent); border-radius: 9px; background: transparent; color: var(--partner-accent); font: inherit; font-size: .86rem; font-weight: 800; cursor: pointer; }
+.partner-program__simulation-button:hover { background: var(--partner-accent); color: white; }
+.partner-program__commission-reference { grid-column: 1 / -1; display: grid; gap: 2px; padding: 11px 13px; border-radius: 10px; background: var(--partner-dark); color: white; }
+.partner-program__commission-reference span, .partner-program__commission-reference small { color: #dbe5fb; font-size: .78rem; }
+.partner-program__commission-reference strong { color: var(--dm-accent); font-size: 1.12rem; }
+.partner-program__projection-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.partner-program__projection-grid article { display: grid; gap: 2px; min-width: 0; padding: 12px; border: 1px solid var(--partner-stroke); border-radius: 10px; background: white; }
+.partner-program__projection-grid span { color: var(--partner-muted); font-size: .78rem; font-weight: 700; }
+.partner-program__projection-grid strong { color: var(--partner-accent); font-size: clamp(1.1rem, 2.5vw, 1.45rem); }
+.partner-program__projection-grid small { color: var(--partner-muted); line-height: 1.35; }
+.partner-program__chart-block { grid-column: 1 / -1; min-width: 0; padding: 14px; border-radius: 11px; background: white; border: 1px solid var(--partner-stroke); }
+.partner-program__chart-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.partner-program__chart-heading div { display: grid; gap: 2px; }
+.partner-program__chart-heading small, .partner-program__chart-heading output { color: var(--partner-muted); font-size: .78rem; }
+.partner-program__chart-heading output { text-align: right; }
+.partner-program__chart { display: grid; grid-template-columns: repeat(12, minmax(10px, 1fr)); align-items: end; gap: 6px; height: 132px; margin-top: 13px; padding: 8px 3px 0; border-bottom: 1px solid var(--partner-stroke); }
+.partner-program__chart-column { display: grid; grid-template-rows: 1fr auto; align-items: end; justify-items: center; height: 100%; gap: 5px; }
+.partner-program__chart-column span { display: block; width: min(100%, 22px); min-height: 7px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, var(--dm-accent), var(--partner-accent)); }
+.partner-program__chart-column small { color: var(--partner-muted); font-size: .65rem; }
+.partner-program__table-wrap { grid-column: 1 / -1; overflow-x: auto; border: 1px solid var(--partner-stroke); border-radius: 10px; background: white; }
+.partner-program__projection-table { width: 100%; min-width: 570px; border-collapse: collapse; font-size: .79rem; }
+.partner-program__projection-table caption { padding: 11px 13px; text-align: left; color: var(--partner-ink); font-size: .84rem; font-weight: 800; }
+.partner-program__projection-table th, .partner-program__projection-table td { padding: 8px 10px; border-top: 1px solid var(--partner-stroke); text-align: right; white-space: nowrap; }
+.partner-program__projection-table th:first-child, .partner-program__projection-table td:first-child { text-align: left; }
+.partner-program__projection-table thead th { color: var(--partner-muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; }
+.partner-program__projection-table tbody th { color: var(--partner-accent); }
+.partner-program__projection-table td small { display: block; color: var(--partner-muted); font-size: .68rem; }
+.partner-program__calculation-disclaimer { grid-column: 1 / -1; color: var(--partner-muted); line-height: 1.45; }
 @media (max-width: 760px) {
   .partner-program__container { width: calc(100% - 36px); }
   .partner-program__header .partner-program__container { gap: 8px; min-height: 60px; }
@@ -95,6 +133,12 @@
   .partner-program h2 { font-size: clamp(1.4rem, 5.75vw, 1.6rem); }
   .partner-program__modes, .partner-program__calculator, .partner-program__steps, .partner-program__faq > div { grid-template-columns: 1fr; }
   .partner-program__calculator { gap: 12px; padding: 14px; }
+  .partner-program__calculator-intro h2 { font-size: 1.55rem; }
+  .partner-program__projection-grid { grid-template-columns: 1fr; }
+  .partner-program__projection-grid article { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 8px; }
+  .partner-program__projection-grid small { grid-column: 1 / -1; }
+  .partner-program__chart-heading { display: grid; gap: 4px; }
+  .partner-program__chart-heading output { text-align: left; }
   .partner-program__benefits, .partner-program__services { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .partner-program__benefits article { display: grid; padding: 11px; gap: 5px; }
   .partner-program__services img { aspect-ratio: 16 / 9; }
