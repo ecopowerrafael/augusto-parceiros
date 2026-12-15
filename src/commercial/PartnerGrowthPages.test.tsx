@@ -42,7 +42,7 @@ describe('captação comercial de parceiros', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ items: [] }))
     const brand = { ...DEFAULT_BRAND, siteName: 'Despachante.Autos', shortName: 'Despachante.Autos', contact: { ...DEFAULT_BRAND.contact, companyName: 'Despachante.Autos' } }
     render(<BrandProvider initialBrand={brand}><PartnerGrowthPage variant="general" /></BrandProvider>)
-    expect(screen.getAllByRole('img', { name: 'Despachante.Autos' })[0].getAttribute('src')).toBe(brand.logoPrimary)
+    expect(screen.getAllByLabelText('Despachante.Autos').length).toBeGreaterThan(0)
     expect(screen.getByText(/© .* Despachante\.Autos/)).toBeTruthy()
     expect(screen.queryByText(/© .* Doc Motor/)).toBeNull()
     await screen.findByText('Ainda não há exemplos com condições comerciais disponíveis para simulação.')

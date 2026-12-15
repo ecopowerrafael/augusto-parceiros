@@ -1,0 +1,38 @@
+[
+  {
+    "route": "/seja-representante#simulador",
+    "mode": "desktop",
+    "initial": {
+      "documentWidth": 1440,
+      "viewport": 1440,
+      "overflow": false,
+      "routeAnchor": "#simulador",
+      "chartColumns": 12,
+      "projectionRows": 12,
+      "cumulative": "R$ 301.500,00 acumulados em 12 meses"
+    },
+    "growth": {
+      "partnersPerMonth": "22",
+      "cumulative": "R$ 702.000,00 acumulados em 12 meses"
+    },
+    "errors": []
+  },
+  {
+    "route": "/seja-representante#simulador",
+    "mode": "mobile",
+    "initial": {
+      "documentWidth": 390,
+      "viewport": 390,
+      "overflow": false,
+      "routeAnchor": "#simulador",
+      "chartColumns": 12,
+      "projectionRows": 12,
+      "cumulative": "R$ 301.500,00 acumulados em 12 meses"
+    },
+    "growth": {
+      "partnersPerMonth": "22",
+      "cumulative": "R$ 702.000,00 acumulados em 12 meses"
+    },
+    "errors": []
+  }
+]

@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.18.11 — Simulador acumulado na página correta
+
+- `RepresentativePublicLandingPage` reutiliza `EarningsCalculator` em `/seja-representante#simulador`; a implementação de `/parceiros` continua usando o mesmo componente e contrato público de comissão.
+- Teste de regressão cobre a rota correta, 12 colunas do gráfico, 12 linhas da tabela, projeção acumulada, meta de 22 parceiros por mês e crescimento opcional dos serviços diretos.
+- Capturas Chromium locais desktop/mobile serão registradas em `docs/homologacao/0.18.11-representative-earnings/`. Nenhum SQL, pagamento, deploy ou alteração na `main`/Doc Motor foi executado.
+
 ## 0.18.10 — Limpeza de assets institucionais
 
 - As dez imagens institucionais legadas removidas localmente ainda não estavam no release `bc18cc1`; foram mantidas excluídas e incluídas nesta versão, sem restauração.

@@ -11,6 +11,8 @@ vi.mock('./AuthPages', () => ({
 
 vi.mock('./api', () => ({
   api: vi.fn(async (path: string) => {
+    if (path === '/api/public/representative-program') return { commissionAmountCents: 7500 }
+    if (path === '/api/budgets/partner-earnings') return { examples: [{ serviceCode: 'ENGINE_REGISTRATION', serviceName: 'Cadastro de motor', scenario: 'Automóvel em SP', commissionCents: 7500, mode: 'commercial' }, { serviceCode: 'ENGINE_REGISTRATION', serviceName: 'Cadastro de motor', scenario: 'Automóvel em SP', commissionCents: 7500, mode: 'affiliate' }] }
     if (path.startsWith('/api/representative/dashboard')) return { profile: { referral_code: 'REP-0101', commission_amount_cents: 7500 }, partners: [], stats: { partners: 0, activePartners: 0, servicesInProgress: 0, completedServices: 0, creditedCents: 0 } }
     if (path === '/api/representative/wallet') return { environment: 'PRODUCTION', wallet: { available_cents: 10000, reserved_cents: 0 }, items: [] }
     if (path === '/api/representative/withdrawals') return { items: [] }
@@ -19,7 +21,7 @@ vi.mock('./api', () => ({
   saveCsrf: vi.fn(),
 }))
 
-import { representativeReferralUrl, RepresentativeDashboardPage } from './RepresentativePages'
+import { representativeReferralUrl, RepresentativeDashboardPage, RepresentativePublicLandingPage } from './RepresentativePages'
 
 afterEach(() => {
   cleanup()
@@ -49,5 +51,21 @@ describe('jornada comercial do representante', () => {
     expect(screen.queryByPlaceholderText('R$ 0,00')).toBeNull()
     fireEvent.click(openButton)
     expect(screen.getByPlaceholderText('R$ 0,00')).toBeTruthy()
+  })
+
+  it('renderiza o simulador acumulativo na landing pública correta', async () => {
+    window.history.pushState({}, '', '/seja-representante#simulador')
+    render(createElement(RepresentativePublicLandingPage))
+
+    await screen.findByRole('heading', { name: 'Pequenas metas. Grandes possibilidades.' })
+    expect(document.querySelector('#simulador')).toBeTruthy()
+    expect(document.querySelectorAll('.partner-program__chart-column')).toHaveLength(12)
+    expect(document.querySelectorAll('.partner-program__projection-table tbody tr')).toHaveLength(12)
+    expect(screen.getByText('R$ 301.500,00 acumulados em 12 meses')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /Simular um novo parceiro por dia útil/ }))
+    expect((screen.getByLabelText('Novos parceiros por mês') as HTMLInputElement).value).toBe('22')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Crescer serviços diretos/ }))
+    expect(screen.getByText('R$ 702.000,00 acumulados em 12 meses')).toBeTruthy()
   })
 })

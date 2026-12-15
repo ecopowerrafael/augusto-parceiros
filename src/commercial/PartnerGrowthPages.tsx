@@ -6,8 +6,8 @@ import { useBrand } from '../brand/BrandProvider'
 import './PartnerGrowthPages.css'
 
 type PartnerVariant = 'general' | 'desmanches' | 'oficinas' | 'comercios' | 'empreendedores'
-type Mode = 'commercial' | 'affiliate'
-type EarningsExample = { serviceCode: string; serviceName: string; scenario: string; commissionCents: number; mode: Mode }
+export type PartnerEarningsMode = 'commercial' | 'affiliate'
+export type EarningsExample = { serviceCode: string; serviceName: string; scenario: string; commissionCents: number; mode: PartnerEarningsMode }
 type CatalogService = { code: string; name: string }
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -97,13 +97,13 @@ type ProjectionRow = {
 
 const integerValue = (value: string, fallback: number, max: number) => Math.min(max, Math.max(0, Math.trunc(Number(value) || fallback)))
 
-function EarningsCalculator({ examples, loading, failed }: { examples: EarningsExample[]; loading: boolean; failed: boolean }) {
-  const [selection, setSelection] = useState<{ mode?: Mode; service?: string }>({})
+export function EarningsCalculator({ examples, loading, failed, anchorId = 'calculadora-ganhos' }: { examples: EarningsExample[]; loading: boolean; failed: boolean; anchorId?: string }) {
+  const [selection, setSelection] = useState<{ mode?: PartnerEarningsMode; service?: string }>({})
   const [newPartners, setNewPartners] = useState('10')
   const [servicesPerPartner, setServicesPerPartner] = useState('5')
   const [directServices, setDirectServices] = useState('10')
   const [directGrowth, setDirectGrowth] = useState(false)
-  const availableModes = (Object.keys(modes) as Mode[]).filter((mode) => examples.some((example) => example.mode === mode))
+  const availableModes = (Object.keys(modes) as PartnerEarningsMode[]).filter((mode) => examples.some((example) => example.mode === mode))
   const mode = availableModes.find((item) => item === selection.mode) ?? availableModes[0]
   const services = examples.filter((example) => example.mode === mode)
   const selected = services.find((example) => example.serviceCode === selection.service) ?? services[0]
@@ -130,7 +130,7 @@ function EarningsCalculator({ examples, loading, failed }: { examples: EarningsE
     ? 'Imagine conquistar um novo parceiro por dia útil. Enquanto você conquista novos parceiros, os anteriores continuam gerando oportunidades de comissões.'
     : 'Imagine conquistar apenas um novo parceiro a cada três dias. Enquanto você conquista novos parceiros, os anteriores continuam gerando oportunidades de comissões.'
   const setNumber = (setter: (value: string) => void, value: string, fallback: number, max: number) => setter(String(integerValue(value, fallback, max)))
-  return <section id="calculadora-ganhos" className="partner-program__calculator" aria-labelledby="partner-earnings-title">
+  return <section id={anchorId} className="partner-program partner-program__calculator" aria-labelledby="partner-earnings-title">
     <div className="partner-program__calculator-intro">
       <Calculator size={27} aria-hidden="true" />
       <p className="partner-program__calculator-label">PROJEÇÃO DE CRESCIMENTO</p>
@@ -140,7 +140,7 @@ function EarningsCalculator({ examples, loading, failed }: { examples: EarningsE
     </div>
     <div className="partner-program__calculation">
       {selected && mode ? <>
-        <label>Modalidade<select value={mode} onChange={(event) => setSelection({ mode: event.target.value as Mode })}>
+        <label>Modalidade<select value={mode} onChange={(event) => setSelection({ mode: event.target.value as PartnerEarningsMode })}>
           {availableModes.map((item) => <option key={item} value={item}>{modes[item]}</option>)}
         </select></label>
         <label>Serviço<select value={selected.serviceCode} onChange={(event) => setSelection({ mode, service: event.target.value })}>

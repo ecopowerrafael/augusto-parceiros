@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.11 — Simulador acumulado na landing de representantes
+
+- A rota `/seja-representante#simulador` agora reutiliza o calculador acumulado de ganhos já homologado em `/parceiros`, com comissão dinâmica, projeções de 3, 6 e 12 meses, gráfico, tabela e hipótese de crescimento dos serviços diretos.
+- O CTA de um novo parceiro por dia útil e os valores padrão de 10 parceiros, 5 serviços por parceiro e 10 serviços diretos permanecem disponíveis na rota correta.
+- Preservadas a landing existente, as exclusões de assets institucionais da 0.18.10, regras comerciais, banco e financeiro.
+
 ## 0.18.10 — Limpeza de assets institucionais
 
 - As imagens legadas de `public/assets/brand` e `public/icons` foram removidas do release; a identidade visual agora depende exclusivamente da configuração publicada por instalação em `/media/brand/`.
