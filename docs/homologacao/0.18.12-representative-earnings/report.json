@@ -1,0 +1,152 @@
+[
+  {
+    "route": "/seja-representante#simulador",
+    "mode": "desktop",
+    "initial": {
+      "documentWidth": 1440,
+      "viewport": 1440,
+      "overflow": false,
+      "routeAnchor": "#simulador",
+      "chartColumns": 12,
+      "projectionRows": 12,
+      "cumulative": "R$ 301.500,00 acumulados em 12 meses",
+      "monthly": [
+        "R$ 4.500,00",
+        "R$ 8.250,00",
+        "R$ 12.000,00",
+        "R$ 15.750,00",
+        "R$ 19.500,00",
+        "R$ 23.250,00",
+        "R$ 27.000,00",
+        "R$ 30.750,00",
+        "R$ 34.500,00",
+        "R$ 38.250,00",
+        "R$ 42.000,00",
+        "R$ 45.750,00"
+      ]
+    },
+    "growthOn": {
+      "documentWidth": 1440,
+      "viewport": 1440,
+      "overflow": false,
+      "routeAnchor": "#simulador",
+      "chartColumns": 12,
+      "projectionRows": 12,
+      "cumulative": "R$ 351.000,00 acumulados em 12 meses",
+      "monthly": [
+        "R$ 4.500,00",
+        "R$ 9.000,00",
+        "R$ 13.500,00",
+        "R$ 18.000,00",
+        "R$ 22.500,00",
+        "R$ 27.000,00",
+        "R$ 31.500,00",
+        "R$ 36.000,00",
+        "R$ 40.500,00",
+        "R$ 45.000,00",
+        "R$ 49.500,00",
+        "R$ 54.000,00"
+      ]
+    },
+    "workdayGoal": {
+      "documentWidth": 1440,
+      "viewport": 1440,
+      "overflow": false,
+      "routeAnchor": "#simulador",
+      "chartColumns": 12,
+      "projectionRows": 12,
+      "cumulative": "R$ 702.000,00 acumulados em 12 meses",
+      "monthly": [
+        "R$ 9.000,00",
+        "R$ 18.000,00",
+        "R$ 27.000,00",
+        "R$ 36.000,00",
+        "R$ 45.000,00",
+        "R$ 54.000,00",
+        "R$ 63.000,00",
+        "R$ 72.000,00",
+        "R$ 81.000,00",
+        "R$ 90.000,00",
+        "R$ 99.000,00",
+        "R$ 108.000,00"
+      ]
+    },
+    "unexpectedPartnerEarningsCalls": [],
+    "errors": []
+  },
+  {
+    "route": "/seja-representante#simulador",
+    "mode": "mobile",
+    "initial": {
+      "documentWidth": 390,
+      "viewport": 390,
+      "overflow": false,
+      "routeAnchor": "#simulador",
+      "chartColumns": 12,
+      "projectionRows": 12,
+      "cumulative": "R$ 301.500,00 acumulados em 12 meses",
+      "monthly": [
+        "R$ 4.500,00",
+        "R$ 8.250,00",
+        "R$ 12.000,00",
+        "R$ 15.750,00",
+        "R$ 19.500,00",
+        "R$ 23.250,00",
+        "R$ 27.000,00",
+        "R$ 30.750,00",
+        "R$ 34.500,00",
+        "R$ 38.250,00",
+        "R$ 42.000,00",
+        "R$ 45.750,00"
+      ]
+    },
+    "growthOn": {
+      "documentWidth": 390,
+      "viewport": 390,
+      "overflow": false,
+      "routeAnchor": "#simulador",
+      "chartColumns": 12,
+      "projectionRows": 12,
+      "cumulative": "R$ 351.000,00 acumulados em 12 meses",
+      "monthly": [
+        "R$ 4.500,00",
+        "R$ 9.000,00",
+        "R$ 13.500,00",
+        "R$ 18.000,00",
+        "R$ 22.500,00",
+        "R$ 27.000,00",
+        "R$ 31.500,00",
+        "R$ 36.000,00",
+        "R$ 40.500,00",
+        "R$ 45.000,00",
+        "R$ 49.500,00",
+        "R$ 54.000,00"
+      ]
+    },
+    "workdayGoal": {
+      "documentWidth": 390,
+      "viewport": 390,
+      "overflow": false,
+      "routeAnchor": "#simulador",
+      "chartColumns": 12,
+      "projectionRows": 12,
+      "cumulative": "R$ 702.000,00 acumulados em 12 meses",
+      "monthly": [
+        "R$ 9.000,00",
+        "R$ 18.000,00",
+        "R$ 27.000,00",
+        "R$ 36.000,00",
+        "R$ 45.000,00",
+        "R$ 54.000,00",
+        "R$ 63.000,00",
+        "R$ 72.000,00",
+        "R$ 81.000,00",
+        "R$ 90.000,00",
+        "R$ 99.000,00",
+        "R$ 108.000,00"
+      ]
+    },
+    "unexpectedPartnerEarningsCalls": [],
+    "errors": []
+  }
+]

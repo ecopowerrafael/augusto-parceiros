@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.12 — Comissão correta no simulador de representantes
+
+- `/seja-representante#simulador` agora usa exclusivamente `/api/public/representative-program` e a comissão vigente de representantes.
+- O simulador removeu modalidade e serviço, mantendo projeções acumuladas, crescimento opcional de serviços diretos, gráfico, tabela e meta de 22 parceiros por mês.
+- A calculadora de parceiros não foi alterada; não houve mudança em banco, regras financeiras ou assets legados.
+
 ## 0.18.11 — Simulador acumulado na landing de representantes
 
 - A rota `/seja-representante#simulador` agora reutiliza o calculador acumulado de ganhos já homologado em `/parceiros`, com comissão dinâmica, projeções de 3, 6 e 12 meses, gráfico, tabela e hipótese de crescimento dos serviços diretos.

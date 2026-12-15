@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.18.12 — Comissão do simulador de representantes
+
+- `RepresentativePublicLandingPage` consulta apenas `/api/public/representative-program` e reutiliza `commissionAmountCents` para o cabeçalho e `RepresentativeEarningsCalculator`.
+- A fórmula foi validada com comissão de R$ 75,00: R$ 4.500,00, R$ 9.000,00, R$ 13.500,00, R$ 27.000,00, R$ 54.000,00 e R$ 351.000,00 acumulados no cenário de crescimento direto.
+- Testes direcionados: 11/11 aprovados. Capturas locais desktop/mobile e relatório em `docs/homologacao/0.18.12-representative-earnings/`.
+- Nenhum SQL, pagamento, consulta online, deploy ou alteração na `main` foi executado.
+
 ## 0.18.11 — Simulador acumulado na página correta
 
 - `RepresentativePublicLandingPage` reutiliza `EarningsCalculator` em `/seja-representante#simulador`; a implementação de `/parceiros` continua usando o mesmo componente e contrato público de comissão.
