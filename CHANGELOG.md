@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.9 — Central CRM de orçamentos
+
+- A rota `/parceiro/orcamentos` recebeu a composição CRM baseada na referência fornecida, com indicadores, filtros, paginação, tabela desktop, cards mobile e painel lateral de detalhes.
+- Dados, snapshots e ações continuam vindo das APIs existentes; o filtro financeiro do endpoint de carteira agora é aplicado para parceiros e clientes dentro do escopo autorizado.
+- Preservados compartilhamento, visualização, pedido, retomada/contratação, catálogo dos três serviços, menu do parceiro e correção do sitemap. Capturas locais em `docs/homologacao/0.18.9-partner-budgets/`.
+
 ## 0.18.9 — Menu de serviços do parceiro
 
 - Cadastro de motor, Regularizar suspensão e Outras modificações passaram imediatamente abaixo de Início no menu do parceiro.

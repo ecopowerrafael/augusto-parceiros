@@ -323,6 +323,8 @@ async function budgetListQuery(pool, user, query = {}, tableAlias = '') {
   if (search) { conditions.push(`(${column('commercial_number')} LIKE ? OR ${column('service_name')} LIKE ? OR ${column('vehicle_plate')} LIKE ?)`); params.push(`%${search}%`, `%${search}%`, `%${search}%`) }
   if (query.status && /^[A-Z_]{3,32}$/.test(String(query.status))) { conditions.push(`${column('status')} = ?`); params.push(String(query.status)) }
   if (query.serviceCode && /^[A-Z0-9_]{3,60}$/.test(String(query.serviceCode))) { conditions.push(`${column('service_code')} = ?`); params.push(String(query.serviceCode)) }
+  const financialStatus = String(query.financialStatus || '').trim().toUpperCase()
+  if (['PENDING', 'PAID', 'FAILED', 'REFUNDED', 'CHARGEBACK', 'CANCELLED'].includes(financialStatus)) { conditions.push(`(o.financial_status = ? OR (o.id IS NULL AND ? = 'PENDING'))`); params.push(financialStatus, financialStatus) }
   const page = Math.min(1000, Math.max(1, Number.parseInt(String(query.page || '1'), 10) || 1))
   const pageSize = Math.min(100, Math.max(1, Number.parseInt(String(query.pageSize || '25'), 10) || 25))
   return { where: conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '', params, page, pageSize }
@@ -338,7 +340,7 @@ async function listForUser(pool, user, query = {}) {
 async function countForUser(pool, user, query = {}) {
   const scope = await budgetListQuery(pool, user, query, 'b')
   if (!scope) return 0
-  const [[row]] = await pool.execute(`SELECT COUNT(*) AS total FROM budgets b${scope.where}`, scope.params)
+  const [[row]] = await pool.execute(`SELECT COUNT(*) AS total FROM budgets b LEFT JOIN service_orders o ON o.budget_id = b.id${scope.where}`, scope.params)
   return Number(row?.total || 0)
 }
 

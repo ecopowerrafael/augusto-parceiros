@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.18.9 — Central CRM de orçamentos
+
+- Branch `fix/0-18-9-partner-menu`, preservando o menu do parceiro e o sitemap corrigidos no mesmo branch.
+- `/parceiro/orcamentos` usa a referência visual `orcamentos-crm.html` com dados reais de `/api/budgets`, escopo autorizado por parceiro, indicadores transparentes, filtros, ordenação da página, paginação, detalhe lateral e ações existentes.
+- O filtro `financialStatus` foi conectado ao endpoint compartilhado de orçamentos para CLIENT/PARTNER sem alterar regras financeiras ou schema; a contagem usa o mesmo vínculo autorizado.
+- Chromium local em 1440×900 e 390×844 confirmou a tabela/cards, painel de detalhes, seleção de novo orçamento e ausência de overflow horizontal. Capturas em `docs/homologacao/0.18.9-partner-budgets/`.
+- Suíte completa: 932 testes aprovados em 131 arquivos. Typecheck, lint, build, branding guard, testes direcionados, captura Chromium e diff-check aprovados. Nenhum SQL remoto, merge, deploy, pagamento ou consulta online foi executado.
+
 ## 0.18.9 — Menu de serviços do parceiro
 
 - Branch `fix/0-18-9-partner-menu`, baseada em `0d75b59d933cb033ce622d4f0ad986513a0cac38`.
