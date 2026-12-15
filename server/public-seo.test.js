@@ -8,7 +8,7 @@ import { isAppPage, isIndexable, renderRobots, renderSitemap, resolveSeoPage } f
 const { origin } = vi.hoisted(() => ({ origin: 'https://despachante.autos' }))
 vi.mock('./brand-config.js', async (original) => ({
   ...await original(),
-  resolveBrandAssetTarget: async (filename) => filename === 'exemplo.png' ? path.resolve('public/icons/icon-512x512.png') : null,
+  resolveBrandAssetTarget: async (filename) => filename === 'exemplo.png' ? path.resolve('public/assets/service-motor.png') : null,
 }))
 vi.mock('./config.js', async (original) => {
   const { config, ...rest } = await original()
@@ -110,8 +110,8 @@ describe('SEO no servidor HTTP com o build de produção', () => {
     expect(html).toContain('<title>Home comercial publicada</title>')
     expect(html).toContain('<link rel="canonical" href="https://despachante.autos/"')
     expect(html).toContain('<meta property="og:image" content="https://despachante.autos/media/brand/exemplo.png"')
-    expect(html).toContain('<meta property="og:image:width" content="512"')
-    expect(html).toContain('<meta property="og:image:height" content="512"')
+    expect(html).toContain('<meta property="og:image:width" content="1672"')
+    expect(html).toContain('<meta property="og:image:height" content="941"')
     expect(html).toContain('<div id="root"></div>')
     expect(html).not.toContain('<h1')
     expect(html).not.toContain('Seu despachante veicular online')

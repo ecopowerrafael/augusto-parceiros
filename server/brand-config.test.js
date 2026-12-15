@@ -1,10 +1,11 @@
-/* global Buffer, URL, fetch, process */
+/* global Buffer, fetch, process */
 import express from 'express'
 import fs from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ASSET_SLOTS, createBrandConfigRouter, DEFAULT_BRAND_CONFIG, normalizeBrandConfig, resolveBrandAssetsDirectory, resolveLegacyBrandAssetsDirectory, validateBrandAsset } from './brand-config.js'
+
+const fixturePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
 
 describe('brand configuration', () => {
   it('uses the Doc Motor defaults when no persisted configuration exists', () => {
@@ -32,8 +33,7 @@ describe('brand configuration', () => {
     const privateRoot = path.join(root, 'private-documents')
     const canonicalRoot = path.join(privateRoot, 'brand-assets')
     await fs.mkdir(canonicalRoot, { recursive: true })
-    const image = await fs.readFile(new URL('../public/icons/icon-maskable-192x192.png', import.meta.url))
-    await fs.writeFile(path.join(canonicalRoot, 'fixture.png'), image, { flag: 'wx', mode: 0o640 })
+    await fs.writeFile(path.join(canonicalRoot, 'fixture.png'), fixturePng, { flag: 'wx', mode: 0o640 })
     process.env.APP_ENV = 'development'
     process.env.BRAND_ASSETS_DIR = path.join(root, 'legacy-assets')
     process.env.PRIVATE_DOCUMENTS_DIR = privateRoot
@@ -77,8 +77,7 @@ describe('brand configuration', () => {
     expect(() => resolveLegacyBrandAssetsDirectory({ BRAND_ASSETS_DIR: 'C:/workspace/public/brand-assets' })).toThrow('BRAND_ASSET_STORAGE_INVALID')
     expect(() => resolveBrandAssetsDirectory({ PRIVATE_DOCUMENTS_DIR: 'C:/workspace/public' })).toThrow('PRIVATE_STORAGE_INVALID')
     expect(() => validateBrandAsset({ type: 'image/png', body: Buffer.from('not-a-png') })).toThrow('BRAND_ASSET_INVALID')
-    const png = readFileSync(new URL('../public/icons/icon-maskable-192x192.png', import.meta.url))
-    expect(validateBrandAsset({ type: 'image/png', body: png })).toMatchObject({ type: 'image/png', extension: 'png' })
+    expect(validateBrandAsset({ type: 'image/png', body: fixturePng })).toMatchObject({ type: 'image/png', extension: 'png' })
     const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAH/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAEFAqf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/AYf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/AYf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAY/Aqf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/IV//2gAMAwEAAgADAAAAEP/EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQMBAT8QH//EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQIBAT8QH//EABQQAQAAAAAAAAAAAAAAAAAAABD/2gAIAQEAAT8QH//Z', 'base64')
     expect(validateBrandAsset({ type: 'image/jpeg', body: jpeg })).toMatchObject({ type: 'image/jpeg', extension: 'jpg' })
     const webp = Buffer.from('UklGRiIAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==', 'base64')

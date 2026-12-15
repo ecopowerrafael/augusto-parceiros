@@ -26,12 +26,7 @@ async function readIcon(src, purpose, dist) {
 
 export async function buildPublicManifest(brand, version, dist) {
   const primaryIcon = brand.pwaIcon || DEFAULT_BRAND_CONFIG.pwaIcon
-  const icons = primaryIcon === DEFAULT_BRAND_CONFIG.pwaIcon
-    ? [
-        { src: primaryIcon, sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      ]
-    : [await readIcon(primaryIcon, 'any', dist)].filter(Boolean)
+  const icons = primaryIcon ? [await readIcon(primaryIcon, 'any', dist)].filter(Boolean) : []
   const maskable = await readIcon(brand.pwaIconMaskable, 'maskable', dist)
   if (maskable) icons.push(maskable)
   return {

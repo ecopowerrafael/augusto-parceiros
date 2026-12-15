@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.18.10 — Limpeza de assets institucionais
+
+- As dez imagens institucionais legadas removidas localmente ainda não estavam no release `bc18cc1`; foram mantidas excluídas e incluídas nesta versão, sem restauração.
+- `BrandLogo`, defaults, manifestos, favicon, PDF local e scripts de homologação não dependem mais de `public/assets/brand` ou `public/icons`; assets cadastrados continuam sendo lidos de `/media/brand/`.
+- Package, lockfile, CHANGELOG e STATUS estão versionados em `0.18.10`. Validação final inclui build, referências, manifest, service worker, branding guard e testes direcionados.
+
 ## 0.18.9 — Central CRM de orçamentos
 
 - Branch `fix/0-18-9-partner-menu`, preservando o menu do parceiro e o sitemap corrigidos no mesmo branch.

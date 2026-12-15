@@ -10,8 +10,8 @@ vi.mock('./brand-config.js', async (original) => {
     ...module,
     readPublishedBrandConfig: vi.fn(),
     resolveBrandAssetTarget: async (file) => ({
-      'principal.png': fileURLToPath(new URL('../public/icons/icon-512x512.png', import.meta.url)),
-      'mascara.png': fileURLToPath(new URL('../public/icons/icon-maskable-192x192.png', import.meta.url)),
+      'principal.png': fileURLToPath(new URL('../public/assets/service-motor.png', import.meta.url)),
+      'mascara.png': fileURLToPath(new URL('../public/assets/service-rodas.png', import.meta.url)),
     })[file] ?? null,
   }
 })
@@ -40,7 +40,7 @@ describe('manifesto público multimarca', () => {
   }
 
   it.each([
-    { domain: 'https://docmotor.online', brand: DEFAULT_BRAND_CONFIG, icons: ['/icons/icon-192x192.png', '/icons/icon-512x512.png'] },
+    { domain: 'https://docmotor.online', brand: DEFAULT_BRAND_CONFIG, icons: [] },
     { domain: 'https://despachante.autos', brand: customBrand, icons: ['/media/brand/principal.png', '/media/brand/mascara.png'] },
   ])('serve o mesmo manifesto nos dois endereços para $domain', async ({ domain, brand, icons }) => {
     vi.mocked(readPublishedBrandConfig).mockResolvedValue(brand)
@@ -60,7 +60,6 @@ describe('manifesto público multimarca', () => {
       version: config.version, id: '/', start_url: '/', scope: '/',
     })
     expect(manifest.icons.map(({ src }) => src)).toEqual(icons)
-    expect(manifest.icons.some(({ sizes }) => sizes === '512x512')).toBe(true)
     for (const route of paths) {
       const manifestUrl = new URL(route, domain)
       for (const key of ['id', 'start_url', 'scope']) expect(new URL(manifest[key], manifestUrl).href).toBe(domain + '/')

@@ -913,7 +913,7 @@ const publicPartnerMetadata = (brand) => ({
 })
 
 async function socialImageMetadata(brand, pageMetadata, readImage) {
-  const candidates = new Set([brand.socialImage, pageMetadata?.image, brand.logoPrimary, '/icons/icon-512x512.png'])
+  const candidates = new Set([brand.socialImage, pageMetadata?.image, brand.logoPrimary].filter(Boolean))
   for (const src of candidates) {
     if (!src) continue
     const image = await readImage(src)

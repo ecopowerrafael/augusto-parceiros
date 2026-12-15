@@ -14,7 +14,7 @@ const server = app.listen(0, '127.0.0.1')
 await once(server, 'listening')
 const origin = `http://127.0.0.1:${server.address().port}`
 const browser = await chromium.launch({ headless: true, channel: 'chrome' })
-const brand = { siteName: 'Doc Motor', shortName: 'Doc Motor', logoPrimary: '/assets/brand/doc-motor-logo-retangular.png', logoDark: '/assets/brand/doc-motor-logo-retangular.png', logoFooter: '/assets/brand/doc-motor-logo-retangular.png', colors: { primary: '#1942E8', secondary: '#102A72', accent: '#E4B65D', background: '#F4F4F1' }, fontFamily: 'system', home: { title: '', highlightText: '', subtitle: '', ctaLabel: '', ctaPath: '', featuredServiceCodes: [], visibleSections: { services: true, faq: true, contact: true } }, contact: { companyName: 'Doc Motor', whatsapp: '', email: '' }, seo: { title: 'Doc Motor', description: 'Documentação veicular' }, pwa: { name: 'Doc Motor', shortName: 'Doc Motor', themeColor: '#1942E8', backgroundColor: '#F4F4F1' } }
+const brand = { siteName: 'Doc Motor', shortName: 'Doc Motor', logoPrimary: '', logoDark: '', logoFooter: '', colors: { primary: '#1942E8', secondary: '#102A72', accent: '#E4B65D', background: '#F4F4F1' }, fontFamily: 'system', home: { title: '', highlightText: '', subtitle: '', ctaLabel: '', ctaPath: '', featuredServiceCodes: [], visibleSections: { services: true, faq: true, contact: true } }, contact: { companyName: 'Doc Motor', whatsapp: '', email: '' }, seo: { title: 'Doc Motor', description: 'Documentação veicular' }, pwa: { name: 'Doc Motor', shortName: 'Doc Motor', themeColor: '#1942E8', backgroundColor: '#F4F4F1' } }
 const report = []
 try {
   for (const [width, height, mode] of [[1440, 900, 'desktop'], [390, 844, 'mobile']]) {

@@ -13,14 +13,14 @@ export const DEFAULT_BRAND_CONFIG = Object.freeze({
   shortName: 'Doc Motor',
   slogan: 'Documentação Veicular',
   description: 'Análise e orientação para regularização veicular.',
-  logoPrimary: '/assets/brand/doc-motor-logo-retangular.png',
-  logoDark: '/assets/brand/doc-motor-logo-retangular.png',
-  logoFooter: '/assets/brand/doc-motor-logo-retangular.png',
+  logoPrimary: '',
+  logoDark: '',
+  logoFooter: '',
   heroDesktop: '',
   heroMobile: '',
   footerBanner: '',
-  favicon: '/icons/favicon-32x32.png',
-  pwaIcon: '/icons/icon-192x192.png',
+  favicon: '',
+  pwaIcon: '',
   pwaIconMaskable: '',
   socialImage: '',
   colors: { primary: '#1942E8', secondary: '#102A72', accent: '#7AA7FF', background: '#F4F4F1' },
@@ -31,7 +31,6 @@ export const DEFAULT_BRAND_CONFIG = Object.freeze({
   pwa: { name: 'Doc Motor — Documentação Veicular', shortName: 'Doc Motor', themeColor: '#1942E8', backgroundColor: '#F4F4F1' },
 })
 
-const PUBLIC_PATH = /^(?:\/assets\/brand(?:-config)?\/|\/icons\/)[A-Za-z0-9._/-]+$/
 const BRAND_ASSET_PATH = /^\/media\/brand\/([A-Za-z0-9._-]+)$/
 const LEGACY_BRAND_ASSET_PATH = /^\/api\/brand-assets\/([A-Za-z0-9._-]+)$/
 const HEX = /^#[0-9A-Fa-f]{6}$/
@@ -56,7 +55,7 @@ function publicPath(value, fallback) {
   const normalized = value.trim()
   const legacyMatch = normalized.match(LEGACY_BRAND_ASSET_PATH)
   if (legacyMatch) return `/media/brand/${legacyMatch[1]}`
-  if (BRAND_ASSET_PATH.test(normalized) || PUBLIC_PATH.test(normalized)) return normalized
+  if (BRAND_ASSET_PATH.test(normalized)) return normalized
   return fallback
 }
 const color = (value, fallback) => typeof value === 'string' && HEX.test(value) ? value.toUpperCase() : fallback

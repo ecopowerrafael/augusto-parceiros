@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.10 — Limpeza de assets institucionais
+
+- As imagens legadas de `public/assets/brand` e `public/icons` foram removidas do release; a identidade visual agora depende exclusivamente da configuração publicada por instalação em `/media/brand/`.
+- Defaults, manifestos, favicon, PDF local e templates não dependem mais desses arquivos estáticos; a ausência de logo usa fallback textual seguro.
+- O simulador acumulado de ganhos da 0.18.9 foi preservado. Nenhuma regra comercial, banco ou funcionalidade financeira foi alterada.
+
 ## 0.18.9 — Central CRM de orçamentos
 
 - A rota `/parceiro/orcamentos` recebeu a composição CRM baseada na referência fornecida, com indicadores, filtros, paginação, tabela desktop, cards mobile e painel lateral de detalhes.

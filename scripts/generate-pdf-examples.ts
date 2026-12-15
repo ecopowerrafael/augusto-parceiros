@@ -1,11 +1,10 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { generateSimulationPdf } from '../src/simulator/document'
 
-const logoBytes = await readFile('public/assets/brand/doc-motor-logo-retangular.png')
 const outputDir = 'docs/exemplos/pdf'
 await mkdir(outputDir, { recursive: true })
 
-const base = { platformName: 'Doc Motor', website: 'docmotor.online', platformPhone: '(15) 99711-8125', issuedAt: '26/11/2026', responsibleUserCode: 'DEMO-ADMIN', logoBytes, simulated: true }
+const base = { platformName: 'Doc Motor', website: 'docmotor.online', platformPhone: '(15) 99711-8125', issuedAt: '26/11/2026', responsibleUserCode: 'DEMO-ADMIN', simulated: true }
 const write = async (name: string, document: Parameters<typeof generateSimulationPdf>[0]) => { const blob = await generateSimulationPdf(document); await writeFile(`${outputDir}/${name}`, new Uint8Array(await blob.arrayBuffer())) }
 
 await write('exemplo-orcamento-automovel.pdf', { ...base, serviceName: 'Cadastro de Motor', viability: 'VIABLE_WITH_REQUIREMENTS', budgetId: 'DEMO-AUTO-001', values: { 'vehicle_target.category': 'AUTOMOBILE', 'vehicle_target.plate': 'ABC1D23', 'vehicle_target.state': 'SP' }, fields: [], technicalComparison: [{ characteristic: 'Potencia (CV)', original: '120', installed: '126', variation: '+5%' }, { characteristic: 'Cilindrada (cm3)', original: '1998', installed: '1998', variation: '-' }, { characteristic: 'Combustivel', original: 'Flex', installed: 'Flex', variation: '-' }], items: [{ name: 'Cadastro de motor', quantity: 1, unit_amount_cents: 97580, total_cents: 97580 }], total_cents: 97580, documents: [{ name: 'CRLV (documento do veiculo)' }, { name: 'Nota fiscal do motor' }] })

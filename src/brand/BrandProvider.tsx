@@ -9,7 +9,7 @@ export type BrandConfig = {
 }
 
 export const DEFAULT_BRAND: BrandConfig = {
-  siteName: 'Doc Motor', shortName: 'Doc Motor', slogan: 'Documentação Veicular', description: 'Análise e orientação para regularização veicular.', logoPrimary: '/assets/brand/doc-motor-logo-retangular.png', logoDark: '/assets/brand/doc-motor-logo-retangular.png', logoFooter: '/assets/brand/doc-motor-logo-retangular.png', heroDesktop: '', heroMobile: '', footerBanner: '', favicon: '/icons/favicon-32x32.png', pwaIcon: '/icons/icon-192x192.png', pwaIconMaskable: '', socialImage: '', colors: { primary: '#1942E8', secondary: '#102A72', accent: '#7AA7FF', background: '#F4F4F1' }, fontFamily: 'system', home: { title: 'Regularize seu veículo com segurança.', highlightText: '', subtitle: 'Consulte valores, contrate online e acompanhe sua regularização.', ctaLabel: 'Conheça nossos serviços', ctaPath: '/servicos', featuredServiceCodes: [], visibleSections: { services: true, faq: true, contact: true } }, contact: { companyName: 'Doc Motor', whatsapp: '', email: '' }, seo: { title: 'Doc Motor — Documentação Veicular', description: 'Análise e orientação para regularização veicular.' }, pwa: { name: 'Doc Motor — Documentação Veicular', shortName: 'Doc Motor', themeColor: '#1942E8', backgroundColor: '#F4F4F1' },
+  siteName: 'Doc Motor', shortName: 'Doc Motor', slogan: 'Documentação Veicular', description: 'Análise e orientação para regularização veicular.', logoPrimary: '', logoDark: '', logoFooter: '', heroDesktop: '', heroMobile: '', footerBanner: '', favicon: '', pwaIcon: '', pwaIconMaskable: '', socialImage: '', colors: { primary: '#1942E8', secondary: '#102A72', accent: '#7AA7FF', background: '#F4F4F1' }, fontFamily: 'system', home: { title: 'Regularize seu veículo com segurança.', highlightText: '', subtitle: 'Consulte valores, contrate online e acompanhe sua regularização.', ctaLabel: 'Conheça nossos serviços', ctaPath: '/servicos', featuredServiceCodes: [], visibleSections: { services: true, faq: true, contact: true } }, contact: { companyName: 'Doc Motor', whatsapp: '', email: '' }, seo: { title: 'Doc Motor — Documentação Veicular', description: 'Análise e orientação para regularização veicular.' }, pwa: { name: 'Doc Motor — Documentação Veicular', shortName: 'Doc Motor', themeColor: '#1942E8', backgroundColor: '#F4F4F1' },
 }
 
 type BrandContextValue = { brand: BrandConfig; loading: boolean; refresh: () => Promise<void> }
@@ -25,7 +25,7 @@ function applyBrandTokens(brand: BrandConfig) {
   root.style.setProperty('--dm-accent', brand.colors.accent)
   root.style.setProperty('--dm-background', brand.colors.background)
   root.style.setProperty('--dm-font-family', brand.fontFamily === 'serif' ? 'Georgia, serif' : brand.fontFamily === 'sans' ? 'Arial, sans-serif' : 'Inter, system-ui, sans-serif')
-  document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]').forEach((link) => { link.href = brand.favicon })
+  if (brand.favicon) document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]').forEach((link) => { link.href = brand.favicon })
 }
 
 export function BrandProvider({ initialBrand, children }: { initialBrand?: BrandConfig; children: ReactNode }) {
