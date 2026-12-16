@@ -1,0 +1,17 @@
+.knowledge-admin{color:#152945;max-width:1160px;width:100%;margin:auto;min-width:0}
+.knowledge-admin .kbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#132946;color:white;padding:16px;border-radius:14px;margin:14px 0}
+.knowledge-admin .kbar strong{font-size:20px;margin-right:auto}
+.knowledge-admin button,.knowledge-admin .kbar a{background:#f1d394;color:#172538;padding:10px 14px;border:0;border-radius:9px;cursor:pointer;min-height:40px;height:auto;width:auto;font:600 14px system-ui}
+.knowledge-admin button.krow{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;align-items:center;background:white;width:100%;margin-bottom:6px;text-align:left;border:1px solid #dde4ef;padding:16px}
+.knowledge-admin button.krow:hover{border-color:#ba883e}
+.knowledge-admin .krow span,.knowledge-admin .krow small{font:13px system-ui;color:#436082}
+.knowledge-admin fieldset{border:0;min-width:0;padding:16px;background:white;border-radius:14px}
+.knowledge-admin legend{font-weight:700;padding:6px;background:#edf3fb;border-radius:8px}
+.knowledge-admin .kfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.knowledge-admin .wide{grid-column:1/-1}
+.knowledge-admin label{font:600 14px system-ui;min-width:0}
+.knowledge-admin :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;max-width:100%;border:1px solid #c8d5e4;padding:10px;border-radius:8px;font:14px/1.5 system-ui;color:#162039;background:white}
+.knowledge-admin input[type=checkbox]{width:17px;height:17px;vertical-align:middle}
+.knowledge-admin .kbar input{width:min(230px,100%)}
+.knowledge-admin iframe{display:block;max-width:100%;height:650px;margin:auto;border:0}
+@media(max-width:740px){.knowledge-admin .kfields,.knowledge-admin button.krow{grid-template-columns:minmax(0,1fr);gap:8px}}

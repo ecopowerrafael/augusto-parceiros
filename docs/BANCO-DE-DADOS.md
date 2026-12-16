@@ -1,5 +1,13 @@
 # Banco de dados
 
+## Migration 042 — central de conhecimento
+
+A tabela `knowledge_versions` guarda revisões de categorias e artigos, operação editorial (`draft`, `review`, `publish` ou `withdraw`), autor da alteração, data e métricas agregadas. A chave primária composta por `entry_id` e `revision`, o índice de listagem e a collation são verificados antes do registro da migration.
+
+Arquivos canônicos para importação manual, nesta ordem: precheck, atualização e verify. Para Despachante.Autos, os arquivos qualificados estão em `database/hostinger/despachante-autos/042_knowledge_precheck.sql`, `042_knowledge.sql` e `042_knowledge_verify.sql`. A versão padrão gerada está em `database/updates/042_knowledge_precheck.sql`, `042_knowledge.sql` e `042_knowledge_verify.sql`; `database/install.sql` também contém a estrutura consolidada.
+
+Não executar esses SQLs remotamente pelo agente. A migration é aditiva, idempotente e compatível com conteúdo inicial mantido em rascunho até revisão editorial.
+
 ## Migration 041 — identidade Google
 
 Permite `users.password_hash` nulo para novos usuários sociais. `users.cpf` e `whatsapp` já admitiam NULL. Os índices únicos de CPF e e-mail são mantidos. A tabela `google_identities` possui vínculo único por usuário e por sub binário. A tabela `google_auth_challenges` armazena hashes descartáveis com expiração indexada. Cada instalação usa seu próprio banco e Client ID criptografado em `integration_credentials`.

@@ -54,9 +54,10 @@ export function renderRobots(publicBaseUrl, allowIndexing) {
   ].join('\n')
 }
 
-export function renderSitemap(brand, publicBaseUrl, allowIndexing) {
+export function renderSitemap(brand, publicBaseUrl, allowIndexing, published = []) {
   const preset = seoPreset(publicBaseUrl)
   const urls = Object.keys(routes.pages).filter((path) => isIndexable(path, brand, preset, allowIndexing))
+  if (allowIndexing && preset === 'despachante') urls.push(...published)
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map((path) => `  <url><loc>${escapeHtml(canonicalUrl(publicBaseUrl, path))}</loc></url>\n`).join('') + '</urlset>'
 }

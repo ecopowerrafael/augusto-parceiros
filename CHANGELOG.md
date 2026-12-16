@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0 — Central de conhecimento veicular
+
+- Criada a central pública `/guia-veicular`, categorias, artigos, busca e `/perguntas-frequentes`, com breadcrumbs, conteúdos relacionados, CTAs para serviços publicados e HTML editorial entregue pelo servidor.
+- Incluídos 30 artigos prioritários completos em rascunho editorial, 150 perguntas e respostas e 160 pautas planejadas; conteúdos sem revisão permanecem fora da publicação indexável.
+- Adicionado o submenu administrativo `Conteúdo e SEO`, com revisão, publicação, prévia desktop/mobile, histórico, referências oficiais e métricas de visualização/clique.
+- Preparada a Migration 042 (`knowledge_versions`) com precheck, atualização e verify por instalação; nenhum SQL remoto foi executado.
+- Preservados branding, regras comerciais, indicações, financeiro, áreas privadas, noindex quando configurado e a proteção de indexação do Doc Motor.
+
 ## 0.18.12 — Comissão correta no simulador de representantes
 
 - `/seja-representante#simulador` agora usa exclusivamente `/api/public/representative-program` e a comissão vigente de representantes.

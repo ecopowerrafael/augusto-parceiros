@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:#152c46;font:16px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+header,main{width:min(1120px,92%);margin:auto}
+header,nav,form{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{padding:20px 0;justify-content:space-between;font-weight:700}
+header img{display:block;width:174px;height:54px;object-fit:contain}
+nav{font-size:14px;gap:12px}
+main>nav{margin:18px 0;color:#56657b;gap:8px}
+a{color:color-mix(in srgb,var(--primary),#102236 55%);text-underline-offset:4px}
+nav a,header a,.cards a{text-decoration:none}
+a:hover{text-decoration:underline}
+.intro,aside{padding:clamp(22px,4vw,54px);border-radius:22px;background:linear-gradient(118deg,#0c1b30,color-mix(in srgb,var(--primary),#102236 64%));color:white}
+.intro p{max-width:72ch;font-size:clamp(17px,1.5vw,21px);color:#e3ebfa;margin-bottom:0}
+small{font-weight:600;color:#536780}
+.intro small,aside small{color:#f9d692;text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+h1,h2,strong{line-height:1.15;letter-spacing:-.035em}
+h1{font-size:clamp(31px,4vw,54px);margin:14px 0;max-width:30ch}
+h2{font-size:clamp(22px,2vw,29px);margin:36px 0 16px}
+form{gap:8px;max-width:620px;margin-top:26px;flex-wrap:nowrap}
+input,button,aside a{font:inherit;border:0;border-radius:10px;padding:11px 16px}
+input{min-width:0;flex:1}
+button,aside a{cursor:pointer;display:inline-block;background:#f4ce88;color:#102236;font-weight:750;text-decoration:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px}
+.cards a,details,article,main>section{background:white;border:1px solid #dae3f0;border-radius:16px;padding:22px}
+.cards a{display:grid;align-content:start;gap:10px}
+.cards strong{font-size:21px;color:#132841}
+.cards span{font-size:15px;color:#485d75}
+.cards a:hover{border-color:var(--primary);text-decoration:none;box-shadow:0 9px 26px #1022360d}
+article,main>section,aside{margin:22px auto;max-width:850px;padding:clamp(18px,4vw,42px)}
+article p{font-size:17px;white-space:pre-line}
+.cover{width:100%;height:auto;margin-top:20px}
+details{padding:14px 16px;margin:12px auto}
+summary{cursor:pointer;font-weight:650}
+aside h2,section h2{margin-top:10px}
+footer{padding:32px 0;color:#536780;font-size:14px}
+@media(max-width:550px){header{gap:7px}nav{font-size:13px}main>nav{margin:6px 0 15px}header img{height:38px}input,button{padding:10px}}

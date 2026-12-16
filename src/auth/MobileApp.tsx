@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Activity, BriefcaseBusiness, CarFront, ClipboardList, FileCheck2, FileText, Home, Image, Link2, LogOut, Menu, MoreHorizontal, Search, Settings2, SlidersHorizontal, UserRound, Users, WalletCards, Wrench, X, type LucideIcon } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 import { NotificationBell } from '../notifications/NotificationCenter'
+import { isDespachanteSeo } from '../brand/seo'
 import { useBrand } from '../brand/BrandProvider'
 
 export type MobileRole = 'ADMINISTRATOR' | 'PARTNER' | 'CLIENT' | 'REPRESENTATIVE'
@@ -44,7 +45,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
 }
 
 export const roleNavigation = (role: MobileRole) => role === 'ADMINISTRATOR'
-  ? [...navigationByRole[role], { href: '/admin/dados-procurador', label: 'Dados do procurador', icon: FileText }]
+  ? [...navigationByRole[role], ...(isDespachanteSeo() ? [{ href: '/admin/conteudo-seo', label: 'Conteúdo e SEO', icon: FileText }] : []), { href: '/admin/dados-procurador', label: 'Dados do procurador', icon: FileText }]
   : navigationByRole[role]
 export type NavigationGroup = { label: string; items: SharedNavItem[] }
 const ADMIN_GROUPS: Array<[string, string[]]> = [
@@ -53,7 +54,7 @@ const ADMIN_GROUPS: Array<[string, string[]]> = [
   ['Orçamentos', ['Orçamentos']],
   ['Parceiros', ['Parceiros', 'Representantes comerciais']],
   ['Clientes', ['Clientes', 'Gestão de usuários']],
-  ['Comunicação', ['Notificações', 'Mídias de divulgação']],
+  ['Comunicação', ['Notificações', 'Mídias de divulgação', 'Conteúdo e SEO']],
   ['Documentos', ['Documentos operacionais', 'Modelos de documentos', 'Dados do procurador']],
   ['Configuração de serviços', ['Serviços e preços', 'Catálogo de modificações', 'Consultas']],
   ['Financeiro', ['Saques', 'Comissões']],

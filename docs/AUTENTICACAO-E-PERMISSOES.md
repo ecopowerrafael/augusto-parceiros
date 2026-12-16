@@ -1,5 +1,11 @@
 # Autenticação e permissões
 
+## 0.19.0 — Conteúdo e SEO
+
+O conteúdo público do guia é servido sem autenticação, somente para entradas publicadas e indexáveis da instalação Despachante.Autos. Categorias, artigos, fontes, CTAs e métricas não expõem dados pessoais.
+
+`/admin/conteudo-seo` exige sessão de administrador ativa, permissão administrativa e CSRF nas operações de prévia, gravação, revisão, publicação e retirada. O backend valida slug, canonical, fontes HTTPS oficiais, revisão editorial, escopo e serviço publicado; a interface não é autoridade para publicação.
+
 ## 0.18.5 — Google Identity Services
 
 O servidor valida o ID token com `google-auth-library`, verifica o e-mail confirmado e consome um desafio de dez minutos em uma única operação. O hash associa cookie HttpOnly, origem da instalação, finalidade, sessão quando houver e nonce. Tokens de identidade permanecem apenas em memória no navegador até a submissão. A autenticação continua usando sessões locais.

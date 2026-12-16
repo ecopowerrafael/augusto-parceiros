@@ -1,7 +1,7 @@
 {
   "name": "doc-motor",
   "private": true,
-  "version": "0.18.12",
+  "version": "0.19.0",
   "type": "module",
   "engines": {
     "node": ">=20 <25"

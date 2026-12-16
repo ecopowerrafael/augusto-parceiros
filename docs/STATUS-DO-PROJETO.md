@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.19.0 — Central de conhecimento veicular
+
+- Branch: `feature/0-19-0-knowledge-center`, baseada na versão 0.18.12 de `release/despachante-autos`.
+- Entrega local: 12 categorias, 30 artigos prioritários completos e 150 perguntas/respostas em estado editorial de rascunho; a publicação depende de autor, revisor e conferência das fontes.
+- Rotas públicas e HTML sem JavaScript foram validados localmente em Chromium desktop/mobile. O painel `Conteúdo e SEO` foi capturado com o componente real e CSS global.
+- A Migration 042 foi preparada e validada em MariaDB portátil 12.3.4; os SQLs são para importação manual e não foram executados remotamente.
+- Validações locais: testes direcionados, suíte de SEO, autenticação administrativa, concorrência de publicação, typecheck, lint, branding guard, build e `git diff --check`.
+- Nenhuma alteração foi feita em `main` ou `release/despachante-autos`; não houve deploy, consulta online, pagamento ou operação financeira.
+
 ## 0.18.12 — Comissão do simulador de representantes
 
 - `RepresentativePublicLandingPage` consulta apenas `/api/public/representative-program` e reutiliza `commissionAmountCents` para o cabeçalho e `RepresentativeEarningsCalculator`.

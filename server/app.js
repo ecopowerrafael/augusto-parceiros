@@ -1,5 +1,8 @@
 /* global console, process */
 import express from 'express'
+import { knowledgeRouter } from './knowledge/routes.js'
+import { library } from './knowledge/store.js'
+import { paths as knowledgePaths } from './knowledge/render.js'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -90,7 +93,7 @@ app.use(express.json({ limit: '100kb' }))
 app.use((request, response, next) => {
   request.requestId = String(request.headers['x-request-id'] || randomUUID()).slice(0, 80)
   response.setHeader('X-Request-ID', request.requestId)
-  if (!config.allowIndexing) response.setHeader('X-Robots-Tag', 'noindex, nofollow')
+  if (!config.allowIndexing || request.path.startsWith('/api/')) response.setHeader('X-Robots-Tag', 'noindex, nofollow')
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
   response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
@@ -101,6 +104,8 @@ app.use(asyncRoute(async (request, _response, next) => {
   request.auth = await loadSession(request)
   next()
 }))
+
+if (installationSeo.preset === 'despachante') app.use(knowledgeRouter({ databaseRequired, activeAccount, metadata: renderPublicMetadata }))
 
 app.get('/api/health', (_request, response) => response.json({ status: 'ok', environment: config.appEnv, version: config.version }))
 app.get('/api/runtime-config', asyncRoute(async (_request, response) => {
@@ -129,7 +134,7 @@ app.get('/robots.txt', (_request, response) => {
 })
 app.get('/sitemap.xml', asyncRoute(async (_request, response) => {
   const brand = config.allowIndexing ? await readPublishedBrandConfig() : DEFAULT_BRAND_CONFIG
-  response.set('Cache-Control', 'no-cache').type('application/xml').send(renderSitemap(brand, config.publicBaseUrl, config.allowIndexing))
+  response.set('Cache-Control', 'no-cache').type('application/xml').send(renderSitemap(brand, config.publicBaseUrl, config.allowIndexing, config.allowIndexing && installationSeo.preset === 'despachante' ? knowledgePaths(await library()) : []))
 }))
 app.get(['/manifest.json', '/manifest.webmanifest'], asyncRoute(async (_request, response) => {
   response.set('Cache-Control', 'no-store, no-cache, must-revalidate')
@@ -923,15 +928,15 @@ async function socialImageMetadata(brand, pageMetadata, readImage) {
 }
 
 export async function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_CONFIG, publicBaseUrl = config.publicBaseUrl, readImage = (src) => inspectPublicBrandImage(src, dist)) {
-  const seo = resolveSeoPage(request.path, brand, seoPreset(publicBaseUrl))
+  const seo = request.guide || resolveSeoPage(request.path, brand, seoPreset(publicBaseUrl))
   const pageMetadata = publicPartnerMetadata(brand)[request.path]
   const title = seo?.title || (request.path === '/' ? brand.seo.title : `${seoRoutes.pages[request.path]} | ${brand.siteName}`)
   const description = seo?.description || brand.seo.description
-  const landingPage = seoRoutes.landingPages.includes(request.path) || request.path === '/guias'
+  const landingPage = request.guide || seoRoutes.landingPages.includes(request.path) || request.path === '/guias'
   const values = {
     title: landingPage ? title : pageMetadata?.title || brand.seo.shareTitle || title,
     description: landingPage ? description : pageMetadata?.description || brand.seo.shareDescription || description,
-    url: canonicalUrl(publicBaseUrl, request.path),
+    url: canonicalUrl(publicBaseUrl, request.guide?.canonical || request.path),
     siteName: brand.siteName,
   }
   const withoutDynamicTags = html.replace(/<title>[^<]*<\/title>|<meta\s+[^>]*\b(?:name|property)=(?:"(?:description|og:[^"]+|twitter:[^"]+)"|'(?:description|og:[^']+|twitter:[^']+)')[^>]*>\s*|<link\s+[^>]*\brel=(?:"canonical"|'canonical')[^>]*>\s*/gi, '')
@@ -950,8 +955,8 @@ export async function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_
     `<meta property="og:image:height" content="${image.height}" />`,
   ].join('\n') + '\n' : ''
   const twitterImage = image ? `<meta name="twitter:image" content="${imageUrl}" />\n` : ''
-  const tags = `<meta property="og:title" content="${escapeHtml(values.title)}" />\n<meta property="og:description" content="${escapeHtml(values.description)}" />\n<meta property="og:type" content="website" />\n<meta property="og:locale" content="pt_BR" />\n<meta property="og:site_name" content="${escapeHtml(values.siteName)}" />\n${imageTags}<meta property="og:url" content="${escapeHtml(values.url)}" />\n<meta name="twitter:card" content="summary_large_image" />\n<meta name="twitter:title" content="${escapeHtml(values.title)}" />\n<meta name="twitter:description" content="${escapeHtml(values.description)}" />\n${twitterImage}<link rel="canonical" href="${escapeHtml(values.url)}" />`
-  const structuredData = renderStructuredData(request.path, brand, publicBaseUrl, description)
+  const tags = `<meta property="og:title" content="${escapeHtml(values.title)}" />\n<meta property="og:description" content="${escapeHtml(values.description)}" />\n<meta property="og:type" content="${request.guide?.article ? 'article' : 'website'}" />\n<meta property="og:locale" content="pt_BR" />\n<meta property="og:site_name" content="${escapeHtml(values.siteName)}" />\n${imageTags}<meta property="og:url" content="${escapeHtml(values.url)}" />\n<meta name="twitter:card" content="summary_large_image" />\n<meta name="twitter:title" content="${escapeHtml(values.title)}" />\n<meta name="twitter:description" content="${escapeHtml(values.description)}" />\n${twitterImage}<link rel="canonical" href="${escapeHtml(values.url)}" />`
+  const structuredData = request.guide?.structured || renderStructuredData(request.path, brand, publicBaseUrl, description)
   return withoutDynamicTags.replace('</head>', () => `${seoTags}\n${tags}\n<script type="application/ld+json">${structuredData}</script>\n</head>`)
 }
 app.get('*', asyncRoute(async (request, response, next) => {

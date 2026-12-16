@@ -10,6 +10,7 @@ if (!/^[A-Za-z0-9_]+$/.test(databaseName)) throw new Error('Nome de banco invál
 const root = process.cwd()
 const quoteDatabase = `\`${databaseName}\``
 const applicationTables = new Set([
+  'knowledge_versions',
   'schema_migrations', 'users', 'partner_companies', 'company_members', 'client_profiles', 'sessions', 'password_reset_tokens', 'rate_limit_events', 'audit_logs', 'google_identities', 'google_auth_challenges',
   'notification_settings','notification_preferences','notification_subscriptions','notification_templates','notification_campaigns','notification_events','notifications','notification_deliveries','notification_attempts','marketing_media',
   'brazilian_states', 'vehicle_categories', 'services', 'service_vehicle_categories', 'service_ufs', 'service_relations', 'service_versions', 'service_form_sections', 'service_form_fields', 'service_field_options', 'service_data_sources', 'service_external_queries', 'service_query_mappings', 'price_tables', 'billing_items', 'service_prices', 'service_price_components', 'service_billing_items', 'technical_rules', 'technical_rule_actions', 'technical_rule_services', 'service_documents', 'service_messages', 'commission_settings', 'partner_commission_overrides', 'application_settings', 'vehicle_lookup_cache', 'integration_credentials', 'vehicle_modifications', 'vehicle_modification_categories', 'vehicle_modification_ufs', 'vehicle_modification_documents', 'vehicle_modification_messages', 'budget_sequences', 'budgets', 'budget_public_tokens', 'order_sequences', 'service_orders', 'order_events', 'order_payments', 'payment_events', 'legal_documents', 'service_order_documents', 'service_order_document_events', 'partner_wallets', 'partner_wallet_balances', 'wallet_ledger', 'withdrawal_requests', 'service_order_number_migrations', 'partner_referrals', 'referral_attributions', 'referral_events', 'representative_profiles', 'representative_partner_links', 'representative_service_commissions', 'representative_referral_sequences', 'representative_client_referrals', 'consultation_catalog', 'consultation_uf_prices', 'brand_configurations',
@@ -71,6 +72,7 @@ function header(description) { return `-- ${description}\n-- Gerado por scripts/
 async function read(relativePath) { return fs.readFile(path.join(root, relativePath), 'utf8') }
 async function write(relativePath, content) {
   if (process.argv.includes('--only-041') && !/^(041_|install\.sql)/.test(path.basename(relativePath))) return
+  if (process.argv.includes('--only-042') && !path.basename(relativePath).startsWith('042_')) return
   const target = path.isAbsolute(relativePath) ? relativePath : path.join(root, relativePath); await fs.mkdir(path.dirname(target), { recursive: true }); await fs.writeFile(target, content.trimEnd() + '\n', 'utf8') }
 
 const migration005 = await read('migrations/005_application_settings.sql')
@@ -155,7 +157,7 @@ const consolidated = (await read('database/install.sql')).split('-- Migration 03
   .replace(/^[\s\S]*?SELECT DATABASE\(\) AS selected_database;\s*/, '')
   .replaceAll('`u891593158_doc`', '`__DOCMOTOR_DATABASE__`')
   .replaceAll("'u891593158_doc'", "'__DOCMOTOR_DATABASE__'")
-const installSourceWith037 = `${consolidated.trimEnd()}\n\n-- Migration 038 — notificações\n${migration038}\n\n-- Migration 039 — indicação direta de clientes\n${migration039}\n\n-- Migration 040 — mídias de divulgação\n${migration040}\n\n-- Migration 041 — autenticação Google\n${migration041}`
+const installSourceWith037 = `${consolidated.trimEnd()}\n\n-- Migration 038 — notificações\n${migration038}\n\n-- Migration 039 — indicação direta de clientes\n${migration039}\n\n-- Migration 040 — mídias de divulgação\n${migration040}\n\n-- Migration 041 — autenticação Google\n${migration041}\n\n-- Migration 042 — guia veicular\n${await read("migrations/042_knowledge.sql")}`
 // Os artefatos 002–004 já foram validados e publicados; não os reescrevemos para evitar
 // qualificação cumulativa quando o gerador é executado novamente.
 await write(path.join(outputDirectory, '005_application_settings_precheck.sql'), header('Pré-verificação da Migration 005') + qualifySql(precheck005))
@@ -235,6 +237,12 @@ await write(path.join(outputDirectory, '040_marketing_media_verify.sql'), header
 await write(path.join(outputDirectory, '041_google_auth_precheck.sql'), header('Pré-verificação da Migration 041') + qualifySql(precheck041))
 await write(path.join(outputDirectory, '041_google_auth.sql'), header('Atualização da Migration 041') + qualifySql(migration041))
 await write(path.join(outputDirectory, '041_google_auth_verify.sql'), header('Verificação da Migration 041') + qualifySql(verify041))
+if (!process.argv.includes('--only-041')) {
+  for (const suffix of ['_precheck', '', '_verify']) {
+    const source = suffix ? 'database/hostinger/042_knowledge' + suffix + '.source.sql' : 'migrations/042_knowledge.sql'
+    await write(path.join(outputDirectory, '042_knowledge' + suffix + '.sql'), header('Guia veicular 042' + suffix) + qualifySql(await read(source)))
+  }
+}
 if (databaseName === defaultDatabaseName) await write('database/install.sql', header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith037))
 else if (!process.argv.includes('--only-041')) await write(path.join(outputDirectory, 'install.sql'), header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith037))
 process.stdout.write(`SQLs Hostinger gerados para ${databaseName} em ${outputDirectory}\n`)

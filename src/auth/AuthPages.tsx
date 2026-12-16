@@ -22,6 +22,8 @@ import { SuspensionForm } from '../suspension/SuspensionForm'
 import { ModificationsForm } from '../modifications/ModificationsForm'
 import { SmtpPanel } from './SmtpPanel'
 import { PrivateStoragePanel } from './PrivateStoragePanel'
+import { KnowledgeAdmin } from './KnowledgeAdmin'
+import { isDespachanteSeo } from '../brand/seo'
 import { BrandCustomizationPage } from './BrandCustomizationPage'
 import { PartnerReferralAdminPanel } from './PartnerReferralAdminPanel'
 import { LegalDocumentsAdminPage } from './LegalDocumentsAdminPage'
@@ -518,6 +520,7 @@ export function DashboardPage({ role }: { role: 'ADMINISTRATOR' | 'PARTNER' | 'C
     if (path === '/admin/saques') return <AdminWithdrawalsPage user={user} />
     if (path === '/admin/chaves-api') return <AdminApiKeysPage user={user} />
     if (path === '/admin/configuracoes') return <AdminManualSettingsPage user={user} />
+    if (path === '/admin/conteudo-seo' && isDespachanteSeo()) return <DashboardFrame user={user} title="CONTEÚDO E SEO"><KnowledgeAdmin /></DashboardFrame>
     if (path === '/admin/personalizacao') return <DashboardFrame user={user} title="PERSONALIZAÇÃO DO SITE"><BrandCustomizationPage /></DashboardFrame>
     if (path === '/admin/notificacoes') return <DashboardFrame user={user} title="NOTIFICAÇÕES"><AdminNotifications /></DashboardFrame>
     if (path === '/admin/midias-divulgacao') return <MarketingMediaAdminPage user={user} />
