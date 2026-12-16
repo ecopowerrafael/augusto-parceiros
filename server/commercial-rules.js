@@ -39,3 +39,8 @@ export function isCommercialBillingReady(spec, billing, now = new Date(), audien
   const codes = new Set(activeOwnItems.map((item) => item.code))
   return spec.requiredBilling.every((code) => codes.has(code)) && activeOwnItems.every((item) => !billingAmountIsMissing(item))
 }
+
+export function isGenericCommercialBillingReady(billing, now = new Date(), audience = 'any') {
+  const activeOwnItems = filterActiveCommercialBilling(billing).filter((item) => isDocMotorCharge(item) && isActiveAndVisible(item, now, audience))
+  return activeOwnItems.length > 0 && activeOwnItems.every((item) => !billingAmountIsMissing(item))
+}

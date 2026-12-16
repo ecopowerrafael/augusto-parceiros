@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.19.1 — Transferência de veículo
+
+- Branch: `feature/0-19-1-vehicle-transfer`, baseada no SHA local da versão 0.19.0 solicitada; `main` e `release/despachante-autos` não foram alteradas.
+- Serviço declarativo com formulário compartilhado, honorário inicial configurável para comunicação de venda, disponibilidade inicial em SP, bloqueio por ausência de Gov.br prata/ouro e consulta manual de débitos persistida no snapshot.
+- A Migration 043 foi preparada com SQLs manuais para `u891593158_doc` e `u891593158_despachante`; nenhum SQL remoto, pagamento real ou deploy foi executado.
+- Validação oficial usada como referência: [Procurador no Detran-SP](https://servicos.sp.gov.br/fcarta/E1D0F0ED-684A-4496-B716-F56FFE1D253A) e [Transferência de propriedade de veículo](https://servicos.sp.gov.br/fcarta/859FFA63-4EEB-472A-843B-F9595D5AAA32). O conteúdo novo permanece em rascunho até revisão editorial.
+
 ## 0.19.0 — Central de conhecimento veicular
 
 - Branch: `feature/0-19-0-knowledge-center`, baseada na versão 0.18.12 de `release/despachante-autos`.

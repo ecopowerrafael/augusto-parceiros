@@ -65,7 +65,7 @@ export function KnowledgeAdmin(){
         <label>Abrangência<select value={entry.scope} onChange={e=>change({scope:e.target.value})}><option value="BR">Nacional</option><option value="SP">São Paulo</option></select></label>
         {field('answer','Resposta inicial ou introdução',3)}{field('body','Explicação · separe regras nacionais de procedimentos estaduais',6)}
         {article&&<>{field('requirements','Requisitos',2)}{field('documents','Documentos',2)}{field('steps','Etapas',4)}{field('blocks','Impedimentos',2)}
-        <label>Oferta em SP<select value={entry.service} onChange={e=>change({service:e.target.value})}><option value="CATALOG">Catálogo</option><option value="ENGINE_REGISTRATION">Cadastro de motor</option><option value="LOWERED_SUSPENSION">Suspensão</option><option value="OTHER_MODIFICATIONS">Modificações</option><option value="CONSULTATIONS">Consultas</option></select></label>
+        <label>Oferta em SP<select value={entry.service} onChange={e=>change({service:e.target.value})}><option value="CATALOG">Catálogo</option><option value="ENGINE_REGISTRATION">Cadastro de motor</option><option value="LOWERED_SUSPENSION">Suspensão</option><option value="OTHER_MODIFICATIONS">Modificações</option><option value="VEHICLE_TRANSFER">Transferência de veículo</option><option value="CONSULTATIONS">Consultas</option></select></label>
         {field('related','Relacionados · um slug por linha',2)}{field('author','Autor público')}{field('reviewer','Revisor público')}</>}
         {field('faq','Perguntas e respostas · Pergunta? Resposta por linha',6)}
         {field('sources','Referências oficiais · Nome | https://…gov.br/… por linha',4)}

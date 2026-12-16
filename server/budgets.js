@@ -13,7 +13,7 @@ import { buildCommissionSnapshot, evaluateCommission, loadPartnerCommission } fr
 import { currentReferralAttribution, currentRepresentativeAttribution, readReferralVisitor } from './referrals.js'
 
 const publicBudgetSchema = z.object({
-  serviceCode: z.enum(['ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS']),
+  serviceCode: z.enum(['ENGINE_REGISTRATION', 'LOWERED_SUSPENSION', 'OTHER_MODIFICATIONS', 'VEHICLE_TRANSFER']),
   answers: z.record(z.unknown()).default({}),
 }).strict()
 

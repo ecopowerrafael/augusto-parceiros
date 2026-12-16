@@ -14,7 +14,7 @@ const schema = z.object({
   seoTitle:field, description:field, canonical:z.string().regex(/^\/guia-veicular\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/).or(z.literal('')).default(''),
   image:z.string().regex(/^\/media\/brand\/[a-f0-9-]{36}\.(png|jpg|jpeg|webp)$/i).or(z.literal('')).default(''),
   indexable:z.boolean().default(true),
-  service:z.enum(['ENGINE_REGISTRATION','LOWERED_SUSPENSION','OTHER_MODIFICATIONS','CONSULTATIONS','CATALOG']).default('CATALOG')
+  service:z.enum(['ENGINE_REGISTRATION','LOWERED_SUSPENSION','OTHER_MODIFICATIONS','VEHICLE_TRANSFER','CONSULTATIONS','CATALOG']).default('CATALOG')
 })
 export const lines = value => value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)
 export const questions = entry => lines(entry.faq).map(line=>{

@@ -3,7 +3,7 @@ import {entryPath, questions, sources, lines} from './store.js'
 
 export const root='/guia-veicular'
 export const faqPath='/perguntas-frequentes'
-export const destinations={ENGINE_REGISTRATION:'/orcamento/cadastro-de-motor',LOWERED_SUSPENSION:'/orcamento/suspensao',OTHER_MODIFICATIONS:'/orcamento/outras-modificacoes',CONSULTATIONS:'/consultas',CATALOG:'/servicos'}
+export const destinations={ENGINE_REGISTRATION:'/orcamento/cadastro-de-motor',LOWERED_SUSPENSION:'/orcamento/suspensao',OTHER_MODIFICATIONS:'/orcamento/outras-modificacoes',VEHICLE_TRANSFER:'/orcamento/transferencia-de-veiculo',CONSULTATIONS:'/consultas',CATALOG:'/servicos'}
 export function paths(entries){
   return [root,faqPath,...entries.filter(v=>v.indexable&&(!v.canonical||v.canonical===entryPath(v))).map(entryPath)]
 }

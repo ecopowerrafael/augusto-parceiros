@@ -42,6 +42,9 @@ describe('modelos documentais administrativos', () => {
     expect(template.contentText).not.toContain('{{requerente.rg}}')
     expect(template.contentText).not.toContain('{{veiculo.chassi}}')
     expect(template.contentText).toContain('PODERES CONFERIDOS')
+    expect(template.serviceCodes).toContain('VEHICLE_TRANSFER')
+    expect(template.contentText).toContain('transferência digital')
+    expect(template.contentText).toContain('não abrangem venda')
   })
 
   it('mantém o contrato de formulário PDF e suas variáveis calibradas', () => {

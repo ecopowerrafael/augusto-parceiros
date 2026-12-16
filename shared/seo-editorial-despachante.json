@@ -42,6 +42,18 @@
     "title": "Serviços de documentação veicular em SP | Despachante.Autos",
     "description": "Escolha a regularização que seu veículo precisa e confira quais serviços têm orçamento disponível."
   },
+  "/transferencia-de-veiculo": {
+    "title": "Transferência de veículo em São Paulo | Comunicação de venda | Despachante.Autos",
+    "description": "Inicie a comunicação de venda do veículo em São Paulo e receba orientação sobre transferência digital, ATPV-e, procuração e documentos necessários.",
+    "h1": "Transferência de veículo em São Paulo",
+    "subtitle": "Comece pela comunicação de venda e entenda as próximas etapas do seu caso.",
+    "body": "O serviço inicial corresponde à comunicação de venda e à orientação para o procedimento digital aplicável. Ele não representa a transferência completa do veículo: taxas públicas, débitos, vistorias e outras etapas são avaliadas separadamente, mediante orçamento e aceite. Para começar, informe se você é comprador ou vendedor, confirme o acesso à conta Gov.br prata ou ouro e tenha em mãos a placa, o RENAVAM e o documento de venda.",
+    "faq": [
+      { "question": "O honorário inicial inclui a transferência completa?", "answer": "Não. O honorário inicial corresponde à comunicação de venda. Taxas públicas, débitos, vistorias e etapas complementares dependem do caso e de orçamento e aceite separados." },
+      { "question": "Preciso de uma conta Gov.br prata ou ouro?", "answer": "Sim. O fluxo inicial exige acesso à conta Gov.br prata ou ouro. Nunca compartilhe sua senha ou código de autenticação." },
+      { "question": "A consulta de débitos é automática?", "answer": "Não. Você pode solicitar uma consulta manual. O resultado e eventual etapa complementar serão apresentados para avaliação e aceite, sem cobrança automática." }
+    ]
+  },
   "/cadastro-de-motor": {
     "title": "Cadastro de motor em São Paulo | Despachante.Autos",
     "description": "Trocou o motor? Veja o que conferir na identificação, nos comprovantes de origem e no cadastro do veículo antes de consultar valores.",

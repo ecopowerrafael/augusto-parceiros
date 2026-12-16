@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.1 — Transferência de veículo e comunicação de venda
+
+- Adicionado o serviço declarativo `VEHICLE_TRANSFER`, inicialmente disponível para veículos registrados em São Paulo, com honorário configurável de referência de R$ 70,00 para comunicação de venda.
+- Incluídos formulário compartilhado, elegibilidade Gov.br prata/ouro, dados mínimos do veículo, opção de consulta manual de débitos e fluxo operacional sem cobrança automática de etapas complementares.
+- Preparada a Migration 043 com precheck, atualização e verify por instalação; a importação é manual e nenhum SQL remoto foi executado.
+- Integrados catálogo, menus, landing comercial, procuração pós-pagamento, documentos e artigos editoriais em rascunho com fontes oficiais. Regras financeiras, snapshots e serviços anteriores foram preservados.
+
 ## 0.19.0 — Central de conhecimento veicular
 
 - Criada a central pública `/guia-veicular`, categorias, artigos, busca e `/perguntas-frequentes`, com breadcrumbs, conteúdos relacionados, CTAs para serviços publicados e HTML editorial entregue pelo servidor.

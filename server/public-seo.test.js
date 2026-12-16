@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { normalizeBrandConfig } from './brand-config.js'
-import { isAppPage, isIndexable, renderRobots, renderSitemap, resolveSeoPage } from './public-seo.js'
+import { isAppPage, isIndexable, isSeoPage, renderRobots, renderSitemap, resolveSeoPage } from './public-seo.js'
 
 const { origin } = vi.hoisted(() => ({ origin: 'https://despachante.autos' }))
 vi.mock('./brand-config.js', async (original) => ({
@@ -66,6 +66,12 @@ describe('política de SEO por instalação', () => {
     expect(resolveSeoPage('/despachante-online', brand, 'despachante')?.h1).toBe('Seu despachante veicular online')
     expect(resolveSeoPage('/despachante-online', brand, 'default')).toBeNull()
     expect(resolveSeoPage('/guias', brand, 'default')).toBeNull()
+    expect(isSeoPage('/transferencia-de-veiculo', 'despachante')).toBe(true)
+    expect(isSeoPage('/transferencia-de-veiculo', 'default')).toBe(false)
+    expect(isIndexable('/transferencia-de-veiculo', brand, 'despachante', true)).toBe(true)
+    expect(resolveSeoPage('/transferencia-de-veiculo', brand, 'despachante')?.h1).toContain('Transferência de veículo')
+    expect(isAppPage('/orcamento/transferencia-de-veiculo')).toBe(true)
+    expect(isAppPage('/admin/servicos/transferencia')).toBe(true)
   })
   it('inclui páginas públicas sem override explícito quando a instalação permite indexação', () => {
     const brand = normalizeBrandConfig()
@@ -73,6 +79,7 @@ describe('política de SEO por instalação', () => {
     expect(sitemap).toContain(`<loc>${origin}/</loc>`)
     expect(sitemap).toContain(`<loc>${origin}/servicos</loc>`)
     expect(sitemap).toContain(`<loc>${origin}/despachante-online</loc>`)
+    expect(sitemap).toContain(`<loc>${origin}/transferencia-de-veiculo</loc>`)
     expect(sitemap).not.toContain(`${origin}/cadastro-parceiro`)
     expect(renderSitemap(brand, origin, false)).not.toContain('<loc>')
   })

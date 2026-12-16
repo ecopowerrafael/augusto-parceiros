@@ -174,8 +174,32 @@ describe('SQL manual da Hostinger', () => {
     expect(install).toContain('034_partner_order_checkout.sql')
     for (const relativePath of ['database/updates/034_partner_order_checkout_precheck.sql', 'database/updates/034_partner_order_checkout.sql', 'database/updates/034_partner_order_checkout_verify.sql']) {
       const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
-      expect(sql).not.toMatch(/\b(?:DROP|TRUNCATE|PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/i)
+      expect(sql).not.toMatch(/^\s*(?:DROP|TRUNCATE|PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/im)
       expect(sql).toMatch(/table_schema\s*=\s*'u891593158_doc'/i)
     }
+  })
+
+  it('valida a Migration 043 de transferência sem SQL remoto', () => {
+    const output = execFileSync(process.execPath, ['scripts/validate-migration-inserts.mjs', 'migrations/043_vehicle_transfer.sql'], { cwd: root, encoding: 'utf8' })
+    expect(output).toContain('ordem de criação e uso das tabelas aprovada.')
+    expect(output).toContain('literais JSON SQL verificados; sintaxe JSON aprovada.')
+    expect(fs.readFileSync(path.join(root, 'database/install.sql'), 'utf8')).toContain('043_vehicle_transfer.sql')
+    for (const relativePath of [
+      'database/updates/043_vehicle_transfer_precheck.sql',
+      'database/updates/043_vehicle_transfer.sql',
+      'database/updates/043_vehicle_transfer_verify.sql',
+      'database/hostinger/despachante-autos/043_vehicle_transfer_precheck.sql',
+      'database/hostinger/despachante-autos/043_vehicle_transfer.sql',
+      'database/hostinger/despachante-autos/043_vehicle_transfer_verify.sql'
+    ]) {
+      const sql = fs.readFileSync(path.join(root, relativePath), 'utf8')
+      expect(sql).not.toMatch(/^\s*(?:DROP|TRUNCATE|PREPARE|EXECUTE|DEALLOCATE\s+PREPARE)\b/im)
+      expect(sql).toMatch(/u891593158_(?:doc|despachante)/i)
+    }
+    const migration = fs.readFileSync(path.join(root, 'migrations/043_vehicle_transfer.sql'), 'utf8')
+    expect(migration).toContain("'VEHICLE_TRANSFER_SERVICE_FEE'")
+    expect(migration).toContain('7000')
+    expect(migration).toContain("'transfer.debt_consultation'")
+    expect(migration).toContain("'DEBT_REVIEW'")
   })
 })

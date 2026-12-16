@@ -9,6 +9,7 @@
     "/suspensao-elevada": "Suspensão elevada",
     "/modificacoes-veiculares": "Modificações veiculares",
     "/rodas-e-pneus": "Rodas e pneus",
+    "/transferencia-de-veiculo": "Transferência de veículo",
     "/parceiros": "Programa de parceiros",
     "/parceiros/desmanches": "Parcerias para desmanches",
     "/parceiros/oficinas": "Parcerias para oficinas",
@@ -27,7 +28,7 @@
   "landingPages": ["/despachante-online", "/despachante-perto-de-mim", "/despachante-sp"],
   "despachanteOnlyPages": [
     "/guias", "/despachante-online", "/despachante-perto-de-mim", "/despachante-sp",
-    "/cadastro-de-motor-sem-nota-fiscal", "/guia/transferencia-sem-recibo", "/guia/baixa-definitiva",
+    "/cadastro-de-motor-sem-nota-fiscal", "/transferencia-de-veiculo", "/guia/transferencia-sem-recibo", "/guia/baixa-definitiva",
     "/guia/veiculo-de-leilao", "/guia/baixa-de-gravame"
   ],
   "metadataOnlyPages": [
@@ -40,23 +41,24 @@
     "/suspensao-rebaixada": "LOWERED_SUSPENSION",
     "/suspensao-elevada": "LOWERED_SUSPENSION",
     "/modificacoes-veiculares": "OTHER_MODIFICATIONS",
-    "/rodas-e-pneus": "OTHER_MODIFICATIONS"
+    "/rodas-e-pneus": "OTHER_MODIFICATIONS",
+    "/transferencia-de-veiculo": "VEHICLE_TRANSFER"
   },
   "applicationPages": [
     "/admin/conteudo-seo",
     "/login", "/cadastro-cliente", "/cadastro-representante", "/seja-representante", "/seja-representante/cadastro", "/aguardando-aprovacao", "/acesso-nao-autorizado", "/area-do-parceiro",
     "/termos-de-uso", "/politica-de-privacidade", "/recuperar-senha", "/redefinir-senha",
-    "/orcamento/cadastro-de-motor", "/orcamento/suspensao", "/orcamento/outras-modificacoes",
+    "/orcamento/cadastro-de-motor", "/orcamento/suspensao", "/orcamento/outras-modificacoes", "/orcamento/transferencia-de-veiculo",
     "/admin", "/admin/minha-conta", "/admin/notificacoes", "/admin/parceiros", "/admin/representantes", "/admin/clientes", "/admin/orcamentos",
     "/admin/servicos-e-precos", "/admin/configuracao-servicos", "/admin/simulador-declarativo", "/admin/servicos/regularizacao-motor",
-    "/admin/servicos/suspensao", "/admin/servicos/outras-modificacoes", "/admin/servicos/emissor-crlv", "/admin/servicos/consultas",
+    "/admin/servicos/suspensao", "/admin/servicos/outras-modificacoes", "/admin/servicos/transferencia", "/admin/servicos/emissor-crlv", "/admin/servicos/consultas",
     "/admin/consultas", "/admin/catalogo-modificacoes", "/admin/comissoes", "/admin/servicos-solicitados", "/admin/documentos-operacionais",
     "/admin/perfis-documentais", "/admin/modelos-documentos", "/admin/dados-procurador", "/admin/central-operacional",
     "/admin/saques", "/admin/chaves-api", "/admin/configuracoes", "/admin/personalizacao", "/admin/documentos-legais", "/admin/midias-divulgacao",
     "/cliente", "/cliente/orcamentos", "/cliente/orcamento/vincular", "/cliente/regularizacoes", "/cliente/pagamentos", "/cliente/suporte", "/cliente/consultas", "/cliente/minha-conta",
     "/parceiro", "/parceiro/minha-conta", "/parceiro/orcamentos", "/parceiro/carteira", "/parceiro/servicos-contratados",
     "/parceiro/indicacoes", "/parceiro/divulgacao", "/parceiro/midias-divulgacao", "/parceiro/consultas", "/parceiro/servicos/consultas", "/parceiro/colaboradores",
-    "/parceiro/servicos/regularizacao-motor", "/parceiro/servicos/suspensao", "/parceiro/servicos/outras-modificacoes", "/parceiro/servicos/emissor-crlv",
+    "/parceiro/servicos/regularizacao-motor", "/parceiro/servicos/suspensao", "/parceiro/servicos/outras-modificacoes", "/parceiro/servicos/transferencia", "/parceiro/servicos/emissor-crlv",
     "/representante", "/representante/parceiros", "/representante/carteira", "/representante/minha-conta", "/representante/divulgacao"
   ],
   "parameterizedPages": [

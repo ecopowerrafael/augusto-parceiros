@@ -47,6 +47,7 @@ const PublicConsultationPage = lazy(() => import('./consultations/ConsultationPa
 const CommercialGuidePage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.CommercialGuidePage })))
 const SeoLandingPage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.SeoLandingPage })))
 const GuidesIndexPage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.GuidesIndexPage })))
+const DeclarativeSimulationPage = lazy(() => import('./auth/DeclarativeSimulationPage').then((module) => ({ default: module.DeclarativeSimulationPage })))
 
 function RouteLoading() { return <main className="route-loading" aria-live="polite">Carregando…</main> }
 
@@ -79,7 +80,7 @@ function RouteBoundary({ children }: { children: ReactNode }) {
 function PublicBudgetPage({ serviceCode, title }: { serviceCode: string; title: string }) {
   const isMobile = useIsMobile()
   const { brand } = useBrand()
-  const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" mobilePresentation={isMobile} /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" mobilePresentation={isMobile} /> : <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" mobilePresentation={isMobile} />
+  const form = serviceCode === 'ENGINE_REGISTRATION' ? <MotorForm apiBase="/api/public/motor" title={title} presentationMode="budget" mobilePresentation={isMobile} /> : serviceCode === 'LOWERED_SUSPENSION' ? <SuspensionForm apiBase="/api/public/suspension" title={title} presentationMode="budget" mobilePresentation={isMobile} /> : serviceCode === 'OTHER_MODIFICATIONS' ? <ModificationsForm apiBase="/api/public/modifications" title={title} presentationMode="budget" mobilePresentation={isMobile} /> : <DeclarativeSimulationPage serviceCode={serviceCode} title={title} apiBase="/api/services" budgetMode />
   const subtitle = serviceCode === 'OTHER_MODIFICATIONS' ? 'Informe as modificações realizadas e consulte a viabilidade da regularização.' : commercialCopy.subtitle
   if (isMobile) return <MobileQuoteScreen title={title} description={subtitle}>{form}</MobileQuoteScreen>
   return <div className="commercial-budget-page"><header className="commercial-budget-header"><a href="/" aria-label={`${brand.siteName}, início`}><BrandLogo /></a><a className="text-link" href="/servicos">← Ver serviços</a></header><main className="commercial-budget-main"><div className="mobile-budget-form">{form}</div></main></div>
@@ -127,10 +128,12 @@ function App() {
   if (path === '/suspensao-rebaixada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." description="Consulte as taxas e serviços para regularizar seu veículo." /></RouteBoundary>
   if (path === '/suspensao-elevada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." /></RouteBoundary>
   if (path === '/modificacoes-veiculares') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo." description="Informe as modificações realizadas e consulte a viabilidade da regularização." /></RouteBoundary>
+  if (path === '/transferencia-de-veiculo') return <RouteBoundary><CommercialServicePage serviceCode="VEHICLE_TRANSFER" title="Transferência de veículo" description="Comunicação de venda e orientação para a transferência digital em São Paulo." /></RouteBoundary>
   if (path === '/rodas-e-pneus') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularização de rodas e pneus" description="Orientação especializada para alterações em rodas e pneus, vinculada ao catálogo de modificações veiculares." /></RouteBoundary>
   if (path === '/orcamento/cadastro-de-motor') return <RouteBoundary><PublicBudgetPage serviceCode="ENGINE_REGISTRATION" title="Regularize seu motor junto ao Detran." /></RouteBoundary>
   if (path === '/orcamento/suspensao') return <RouteBoundary><PublicBudgetPage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." /></RouteBoundary>
   if (path === '/orcamento/outras-modificacoes') return <RouteBoundary><PublicBudgetPage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo." /></RouteBoundary>
+  if (path === '/orcamento/transferencia-de-veiculo') return <RouteBoundary><PublicBudgetPage serviceCode="VEHICLE_TRANSFER" title="Transferência de veículo" /></RouteBoundary>
   if (path.startsWith('/orcamento/recuperar/')) return <RouteBoundary><BudgetRecoveryPage token={decodeURIComponent(path.split('/').pop() || '')} /></RouteBoundary>
   if (path.startsWith('/pagamento/')) return <RouteBoundary><PublicPaymentPage token={decodeURIComponent(path.slice('/pagamento/'.length))} /></RouteBoundary>
   if (path === '/') return <RouteBoundary><CommercialHomePage /></RouteBoundary>

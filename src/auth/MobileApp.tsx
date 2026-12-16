@@ -19,7 +19,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
     { href: '/admin/clientes', label: 'Clientes', icon: UserRound }, { href: '/admin/documentos-operacionais', label: 'Documentos operacionais', icon: FileCheck2 }, { href: '/admin/central-operacional', label: 'Central operacional', icon: ClipboardList }, { href: '/admin/modelos-documentos', label: 'Modelos de documentos', icon: FileText },
     { href: '/admin/saques', label: 'Saques', icon: WalletCards }, { href: '/admin/servicos-e-precos', label: 'Serviços e preços', icon: Settings2 },
     { href: '/admin/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront }, { href: '/admin/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench },
-    { href: '/admin/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/admin/catalogo-modificacoes', label: 'Catálogo de modificações', icon: Settings2 },
+    { href: '/admin/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/admin/servicos/transferencia', label: 'Transferência de veículo', icon: CarFront }, { href: '/admin/catalogo-modificacoes', label: 'Catálogo de modificações', icon: Settings2 },
     { href: '/admin/comissoes', label: 'Comissões', icon: WalletCards }, { href: '/admin/representantes', label: 'Representantes comerciais', icon: BriefcaseBusiness }, { href: '/admin/chaves-api', label: 'Integrações e APIs', icon: Settings2 },
     { href: '/admin/configuracoes', label: 'Configurações gerais', icon: Settings2 }, { href: '/admin/personalizacao', label: 'Personalização do site', icon: Settings2 }, { href: '/admin/documentos-legais', label: 'Documentos legais', icon: FileCheck2 },
     { href: '/admin/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText }, { href: '/admin/consultas', label: 'Consultas', icon: Search },
@@ -27,7 +27,7 @@ const navigationByRole: Record<MobileRole, SharedNavItem[]> = {
   ],
   PARTNER: [
     { href: '/parceiro', label: 'Início', icon: Home }, { href: '/parceiro/servicos/regularizacao-motor', label: 'Cadastro de motor', icon: CarFront },
-    { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench }, { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 },
+    { href: '/parceiro/servicos/suspensao', label: 'Regularizar suspensão', icon: Wrench }, { href: '/parceiro/servicos/outras-modificacoes', label: 'Outras modificações', icon: Settings2 }, { href: '/parceiro/servicos/transferencia', label: 'Transferência de veículo', icon: CarFront },
     { href: '/parceiro/orcamentos', label: 'Orçamentos', icon: ClipboardList }, { href: '/parceiro/servicos-contratados', label: 'Meus serviços', icon: ClipboardList }, { href: '/parceiro/carteira', label: 'Carteira e saques', icon: WalletCards }, { href: '/parceiro/indicacoes', label: 'Meu link e indicações', icon: BriefcaseBusiness }, { href: '/parceiro/divulgacao', label: 'Divulgar', icon: Link2 }, { href: '/parceiro/midias-divulgacao', label: 'Mídias de divulgação', icon: Image }, { href: '/parceiro/colaboradores', label: 'Colaboradores', icon: BriefcaseBusiness },
     { href: '/parceiro/servicos/emissor-crlv', label: 'Emissor de CRLV', icon: FileText },
     { href: '/parceiro/consultas', label: 'Consultas', icon: Search }, { href: '/parceiro/minha-conta', label: 'Minha conta', icon: UserRound },
@@ -59,7 +59,7 @@ const ADMIN_GROUPS: Array<[string, string[]]> = [
   ['Configuração de serviços', ['Serviços e preços', 'Catálogo de modificações', 'Consultas']],
   ['Financeiro', ['Saques', 'Comissões']],
     ['Configurações gerais', ['Configurações gerais', 'Personalização do site', 'Integrações e APIs', 'Documentos legais', 'Central operacional', 'Minha conta']],
-  ['Ferramentas', ['Cadastro de motor', 'Regularizar suspensão', 'Outras modificações', 'Emissor de CRLV']],
+  ['Ferramentas', ['Cadastro de motor', 'Regularizar suspensão', 'Outras modificações', 'Transferência de veículo', 'Emissor de CRLV']],
 ]
 export const adminNavigationGroups = (): NavigationGroup[] => { const items = roleNavigation('ADMINISTRATOR'); return ADMIN_GROUPS.map(([label, labels]) => ({ label, items: items.filter((item) => labels.includes(item.label)) })).filter((group) => group.items.length > 0) }
 export const bottomNavigation = (role: MobileRole): SharedNavItem[] => role === 'ADMINISTRATOR'

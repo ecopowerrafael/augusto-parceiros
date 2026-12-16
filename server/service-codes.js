@@ -6,6 +6,7 @@ export const REGULARIZATION_SERVICE_CODES = Object.freeze([
   'OTHER_MODIFICATIONS',
   'SUSPENSION_V1',
   'MODIFICATIONS_V1',
+  'VEHICLE_TRANSFER',
 ])
 
 export function normalizeServiceCode(value) {

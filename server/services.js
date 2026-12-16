@@ -5,6 +5,7 @@ import { getDatabasePool, withTransaction } from './database.js'
 import { consumeRateLimit, requireCsrf, requireRole, writeAudit, writeAuditWithExecutor, validationError } from './auth.js'
 import { actionSchema, billingItemSchema, documentSchema, evaluateService, externalQuerySchema, fieldSchema, messageSchema, optionSchema, queryMappingSchema, ruleSchema, sectionSchema, serviceBillingSchema, serviceSchema, simulationRequestSchema, validateConfiguration, vehicleModificationDocumentSchema, vehicleModificationMessageSchema, vehicleModificationSchema } from './service-config.js'
 import { HYBRID_SERVICES, isCommercialBillingReady, validateHybridPublication } from './commercial-config.js'
+import { isGenericCommercialBillingReady } from './commercial-rules.js'
 import { changeServiceVersionStatus, changeServiceVersionStatusOnConnection } from './service-version-publication.js'
 import { MODIFICATION_RULE_CATALOG } from './modification-details.js'
 import { evaluateCommission } from './commissions.js'
@@ -543,7 +544,8 @@ export async function clientVisibleService(serviceCode) {
     if (!service) return null
     const [billing] = await getDatabasePool().execute('SELECT sbi.amount_override_cents, sbi.include_in_total, sbi.visible_to_client, bi.code, bi.default_amount_cents, bi.amount_status, bi.charge_nature, bi.payment_mode, bi.valid_from, bi.valid_until, bi.status AS item_status FROM service_billing_items sbi JOIN billing_items bi ON bi.id = sbi.billing_item_id WHERE sbi.service_version_id = ? AND sbi.visible_to_client = 1 AND bi.status NOT IN (\'INACTIVE\', \'ARCHIVED\')', [service.version_id])
     const spec = HYBRID_SERVICES.find((item) => item.code === service.code)
-    return isCommercialBillingReady(spec, billing, new Date(), 'client') ? service : null
+    const ready = spec ? isCommercialBillingReady(spec, billing, new Date(), 'client') : isGenericCommercialBillingReady(billing, new Date(), 'client')
+    return ready ? service : null
   }
 
 export function createPublicServiceRouter({ databaseRequired }) {

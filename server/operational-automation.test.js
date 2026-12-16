@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deriveOperationalTasks, summarizeRequiredDocumentRequests } from './operational-automation.js'
+import { deriveOperationalTasks, shouldRequestVehicleDebtReview, summarizeRequiredDocumentRequests } from './operational-automation.js'
 
 describe('automação operacional', () => {
   it('deriva tarefas de documentos, assinatura e revisão técnica', () => {
@@ -25,5 +25,11 @@ describe('automação operacional', () => {
 
   it('não cria contagem ou pendência duplicada para laudos equivalentes do motor', () => {
     expect(summarizeRequiredDocumentRequests({ serviceCode: 'ENGINE_REGISTRATION', rows: [{ document_code: 'INSPECTION_REPORT', requirement_type: 'REQUIRED', status: 'PENDING' }, { document_code: 'ECV_REPORT', requirement_type: 'REQUIRED', status: 'RECEIVED' }] })).toEqual({ pending: 0, received: 1 })
+  })
+
+  it('identifica somente a solicitação explícita de consulta manual de débitos da transferência', () => {
+    expect(shouldRequestVehicleDebtReview({ serviceCode: 'VEHICLE_TRANSFER', values: { 'transfer.debt_consultation': true } })).toBe(true)
+    expect(shouldRequestVehicleDebtReview({ serviceCode: 'VEHICLE_TRANSFER', values: { 'transfer.debt_consultation': false } })).toBe(false)
+    expect(shouldRequestVehicleDebtReview({ serviceCode: 'ENGINE_REGISTRATION', values: { 'transfer.debt_consultation': true } })).toBe(false)
   })
 })
