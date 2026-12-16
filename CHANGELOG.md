@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.2 — Transferência condicional e procuração eletrônica
+
+- Corrigida a exigência de `SALE_DOCUMENT`: ATPV-e/recibo só é solicitado quando o cliente informa que já possui o documento; quando a emissão é necessária, uma tarefa operacional idempotente é criada para a equipe.
+- Adicionada a configuração administrativa da procuração eletrônica da transferência, com link oficial HTTPS, dados do procurador e tutorial privado ilustrado.
+- Após pagamento confirmado, o cliente pode consultar as instruções e registrar a realização da procuração; a confirmação gera pendência de verificação administrativa sem aprovar automaticamente.
+- A Migration 044 foi preparada com precheck, atualização e verify para as duas instalações; nenhum SQL remoto foi executado.
+- A central de Conteúdo e SEO passou a sugerir metadados ausentes sem sobrescrever edições editoriais, com contadores e prévia de pesquisa.
+
 ## 0.19.1 — Transferência de veículo e comunicação de venda
 
 - Adicionado o serviço declarativo `VEHICLE_TRANSFER`, inicialmente disponível para veículos registrados em São Paulo, com honorário configurável de referência de R$ 70,00 para comunicação de venda.

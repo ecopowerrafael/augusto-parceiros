@@ -18,6 +18,7 @@ import { MobileScreen } from '../mobile/components/MobileScreen'
 import { MobileHeader } from '../mobile/components/MobileHeader'
 import { MobilePaymentSuccessScreen } from '../mobile/screens/MobilePaymentSuccessScreen'
 import { vehicleIdentificationLabel } from '../shared/vehicle-identification'
+import { VehicleTransferTutorial } from './VehicleTransferTutorial'
 
 type PricingItem = { name?: string; label?: string; total_cents?: number; amount_cents?: number }
 type Budget = { id: string; commercialNumber: string; serviceName: string; vehiclePlate?: string; vehicleCategory?: string; vehicleModel?: string; inputSnapshot?: unknown; totalCents: number; issuedAt?: string; validUntil: string; status: string; pricingSnapshot?: { items?: PricingItem[] }; partnerFinancial?: { grossCommercialCents?: number; partnerHonorariaCents?: number; platformDueCents?: number; externallyRetainedCents?: number } }
@@ -69,7 +70,7 @@ function LegacyOrderTrackingPage({ orderId, showDocuments = true }: { orderId: s
 void LegacyOrderTrackingPage
 
 type ClientJourneyData = {
-  order: { commercialNumber: string; serviceName: string; vehiclePlate?: string; vehicleCategory?: string; vehicleModel?: string; operationalStatus: string; financialStatus: string; totalCents: number }
+  order: { commercialNumber: string; serviceName: string; serviceCode?: string; vehiclePlate?: string; vehicleCategory?: string; vehicleModel?: string; operationalStatus: string; financialStatus: string; totalCents: number }
   requestedDocuments: Array<{ id?: string; documentCode: string; name: string; requirementType?: string; status?: string }>
   operationalRequests?: Array<{ id: string; documentCode: string; documentName: string; status: string; requirementType?: string }>
   checklist?: { state: string; complete: boolean; requiredCount: number; pendingCount: number; receivedCount: number; rejectedCount: number }
@@ -111,8 +112,7 @@ function OrderTrackingPageContent({ orderId, partnerMode = false, mobile = false
 
 export function OrderTrackingPage({ orderId, partnerMode = false }: { orderId: string; partnerMode?: boolean; showDocuments?: boolean }) {
   const isMobile = useIsMobile()
-  if (isMobile) return <OrderTrackingPageContent orderId={orderId} partnerMode={partnerMode} mobile />
-  return <OrderTrackingPageContent orderId={orderId} partnerMode={partnerMode} />
+  return <><>{isMobile ? <OrderTrackingPageContent orderId={orderId} partnerMode={partnerMode} mobile /> : <OrderTrackingPageContent orderId={orderId} partnerMode={partnerMode} />}</><VehicleTransferTutorial orderId={orderId} /></>
 }
 
 function PixQrImage({ code, base64 }: { code?: string; base64?: string }) { const [src, setSrc] = useState(base64 ? `data:image/png;base64,${base64}` : ''); useEffect(() => { let active = true; if (base64) { setSrc(`data:image/png;base64,${base64}`); return () => { active = false } } if (!code) { setSrc(''); return () => { active = false } } void QRCode.toDataURL(code, { width: 240, margin: 1, errorCorrectionLevel: 'M' }).then((dataUrl) => { if (active) setSrc(dataUrl) }).catch(() => { if (active) setSrc('') }); return () => { active = false } }, [code, base64]); return src ? <img className="pix-qr" alt="QR Code Pix de teste" src={src} /> : null }

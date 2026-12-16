@@ -14,6 +14,7 @@ const empty:Entry={revision:0,kind:'article',operation:'draft',slug:'',category:
 type Catalog={entries:Entry[];live:{id:string;path:string}[]}
 const endpoint='/api/admin/knowledge'
 const labels:Record<string,string>={draft:'Rascunho',review:'Revisado',publish:'Publicado',withdraw:'Retirado'}
+const seoSuggestion=(item:Entry)=>({seoTitle:(item.title?`${item.title} | Guia veicular`:'').slice(0,60),description:(item.answer||item.body||'').replace(/\s+/g,' ').trim().slice(0,157).replace(/[.,;:!?\s]+$/,'')+' Saiba quais documentos, etapas e cuidados considerar.'})
 export function KnowledgeAdmin(){
   const [catalog,setCatalog]=useState<Catalog>({entries:[],live:[]})
   const [entry,setEntry]=useState<Entry|null>(null)
@@ -26,6 +27,7 @@ export function KnowledgeAdmin(){
   useEffect(()=>{void api<Catalog>(endpoint).then(setCatalog).catch(()=>setMessage('Não foi possível carregar o acervo. Confira a instalação da versão 042.'))},[])
   const open=(item:Entry|null)=>{setEntry(item);setPreview('');setHistory([]);setMessage('')}
   const change=(patch:Partial<Entry>)=>{if(entry)setEntry({...entry,...patch});setPreview('');setMessage('')}
+  const suggestSeo=()=>{if(!entry)return;const suggestion=seoSuggestion(entry);change({seoTitle:entry.seoTitle.trim()?entry.seoTitle:suggestion.seoTitle,description:entry.description.trim()?entry.description:suggestion.description});setMessage('Sugestões aplicadas somente aos campos de SEO vazios. Revise antes de salvar.')}
   async function run(action:()=>Promise<void>){
     setBusy(true)
     setMessage('')
@@ -69,8 +71,11 @@ export function KnowledgeAdmin(){
         {field('related','Relacionados · um slug por linha',2)}{field('author','Autor público')}{field('reviewer','Revisor público')}</>}
         {field('faq','Perguntas e respostas · Pergunta? Resposta por linha',6)}
         {field('sources','Referências oficiais · Nome | https://…gov.br/… por linha',4)}
-        {field('seoTitle','Título SEO')}{field('canonical','Canonical local · vazio para automático')}
-        {field('description','Meta description',2)}
+        <section className="knowledge-seo-panel"><div className="knowledge-seo-heading"><strong>SEO e compartilhamento</strong><button type="button" onClick={suggestSeo}>Sugerir campos ausentes</button></div>
+        {field('seoTitle','Título SEO')}<small className={String(entry.seoTitle||'').length>60?'knowledge-seo-warning':''}>{String(entry.seoTitle||'').length}/60 caracteres · recomendado entre 30 e 60</small>
+        {field('canonical','Canonical local · vazio para automático')}
+        {field('description','Meta description',2)}<small className={String(entry.description||'').length>160?'knowledge-seo-warning':''}>{String(entry.description||'').length}/160 caracteres · recomendado entre 120 e 160</small>
+        <div className="knowledge-search-preview"><small>Prévia de pesquisa</small><strong>{entry.seoTitle||entry.title||'Título do artigo'}</strong><span>{window.location.origin}{entry.canonical||`/guia-veicular/${entry.category||'categoria'}/${entry.slug||'artigo'}`}</span><p>{entry.description||entry.answer||'A descrição aparecerá aqui.'}</p></div></section>
         <label>Imagem social e capa<input type="file" accept="image/jpeg,image/png" onChange={e=>{
           const file=e.target.files?.[0]
           if(file)void run(async()=>change({image:(await upload<{path:string}>( '/api/admin/brand-config/assets?slot=socialImage',file)).path}))

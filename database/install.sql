@@ -3010,3 +3010,29 @@ WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name 
   AND (SELECT COUNT(*) FROM `u891593158_doc`.`technical_rules` WHERE service_version_id = '43000000-0000-4000-8000-000000000002' AND id IN ('43000000-0000-4000-8000-000000000050','43000000-0000-4000-8000-000000000051','43000000-0000-4000-8000-000000000052') AND status = 'PUBLISHED') = 3
   AND (SELECT COUNT(*) FROM `u891593158_doc`.`service_documents` WHERE service_version_id = '43000000-0000-4000-8000-000000000002' AND document_code IN ('SALE_DOCUMENT','VEHICLE_REGISTRATION','OWNER_IDENTIFICATION','POWER_OF_ATTORNEY')) = 4
   AND (SELECT COUNT(*) FROM `u891593158_doc`.`operational_workflow_steps` WHERE service_code = 'VEHICLE_TRANSFER' AND id LIKE '43000000-%' AND is_active = 1) = 5;
+
+-- 044_vehicle_transfer_poa.sql
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`vehicle_transfer_settings` (
+  id CHAR(36) NOT NULL, service_code VARCHAR(80) NOT NULL, procurator_id CHAR(36) NULL,
+  procurator_name VARCHAR(180) NULL, procurator_document VARCHAR(32) NULL, official_link VARCHAR(1000) NULL,
+  validity VARCHAR(180) NULL, powers TEXT NULL, instructions TEXT NULL, created_by CHAR(36) NULL, updated_by CHAR(36) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id), UNIQUE KEY uq_vehicle_transfer_settings_service (service_code), KEY idx_vehicle_transfer_settings_procurator (procurator_id),
+  CONSTRAINT fk_vehicle_transfer_settings_procurator FOREIGN KEY (procurator_id) REFERENCES `u891593158_doc`.`document_representatives`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_vehicle_transfer_settings_created_by FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_vehicle_transfer_settings_updated_by FOREIGN KEY (updated_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `u891593158_doc`.`vehicle_transfer_tutorial_steps` (
+  id CHAR(36) NOT NULL, settings_id CHAR(36) NOT NULL, storage_key VARCHAR(255) NOT NULL, mime_type VARCHAR(32) NOT NULL,
+  width INT UNSIGNED NOT NULL, height INT UNSIGNED NOT NULL, title VARCHAR(180) NOT NULL, description VARCHAR(1000) NULL,
+  sort_order INT UNSIGNED NOT NULL DEFAULT 0, created_by CHAR(36) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (id), UNIQUE KEY uq_vehicle_transfer_tutorial_storage (storage_key),
+  KEY idx_vehicle_transfer_tutorial_order (settings_id, sort_order, created_at),
+  CONSTRAINT fk_vehicle_transfer_tutorial_settings FOREIGN KEY (settings_id) REFERENCES `u891593158_doc`.`vehicle_transfer_settings`(id) ON DELETE CASCADE,
+  CONSTRAINT fk_vehicle_transfer_tutorial_created_by FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO `u891593158_doc`.`schema_migrations` (name) SELECT '044_vehicle_transfer_poa.sql'
+WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name='044_vehicle_transfer_poa.sql')
+  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='u891593158_doc' AND table_name IN ('vehicle_transfer_settings','vehicle_transfer_tutorial_steps') AND engine='InnoDB')=2
+  AND (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='u891593158_doc' AND table_name='vehicle_transfer_settings' AND constraint_type='FOREIGN KEY')=3
+  AND (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='u891593158_doc' AND table_name='vehicle_transfer_tutorial_steps' AND constraint_type='FOREIGN KEY')=2;

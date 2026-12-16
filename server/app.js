@@ -39,6 +39,7 @@ import { associateReferralVisitor, associateRepresentativeVisitor, ensurePartner
 import { createBrandConfigRouter, DEFAULT_BRAND_CONFIG, readPublishedBrandConfig } from './brand-config.js'
 import { createMarketingMediaRouter } from './marketing-media.js'
 import { createUserManagementRouter } from './user-management.js'
+import { createVehicleTransferRouter } from './vehicle-transfer.js'
 import { buildPublicManifest, inspectPublicBrandImage } from './public-manifest.js'
 import { canonicalUrl, escapeHtml, isAppPage, isIndexable, renderRobots, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
 import seoRoutes from '../shared/seo-routes.json' with { type: 'json' }
@@ -884,6 +885,7 @@ app.use('/api/public/suspension', createSuspensionRouter({ databaseRequired, rol
 app.use('/api/public/modifications', createModificationsRouter({ databaseRequired, role: 'PUBLIC' }))
 app.use(createNotificationRouter({ databaseRequired }))
 app.use('/api/budgets', createBudgetRouter({ databaseRequired }))
+app.use(createVehicleTransferRouter({ databaseRequired }))
 app.use('/api/orders', createOrderRouter({ databaseRequired }))
 app.use('/api/orders', createClientDocumentGenerationRouter({ databaseRequired }))
 app.use('/api/wallet', createWalletRouter({ databaseRequired, activeAccount }))

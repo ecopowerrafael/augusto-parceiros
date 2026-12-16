@@ -26,9 +26,22 @@ export const sources = entry => lines(entry.sources).map(line=>{
   return {name,url}
 })
 export const entryPath = entry => '/guia-veicular/'+(entry.kind==='article'?entry.category+'/':'')+entry.slug
-const base = Object.entries(initial).map(([id,value])=>({id,revision:0,operation:value.kind==='article'?'draft':'publish',...schema.parse(value)}))
+const seoText = value => String(value || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+export function seoSuggestions(entry) {
+  const title = seoText(entry?.title)
+  const answer = seoText(entry?.answer || entry?.body)
+  return {
+    seoTitle: title ? `${title} | Guia veicular`.slice(0, 60) : '',
+    description: answer ? answer.slice(0, 157).replace(/[.,;:!?\s]+$/, '') + ' Saiba quais documentos, etapas e cuidados considerar.' : ''
+  }
+}
+export function applySeoDefaults(entry) {
+  const suggestions = seoSuggestions(entry)
+  return { ...entry, seoTitle: String(entry?.seoTitle || '').trim() || suggestions.seoTitle, description: String(entry?.description || '').trim() || suggestions.description }
+}
+const base = Object.entries(initial).map(([id,value])=>({id,revision:0,operation:value.kind==='article'?'draft':'publish',...applySeoDefaults(schema.parse(value))}))
 const publicBase = base.filter(item=>item.operation==='publish')
-const parse = row=>({...schema.parse(JSON.parse(row.body)),id:row.entry_id,revision:row.revision,operation:row.operation,date:row.recorded_at})
+const parse = row=>({...applySeoDefaults(schema.parse(JSON.parse(row.body))),id:row.entry_id,revision:row.revision,operation:row.operation,date:row.recorded_at})
 export async function library(db=getDatabasePool(), admin=false) {
   if(!db) return admin?base:publicBase
   const entries=new Map((admin?base:publicBase).map(v=>[v.id,v]))
@@ -77,7 +90,8 @@ const reject = message=>({message})
 export async function saveVersion(input,userId){
   const result=z.object({id:slug.optional(),revision:z.number().int().nonnegative(),operation:z.enum(['draft','review','publish','withdraw']),entry:schema}).safeParse(input)
   if(!result.success) return reject('Confira o título, slug, imagem e campos de SEO.')
-  const {id=randomUUID(),revision,operation,entry}=result.data
+  const {id=randomUUID(),revision,operation}=result.data
+  const entry=applySeoDefaults(result.data.entry)
   return withTransaction(async db=>{
     // Serialize slug reservations, category moves and publication across editors.
     const [migration]=await db.query("SELECT name FROM schema_migrations WHERE name='042_knowledge.sql' FOR UPDATE")
@@ -102,4 +116,4 @@ export async function count(entry,column){
   const name=column==='clicks'?'clicks':'views'
   await getDatabasePool().execute('UPDATE knowledge_versions SET '+name+'='+name+'+1 WHERE entry_id=? AND revision=?',[entry.id,entry.revision])
 }
-export const previewEntry = value=>schema.safeParse(value)
+export const previewEntry = value=>{ const result=schema.safeParse(value); return result.success ? { ...result, data: applySeoDefaults(result.data) } : result }

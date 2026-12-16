@@ -1,7 +1,7 @@
 /* global Buffer */
 
 import { describe, expect, it } from 'vitest'
-import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, canonicalOperationalDocumentCode, collapseEquivalentOperationalRequests, detectDocumentContentType, documentStorageKey, engineInvoiceAnswer, engineOriginDocumentForAnswer, operationalDocumentsForOrder, requestedDocumentSnapshot, validateDocumentPayload } from './order-documents.js'
+import { MAX_DOCUMENT_BYTES, basicOperationalDocumentsForService, canonicalOperationalDocumentCode, collapseEquivalentOperationalRequests, detectDocumentContentType, documentStorageKey, engineInvoiceAnswer, engineOriginDocumentForAnswer, operationalDocumentsForOrder, requestedDocumentSnapshot, shouldRequireVehicleSaleDocument, validateDocumentPayload } from './order-documents.js'
 import { operationalNextAction } from './operational-documents.js'
 
 describe('documentos privados de pedidos', () => {
@@ -53,6 +53,18 @@ describe('documentos privados de pedidos', () => {
     expect(no.map((item) => item.documentCode)).not.toContain('ENGINE_INVOICE')
     expect(engineInvoiceAnswer({ serviceCode: 'ENGINE_NO_INVOICE' })).toBe('NO')
     expect(engineOriginDocumentForAnswer({ answer: 'YES' })).toMatchObject({ documentCode: 'ENGINE_INVOICE', requirementType: 'REQUIRED' })
+  })
+
+  it('não exige ATPV-e quando a comunicação de venda ainda precisa ser emitida', () => {
+    expect(shouldRequireVehicleSaleDocument('UNKNOWN')).toBe(false)
+    const documents = operationalDocumentsForOrder({ serviceCode: 'VEHICLE_TRANSFER', inputSnapshot: JSON.stringify({ 'transfer.document_type': 'UNKNOWN' }) })
+    expect(documents.map((item) => item.documentCode)).not.toContain('SALE_DOCUMENT')
+    expect(documents.map((item) => item.documentCode)).toEqual(expect.arrayContaining(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY']))
+  })
+
+  it('solicita documento de venda somente quando já existe ATPV-e ou CRV físico', () => {
+    expect(operationalDocumentsForOrder({ serviceCode: 'VEHICLE_TRANSFER', inputSnapshot: JSON.stringify({ 'transfer.document_type': 'ATPV_E_DIGITAL' }) }).map((item) => item.documentCode)).toContain('SALE_DOCUMENT')
+    expect(basicOperationalDocumentsForService('VEHICLE_TRANSFER', { transferDocumentType: 'CRV_PAPER' }).map((item) => item.documentCode)).toContain('SALE_DOCUMENT')
   })
 
   it('deriva a próxima ação do checklist persistido sem usar estado visual antigo', () => {

@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.19.2 — Transferência condicional e procuração eletrônica
+
+- Branch: `fix/0-19-2-transfer-seo`, baseada em `8e819768087f310ea8e86a3613687bd0da13531c`; `main` e `release/despachante-autos` permanecem inalteradas.
+- `SALE_DOCUMENT` agora depende da resposta do campo `transfer.document_type`; emissões necessárias ficam como tarefa operacional `TRANSFER_SALE_DOCUMENT_ISSUANCE`, sem documento fictício ou aprovação automática.
+- Preparada a configuração privada `vehicle_transfer_settings` e o tutorial `vehicle_transfer_tutorial_steps`, com acesso autenticado, CSRF, validação de imagens, isolamento por pedido e confirmação auditada do cliente.
+- Migration 044 e seis SQLs manuais foram preparados para `u891593158_doc` e `u891593158_despachante`; não houve SQL remoto, pagamento ou deploy.
+- Homologação online e importação da Migration 044 continuam pendentes; a validação local deve incluir a suíte direcionada, build e capturas Chromium.
+
 ## 0.19.1 — Transferência de veículo
 
 - Branch: `feature/0-19-1-vehicle-transfer`, baseada no SHA local da versão 0.19.0 solicitada; `main` e `release/despachante-autos` não foram alteradas.

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
 import { requireAuth, requireCsrf, requireRole } from './auth.js'
 import { evaluateCondition } from './service-config.js'
-import { canonicalOperationalDocumentCode } from './order-documents.js'
+import { canonicalOperationalDocumentCode, shouldRequireVehicleSaleDocument } from './order-documents.js'
 
 const asyncRoute = (handler) => (request, response, next) => Promise.resolve(handler(request, response, next)).catch(next)
 const eventLabels = { PAYMENT_CONFIRMED: ['Pagamento confirmado', 'Pagamento confirmado; iniciar atendimento operacional.'], DOCUMENT_REQUESTED: ['Documento solicitado', 'Há um documento aguardando envio.'], DOCUMENT_RECEIVED: ['Documento recebido', 'Há um documento aguardando análise.'], DOCUMENT_APPROVED: ['Documento aprovado', 'Um documento foi aprovado.'], DOCUMENT_REPLACEMENT_REQUIRED: ['Documento precisa ser substituído', 'Um documento precisa de correção e novo envio.'], DOCUMENT_GENERATED: ['Documento gerado', 'Um documento foi gerado e está disponível.'], DOCUMENT_REMINDER: ['Lembrete documental', 'Um prazo documental se aproxima ou exige acompanhamento.'], STATUS_CHANGED: ['Andamento alterado', 'O andamento do pedido foi atualizado.'] }
@@ -11,6 +11,12 @@ const parseJson = (value, fallback = {}) => { try { return typeof value === 'str
 
 export function shouldRequestVehicleDebtReview({ serviceCode, values } = {}) {
   return String(serviceCode || '').toUpperCase() === 'VEHICLE_TRANSFER' && ['YES', true].includes(values?.['transfer.debt_consultation'])
+}
+
+export function shouldRequestVehicleSaleDocumentIssuance({ serviceCode, values } = {}) {
+  if (String(serviceCode || '').toUpperCase() !== 'VEHICLE_TRANSFER') return false
+  const value = values?.['transfer.document_type'] || values?.transfer?.document_type
+  return String(value || '').toUpperCase() === 'UNKNOWN'
 }
 
 async function visibleOrderWhere(request) {
@@ -55,14 +61,15 @@ async function syncOrderTasks(pool, order) {
   const applicableSteps = workflowSteps.filter((step) => { const condition = parseJson(step.condition_json, null); return !condition || evaluateCondition(condition, values) })
   const tasks = deriveOperationalTasks({ order, pendingCount: pending?.total || 0, receivedCount: received?.total || 0, signatureCount: signatures?.total || 0 })
   if (shouldRequestVehicleDebtReview({ serviceCode: order.service_code, values })) tasks.push({ code: 'TRANSFER_DEBT_REVIEW', type: 'DOCUMENT_REVIEW', title: 'Consultar débitos do veículo', description: 'Consulta manual solicitada pelo cliente. Registre o resultado e eventuais valores complementares para aceite.', priority: 'HIGH' })
+  if (shouldRequestVehicleSaleDocumentIssuance({ serviceCode: order.service_code, values })) tasks.push({ code: 'TRANSFER_SALE_DOCUMENT_ISSUANCE', type: 'DOCUMENT_REVIEW', title: 'Emitir ATPV-e ou orientar documento de venda', description: 'O cliente informou que ainda não possui ATPV-e ou documento físico. Anexe o documento produzido pela equipe quando disponível.', priority: 'HIGH' })
   const requiredDocumentCodes = [...new Set(applicableSteps.flatMap((step) => { const codes = parseJson(step.required_document_codes_json, []); return Array.isArray(codes) ? codes.map((code) => String(code)) : [] }))]
   if (requiredDocumentCodes.length) {
     const [documents] = await pool.execute('SELECT document_code, status FROM service_order_document_requests WHERE order_id = ? AND status <> \'CANCELLED\'', [order.id])
-    const missingDocumentCodes = requiredDocumentCodes.filter((code) => { const canonicalCode = canonicalOperationalDocumentCode({ serviceCode: order.service_code, documentCode: code }); return !documents.some((document) => canonicalOperationalDocumentCode({ serviceCode: order.service_code, documentCode: document.document_code }) === canonicalCode && ['RECEIVED', 'APPROVED'].includes(String(document.status).toUpperCase())) })
+    const missingDocumentCodes = requiredDocumentCodes.filter((code) => { if (code === 'SALE_DOCUMENT' && !shouldRequireVehicleSaleDocument(values?.['transfer.document_type'] || values?.transfer?.document_type)) return false; const canonicalCode = canonicalOperationalDocumentCode({ serviceCode: order.service_code, documentCode: code }); return !documents.some((document) => canonicalOperationalDocumentCode({ serviceCode: order.service_code, documentCode: document.document_code }) === canonicalCode && ['RECEIVED', 'APPROVED'].includes(String(document.status).toUpperCase())) })
     if (missingDocumentCodes.length) tasks.push({ code: 'WORKFLOW_DOCUMENTS_PENDING', type: 'DOCUMENT_REVIEW', title: 'Solicitar documentos da etapa', description: `Documentos exigidos: ${missingDocumentCodes.join(', ')}.`, priority: 'HIGH' })
   }
   const allowedStepCodes = new Set(applicableSteps.map((step) => String(step.step_code)))
-  const taskStepCodes = { DOCUMENTS_PENDING: 'DOCUMENT_REVIEW', DOCUMENTS_REVIEW: 'DOCUMENT_REVIEW', WORKFLOW_DOCUMENTS_PENDING: 'DOCUMENT_REVIEW', TRANSFER_DEBT_REVIEW: 'DEBT_REVIEW', SIGNATURES_PENDING: 'SIGNATURE', START_SERVICE: 'AUTHORIZATION', TECHNICAL_REVIEW: 'TECHNICAL_REVIEW', ADVANCE_SERVICE: 'TECHNICAL_REVIEW', INSPECTION_PENDING: 'INSPECTION', AUTHORIZATION_PENDING: 'AUTHORIZATION', COMPLETION_REVIEW: 'COMPLETION' }
+  const taskStepCodes = { DOCUMENTS_PENDING: 'DOCUMENT_REVIEW', DOCUMENTS_REVIEW: 'DOCUMENT_REVIEW', WORKFLOW_DOCUMENTS_PENDING: 'DOCUMENT_REVIEW', TRANSFER_DEBT_REVIEW: 'DEBT_REVIEW', TRANSFER_SALE_DOCUMENT_ISSUANCE: 'DOCUMENT_REVIEW', SIGNATURES_PENDING: 'SIGNATURE', START_SERVICE: 'AUTHORIZATION', TECHNICAL_REVIEW: 'TECHNICAL_REVIEW', ADVANCE_SERVICE: 'TECHNICAL_REVIEW', INSPECTION_PENDING: 'INSPECTION', AUTHORIZATION_PENDING: 'AUTHORIZATION', COMPLETION_REVIEW: 'COMPLETION' }
   const filteredTasks = tasks.filter((task) => !allowedStepCodes.size || allowedStepCodes.has(taskStepCodes[task.code]))
   const taskCodes = filteredTasks.map((task) => task.code)
   if (taskCodes.length) await pool.execute(`UPDATE service_order_tasks SET status = 'DONE', metadata_json = JSON_OBJECT('source', 'OPERATIONAL_AUTOMATION', 'autoResolved', true), updated_at = UTC_TIMESTAMP() WHERE order_id = ? AND status IN ('OPEN', 'IN_PROGRESS') AND task_code NOT IN (${taskCodes.map(() => '?').join(', ')})`, [order.id, ...taskCodes])

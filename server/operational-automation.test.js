@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deriveOperationalTasks, shouldRequestVehicleDebtReview, summarizeRequiredDocumentRequests } from './operational-automation.js'
+import { deriveOperationalTasks, shouldRequestVehicleDebtReview, shouldRequestVehicleSaleDocumentIssuance, summarizeRequiredDocumentRequests } from './operational-automation.js'
 
 describe('automação operacional', () => {
   it('deriva tarefas de documentos, assinatura e revisão técnica', () => {
@@ -31,5 +31,10 @@ describe('automação operacional', () => {
     expect(shouldRequestVehicleDebtReview({ serviceCode: 'VEHICLE_TRANSFER', values: { 'transfer.debt_consultation': true } })).toBe(true)
     expect(shouldRequestVehicleDebtReview({ serviceCode: 'VEHICLE_TRANSFER', values: { 'transfer.debt_consultation': false } })).toBe(false)
     expect(shouldRequestVehicleDebtReview({ serviceCode: 'ENGINE_REGISTRATION', values: { 'transfer.debt_consultation': true } })).toBe(false)
+  })
+
+  it('identifica a necessidade de emitir ATPV-e sem transformar isso em documento obrigatório do cliente', () => {
+    expect(shouldRequestVehicleSaleDocumentIssuance({ serviceCode: 'VEHICLE_TRANSFER', values: { 'transfer.document_type': 'UNKNOWN' } })).toBe(true)
+    expect(shouldRequestVehicleSaleDocumentIssuance({ serviceCode: 'VEHICLE_TRANSFER', values: { 'transfer.document_type': 'ATPV_E_DIGITAL' } })).toBe(false)
   })
 })
