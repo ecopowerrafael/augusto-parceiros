@@ -3011,28 +3011,116 @@ WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name 
   AND (SELECT COUNT(*) FROM `u891593158_doc`.`service_documents` WHERE service_version_id = '43000000-0000-4000-8000-000000000002' AND document_code IN ('SALE_DOCUMENT','VEHICLE_REGISTRATION','OWNER_IDENTIFICATION','POWER_OF_ATTORNEY')) = 4
   AND (SELECT COUNT(*) FROM `u891593158_doc`.`operational_workflow_steps` WHERE service_code = 'VEHICLE_TRANSFER' AND id LIKE '43000000-%' AND is_active = 1) = 5;
 
--- 044_vehicle_transfer_poa.sql
+
+-- Migration 044 — procuração eletrônica da transferência
+-- Migration 044: configuração persistente do tutorial de procuração eletrônica da transferência.
+-- Não substitui o sistema de procurações dos demais serviços.
 CREATE TABLE IF NOT EXISTS `u891593158_doc`.`vehicle_transfer_settings` (
-  id CHAR(36) NOT NULL, service_code VARCHAR(80) NOT NULL, procurator_id CHAR(36) NULL,
-  procurator_name VARCHAR(180) NULL, procurator_document VARCHAR(32) NULL, official_link VARCHAR(1000) NULL,
-  validity VARCHAR(180) NULL, powers TEXT NULL, instructions TEXT NULL, created_by CHAR(36) NULL, updated_by CHAR(36) NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id), UNIQUE KEY uq_vehicle_transfer_settings_service (service_code), KEY idx_vehicle_transfer_settings_procurator (procurator_id),
+  id CHAR(36) NOT NULL,
+  service_code VARCHAR(80) NOT NULL,
+  procurator_id CHAR(36) NULL,
+  procurator_name VARCHAR(180) NULL,
+  procurator_document VARCHAR(32) NULL,
+  official_link VARCHAR(1000) NULL,
+  validity VARCHAR(180) NULL,
+  powers TEXT NULL,
+  instructions TEXT NULL,
+  created_by CHAR(36) NULL,
+  updated_by CHAR(36) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_vehicle_transfer_settings_service (service_code),
+  KEY idx_vehicle_transfer_settings_procurator (procurator_id),
   CONSTRAINT fk_vehicle_transfer_settings_procurator FOREIGN KEY (procurator_id) REFERENCES `u891593158_doc`.`document_representatives`(id) ON DELETE SET NULL,
   CONSTRAINT fk_vehicle_transfer_settings_created_by FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL,
   CONSTRAINT fk_vehicle_transfer_settings_updated_by FOREIGN KEY (updated_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `u891593158_doc`.`vehicle_transfer_tutorial_steps` (
-  id CHAR(36) NOT NULL, settings_id CHAR(36) NOT NULL, storage_key VARCHAR(255) NOT NULL, mime_type VARCHAR(32) NOT NULL,
-  width INT UNSIGNED NOT NULL, height INT UNSIGNED NOT NULL, title VARCHAR(180) NOT NULL, description VARCHAR(1000) NULL,
-  sort_order INT UNSIGNED NOT NULL DEFAULT 0, created_by CHAR(36) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (id), UNIQUE KEY uq_vehicle_transfer_tutorial_storage (storage_key),
+  id CHAR(36) NOT NULL,
+  settings_id CHAR(36) NOT NULL,
+  storage_key VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(32) NOT NULL,
+  width INT UNSIGNED NOT NULL,
+  height INT UNSIGNED NOT NULL,
+  title VARCHAR(180) NOT NULL,
+  description VARCHAR(1000) NULL,
+  sort_order INT UNSIGNED NOT NULL DEFAULT 0,
+  created_by CHAR(36) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_vehicle_transfer_tutorial_storage (storage_key),
   KEY idx_vehicle_transfer_tutorial_order (settings_id, sort_order, created_at),
   CONSTRAINT fk_vehicle_transfer_tutorial_settings FOREIGN KEY (settings_id) REFERENCES `u891593158_doc`.`vehicle_transfer_settings`(id) ON DELETE CASCADE,
   CONSTRAINT fk_vehicle_transfer_tutorial_created_by FOREIGN KEY (created_by) REFERENCES `u891593158_doc`.`users`(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-INSERT INTO `u891593158_doc`.`schema_migrations` (name) SELECT '044_vehicle_transfer_poa.sql'
-WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name='044_vehicle_transfer_poa.sql')
-  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='u891593158_doc' AND table_name IN ('vehicle_transfer_settings','vehicle_transfer_tutorial_steps') AND engine='InnoDB')=2
-  AND (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='u891593158_doc' AND table_name='vehicle_transfer_settings' AND constraint_type='FOREIGN KEY')=3
-  AND (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='u891593158_doc' AND table_name='vehicle_transfer_tutorial_steps' AND constraint_type='FOREIGN KEY')=2;
+
+INSERT INTO `u891593158_doc`.`schema_migrations` (name)
+SELECT '044_vehicle_transfer_poa.sql'
+WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '044_vehicle_transfer_poa.sql')
+  AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'u891593158_doc' AND table_name IN ('vehicle_transfer_settings', 'vehicle_transfer_tutorial_steps') AND engine = 'InnoDB') = 2
+  AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'vehicle_transfer_settings' AND column_name IN ('id','service_code','procurator_id','procurator_name','procurator_document','official_link','validity','powers','instructions','created_by','updated_by','created_at','updated_at')) = 13
+  AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'u891593158_doc' AND table_name = 'vehicle_transfer_tutorial_steps' AND column_name IN ('id','settings_id','storage_key','mime_type','width','height','title','description','sort_order','created_by','created_at','updated_at')) = 12
+  AND (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = DATABASE() AND table_name = 'vehicle_transfer_settings' AND constraint_type = 'FOREIGN KEY') = 3
+  AND (SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = DATABASE() AND table_name = 'vehicle_transfer_tutorial_steps' AND constraint_type = 'FOREIGN KEY') = 2;
+
+
+-- Migration 045 — elegibilidade do recibo da transferência
+-- Migration 045: regras de elegibilidade e documentos operacionais da transferência.
+-- Atualiza somente a configuração publicada; não altera pedidos, pagamentos ou snapshots.
+UPDATE `u891593158_doc`.`service_form_fields` f
+JOIN `u891593158_doc`.`service_versions` v ON v.id = f.service_version_id AND v.status = 'PUBLISHED'
+JOIN `u891593158_doc`.`services` s ON s.id = v.service_id AND s.code = 'VEHICLE_TRANSFER'
+SET f.label = 'Qual é o tipo de recibo de transferência do veículo?',
+    f.description = 'Essa informação define se o atendimento pode ser contratado.'
+WHERE f.field_key = 'transfer.document_type';
+
+UPDATE `u891593158_doc`.`service_field_options` o
+JOIN `u891593158_doc`.`service_form_fields` f ON f.id = o.field_id AND f.field_key = 'transfer.document_type'
+JOIN `u891593158_doc`.`service_versions` v ON v.id = f.service_version_id AND v.status = 'PUBLISHED'
+JOIN `u891593158_doc`.`services` s ON s.id = v.service_id AND s.code = 'VEHICLE_TRANSFER'
+SET o.option_label = CASE o.option_value
+  WHEN 'CRV_PAPER' THEN 'Recibo verde antigo (CRV em papel)'
+  WHEN 'ATPV_E_DIGITAL' THEN 'Recibo digital (ATPV-e)'
+  WHEN 'UNKNOWN' THEN 'Não sei informar'
+  ELSE o.option_label END
+WHERE o.option_value IN ('CRV_PAPER', 'ATPV_E_DIGITAL', 'UNKNOWN');
+
+UPDATE `u891593158_doc`.`service_documents` d
+JOIN `u891593158_doc`.`service_versions` v ON v.id = d.service_version_id AND v.status = 'PUBLISHED'
+JOIN `u891593158_doc`.`services` s ON s.id = v.service_id AND s.code = 'VEHICLE_TRANSFER'
+SET d.requirement_type = 'MANUAL_REVIEW',
+    d.condition_expression = NULL,
+    d.name = 'ATPV-e operacional',
+    d.description = 'Documento produzido e anexado pela equipe administrativa após a contratação.'
+WHERE d.document_code = 'SALE_DOCUMENT';
+
+UPDATE `u891593158_doc`.`operational_workflow_steps`
+SET required_document_codes_json = JSON_ARRAY('VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION'),
+    description = 'Conferir o CRLV e a identificação. A ATPV-e é produzida e anexada pela equipe administrativa.'
+WHERE service_code = 'VEHICLE_TRANSFER' AND step_code = 'DOCUMENT_REVIEW' AND is_active = 1;
+
+UPDATE `u891593158_doc`.`technical_rules` r
+JOIN `u891593158_doc`.`service_versions` v ON v.id = r.service_version_id AND v.status = 'PUBLISHED'
+JOIN `u891593158_doc`.`services` s ON s.id = v.service_id AND s.code = 'VEHICLE_TRANSFER'
+SET r.conditions = '{"all":[{"field":"transfer.vehicle_uf","operator":"EQUALS","value":"SP"},{"field":"transfer.govbr_level","operator":"EQUALS","value":"SILVER_OR_GOLD"},{"field":"transfer.document_type","operator":"EQUALS","value":"ATPV_E_DIGITAL"}]}',
+    r.description = 'Dados mínimos compatíveis com a comunicação de venda digital no escopo inicial do serviço.'
+WHERE r.name = 'Comunicação de venda elegível para análise inicial';
+
+INSERT INTO `u891593158_doc`.`technical_rules` (id, service_id, service_version_id, name, description, conditions, technical_limits, expected_result, reference_text, status, priority, version)
+SELECT '45000000-0000-4000-8000-000000000050', s.id, v.id, 'Recibo verde antigo não aceito', 'O recibo verde antigo (CRV em papel) não está disponível para contratação neste serviço.', '{"field":"transfer.document_type","operator":"EQUALS","value":"CRV_PAPER"}', '{}', 'OUT_OF_CRITERIA', 'Regra comercial da instalação; confirmar o procedimento oficial aplicável.', 'PUBLISHED', 15, 1
+FROM `u891593158_doc`.`services` s JOIN `u891593158_doc`.`service_versions` v ON v.service_id = s.id AND v.status = 'PUBLISHED'
+WHERE s.code = 'VEHICLE_TRANSFER' AND NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`technical_rules` WHERE id = '45000000-0000-4000-8000-000000000050');
+
+INSERT INTO `u891593158_doc`.`technical_rules` (id, service_id, service_version_id, name, description, conditions, technical_limits, expected_result, reference_text, status, priority, version)
+SELECT '45000000-0000-4000-8000-000000000051', s.id, v.id, 'Tipo de recibo não confirmado', 'Confirme o tipo de recibo com o suporte antes de contratar o serviço.', '{"field":"transfer.document_type","operator":"EQUALS","value":"UNKNOWN"}', '{}', 'MANUAL_REVIEW', 'A equipe deve orientar o caso antes de qualquer pagamento.', 'PUBLISHED', 16, 1
+FROM `u891593158_doc`.`services` s JOIN `u891593158_doc`.`service_versions` v ON v.service_id = s.id AND v.status = 'PUBLISHED'
+WHERE s.code = 'VEHICLE_TRANSFER' AND NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`technical_rules` WHERE id = '45000000-0000-4000-8000-000000000051');
+
+INSERT INTO `u891593158_doc`.`schema_migrations`(name)
+SELECT '045_vehicle_transfer_receipt_eligibility.sql'
+WHERE NOT EXISTS (SELECT 1 FROM `u891593158_doc`.`schema_migrations` WHERE name = '045_vehicle_transfer_receipt_eligibility.sql')
+  AND (SELECT COUNT(*) FROM `u891593158_doc`.`service_form_fields` f JOIN `u891593158_doc`.`service_versions` v ON v.id=f.service_version_id JOIN `u891593158_doc`.`services` s ON s.id=v.service_id WHERE s.code='VEHICLE_TRANSFER' AND v.status='PUBLISHED' AND f.field_key='transfer.document_type' AND f.label='Qual é o tipo de recibo de transferência do veículo?') = 1
+  AND (SELECT COUNT(*) FROM `u891593158_doc`.`technical_rules` r JOIN `u891593158_doc`.`service_versions` v ON v.id=r.service_version_id JOIN `u891593158_doc`.`services` s ON s.id=v.service_id WHERE s.code='VEHICLE_TRANSFER' AND v.status='PUBLISHED' AND r.id IN ('45000000-0000-4000-8000-000000000050','45000000-0000-4000-8000-000000000051')) = 2;

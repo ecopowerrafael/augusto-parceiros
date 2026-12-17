@@ -62,9 +62,14 @@ describe('documentos privados de pedidos', () => {
     expect(documents.map((item) => item.documentCode)).toEqual(expect.arrayContaining(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY']))
   })
 
-  it('solicita documento de venda somente quando já existe ATPV-e ou CRV físico', () => {
-    expect(operationalDocumentsForOrder({ serviceCode: 'VEHICLE_TRANSFER', inputSnapshot: JSON.stringify({ 'transfer.document_type': 'ATPV_E_DIGITAL' }) }).map((item) => item.documentCode)).toContain('SALE_DOCUMENT')
-    expect(basicOperationalDocumentsForService('VEHICLE_TRANSFER', { transferDocumentType: 'CRV_PAPER' }).map((item) => item.documentCode)).toContain('SALE_DOCUMENT')
+  it('mantém a ATPV-e fora da checklist inicial, inclusive para o recibo digital', () => {
+    expect(operationalDocumentsForOrder({ serviceCode: 'VEHICLE_TRANSFER', inputSnapshot: JSON.stringify({ 'transfer.document_type': 'ATPV_E_DIGITAL' }) }).map((item) => item.documentCode)).not.toContain('SALE_DOCUMENT')
+    expect(basicOperationalDocumentsForService('VEHICLE_TRANSFER', { transferDocumentType: 'CRV_PAPER' }).map((item) => item.documentCode)).not.toContain('SALE_DOCUMENT')
+  })
+
+  it('preserva SALE_DOCUMENT em snapshots históricos', () => {
+    const documents = operationalDocumentsForOrder({ serviceCode: 'VEHICLE_TRANSFER', snapshot: JSON.stringify([{ document_code: 'SALE_DOCUMENT', name: 'ATPV-e histórica', requirement_type: 'REQUIRED' }]) })
+    expect(documents.map((item) => item.documentCode)).toContain('SALE_DOCUMENT')
   })
 
   it('deriva a próxima ação do checklist persistido sem usar estado visual antigo', () => {

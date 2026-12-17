@@ -76,6 +76,7 @@ async function write(relativePath, content) {
   if (process.argv.includes('--only-042') && !path.basename(relativePath).startsWith('042_')) return
   if (process.argv.includes('--only-043') && !path.basename(relativePath).startsWith('043_')) return
   if (process.argv.includes('--only-044') && !path.basename(relativePath).startsWith('044_')) return
+  if (process.argv.includes('--only-045') && !path.basename(relativePath).startsWith('045_')) return
   const target = path.isAbsolute(relativePath) ? relativePath : path.join(root, relativePath); await fs.mkdir(path.dirname(target), { recursive: true }); await fs.writeFile(target, content.trimEnd() + '\n', 'utf8') }
 
 const migration005 = await read('migrations/005_application_settings.sql')
@@ -157,6 +158,9 @@ const verify043 = await read('database/hostinger/043_vehicle_transfer_verify.sou
 const migration044 = await read('migrations/044_vehicle_transfer_poa.sql')
 const precheck044 = await read('database/hostinger/044_vehicle_transfer_poa_precheck.source.sql')
 const verify044 = await read('database/hostinger/044_vehicle_transfer_poa_verify.source.sql')
+const migration045 = await read('migrations/045_vehicle_transfer_receipt_eligibility.sql')
+const precheck045 = await read('database/hostinger/045_vehicle_transfer_receipt_eligibility_precheck.source.sql')
+const verify045 = await read('database/hostinger/045_vehicle_transfer_receipt_eligibility_verify.source.sql')
 const precheck005 = `-- Pré-verificação somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_already_registered FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS required_base_tables_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name IN ('users', 'schema_migrations');\nSELECT COUNT(*) AS application_settings_present FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';`
 const verify005 = `-- Verificação posterior somente leitura da Migration 005.\n\nSELECT VERSION() AS mysql_version;\nSELECT COUNT(*) AS migration_005_count FROM schema_migrations WHERE name = '005_application_settings.sql';\nSELECT COUNT(*) AS application_settings_count FROM information_schema.tables WHERE table_schema = '${databaseName}' AND table_name = 'application_settings';\nSELECT id, company_name, timezone FROM application_settings WHERE id = '55000000-0000-4000-8000-000000000001';`
 
@@ -166,7 +170,7 @@ const consolidated = (await read('database/install.sql')).split('-- Migration 03
   .replace(/^[\s\S]*?SELECT DATABASE\(\) AS selected_database;\s*/, '')
   .replaceAll('`u891593158_doc`', '`__DOCMOTOR_DATABASE__`')
   .replaceAll("'u891593158_doc'", "'__DOCMOTOR_DATABASE__'")
-const installSourceWith037 = `${consolidated.trimEnd()}\n\n-- Migration 038 — notificações\n${migration038}\n\n-- Migration 039 — indicação direta de clientes\n${migration039}\n\n-- Migration 040 — mídias de divulgação\n${migration040}\n\n-- Migration 041 — autenticação Google\n${migration041}\n\n-- Migration 042 — guia veicular\n${await read("migrations/042_knowledge.sql")}\n\n-- Migration 043 — transferência de veículo\n${migration043}\n\n-- Migration 044 — procuração eletrônica da transferência\n${migration044}`
+const installSourceWith037 = `${consolidated.trimEnd()}\n\n-- Migration 038 — notificações\n${migration038}\n\n-- Migration 039 — indicação direta de clientes\n${migration039}\n\n-- Migration 040 — mídias de divulgação\n${migration040}\n\n-- Migration 041 — autenticação Google\n${migration041}\n\n-- Migration 042 — guia veicular\n${await read("migrations/042_knowledge.sql")}\n\n-- Migration 043 — transferência de veículo\n${migration043}\n\n-- Migration 044 — procuração eletrônica da transferência\n${migration044}\n\n-- Migration 045 — elegibilidade do recibo da transferência\n${migration045}`
 // Os artefatos 002–004 já foram validados e publicados; não os reescrevemos para evitar
 // qualificação cumulativa quando o gerador é executado novamente.
 await write(path.join(outputDirectory, '005_application_settings_precheck.sql'), header('Pré-verificação da Migration 005') + qualifySql(precheck005))
@@ -261,6 +265,11 @@ if (process.argv.includes('--only-044')) {
   await write(path.join(outputDirectory, '044_vehicle_transfer_poa_precheck.sql'), header('Pré-verificação da Migration 044') + qualifySql(precheck044))
   await write(path.join(outputDirectory, '044_vehicle_transfer_poa.sql'), header('Atualização da Migration 044') + qualifySql(migration044))
   await write(path.join(outputDirectory, '044_vehicle_transfer_poa_verify.sql'), header('Verificação da Migration 044') + qualifySql(verify044))
+}
+if (process.argv.includes('--only-045')) {
+  await write(path.join(outputDirectory, '045_vehicle_transfer_receipt_eligibility_precheck.sql'), header('Pré-verificação da Migration 045') + qualifySql(precheck045))
+  await write(path.join(outputDirectory, '045_vehicle_transfer_receipt_eligibility.sql'), header('Atualização da Migration 045') + qualifySql(migration045))
+  await write(path.join(outputDirectory, '045_vehicle_transfer_receipt_eligibility_verify.sql'), header('Verificação da Migration 045') + qualifySql(verify045))
 }
 if (process.argv.includes('--install-only') || (!process.argv.includes('--only-041') && !process.argv.includes('--only-042') && !process.argv.includes('--only-043') && !process.argv.includes('--only-044'))) {
   if (databaseName === defaultDatabaseName) await write('database/install.sql', header('Instalação completa da estrutura Doc Motor') + qualifySql(installSourceWith037))

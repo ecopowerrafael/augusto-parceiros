@@ -2100,3 +2100,9 @@ Implementação em branch dedicada. A validação visual responsiva e a homologa
 - Parceiros e representantes usam o mesmo modal, com tipo de chave Pix obrigatório e validação frontend/backend.
 - A central `/admin/saques` mantém ambiente e auditoria, com decisões manuais, filtros, abas, indicadores e paginação.
 - A coluna legada `proof_storage_key` foi preservada e apenas é indicada quando já houver comprovante; não foi criada migration ou upload paralelo.
+## 0.19.4 — Elegibilidade da transferência veicular
+
+- Implementação local na branch `fix/0-19-4-transfer-eligibility`; Migration 045 preparada para importação manual.
+- Recibo verde bloqueia contratação, recibo desconhecido encaminha ao suporte e ATPV-e digital segue para produção operacional administrativa.
+- SQL remoto, deploy e homologação na Hostinger ainda não executados.
+

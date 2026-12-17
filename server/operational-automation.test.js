@@ -33,8 +33,8 @@ describe('automação operacional', () => {
     expect(shouldRequestVehicleDebtReview({ serviceCode: 'ENGINE_REGISTRATION', values: { 'transfer.debt_consultation': true } })).toBe(false)
   })
 
-  it('identifica a necessidade de emitir ATPV-e sem transformar isso em documento obrigatório do cliente', () => {
+  it('identifica a produção operacional da ATPV-e sem transformá-la em documento do cliente', () => {
     expect(shouldRequestVehicleSaleDocumentIssuance({ serviceCode: 'VEHICLE_TRANSFER', values: { 'transfer.document_type': 'UNKNOWN' } })).toBe(true)
-    expect(shouldRequestVehicleSaleDocumentIssuance({ serviceCode: 'VEHICLE_TRANSFER', values: { 'transfer.document_type': 'ATPV_E_DIGITAL' } })).toBe(false)
+    expect(shouldRequestVehicleSaleDocumentIssuance({ serviceCode: 'VEHICLE_TRANSFER', values: { 'transfer.document_type': 'ATPV_E_DIGITAL' } })).toBe(true)
   })
 })

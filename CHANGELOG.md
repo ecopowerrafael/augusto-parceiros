@@ -1871,3 +1871,9 @@
 - Central `/admin/saques` reorganizada com abas, filtros, indicadores, paginação local e modais de decisão.
 - TEST continua segregado e identificado somente na administração; nenhum pagamento bancário é disparado.
 
+# 0.19.4 — Elegibilidade da transferência veicular
+
+- Diferencia recibo verde, ATPV-e digital e tipo não informado antes da contratação.
+- Remove a ATPV-e da checklist documental inicial e cria produção operacional administrativa.
+- Adiciona Migration 045 para atualizar a configuração publicada sem alterar históricos.
+

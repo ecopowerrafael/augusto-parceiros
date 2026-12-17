@@ -9,6 +9,7 @@ import { isGenericCommercialBillingReady } from './commercial-rules.js'
 import { changeServiceVersionStatus, changeServiceVersionStatusOnConnection } from './service-version-publication.js'
 import { MODIFICATION_RULE_CATALOG } from './modification-details.js'
 import { evaluateCommission } from './commissions.js'
+import { applyVehicleTransferReceiptEligibility, VEHICLE_TRANSFER_RECEIPT_OPTIONS } from './vehicle-transfer-eligibility.js'
 
 const router = express.Router()
 const JSON_COLUMNS = new Set(['conditions', 'technical_limits', 'calculation', 'condition_expression', 'visibility_condition', 'required_condition', 'editability_condition', 'default_value', 'payload', 'supported_fields'])
@@ -107,9 +108,10 @@ export async function loadEditor(versionId, requestId = null, pool = getDatabase
   ] : []
   const parsedOptions = [...nonStateOptions, ...stateOptions]
   const isVehicleTransfer = String(version.code).toUpperCase() === 'VEHICLE_TRANSFER'
-  const fieldsForPresentation = isVehicleTransfer ? parsedFields.map((field) => field.field_key === 'transfer.document_type' ? { ...field, label: 'Você já possui a ATPV-e emitida ou o documento de venda físico?', description: 'Se ainda não possui o documento, selecione a opção de emissão/orientação. A equipe poderá anexar a ATPV-e produzida após o pagamento.' } : field) : parsedFields
-  const optionsForPresentation = isVehicleTransfer ? parsedOptions.map((option) => option.field_id === fieldsForPresentation.find((field) => field.field_key === 'transfer.document_type')?.id && option.option_value === 'UNKNOWN' ? { ...option, option_label: 'Não, preciso de emissão/orientação' } : option) : parsedOptions
-  const documentsForPresentation = isVehicleTransfer ? parsedDocuments.map((document) => document.document_code === 'SALE_DOCUMENT' ? { ...document, requirement_type: 'CONDITIONAL', condition_expression: { any: [{ field: 'transfer.document_type', operator: 'EQUALS', value: 'ATPV_E_DIGITAL' }, { field: 'transfer.document_type', operator: 'EQUALS', value: 'CRV_PAPER' }] }, description: 'Envie somente se já possuir a ATPV-e emitida ou o documento de venda físico.' } : document) : parsedDocuments
+  const fieldsForPresentation = isVehicleTransfer ? parsedFields.map((field) => field.field_key === 'transfer.document_type' ? { ...field, label: 'Qual é o tipo de recibo de transferência do veículo?', description: 'Essa informação define se o atendimento pode ser contratado.' } : field) : parsedFields
+  const receiptFieldId = fieldsForPresentation.find((field) => field.field_key === 'transfer.document_type')?.id
+  const optionsForPresentation = isVehicleTransfer ? parsedOptions.map((option) => option.field_id === receiptFieldId && VEHICLE_TRANSFER_RECEIPT_OPTIONS[option.option_value] ? { ...option, option_label: VEHICLE_TRANSFER_RECEIPT_OPTIONS[option.option_value] } : option) : parsedOptions
+  const documentsForPresentation = isVehicleTransfer ? parsedDocuments.filter((document) => document.document_code !== 'SALE_DOCUMENT') : parsedDocuments
   const conditions = [...fieldsForPresentation.flatMap((field) => [field.visibility_condition, field.required_condition, field.editability_condition]), ...parsedRules.map((rule) => rule.conditions), ...parsedBilling.map((item) => item.condition_expression), ...documentsForPresentation.map((item) => item.condition_expression), ...parsedMessages.map((item) => item.condition_expression), ...parsedQueries.filter((query) => query.plate_field_key).map((query) => ({ field: query.plate_field_key }))].filter(Boolean)
   const validationErrors = runEditorStage('editor.validation_completed', requestId, () => validateConfiguration(fieldsForPresentation, conditions)); logEditorStage('editor.validation_completed', requestId, { errorCount: validationErrors.length })
   const editor = { version, sections: parsedSections, fields: fieldsForPresentation, options: optionsForPresentation, billingItems: parsedBilling, rules: parsedRules, documents: documentsForPresentation, messages: parsedMessages, queries: parsedQueries, validationErrors }
@@ -119,8 +121,9 @@ export async function loadEditor(versionId, requestId = null, pool = getDatabase
 
 export function simulateLoadedService(editor, payload) {
   if (editor.validationErrors.length) { const error = new Error('INVALID_SERVICE_CONFIGURATION'); error.code = 'INVALID_SERVICE_CONFIGURATION'; error.details = editor.validationErrors; throw error }
-  const result = evaluateService({ fields: editor.fields, options: editor.options, billingItems: editor.billingItems, rules: editor.rules, documents: editor.documents, messages: editor.messages, answers: payload.answers, context: payload.fixtureContext, modificationCatalog: editor.modificationCatalog || [] })
-  return { result, simulated: true, version: editor.version.version_number, externalCalls: 0 }
+  const result = evaluateService({ fields: editor.fields, options: editor.options, billingItems: editor.billingItems, rules: editor.rules, documents: editor.documents, messages: editor.messages, answers: payload.answers, context: payload.fixtureContext, modificationCatalog: editor.modificationCatalog || [], serviceContext: editor.version.code })
+  const finalResult = String(editor.version.code || '').toUpperCase() === 'VEHICLE_TRANSFER' ? applyVehicleTransferReceiptEligibility(result, payload.answers) : result
+  return { result: finalResult, simulated: true, version: editor.version.version_number, externalCalls: 0 }
 }
 
 export async function loadActiveModificationCatalog(pool) {

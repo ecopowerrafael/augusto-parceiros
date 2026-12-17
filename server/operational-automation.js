@@ -16,7 +16,7 @@ export function shouldRequestVehicleDebtReview({ serviceCode, values } = {}) {
 export function shouldRequestVehicleSaleDocumentIssuance({ serviceCode, values } = {}) {
   if (String(serviceCode || '').toUpperCase() !== 'VEHICLE_TRANSFER') return false
   const value = values?.['transfer.document_type'] || values?.transfer?.document_type
-  return String(value || '').toUpperCase() === 'UNKNOWN'
+  return ['UNKNOWN', 'ATPV_E_DIGITAL'].includes(String(value || '').toUpperCase())
 }
 
 async function visibleOrderWhere(request) {
@@ -61,7 +61,7 @@ async function syncOrderTasks(pool, order) {
   const applicableSteps = workflowSteps.filter((step) => { const condition = parseJson(step.condition_json, null); return !condition || evaluateCondition(condition, values) })
   const tasks = deriveOperationalTasks({ order, pendingCount: pending?.total || 0, receivedCount: received?.total || 0, signatureCount: signatures?.total || 0 })
   if (shouldRequestVehicleDebtReview({ serviceCode: order.service_code, values })) tasks.push({ code: 'TRANSFER_DEBT_REVIEW', type: 'DOCUMENT_REVIEW', title: 'Consultar débitos do veículo', description: workflowSteps.find(step => step.step_code === 'DEBT_REVIEW')?.description || 'Consulta manual solicitada pelo cliente. Registre o resultado e eventuais valores complementares para aceite.', priority: 'HIGH' })
-  if (shouldRequestVehicleSaleDocumentIssuance({ serviceCode: order.service_code, values })) tasks.push({ code: 'TRANSFER_SALE_DOCUMENT_ISSUANCE', type: 'DOCUMENT_REVIEW', title: 'Emitir ATPV-e ou orientar documento de venda', description: 'O cliente informou que ainda não possui ATPV-e ou documento físico. Anexe o documento produzido pela equipe quando disponível.', priority: 'HIGH' })
+  if (shouldRequestVehicleSaleDocumentIssuance({ serviceCode: order.service_code, values })) tasks.push({ code: 'TRANSFER_SALE_DOCUMENT_ISSUANCE', type: 'DOCUMENT_REVIEW', title: 'Produzir e anexar ATPV-e', description: 'A ATPV-e é um documento operacional. Produza, confira e anexe o arquivo pela central administrativa.', priority: 'HIGH' })
   const requiredDocumentCodes = [...new Set(applicableSteps.flatMap((step) => { const codes = parseJson(step.required_document_codes_json, []); return Array.isArray(codes) ? codes.map((code) => String(code)) : [] }))]
   if (requiredDocumentCodes.length) {
     const [documents] = await pool.execute('SELECT document_code, status FROM service_order_document_requests WHERE order_id = ? AND status <> \'CANCELLED\'', [order.id])
