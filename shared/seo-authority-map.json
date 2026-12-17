@@ -1,6 +1,7 @@
 [
   {"intent":"Despachante geral","keyword":"despachante","page":"/","reason":"Página institucional e comercial principal"},
   {"intent":"Despachante de carro","keyword":"despachante de carro","page":"/","reason":"Variação comercial da página principal"},
+  {"intent":"Atendimento digital","keyword":"despachante digital","page":"/despachante-online","reason":"Variação de serviço online sem criar página concorrente"},
   {"intent":"Serviço online","keyword":"despachante online","page":"/despachante-online","reason":"Explica atendimento digital e conversão"},
   {"intent":"Atendimento local","keyword":"despachante perto de mim","page":"/despachante-perto-de-mim","reason":"Orienta início online e etapas presenciais"},
   {"intent":"São Paulo","keyword":"despachante SP","page":"/despachante-sp","reason":"Abrangência e procedimentos paulistas"},

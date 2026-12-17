@@ -2,6 +2,8 @@
 
 O mapa editorial canônico está em [`shared/seo-authority-map.json`](../shared/seo-authority-map.json). Cada intenção possui uma URL principal, evitando publicar páginas concorrentes ou localidades sem atendimento configurado.
 
+A home concentra as intenções institucionais de despachante, despachante de carro e documentação veicular. A página `/despachante-online` concentra as variações online e digital; as páginas regionais existentes permanecem específicas para “perto de mim” e São Paulo.
+
 ## Guardrails
 
 - O conteúdo comercial da home continua sendo renderizado pelo React; a versão 0.20.0 altera apenas metadados no HTML inicial.
