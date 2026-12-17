@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.19.4 — Elegibilidade do recibo de transferência
+
+- Homologação local concluída em MariaDB portátil 12.3.4: Migration 045 importada e reimportada sem duplicação, com invariantes de preço, pedidos, procuradores e tutoriais preservadas.
+- Chromium local validou os três recibos nos fluxos cliente/parceiro em 1440px e 390px; recibo digital é contratável, recibo verde é inelegível e “não sei” encaminha para análise.
+- Evidências em `docs/homologacao/0.19.4/`. Não houve SQL remoto, consulta à Hostinger, deploy ou alteração em `main`/`release/despachante-autos`.
+
 ## 0.19.3 — Gestão de serviços
 
 - Em Serviços e preços, abra Configurar para gerenciar cada serviço. Na transferência, Fluxo operacional permite editar instruções de consulta manual para tarefas futuras. Procurações reúne dados, tutorial e prévia.

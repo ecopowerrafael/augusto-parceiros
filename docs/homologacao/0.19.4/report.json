@@ -1,0 +1,151 @@
+{
+  "apiOutcomes": [
+    {
+      "value": "ATPV_E_DIGITAL",
+      "public": {
+        "status": 200,
+        "viability": "VIABLE",
+        "commercialAvailable": true,
+        "totalCents": 7000
+      },
+      "partner": {
+        "status": 200,
+        "viability": "VIABLE",
+        "commercialAvailable": true,
+        "totalCents": 7000
+      }
+    },
+    {
+      "value": "CRV_PAPER",
+      "public": {
+        "status": 200,
+        "viability": "OUT_OF_CRITERIA",
+        "commercialAvailable": false,
+        "totalCents": null
+      },
+      "partner": {
+        "status": 200,
+        "viability": "OUT_OF_CRITERIA",
+        "commercialAvailable": false,
+        "totalCents": null
+      }
+    },
+    {
+      "value": "UNKNOWN",
+      "public": {
+        "status": 200,
+        "viability": "MANUAL_REVIEW",
+        "commercialAvailable": false,
+        "totalCents": null
+      },
+      "partner": {
+        "status": 200,
+        "viability": "MANUAL_REVIEW",
+        "commercialAvailable": false,
+        "totalCents": null
+      }
+    }
+  ],
+  "browser": [
+    {
+      "mode": "cliente",
+      "width": 1440,
+      "routePath": "/orcamento/transferencia-de-veiculo",
+      "overflow": false,
+      "errors": [],
+      "receiptOptions": [
+        {
+          "value": "ATPV_E_DIGITAL",
+          "selected": "ATPV_E_DIGITAL",
+          "optionPresent": true
+        },
+        {
+          "value": "CRV_PAPER",
+          "selected": "CRV_PAPER",
+          "optionPresent": true
+        },
+        {
+          "value": "UNKNOWN",
+          "selected": "UNKNOWN",
+          "optionPresent": true
+        }
+      ],
+      "serviceId": "43000000-0000-4000-8000-000000000001"
+    },
+    {
+      "mode": "cliente",
+      "width": 390,
+      "routePath": "/orcamento/transferencia-de-veiculo",
+      "overflow": false,
+      "errors": [],
+      "receiptOptions": [
+        {
+          "value": "ATPV_E_DIGITAL",
+          "selected": "ATPV_E_DIGITAL",
+          "optionPresent": true
+        },
+        {
+          "value": "CRV_PAPER",
+          "selected": "CRV_PAPER",
+          "optionPresent": true
+        },
+        {
+          "value": "UNKNOWN",
+          "selected": "UNKNOWN",
+          "optionPresent": true
+        }
+      ],
+      "serviceId": "43000000-0000-4000-8000-000000000001"
+    },
+    {
+      "mode": "parceiro",
+      "width": 1440,
+      "routePath": "/parceiro/servicos/transferencia",
+      "overflow": false,
+      "errors": [],
+      "receiptOptions": [
+        {
+          "value": "ATPV_E_DIGITAL",
+          "selected": "ATPV_E_DIGITAL",
+          "optionPresent": true
+        },
+        {
+          "value": "CRV_PAPER",
+          "selected": "CRV_PAPER",
+          "optionPresent": true
+        },
+        {
+          "value": "UNKNOWN",
+          "selected": "UNKNOWN",
+          "optionPresent": true
+        }
+      ],
+      "serviceId": "43000000-0000-4000-8000-000000000001"
+    },
+    {
+      "mode": "parceiro",
+      "width": 390,
+      "routePath": "/parceiro/servicos/transferencia",
+      "overflow": false,
+      "errors": [],
+      "receiptOptions": [
+        {
+          "value": "ATPV_E_DIGITAL",
+          "selected": "ATPV_E_DIGITAL",
+          "optionPresent": true
+        },
+        {
+          "value": "CRV_PAPER",
+          "selected": "CRV_PAPER",
+          "optionPresent": true
+        },
+        {
+          "value": "UNKNOWN",
+          "selected": "UNKNOWN",
+          "optionPresent": true
+        }
+      ],
+      "serviceId": "43000000-0000-4000-8000-000000000001"
+    }
+  ]
+}

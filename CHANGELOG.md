@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.4 — Elegibilidade do recibo de transferência
+
+- Homologadas localmente a primeira importação e a reimportação idempotente da Migration 045 em MariaDB portátil 12.3.4, preservando preços, pedidos, procuradores e tutoriais.
+- Validada a contratação de recibo digital e o bloqueio de recibo verde/estado desconhecido nos fluxos cliente e parceiro, em desktop e mobile.
+- Corrigida a quebra de texto do checkbox de consulta de débitos em telas estreitas.
+
 ## 0.19.3 — Central de gestão de serviços
 
 - Catálogo com honorários fixos publicados, canais, UFs e ações por serviço. Navegação por área e histórico no editor.
