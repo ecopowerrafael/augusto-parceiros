@@ -87,9 +87,9 @@ export function renderSitemap(brand, publicBaseUrl, allowIndexing, published = [
 export function renderStructuredData(path, brand, publicBaseUrl, description) {
   const origin = canonicalUrl(publicBaseUrl, '/')
   const url = canonicalUrl(publicBaseUrl, path)
-  const organization = { '@type': 'Organization', '@id': `${origin}#organization`, name: brand.siteName, url: origin }
+  const organization = { '@type': 'Organization', '@id': `${origin}#organization`, name: brand.siteName, url: origin, ...(brand.logoPrimary ? { logo: canonicalUrl(publicBaseUrl, brand.logoPrimary) } : {}) }
   const provider = { '@id': organization['@id'] }
-  const graph = [organization, { '@type': 'WebSite', '@id': `${origin}#website`, name: brand.siteName, url: origin, publisher: provider }]
+  const graph = [organization, { '@type': 'WebSite', '@id': `${origin}#website`, name: brand.siteName, url: origin, publisher: provider, potentialAction: { '@type': 'SearchAction', target: `${canonicalUrl(publicBaseUrl, '/guia-veicular')}?q={search_term_string}`, 'query-input': 'required name=search_term_string' } }]
   const label = routes.pages[path]
   if (Object.hasOwn(routes.servicePages, path)) graph.push({ '@type': 'Service', name: label, description, url, provider })
   if (path !== '/') {
@@ -100,5 +100,7 @@ export function renderStructuredData(path, brand, publicBaseUrl, description) {
     items.push({ name: label, item: url })
     graph.push({ '@type': 'BreadcrumbList', itemListElement: items.map((item, index) => ({ '@type': 'ListItem', position: index + 1, ...item })) })
   }
+  const page = resolveSeoPage(path, brand, seoPreset(publicBaseUrl))
+  if (page?.faq?.length) graph.push({ '@type': 'FAQPage', mainEntity: page.faq.map(item => ({ '@type': 'Question', name: item.question, acceptedAnswer: { '@type': 'Answer', text: item.answer } })) })
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
 }

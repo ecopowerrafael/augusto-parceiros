@@ -46,6 +46,34 @@
     "title": "Serviços de documentação veicular em SP | Despachante.Autos",
     "description": "Escolha a regularização que seu veículo precisa e confira quais serviços têm orçamento disponível."
   },
+  "/consultas": {
+    "title": "Consultas veiculares online | Despachante.Autos",
+    "description": "Consulte as opções disponíveis para verificar informações do veículo e entenda quais etapas podem ser realizadas online."
+  },
+  "/parceiros": {
+    "title": "Programa de parceiros para documentação veicular | Despachante.Autos",
+    "description": "Ofereça serviços de documentação e regularização veicular aos seus clientes com acompanhamento digital e regras comerciais claras."
+  },
+  "/parceiros/desmanches": {
+    "title": "Parceria para desmanches e vendedores de motores | Despachante.Autos",
+    "description": "Agregue orientação para cadastro e regularização documental aos clientes de desmanches e vendedores de motores."
+  },
+  "/parceiros/oficinas": {
+    "title": "Parceria para oficinas automotivas | Despachante.Autos",
+    "description": "Ofereça aos clientes da sua oficina uma jornada digital para documentação, cadastro de motor e regularização de modificações."
+  },
+  "/parceiros/comercios": {
+    "title": "Parceria para comércios automotivos | Despachante.Autos",
+    "description": "Apresente serviços de documentação veicular aos clientes do seu comércio sem criar um fluxo paralelo de contratação."
+  },
+  "/parceiros/empreendedores": {
+    "title": "Programa para afiliados e empreendedores | Despachante.Autos",
+    "description": "Compartilhe serviços de documentação veicular com sua rede e acompanhe indicações conforme as regras comerciais vigentes."
+  },
+  "/cadastro-parceiro": {
+    "title": "Cadastro de parceiros | Despachante.Autos",
+    "description": "Conheça o programa comercial e envie seu cadastro para análise administrativa, sem promessa de aprovação automática."
+  },
   "/transferencia-de-veiculo": {
     "title": "Transferência de veículo em São Paulo | Comunicação de venda | Despachante.Autos",
     "description": "Inicie a comunicação de venda do veículo em São Paulo e receba orientação sobre transferência digital, ATPV-e, procuração e documentos necessários.",

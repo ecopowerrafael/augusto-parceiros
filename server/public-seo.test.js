@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { normalizeBrandConfig } from './brand-config.js'
-import { buildSeoAuthorityReport, isAppPage, isIndexable, isSeoPage, renderRobots, renderSitemap, resolveSeoPage } from './public-seo.js'
+import { buildSeoAuthorityReport, isAppPage, isIndexable, isSeoPage, renderRobots, renderSitemap, renderStructuredData, resolveSeoPage } from './public-seo.js'
 
 const { origin } = vi.hoisted(() => ({ origin: 'https://despachante.autos' }))
 vi.mock('./brand-config.js', async (original) => ({
@@ -89,6 +89,13 @@ describe('política de SEO por instalação', () => {
     expect(sitemap).toContain(`<loc>${origin}/transferencia-de-veiculo</loc>`)
     expect(sitemap).not.toContain(`${origin}/cadastro-parceiro`)
     expect(renderSitemap(brand, origin, false)).not.toContain('<loc>')
+  })
+  it('publica SearchAction, logo institucional e FAQ estruturados sem alterar a apresentação da home', () => {
+    const brand = normalizeBrandConfig({ siteName: 'Despachante.Autos', logoPrimary: '/media/brand/logo.png', seo: { pages: { '/despachante-sp': { faq: [{ question: 'Onde?', answer: 'Em São Paulo.' }] } } } })
+    const graph = JSON.parse(renderStructuredData('/despachante-sp', brand, origin, 'Descrição'))['@graph']
+    expect(graph[0].logo).toBe(`${origin}/media/brand/logo.png`)
+    expect(graph[1].potentialAction['@type']).toBe('SearchAction')
+    expect(graph.at(-1)['@type']).toBe('FAQPage')
   })
   it('mantém um mapa editorial único e diagnostica oportunidades sem inventar métricas', () => {
     const report = buildSeoAuthorityReport([
