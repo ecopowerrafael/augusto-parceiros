@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from './database.js'
-import { requireAuth, requireCsrf, requireRole } from './auth.js'
+import { requireAuth, requireCsrf, requireRole, writeAuditWithExecutor } from './auth.js'
 import { assertPrivateStoragePath, ensurePrivateDocumentsStorage, privateDocumentsRoot } from './private-storage.js'
 import { readMetadata } from './marketing-media.js'
 
@@ -37,6 +37,22 @@ async function ensureTutorialStorage() { const root = await ensurePrivateDocumen
 export function createVehicleTransferRouter({ databaseRequired }) {
   const router = express.Router()
   const admin = [databaseRequired, requireAuth, requireRole('ADMINISTRATOR')]
+  const workflow = " FROM operational_workflow_steps WHERE service_code='VEHICLE_TRANSFER' AND is_active=1"
+  router.get('/api/admin/vehicle-transfer/workflow', ...admin, asyncRoute(async (_request, response) => {
+    const [steps] = await getDatabasePool().execute('SELECT step_code, name, description' + workflow + ' ORDER BY sequence_no')
+    response.json({ steps })
+  }))
+  router.put('/api/admin/vehicle-transfer/debt', ...admin, requireCsrf, asyncRoute(async (request, response) => {
+    const instructions = String(request.body?.instructions || '').trim()
+    if (!instructions || instructions.length > 1000) return response.sendStatus(400)
+    await withTransaction(async connection => {
+      const [[step]] = await connection.execute('SELECT id' + workflow + " AND step_code='DEBT_REVIEW' FOR UPDATE")
+      if (!step) fail('DEBT_STEP_NOT_FOUND', 404)
+      await connection.execute('UPDATE operational_workflow_steps SET description=? WHERE id=?', [instructions, step.id])
+      await writeAuditWithExecutor(connection, request.auth.user.id, 'DEBT_INSTRUCTIONS_UPDATED', 'operational_workflow_step', step.id, {})
+    })
+    response.json({ok:true})
+  }))
   const user = [databaseRequired, requireAuth, requireRole('CLIENT', 'PARTNER', 'ADMINISTRATOR')]
   router.get('/api/admin/vehicle-transfer/settings', ...admin, asyncRoute(async (_request, response) => { try { response.json(await readSettings()) } catch (error) { if (tableMissing(error)) return response.status(503).json({ error: 'MIGRATION_044_REQUIRED' }); throw error } }))
   router.put('/api/admin/vehicle-transfer/settings', ...admin, requireCsrf, asyncRoute(async (request, response) => {

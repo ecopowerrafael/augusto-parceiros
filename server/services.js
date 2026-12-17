@@ -233,7 +233,16 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     if (status === 'ACTIVE' || status === 'INACTIVE') { clauses.push('s.is_active = ?'); params.push(status === 'ACTIVE' ? 1 : 0) }
     if (category) { clauses.push('s.category = ?'); params.push(category) }
     const filter = clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''
-    const [items] = await getDatabasePool().execute(`SELECT s.id, s.code, s.name, s.slug, s.category, s.service_type, s.is_active, s.available_to_client, s.available_to_partner, s.availability_mode, s.display_order, s.updated_at, (SELECT COUNT(*) FROM service_versions v WHERE v.service_id = s.id) AS version_count, (SELECT MAX(v.version_number) FROM service_versions v WHERE v.service_id = s.id) AS latest_version, (SELECT v.status FROM service_versions v WHERE v.service_id = s.id ORDER BY v.version_number DESC LIMIT 1) AS latest_version_status FROM services s ${filter} ORDER BY s.display_order, s.name`, params)
+    const [items] = await getDatabasePool().execute(`SELECT s.id, s.code, s.name, s.slug, s.category, s.service_type, s.is_active, s.available_to_client, s.available_to_partner, s.availability_mode, s.display_order, s.updated_at, (SELECT COUNT(*) FROM service_versions v WHERE v.service_id = s.id) AS version_count, (SELECT MAX(v.version_number) FROM service_versions v WHERE v.service_id = s.id) AS latest_version, (SELECT v.status FROM service_versions v WHERE v.service_id = s.id ORDER BY v.version_number DESC LIMIT 1) AS latest_version_status,
+      (SELECT GROUP_CONCAT(uf ORDER BY uf SEPARATOR ', ') FROM service_ufs WHERE service_id=s.id AND is_available=1) AS states,
+      pub.version_number AS published_version,
+      (SELECT SUM(COALESCE(link.amount_override_cents, item.default_amount_cents))
+       FROM service_billing_items link JOIN billing_items item ON item.id=link.billing_item_id
+       WHERE link.service_version_id=pub.id AND item.charge_nature='HONORARY'
+       AND item.status NOT IN ('INACTIVE','ARCHIVED') AND link.include_in_total=1 AND link.billing_mode='REQUIRED') AS fees
+      FROM services s LEFT JOIN service_versions pub ON pub.id=(
+        SELECT v.id FROM service_versions v WHERE v.service_id=s.id AND v.status='PUBLISHED' ORDER BY v.version_number DESC LIMIT 1
+      ) ${filter} ORDER BY s.display_order, s.name`, params)
     response.json({ items })
   })
 
@@ -396,9 +405,27 @@ export function createServiceRouter({ databaseRequired, activeAccount }) {
     response.json({ items: rows.map((row) => { let metadata = {}; try { metadata = typeof row.metadata === 'string' ? JSON.parse(row.metadata) : row.metadata || {} } catch { metadata = {} } return { id: row.id, actorUserId: row.actor_user_id, entityId: row.entity_id, ...metadata, createdAt: row.created_at } }) })
   }))
 
-  router.post('/services/:serviceId/versions', requireCsrf, async (request, response) => {
-    const result = await withTransaction(async (connection) => { const [source] = await connection.execute('SELECT id FROM service_versions WHERE id = ? AND service_id = ?', [request.body.sourceVersionId || '', request.params.serviceId]); return insertVersion(connection, request.params.serviceId, actor(request), source[0]?.id || null) }); await writeAudit(actor(request), 'SERVICE_VERSION_CREATED', 'service', request.params.serviceId, { versionId: result }); response.status(201).json({ versionId: result })
-  })
+  router.post('/services/:serviceId/versions', requireCsrf, asyncRoute(async (request, response) => {
+    const result = await withTransaction(async connection => {
+      const serviceId = request.params.serviceId
+      const sourceId = request.body.sourceVersionId || null
+      const [[service]] = await connection.execute('SELECT id FROM services WHERE id=? FOR UPDATE', [serviceId])
+      if (!service) return null
+      if (sourceId) {
+        const [[source]] = await connection.execute('SELECT id FROM service_versions WHERE id=? AND service_id=? FOR UPDATE', [sourceId, serviceId])
+        if (!source) return null
+      }
+      const versionId = await insertVersion(connection, serviceId, actor(request), sourceId)
+      if (sourceId) {
+        await cloneVersion(connection, sourceId, versionId)
+        await assertClonedVersionIntegrity(connection, sourceId, versionId)
+      }
+      await writeAuditWithExecutor(connection, actor(request), 'SERVICE_VERSION_CREATED', 'service', serviceId, {versionId, sourceId})
+      return versionId
+    })
+    if (!result) return response.status(404).json({error:'SERVICE_VERSION_NOT_FOUND'})
+    response.status(201).json({ versionId: result })
+  }))
   router.patch('/service-versions/:versionId/status', requireCsrf, asyncRoute(async (request, response) => {
     request.publicationVersionId = request.params.versionId
     request.publicationStage = 'validate_input'

@@ -45,7 +45,7 @@
     "/transferencia-de-veiculo": "VEHICLE_TRANSFER"
   },
   "applicationPages": [
-    "/admin/conteudo-seo",
+    "/admin/conteudo-seo", "/admin/usuarios", "/admin/servicos/transferencia/configuracoes",
     "/login", "/cadastro-cliente", "/cadastro-representante", "/seja-representante", "/seja-representante/cadastro", "/aguardando-aprovacao", "/acesso-nao-autorizado", "/area-do-parceiro",
     "/termos-de-uso", "/politica-de-privacidade", "/recuperar-senha", "/redefinir-senha",
     "/orcamento/cadastro-de-motor", "/orcamento/suspensao", "/orcamento/outras-modificacoes", "/orcamento/transferencia-de-veiculo",

@@ -46,7 +46,7 @@ describe('política de SEO por instalação', () => {
     expect(social).not.toMatch(/Allow: \/(?:admin|api|cliente|representante)/)
     expect(defaults).toBe('User-agent: *\nDisallow: /')
   })
-  it('valida o JSON, restringe rotas e respeita a chave global', () => {
+  it('valida o JSON, restringe rotas e respeita a chave global', async () => {
     const brand = normalizeBrandConfig({ seo: { pages: {
       '/': { title: '  Título publicado  ', indexable: true, h1: 'Conflito', subtitle: 'Conflito', body: 'Conflito', faq: [{ question: 'Q?', answer: 'R.' }] },
       '/guia/baixa-de-gravame': { indexable: true, faq: [{ question: 'Q?', answer: 'R.' }, { question: 'Incompleta' }] },
@@ -72,6 +72,13 @@ describe('política de SEO por instalação', () => {
     expect(resolveSeoPage('/transferencia-de-veiculo', brand, 'despachante')?.h1).toContain('Transferência de veículo')
     expect(isAppPage('/orcamento/transferencia-de-veiculo')).toBe(true)
     expect(isAppPage('/admin/servicos/transferencia')).toBe(true)
+    const dashboard = await fs.readFile(path.resolve('src/auth/AuthPages.tsx'), 'utf8')
+    const pages = new Set([...dashboard.matchAll(/path === '(\/admin\/[^']+)'/g)].map(match => match[1]))
+    expect(pages.has('/admin/servicos/transferencia/configuracoes')).toBe(true)
+    for (const page of pages) {
+      expect(isAppPage(page), page).toBe(true)
+      expect(isIndexable(page, brand, 'despachante', true), page).toBe(false)
+    }
   })
   it('inclui páginas públicas sem override explícito quando a instalação permite indexação', () => {
     const brand = normalizeBrandConfig()
@@ -179,7 +186,7 @@ describe('SEO no servidor HTTP com o build de produção', () => {
     expect(sitemap).not.toContain('/servicos')
     expect(await (await crawler('/robots.txt')).text()).toContain('Sitemap: https://despachante.autos/sitemap.xml')
     await expect(fs.access(path.resolve('dist/sitemap.xml'))).rejects.toMatchObject({ code: 'ENOENT' })
-    for (const [path, status] of [['/perdido', 404], ['/admin/perdido', 404], ['/cliente/pedido/PRIVADO', 200], ['/pagamento/TOKEN', 200]]) {
+    for (const [path, status] of [['/perdido', 404], ['/admin/perdido', 404], ['/admin/servicos/transferencia/configuracoes',200], ['/admin/usuarios',200], ['/admin/servicos-e-precos',200], ['/admin/servicos-e-precos/transferencia',200], ['/cliente/pedido/PRIVADO', 200], ['/pagamento/TOKEN', 200]]) {
       const response = await crawler(path)
       expect(response.status).toBe(status)
       expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow')

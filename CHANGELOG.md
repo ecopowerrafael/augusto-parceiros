@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.3 — Central de gestão de serviços
+
+- Catálogo com honorários fixos publicados, canais, UFs e ações por serviço. Navegação por área e histórico no editor.
+- Rotas privadas de usuários e configurações de transferência reconhecidas no acesso direto.
+- Configuração da consulta manual, prévia da procuração e edição conjunta de título, descrição e ordem dos prints.
+- Rascunhos com origem copiam e validam os componentes na mesma transação.
+
 ## 0.19.2 — Transferência condicional e procuração eletrônica
 
 - Corrigida a exigência de `SALE_DOCUMENT`: ATPV-e/recibo só é solicitado quando o cliente informa que já possui o documento; quando a emissão é necessária, uma tarefa operacional idempotente é criada para a equipe.

@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.19.3 — Gestão de serviços
+
+- Em Serviços e preços, abra Configurar para gerenciar cada serviço. Na transferência, Fluxo operacional permite editar instruções de consulta manual para tarefas futuras. Procurações reúne dados, tutorial e prévia.
+- A rota direta /admin/servicos/transferencia/configuracoes permanece administrativa e fora da indexação. A Migration 044 foi validada pelo proprietário na instalação Despachante.Autos. Sem nova migration.
+- Evidências locais em docs/homologacao/0.19.3. Banco descartável com dados de teste, sem validação em produção.
+
 ## 0.19.2 — Transferência condicional e procuração eletrônica
 
 - Branch: `fix/0-19-2-transfer-seo`, baseada em `8e819768087f310ea8e86a3613687bd0da13531c`; `main` e `release/despachante-autos` permanecem inalteradas.
