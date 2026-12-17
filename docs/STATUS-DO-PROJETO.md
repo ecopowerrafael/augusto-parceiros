@@ -5,7 +5,8 @@
 - Branch: `feature/0-20-0-seo-authority`, baseada em `release/despachante-autos` no SHA local `c9f23adc87db3ed809e78c8ef293148a11a83be4`.
 - Mapa editorial versionado em `shared/seo-authority-map.json`, sem criação de páginas municipais fictícias ou alteração de slugs.
 - `/api/admin/seo-authority` calcula o diagnóstico por dados reais do acervo e permanece restrito a administradores ativos; Search Console é apenas preparado, sem métricas simuladas.
-- Validações locais: testes SEO/knowledge, typecheck e lint aprovados. Build e homologação visual final ainda pendentes nesta branch.
+- Validações locais: 11 testes SEO/knowledge, branding guard, typecheck e lint aprovados. Chromium local validou HTML inicial, H1 dentro do root, canonical, noindex e ausência de overflow em 1440px e 390px para home, páginas regionais e guias.
+- `npx vite build --minify false` foi aprovado. O `npm run build` padrão excedeu a memória disponível ao empacotar o chunk OpenCV; não houve erro de TypeScript ou Vite.
 - Nenhum SQL remoto, deploy, consulta à Hostinger ou alteração em `main`/`release/despachante-autos` foi executado.
 
 ## 0.19.4 — Elegibilidade do recibo de transferência
