@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.20.0 — SEO estratégico e autoridade editorial
+
+- Branch: `feature/0-20-0-seo-authority`, baseada em `release/despachante-autos` no SHA local `c9f23adc87db3ed809e78c8ef293148a11a83be4`.
+- Mapa editorial versionado em `shared/seo-authority-map.json`, sem criação de páginas municipais fictícias ou alteração de slugs.
+- `/api/admin/seo-authority` calcula o diagnóstico por dados reais do acervo e permanece restrito a administradores ativos; Search Console é apenas preparado, sem métricas simuladas.
+- Validações locais: testes SEO/knowledge, typecheck e lint aprovados. Build e homologação visual final ainda pendentes nesta branch.
+- Nenhum SQL remoto, deploy, consulta à Hostinger ou alteração em `main`/`release/despachante-autos` foi executado.
+
 ## 0.19.4 — Elegibilidade do recibo de transferência
 
 - Homologação local concluída em MariaDB portátil 12.3.4: Migration 045 importada e reimportada sem duplicação, com invariantes de preço, pedidos, procuradores e tutoriais preservadas.

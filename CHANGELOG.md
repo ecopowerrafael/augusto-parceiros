@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.0 — SEO estratégico e autoridade editorial
+
+- Adicionado mapa editorial por intenção de pesquisa, com página principal definida para despachante, documentação e regularização veicular, evitando concorrência entre URLs existentes.
+- A central `Conteúdo e SEO` passou a exibir oportunidades reais do acervo: metadados ausentes ou duplicados, artigos sem referências, links relacionados quebrados e status da futura integração com Search Console sem métricas inventadas.
+- Reforçada a trilha server-side de SEO com metadados estratégicos da home e breadcrumbs corretos para a central `/guia-veicular`.
+- Preservados slugs públicos, conteúdo comercial da home, noindex de áreas privadas, sitemap condicionado a `ALLOW_INDEXING` e identidade multimarca.
+
 ## 0.19.4 — Elegibilidade do recibo de transferência
 
 - Homologadas localmente a primeira importação e a reimportação idempotente da Migration 045 em MariaDB portátil 12.3.4, preservando preços, pedidos, procuradores e tutoriais.

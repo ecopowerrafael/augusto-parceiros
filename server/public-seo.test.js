@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { normalizeBrandConfig } from './brand-config.js'
-import { isAppPage, isIndexable, isSeoPage, renderRobots, renderSitemap, resolveSeoPage } from './public-seo.js'
+import { buildSeoAuthorityReport, isAppPage, isIndexable, isSeoPage, renderRobots, renderSitemap, resolveSeoPage } from './public-seo.js'
 
 const { origin } = vi.hoisted(() => ({ origin: 'https://despachante.autos' }))
 vi.mock('./brand-config.js', async (original) => ({
@@ -89,6 +89,19 @@ describe('política de SEO por instalação', () => {
     expect(sitemap).toContain(`<loc>${origin}/transferencia-de-veiculo</loc>`)
     expect(sitemap).not.toContain(`${origin}/cadastro-parceiro`)
     expect(renderSitemap(brand, origin, false)).not.toContain('<loc>')
+  })
+  it('mantém um mapa editorial único e diagnostica oportunidades sem inventar métricas', () => {
+    const report = buildSeoAuthorityReport([
+      { id: 'a', kind: 'article', category: 'motor', slug: 'um', title: 'Um', seoTitle: '', description: '', sources: '', related: 'inexistente', indexable: true, operation: 'publish' },
+      { id: 'b', kind: 'article', category: 'motor', slug: 'dois', title: 'Dois', seoTitle: 'Mesmo', description: 'Mesma', sources: 'Detran | https://www.detran.sp.gov.br/', related: '', indexable: true, operation: 'publish' },
+      { id: 'c', kind: 'article', category: 'motor', slug: 'tres', title: 'Três', seoTitle: 'Mesmo', description: 'Mesma', sources: 'Detran | https://www.detran.sp.gov.br/', related: '', indexable: true, operation: 'publish' },
+    ])
+    expect(report.routes.find(item => item.page === '/')?.keyword).toBe('despachante')
+    expect(report.missingMetadata).toHaveLength(1)
+    expect(report.missingSources).toHaveLength(1)
+    expect(report.brokenRelated).toEqual([{ id: 'a', slug: 'inexistente' }])
+    expect(report.duplicatedMetadataIds).toEqual(expect.arrayContaining(['b', 'c']))
+    expect(report.searchConsole.configured).toBe(false)
   })
   it('entrega o SPA nas áreas autenticadas de mídias, divulgação e notificações', () => {
     for (const path of ['/admin/midias-divulgacao', '/parceiro/midias-divulgacao', '/representante/divulgacao', '/admin/notificacoes']) expect(isAppPage(path)).toBe(true)

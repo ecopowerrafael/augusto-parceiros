@@ -12,6 +12,7 @@ type Entry = {
 const empty:Entry={revision:0,kind:'article',operation:'draft',slug:'',category:'',title:'',scope:'SP',service:'CATALOG',indexable:true,
   answer:'',body:'',requirements:'',documents:'',steps:'',blocks:'',faq:'',sources:'',related:'',author:'',reviewer:'',seoTitle:'',description:'',canonical:'',image:''}
 type Catalog={entries:Entry[];live:{id:string;path:string}[]}
+type AuthorityReport={publishedCount:number;routes:Array<{intent:string;keyword:string;page:string;reason:string;knownRoute:boolean;hasEditorial:boolean}>;missingMetadata:Array<{path:string;title:string}>;duplicatedMetadataIds:string[];missingSources:Array<{path:string;title:string}>;brokenRelated:Array<{id:string;slug:string}>;searchConsole:{configured:boolean;note:string}}
 const endpoint='/api/admin/knowledge'
 const labels:Record<string,string>={draft:'Rascunho',review:'Revisado',publish:'Publicado',withdraw:'Retirado'}
 const seoSuggestion=(item:Entry)=>({seoTitle:(item.title?`${item.title} | Guia veicular`:'').slice(0,60),description:(item.answer||item.body||'').replace(/\s+/g,' ').trim().slice(0,157).replace(/[.,;:!?\s]+$/,'')+' Saiba quais documentos, etapas e cuidados considerar.'})
@@ -24,7 +25,9 @@ export function KnowledgeAdmin(){
   const [preview,setPreview]=useState('')
   const [mobile,setMobile]=useState(false)
   const [history,setHistory]=useState<Entry[]>([])
+  const [authority,setAuthority]=useState<AuthorityReport|null>(null)
   useEffect(()=>{void api<Catalog>(endpoint).then(setCatalog).catch(()=>setMessage('Não foi possível carregar o acervo. Confira a instalação da versão 042.'))},[])
+  useEffect(()=>{void api<AuthorityReport>('/api/admin/seo-authority').then(setAuthority).catch(()=>undefined)},[])
   const open=(item:Entry|null)=>{setEntry(item);setPreview('');setHistory([]);setMessage('')}
   const change=(patch:Partial<Entry>)=>{if(entry)setEntry({...entry,...patch});setPreview('');setMessage('')}
   const suggestSeo=()=>{if(!entry)return;const suggestion=seoSuggestion(entry);change({seoTitle:entry.seoTitle.trim()?entry.seoTitle:suggestion.seoTitle,description:entry.description.trim()?entry.description:suggestion.description});setMessage('Sugestões aplicadas somente aos campos de SEO vazios. Revise antes de salvar.')}
@@ -55,6 +58,7 @@ export function KnowledgeAdmin(){
       <input aria-label="Filtrar acervo" placeholder="Buscar no acervo" value={query} onChange={e=>setQuery(e.target.value)}/>
       <button onClick={()=>open({...empty,kind:'category'})}>Nova categoria</button><button onClick={()=>open(empty)}>Novo artigo</button></>}</div>
     {message&&<p role="status">{message}</p>}
+    {!entry&&authority&&<section className="knowledge-authority"><div><strong>Oportunidades estratégicas</strong><small>{authority.publishedCount} conteúdos avaliados · Search Console ainda não conectado</small></div><div className="knowledge-authority-grid"><span><b>{authority.missingMetadata.length}</b> sem SEO completo</span><span><b>{authority.duplicatedMetadataIds.length}</b> com metadados duplicados</span><span><b>{authority.missingSources.length}</b> sem referência oficial</span><span><b>{authority.brokenRelated.length}</b> links relacionados quebrados</span></div><details><summary>Mapa editorial por intenção</summary><div className="knowledge-authority-map">{authority.routes.map(route=><div key={route.keyword}><strong>{route.keyword}</strong><span>{route.page}</span><small>{route.reason}</small></div>)}</div></details></section>}
     {!entry?catalog.entries.filter(v=>(v.title+' '+v.category).toLowerCase().includes(query.toLowerCase())).map(v=>
       <button className="krow" key={v.id} onClick={()=>open(v)}>
         <strong>{v.title}</strong><span>{v.kind==='article'?v.category:'Categoria'} · {labels[v.operation]}{v.operation!=='publish'&&catalog.live.some(p=>p.id===v.id)?' · versão anterior no ar':''}</span>

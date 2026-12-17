@@ -1,6 +1,7 @@
 import { URL } from 'node:url'
 import routes from '../shared/seo-routes.json' with { type: 'json' }
 import despachanteEditorial from '../shared/seo-editorial-despachante.json' with { type: 'json' }
+import authorityMap from '../shared/seo-authority-map.json' with { type: 'json' }
 
 const exactAppPaths = new Set(routes.applicationPages)
 const parameterizedAppPaths = routes.parameterizedPages.map((pattern) => new RegExp(pattern))
@@ -9,6 +10,27 @@ export const isAppPage = (path) => exactAppPaths.has(path) || parameterizedAppPa
 export function seoPreset(publicBaseUrl) {
   const hostname = new URL(publicBaseUrl).hostname
   return ['despachante.autos', 'www.despachante.autos'].includes(hostname) ? 'despachante' : 'default'
+}
+
+export const seoAuthorityMap = authorityMap
+
+export function buildSeoAuthorityReport(entries = []) {
+  const editorialPages = new Set(Object.keys(despachanteEditorial))
+  const routeMap = authorityMap.map(item => ({ ...item, knownRoute: Object.hasOwn(routes.pages, item.page), hasEditorial: editorialPages.has(item.page) }))
+  const published = entries.filter(entry => entry.indexable !== false && entry.operation !== 'withdraw')
+  const missingMetadata = published.filter(entry => !String(entry.seoTitle || '').trim() || !String(entry.description || '').trim()).map(entry => ({ id: entry.id, path: `/guia-veicular/${entry.kind === 'article' ? `${entry.category}/` : ''}${entry.slug}`, title: entry.title }))
+  const titles = new Map(), descriptions = new Map()
+  for (const entry of published) {
+    for (const [value, target] of [[entry.seoTitle, titles], [entry.description, descriptions]]) {
+      const normalized = String(value || '').trim().toLocaleLowerCase('pt-BR')
+      if (normalized) target.set(normalized, [...(target.get(normalized) || []), entry.id])
+    }
+  }
+  const duplicated = [...new Set([...titles.values(), ...descriptions.values()].filter(ids => ids.length > 1).flat())]
+  const missingSources = published.filter(entry => entry.kind === 'article' && !String(entry.sources || '').trim()).map(entry => ({ id: entry.id, path: `/guia-veicular/${entry.category}/${entry.slug}`, title: entry.title }))
+  const knownPaths = new Set(published.map(entry => `/guia-veicular/${entry.kind === 'article' ? `${entry.category}/` : ''}${entry.slug}`))
+  const brokenRelated = published.flatMap(entry => String(entry.related || '').split(/\r?\n/).map(value => value.trim()).filter(Boolean).filter(slug => !knownPaths.has(`/guia-veicular/${entry.category ? `${entry.category}/` : ''}${slug}`)).map(slug => ({ id: entry.id, slug })))
+  return { routes: routeMap, publishedCount: published.length, missingMetadata, duplicatedMetadataIds: duplicated, missingSources, brokenRelated, searchConsole: { configured: false, provider: 'Google Search Console', note: 'Integração futura; nenhuma métrica foi inventada.' } }
 }
 
 export function isSeoPage(path, preset) {
@@ -72,7 +94,7 @@ export function renderStructuredData(path, brand, publicBaseUrl, description) {
   if (Object.hasOwn(routes.servicePages, path)) graph.push({ '@type': 'Service', name: label, description, url, provider })
   if (path !== '/') {
     const items = [{ name: 'Início', item: origin }]
-    if (path.startsWith('/guia/') || routes.landingPages.includes(path)) items.push({ name: 'Guias e informações', item: canonicalUrl(publicBaseUrl, '/guias') })
+    if (path.startsWith('/guia-veicular/') || routes.landingPages.includes(path) || path === '/guias') items.push({ name: 'Guias e informações', item: canonicalUrl(publicBaseUrl, '/guias') })
     else if (Object.hasOwn(routes.servicePages, path)) items.push({ name: 'Serviços', item: canonicalUrl(publicBaseUrl, '/servicos') })
     if (path.startsWith('/parceiros/')) items.push({ name: 'Programa de parceiros', item: canonicalUrl(publicBaseUrl, '/parceiros') })
     items.push({ name: label, item: url })

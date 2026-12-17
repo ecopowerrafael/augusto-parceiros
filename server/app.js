@@ -41,7 +41,7 @@ import { createMarketingMediaRouter } from './marketing-media.js'
 import { createUserManagementRouter } from './user-management.js'
 import { createVehicleTransferRouter } from './vehicle-transfer.js'
 import { buildPublicManifest, inspectPublicBrandImage } from './public-manifest.js'
-import { canonicalUrl, escapeHtml, isAppPage, isIndexable, renderRobots, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
+import { buildSeoAuthorityReport, canonicalUrl, escapeHtml, isAppPage, isIndexable, renderRobots, renderSitemap, renderStructuredData, resolveSeoPage, seoPreset } from './public-seo.js'
 import seoRoutes from '../shared/seo-routes.json' with { type: 'json' }
 import {
   assertSameOrigin,
@@ -129,6 +129,10 @@ app.get('/api/legal/:kind', asyncRoute(async (request, response) => {
   return response.json({ title: document.title, version: document.version, content: legalDocumentText(document) })
 }))
 app.get('/api/robots-diagnostic', requireRole('ADMINISTRATOR'), (_request, response) => response.json({ indexingAllowed: config.allowIndexing }))
+app.get('/api/admin/seo-authority', databaseRequired, requireRole('ADMINISTRATOR'), activeAccount, asyncRoute(async (_request, response) => {
+  response.set('Cache-Control', 'private, no-store')
+  response.json(buildSeoAuthorityReport(await library(undefined, true)))
+}))
 
 app.get('/robots.txt', (_request, response) => {
   response.set('Cache-Control', 'no-cache').type('text/plain').send(renderRobots(config.publicBaseUrl, config.allowIndexing))

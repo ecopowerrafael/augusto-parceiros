@@ -1,0 +1,21 @@
+[
+  {"intent":"Despachante geral","keyword":"despachante","page":"/","reason":"Página institucional e comercial principal"},
+  {"intent":"Despachante de carro","keyword":"despachante de carro","page":"/","reason":"Variação comercial da página principal"},
+  {"intent":"Serviço online","keyword":"despachante online","page":"/despachante-online","reason":"Explica atendimento digital e conversão"},
+  {"intent":"Atendimento local","keyword":"despachante perto de mim","page":"/despachante-perto-de-mim","reason":"Orienta início online e etapas presenciais"},
+  {"intent":"São Paulo","keyword":"despachante SP","page":"/despachante-sp","reason":"Abrangência e procedimentos paulistas"},
+  {"intent":"Catálogo","keyword":"serviços de despachante","page":"/servicos","reason":"Entrada comercial para serviços publicados"},
+  {"intent":"Cadastro de motor","keyword":"cadastro de motor","page":"/cadastro-de-motor","reason":"Serviço e guia principal do tema"},
+  {"intent":"Motor sem nota","keyword":"cadastro de motor sem nota fiscal","page":"/cadastro-de-motor-sem-nota-fiscal","reason":"Página específica sem competir com cadastro geral"},
+  {"intent":"Suspensão rebaixada","keyword":"regularizar carro rebaixado","page":"/suspensao-rebaixada","reason":"Serviço comercial e orientação correspondente"},
+  {"intent":"Suspensão elevada","keyword":"regularizar suspensão elevada","page":"/suspensao-elevada","reason":"Serviço comercial e orientação correspondente"},
+  {"intent":"Modificações","keyword":"legalização de modificações veiculares","page":"/modificacoes-veiculares","reason":"Entrada ampla para alterações veiculares"},
+  {"intent":"Rodas e pneus","keyword":"regularização de rodas e pneus","page":"/rodas-e-pneus","reason":"Intenção específica de modificação"},
+  {"intent":"Transferência","keyword":"transferência de veículo","page":"/transferencia-de-veiculo","reason":"Serviço inicial de comunicação de venda"},
+  {"intent":"Transferência sem recibo","keyword":"transferência de veículo sem recibo","page":"/guia/transferencia-sem-recibo","reason":"Guia informativo, sem duplicar o serviço"},
+  {"intent":"Baixa definitiva","keyword":"baixa definitiva de veículo","page":"/guia/baixa-definitiva","reason":"Guia informativo com CTA contextual"},
+  {"intent":"Veículo de leilão","keyword":"regularização de veículo de leilão","page":"/guia/veiculo-de-leilao","reason":"Guia informativo com requisitos e limites"},
+  {"intent":"Baixa de gravame","keyword":"baixa de gravame","page":"/guia/baixa-de-gravame","reason":"Guia informativo específico"},
+  {"intent":"Conhecimento","keyword":"documentação veicular","page":"/guias","reason":"Hub editorial e navegação por categorias"},
+  {"intent":"Perguntas frequentes","keyword":"dúvidas sobre documentação veicular","page":"/perguntas-frequentes","reason":"Respostas consolidadas e links para guias"}
+]
