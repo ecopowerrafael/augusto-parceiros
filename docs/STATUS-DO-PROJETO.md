@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.20.6 — Quinto e último lote editorial
+
+- Base: `4c3873642bd3a2bcf77008b5112823a9702affa4`; promoção exclusiva prevista para `release/despachante-autos`.
+- O acervo passa a 130 artigos e pelo menos 650 perguntas/respostas, com 20 novas pautas de despachante, vistorias e documentação especial.
+- Os registros entram publicados diretamente, com SEO individual, data editorial, escopo, referências oficiais, FAQs, links relacionados e CTA contextualizado.
+- A auditoria consolidada verifica títulos, descrições, slugs únicos, referências, HTML inicial, canonical, sitemap e exclusão de rascunhos/áreas privadas; não são inferidas métricas de posicionamento.
+- Nenhuma migration, SQL remoto, alteração financeira ou mudança em `main`/Doc Motor foi realizada.
+
 ## 0.20.5 — Quarto lote: licenciamento e restrições
 
 - Base: `8d4048712782916ecab98e0c4829ebeca24607b8`; promoção exclusiva prevista para `release/despachante-autos`.

@@ -7,6 +7,7 @@ import motorExpansion from './initial-motor-expansion.json' with { type: 'json' 
 import transferExpansion from './initial-transfer-expansion.json' with { type: 'json' }
 import modificationsExpansion from './initial-modifications-expansion.json' with { type: 'json' }
 import licensingExpansion from './initial-licensing-expansion.json' with { type: 'json' }
+import dispatcherExpansion from './initial-dispatcher-expansion.json' with { type: 'json' }
 
 const slug = z.string().max(96).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 const field = z.string().trim().max(4000).default('')
@@ -50,7 +51,8 @@ const expansion=Object.fromEntries(motorExpansion.slice(0,20).map((value,index)=
 const transfer=Object.fromEntries(transferExpansion.map((value,index)=>[`transfer-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
 const modifications=Object.fromEntries(modificationsExpansion.map((value,index)=>[`modifications-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
 const licensing=Object.fromEntries(licensingExpansion.map((value,index)=>[`licensing-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
-const base = Object.entries({...initial,...expansion,...transfer,...modifications,...licensing}).map(([id,value])=>({id,revision:0,operation:'publish',...applySeoDefaults(schema.parse(value))}))
+const dispatcher=Object.fromEntries(dispatcherExpansion.map((value,index)=>[`dispatcher-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
+const base = Object.entries({...initial,...expansion,...transfer,...modifications,...licensing,...dispatcher}).map(([id,value])=>({id,revision:0,operation:'publish',...applySeoDefaults(schema.parse(value))}))
 const publicBase = base.filter(item=>item.operation==='publish')
 const parse = row=>({...applySeoDefaults(schema.parse(JSON.parse(row.body))),id:row.entry_id,revision:row.revision,operation:row.operation,date:row.recorded_at})
 export async function library(db=getDatabasePool(), admin=false) {

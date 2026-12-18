@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.6 — Quinto e último lote: despachante, vistorias e documentação especial
+
+- Publicados diretamente 20 novos artigos e 100 perguntas/respostas sobre serviços de despachante, vistorias e situações documentais especiais.
+- O acervo consolidado passa a 130 artigos e pelo menos 650 perguntas/respostas, com auditoria de slugs, SEO, referências oficiais, links internos e CTAs existentes.
+- O conteúdo diferencia orientação informativa de contratação, não inventa valores, prazos ou credenciais e preserva a home como página comercial principal.
+- Sitemap, canonical, HTML indexável, metadados e `lastmod` continuam derivados exclusivamente do acervo publicado e indexável.
+- Nenhuma migration ou SQL remoto foi criado ou executado.
+
 ## 0.20.5 — Quarto lote: licenciamento e restrições
 
 - Publicados diretamente 20 novos artigos e 100 perguntas/respostas sobre licenciamento, débitos, bloqueios, sinistros, pátio e gravames.
