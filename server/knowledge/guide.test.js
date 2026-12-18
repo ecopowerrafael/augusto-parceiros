@@ -8,14 +8,15 @@ const brand={siteName:'Marca local',colors:{primary:'#192233'}}
 describe('guia veicular',()=>{
   it('separa a pauta editorial das categorias públicas e valida perguntas e fontes',async()=>{
     const catalog=await library(null,true),live=await library(null)
-    expect(live).toHaveLength(102)
-    expect(catalog.filter(v=>v.kind==='article')).toHaveLength(90)
-    expect(new Set(catalog.map(entryPath)).size).toBe(102)
+    expect(live).toHaveLength(122)
+    expect(catalog.filter(v=>v.kind==='article')).toHaveLength(110)
+    expect(new Set(catalog.map(entryPath)).size).toBe(122)
     expect(live.some(v=>v.slug==='carro-com-motor-trocado-nao-regularizado-o-que-fazer')).toBe(true)
     expect(live.some(v=>v.slug==='como-fazer-a-comunicacao-de-venda-de-um-veiculo-pela-internet')).toBe(true)
     expect(live.some(v=>v.slug==='como-legalizar-um-carro-com-suspensao-a-ar-no-detran-sp')).toBe(true)
+    expect(live.some(v=>v.slug==='como-regularizar-o-licenciamento-atrasado-de-um-veiculo')).toBe(true)
     for(const item of catalog){
-      expect(sources(item).every(v=>new URL(v.url).hostname.endsWith('.gov.br'))).toBe(true)
+      expect(sources(item).every(v=>new URL(v.url).hostname.endsWith('.gov.br')||new URL(v.url).hostname.endsWith('.jus.br'))).toBe(true)
       if(item.kind==='article'){
         expect(questions(item)).toHaveLength(5)
         if(item.id.startsWith('motor-expansion-')||item.id.startsWith('transfer-expansion-')){
@@ -28,11 +29,15 @@ describe('guia veicular',()=>{
         expect(live).toContainEqual(item)
       }
     }
-    expect(sitemapEntries(live).filter(item=>item.path.startsWith('/guia-veicular/transferencia/')).length).toBe(23)
+    expect(sitemapEntries(live).filter(item=>item.path.startsWith('/guia-veicular/transferencia/')).length).toBe(26)
     const suspensionArticle=live.find(v=>v.slug==='como-legalizar-um-carro-com-suspensao-a-ar-no-detran-sp')
     const rendered=renderGuide({entries:live,path:entryPath(suspensionArticle),brand,base,cta:{label:'Suspensão',service:true}})
     expect(rendered.html).toContain('/suspensao-rebaixada')
     expect(rendered.html).toContain('/orcamento/suspensao')
+    const licensingArticle=live.find(v=>v.slug==='como-regularizar-o-licenciamento-atrasado-de-um-veiculo')
+    const licensingRendered=renderGuide({entries:live,path:entryPath(licensingArticle),brand,base,cta:{label:'Consultas',service:true}})
+    expect(licensingRendered.html).toContain('/consultas')
+    expect(licensingRendered.html).toContain('/despachante-sp')
   })
   it('respeita indexação, canonical, instalação, rastreadores e conteúdo fora do índice',async()=>{
     const entries=await library(null)

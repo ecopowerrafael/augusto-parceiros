@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.5 — Quarto lote: licenciamento e restrições
+
+- Publicados diretamente 20 novos artigos e 100 perguntas/respostas sobre licenciamento, débitos, bloqueios, sinistros, pátio e gravames.
+- O conteúdo diferencia responsabilidades de Detran, Fazenda/PGE, órgão autuador, instituição financeira e Judiciário, sem prometer baixa ou liberação automática.
+- Consultas manuais continuam sendo apresentadas como orientação operacional quando aplicável; nenhuma API de débitos foi anunciada ou criada.
+- Sitemap, canonical, HTML indexável, metadados e `lastmod` continuam derivados do acervo publicado.
+- Nenhuma migration ou SQL remoto foi criado ou executado.
+
 ## 0.20.4 — Terceiro lote: suspensão e modificações
 
 - Publicados diretamente 20 novos artigos e 100 perguntas/respostas sobre suspensão, modificações, personalização e documentação veicular.

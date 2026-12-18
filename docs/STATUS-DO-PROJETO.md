@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.20.5 — Quarto lote: licenciamento e restrições
+
+- Base: `8d4048712782916ecab98e0c4829ebeca24607b8`; promoção exclusiva prevista para `release/despachante-autos`.
+- O acervo passa a 110 artigos e pelo menos 550 perguntas/respostas, com 20 novas pautas de licenciamento, débitos, bloqueios e restrições.
+- Os registros entram publicados diretamente, com SEO, data editorial, escopo, referências oficiais, FAQs, links relacionados e CTA contextualizado.
+- O texto não fixa valores, prazos, prescrição, descontos ou liberação; direciona cada pendência ao órgão responsável e preserva a consulta manual.
+- Nenhuma migration, SQL remoto, alteração financeira ou mudança em `main`/Doc Motor foi realizada.
+
 ## 0.20.4 — Terceiro lote: suspensão e modificações
 
 - Base: `92cedd75104d4fca2859381d367067cdd58a805b`; promoção exclusiva prevista para `release/despachante-autos`.
