@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.1 — Publicação direta do acervo editorial
+
+- Os 30 artigos e 150 perguntas/respostas do acervo inicial passam a ser publicados diretamente, sem etapa editorial intermediária.
+- Títulos SEO e meta descriptions continuam sendo preenchidos automaticamente apenas quando ausentes, preservando personalizações.
+- O sitemap passa a ser recalculado sem cache persistente e inclui `lastmod` somente quando existe data real no registro publicado.
+- Nenhuma migration foi criada ou executada.
+
 ## 0.20.0 — SEO estratégico e autoridade editorial
 
 - Adicionado mapa editorial por intenção de pesquisa, com página principal definida para despachante, documentação e regularização veicular, evitando concorrência entre URLs existentes.

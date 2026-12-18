@@ -78,10 +78,11 @@ export function renderRobots(publicBaseUrl, allowIndexing) {
 
 export function renderSitemap(brand, publicBaseUrl, allowIndexing, published = []) {
   const preset = seoPreset(publicBaseUrl)
-  const urls = Object.keys(routes.pages).filter((path) => isIndexable(path, brand, preset, allowIndexing))
-  if (allowIndexing && preset === 'despachante') urls.push(...published)
+  const urls = Object.keys(routes.pages).filter((path) => isIndexable(path, brand, preset, allowIndexing)).map(path => ({ path }))
+  if (allowIndexing && preset === 'despachante') urls.push(...published.map(item => typeof item === 'string' ? { path: item } : item))
+  const unique = [...new Map(urls.map(item => [item.path, item])).values()]
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    urls.map((path) => `  <url><loc>${escapeHtml(canonicalUrl(publicBaseUrl, path))}</loc></url>\n`).join('') + '</urlset>'
+    unique.map((item) => `  <url><loc>${escapeHtml(canonicalUrl(publicBaseUrl, item.path))}</loc>${item.lastmod ? `<lastmod>${escapeHtml(item.lastmod)}</lastmod>` : ''}</url>\n`).join('') + '</urlset>'
 }
 
 export function renderStructuredData(path, brand, publicBaseUrl, description) {

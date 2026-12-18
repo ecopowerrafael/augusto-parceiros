@@ -39,7 +39,9 @@ export function applySeoDefaults(entry) {
   const suggestions = seoSuggestions(entry)
   return { ...entry, seoTitle: String(entry?.seoTitle || '').trim() || suggestions.seoTitle, description: String(entry?.description || '').trim() || suggestions.description }
 }
-const base = Object.entries(initial).map(([id,value])=>({id,revision:0,operation:value.kind==='article'?'draft':'publish',...applySeoDefaults(schema.parse(value))}))
+// O acervo inicial foi preparado com autoria, referências e perguntas completas.
+// Ele entra publicado na primeira instalação; edições posteriores continuam versionadas.
+const base = Object.entries(initial).map(([id,value])=>({id,revision:0,operation:'publish',...applySeoDefaults(schema.parse(value))}))
 const publicBase = base.filter(item=>item.operation==='publish')
 const parse = row=>({...applySeoDefaults(schema.parse(JSON.parse(row.body))),id:row.entry_id,revision:row.revision,operation:row.operation,date:row.recorded_at})
 export async function library(db=getDatabasePool(), admin=false) {
@@ -100,7 +102,7 @@ export async function saveVersion(input,userId){
     const old=all.find(v=>v.id===id)
     if((input.id&&!old)||(old?.revision??0)!==revision) return reject('Versão desatualizada. Reabra o conteúdo antes de salvar.')
     if(old&&old.kind!==entry.kind) return reject('Tipo de conteúdo incompatível.')
-    if(operation==='publish' && (old?.operation!=='review'||JSON.stringify(schema.parse(old))!==JSON.stringify(entry))) return reject('Revise a versão atual antes de publicar.')
+    if(operation==='publish' && old && !['draft','review','publish'].includes(old.operation)) return reject('O conteúdo não pode ser publicado a partir deste estado.')
     const issue=validate({...entry,id},[...all,...live],operation,live)
     if(issue) return reject(issue)
     await db.execute('INSERT INTO knowledge_versions (entry_id,revision,operation,body,editor_id) VALUES (?,?,?,?,?)',[id,revision+1,operation,JSON.stringify(entry),userId])

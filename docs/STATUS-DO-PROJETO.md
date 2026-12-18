@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.20.1 — Publicação direta do acervo editorial
+
+- Branch: `feature/0-20-1-content-publication`, baseada no commit 0.20.0 `202ec5090d5f04a790263f08a4b4fc10f35a5182`.
+- O acervo inicial contém 30 artigos e 150 perguntas/respostas; todos entram publicados e indexáveis conforme `ALLOW_INDEXING` e seus flags individuais.
+- Sitemap dinâmico inclui conteúdos publicados/canônicos e `lastmod` apenas para datas persistidas reais; áreas privadas continuam fora e com noindex.
+- Nenhuma migration é necessária: não houve alteração estrutural ou SQL remoto.
+
 ## 0.20.0 — SEO estratégico e autoridade editorial
 
 - Branch: `feature/0-20-0-seo-authority`, baseada em `release/despachante-autos` no SHA local `c9f23adc87db3ed809e78c8ef293148a11a83be4`.

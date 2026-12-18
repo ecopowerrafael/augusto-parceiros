@@ -2,7 +2,7 @@
 import express from 'express'
 import { knowledgeRouter } from './knowledge/routes.js'
 import { library } from './knowledge/store.js'
-import { paths as knowledgePaths } from './knowledge/render.js'
+import { sitemapEntries as knowledgeSitemapEntries } from './knowledge/render.js'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -139,7 +139,7 @@ app.get('/robots.txt', (_request, response) => {
 })
 app.get('/sitemap.xml', asyncRoute(async (_request, response) => {
   const brand = config.allowIndexing ? await readPublishedBrandConfig() : DEFAULT_BRAND_CONFIG
-  response.set('Cache-Control', 'no-cache').type('application/xml').send(renderSitemap(brand, config.publicBaseUrl, config.allowIndexing, config.allowIndexing && installationSeo.preset === 'despachante' ? knowledgePaths(await library()) : []))
+  response.set('Cache-Control', 'no-store, no-cache, must-revalidate').type('application/xml').send(renderSitemap(brand, config.publicBaseUrl, config.allowIndexing, config.allowIndexing && installationSeo.preset === 'despachante' ? knowledgeSitemapEntries(await library()) : []))
 }))
 app.get(['/manifest.json', '/manifest.webmanifest'], asyncRoute(async (_request, response) => {
   response.set('Cache-Control', 'no-store, no-cache, must-revalidate')

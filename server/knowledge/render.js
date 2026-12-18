@@ -7,6 +7,13 @@ export const destinations={ENGINE_REGISTRATION:'/orcamento/cadastro-de-motor',LO
 export function paths(entries){
   return [root,faqPath,...entries.filter(v=>v.indexable&&(!v.canonical||v.canonical===entryPath(v))).map(entryPath)]
 }
+export function sitemapEntries(entries){
+  return [
+    { path: root },
+    { path: faqPath },
+    ...entries.filter(v=>v.indexable&&(!v.canonical||v.canonical===entryPath(v))).map(entry=>({ path: entryPath(entry), ...(entry.date||entry.published ? { lastmod: new Date(entry.date||entry.published).toISOString() } : {}) })),
+  ]
+}
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 const link=(path,name)=>`<a href="${e(path)}">${e(name)}</a>`
 const faqList=items=>items.map(({name,text})=>`<details><summary>${e(name)}</summary><p>${e(text)}</p></details>`).join('')

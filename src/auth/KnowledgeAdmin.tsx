@@ -91,7 +91,7 @@ export function KnowledgeAdmin(){
         <button onClick={()=>run(async()=>setPreview((await api<{html:string}>(endpoint+'/preview',{method:'POST',body:JSON.stringify(entry)})).html))}>Prévia</button>
         <button onClick={()=>save('draft')}>Salvar rascunho</button>
         <button onClick={()=>save('review')}>Confirmar revisão</button>
-        {entry.operation==='review'&&<button onClick={()=>save('publish')}>Publicar revisão</button>}
+        {(entry.operation==='draft'||entry.operation==='review'||entry.operation==='publish')&&<button onClick={()=>save('publish')}>Publicar conteúdo</button>}
         {live&&<><a href={live.path} target="_blank" rel="noreferrer">Ver publicação</a><button onClick={()=>{if(window.confirm('Retirar esta página do ar?'))void save('withdraw')}}>Despublicar</button></>}
         {entry.id&&<button onClick={()=>run(async()=>setHistory((await api<{versions:Entry[]}>(endpoint+'/'+entry.id+'/history')).versions))}>Histórico</button>}
       </div>

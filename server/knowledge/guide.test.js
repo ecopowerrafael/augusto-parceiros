@@ -1,14 +1,14 @@
 import { URL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { library, entryPath, questions, sources } from './store.js'
-import { paths, renderGuide, faqPath } from './render.js'
+import { paths, renderGuide, faqPath, sitemapEntries } from './render.js'
 import { renderSitemap,renderRobots } from '../public-seo.js'
 const base='https://despachante.autos'
 const brand={siteName:'Marca local',colors:{primary:'#192233'}}
 describe('guia veicular',()=>{
   it('separa a pauta editorial das categorias públicas e valida perguntas e fontes',async()=>{
     const catalog=await library(null,true),live=await library(null)
-    expect(live).toHaveLength(12)
+    expect(live).toHaveLength(42)
     expect(catalog.filter(v=>v.kind==='article')).toHaveLength(30)
     expect(new Set(catalog.map(entryPath)).size).toBe(42)
     for(const item of catalog){
@@ -17,7 +17,7 @@ describe('guia veicular',()=>{
         expect(questions(item)).toHaveLength(5)
         expect(live.some(v=>item.category===v.slug)).toBe(true)
         expect(item.related.length).toBeGreaterThan(0)
-        expect(live).not.toContain(item)
+        expect(live).toContainEqual(item)
       }
     }
   })
@@ -37,6 +37,12 @@ describe('guia veicular',()=>{
     const faq=renderGuide({entries:items,path:faqPath,brand,base})
     expect(faq.html).not.toContain(privateTopic.faq)
     expect(faq.structured).not.toContain(questions(privateTopic)[0].name)
-    expect(JSON.parse(faq.structured)['@graph'][2].mainEntity).toHaveLength(10)
+    expect(JSON.parse(faq.structured)['@graph'][2].mainEntity).toHaveLength(items.reduce((total,item)=>total+questions(item).length,0)-questions(privateTopic).length-questions(alias).length)
+  })
+  it('expõe lastmod somente quando o acervo possui data real', async()=>{
+    const entries=await library(null)
+    const dated=sitemapEntries([{...entries[0],date:'2026-12-17T12:00:00.000Z'}])
+    expect(dated).toContainEqual(expect.objectContaining({path:entryPath(entries[0]),lastmod:'2026-12-17T12:00:00.000Z'}))
+    expect(sitemapEntries(entries).some(item=>item.lastmod)).toBe(false)
   })
 })
