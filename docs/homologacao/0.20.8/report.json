@@ -1,0 +1,38 @@
+[
+  {
+    "path": "docs/homologacao/0.20.8/franquia-1440.png",
+    "width": 1440,
+    "documentWidth": 1440,
+    "h1": "Franquia de despachante: conheça uma alternativa sem taxa de adesão",
+    "sections": 2,
+    "simulator": true,
+    "overflow": false
+  },
+  {
+    "path": "docs/homologacao/0.20.8/representante-1440.png",
+    "width": 1440,
+    "documentWidth": 1440,
+    "h1": "Como ser um representante comercial no setor automotivo",
+    "sections": 2,
+    "simulator": true,
+    "overflow": false
+  },
+  {
+    "path": "docs/homologacao/0.20.8/franquia-390.png",
+    "width": 390,
+    "documentWidth": 390,
+    "h1": "Franquia de despachante: conheça uma alternativa sem taxa de adesão",
+    "sections": 2,
+    "simulator": true,
+    "overflow": false
+  },
+  {
+    "path": "docs/homologacao/0.20.8/representante-390.png",
+    "width": 390,
+    "documentWidth": 390,
+    "h1": "Como ser um representante comercial no setor automotivo",
+    "sections": 2,
+    "simulator": true,
+    "overflow": false
+  }
+]
