@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.20.4 — Terceiro lote: suspensão e modificações
+
+- Base: `92cedd75104d4fca2859381d367067cdd58a805b`; promoção exclusiva prevista para `release/despachante-autos`.
+- O acervo passa a 90 artigos e pelo menos 450 perguntas/respostas, com 20 novas pautas de suspensão e modificações veiculares.
+- Os registros entram publicados diretamente, com SEO, data editorial, escopo, referências oficiais, FAQs, links relacionados e CTA contextualizado.
+- Os textos não inventam altura, potência, cilindrada, taxa, prazo ou aprovação; apontam a Resolução CONTRAN 916/2022, CTB, Senatran e Detran-SP conforme o tema.
+- Nenhuma migration, SQL remoto, alteração financeira ou mudança em `main`/Doc Motor foi realizada.
+
 ## 0.20.3 — Segundo lote: transferência, compra e venda
 
 - Base: `b72be61b3bb6025958d53e22541a5e45def10cdb`; branch de trabalho continua dedicada à publicação editorial e a promoção será somente em `release/despachante-autos`.

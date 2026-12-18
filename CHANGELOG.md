@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.4 — Terceiro lote: suspensão e modificações
+
+- Publicados diretamente 20 novos artigos e 100 perguntas/respostas sobre suspensão, modificações, personalização e documentação veicular.
+- Conteúdo diferencia autorização prévia, inspeção, CSV, CAT, notas fiscais e atualização do CRLV-e, sem fixar limites ou custos não confirmados.
+- CTAs e links internos apontam apenas para rotas comerciais e de suporte existentes; modalidades fora do catálogo não são anunciadas como disponíveis.
+- Nenhuma migration ou SQL remoto foi criado ou executado.
+
 ## 0.20.3 — Segundo lote: transferência, compra e venda
 
 - Publicados diretamente 20 novos artigos e 100 perguntas/respostas sobre comunicação de venda, ATPV-e, transferência e situações posteriores à compra e venda.
