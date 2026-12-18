@@ -8,6 +8,7 @@ import transferExpansion from './initial-transfer-expansion.json' with { type: '
 import modificationsExpansion from './initial-modifications-expansion.json' with { type: 'json' }
 import licensingExpansion from './initial-licensing-expansion.json' with { type: 'json' }
 import dispatcherExpansion from './initial-dispatcher-expansion.json' with { type: 'json' }
+import businessExpansion from './initial-business-expansion.json' with { type: 'json' }
 
 const slug = z.string().max(96).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 const field = z.string().trim().max(4000).default('')
@@ -52,7 +53,8 @@ const transfer=Object.fromEntries(transferExpansion.map((value,index)=>[`transfe
 const modifications=Object.fromEntries(modificationsExpansion.map((value,index)=>[`modifications-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
 const licensing=Object.fromEntries(licensingExpansion.map((value,index)=>[`licensing-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
 const dispatcher=Object.fromEntries(dispatcherExpansion.map((value,index)=>[`dispatcher-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
-const base = Object.entries({...initial,...expansion,...transfer,...modifications,...licensing,...dispatcher}).map(([id,value])=>({id,revision:0,operation:'publish',...applySeoDefaults(schema.parse(value))}))
+const business=Object.fromEntries(businessExpansion.slice(0,21).map((value,index)=>[`business-expansion-${String(index+1).padStart(2,'0')}`,{...value,related:String(value.related||'').replace('como-oficinas-podem-ampliar-o-atendimento-documental','como-oferecer-servicos-de-documentacao-veicular-no-seu-comercio'),author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
+const base = Object.entries({...initial,...expansion,...transfer,...modifications,...licensing,...dispatcher,...business}).map(([id,value])=>({id,revision:0,operation:'publish',...applySeoDefaults(schema.parse(value))}))
 const publicBase = base.filter(item=>item.operation==='publish')
 const parse = row=>({...applySeoDefaults(schema.parse(JSON.parse(row.body))),id:row.entry_id,revision:row.revision,operation:row.operation,date:row.recorded_at})
 export async function library(db=getDatabasePool(), admin=false) {
@@ -86,7 +88,7 @@ function validate(entry,items,operation,live) {
   if(previous && (operation==='withdraw'||entryPath(previous)!==entryPath(entry)||!entry.indexable||entry.canonical) && live.some(v=>v.id!==entry.id&&v.canonical===entryPath(previous))) return 'Atualize as referências canônicas primeiro.'
   if(operation==='withdraw') return
   if(sources(entry).some(({name,url})=>{
-    try {const u=new URL(url);return !name||u.protocol!=='https:'||!u.hostname.endsWith('.gov.br')||u.username||u.password}
+    try {const u=new URL(url);const official=u.hostname.endsWith('.gov.br')||u.hostname.endsWith('.jus.br')||['detran.sp.gov.br','www.detran.sp.gov.br'].includes(u.hostname);return !name||u.protocol!=='https:'||!official||u.username||u.password}
     catch{return true}
   })) return 'Use referências no formato Nome | https://…gov.br/…'
   if(questions(entry).some(v=>!v.name||!v.text)) return 'Informe uma pergunta com ? e uma resposta por linha.'

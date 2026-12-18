@@ -8,19 +8,21 @@ const brand={siteName:'Marca local',colors:{primary:'#192233'}}
 describe('guia veicular',()=>{
   it('separa a pauta editorial das categorias públicas e valida perguntas e fontes',async()=>{
     const catalog=await library(null,true),live=await library(null)
-    expect(live).toHaveLength(142)
-    expect(catalog.filter(v=>v.kind==='article')).toHaveLength(130)
-    expect(new Set(catalog.map(entryPath)).size).toBe(142)
+    expect(live).toHaveLength(163)
+    expect(catalog.filter(v=>v.kind==='article')).toHaveLength(150)
+    expect(new Set(catalog.map(entryPath)).size).toBe(163)
     expect(live.some(v=>v.slug==='carro-com-motor-trocado-nao-regularizado-o-que-fazer')).toBe(true)
     expect(live.some(v=>v.slug==='como-fazer-a-comunicacao-de-venda-de-um-veiculo-pela-internet')).toBe(true)
     expect(live.some(v=>v.slug==='como-legalizar-um-carro-com-suspensao-a-ar-no-detran-sp')).toBe(true)
     expect(live.some(v=>v.slug==='como-regularizar-o-licenciamento-atrasado-de-um-veiculo')).toBe(true)
     expect(live.some(v=>v.slug==='o-que-faz-um-despachante-de-veiculos-e-quais-problemas-ele-resolve')).toBe(true)
+    expect(live.some(v=>v.slug==='franquia-de-despachante-conheca-uma-alternativa-sem-taxa-de-adesao')).toBe(true)
+    expect(live.some(v=>v.slug==='negocios-e-oportunidades-automotivas'&&v.kind==='category')).toBe(true)
     expect(catalog.filter(v=>v.kind==='article').every(v=>v.seoTitle&&v.description&&v.related&&v.sources)).toBe(true)
-    expect(new Set(catalog.filter(v=>v.kind==='article').map(v=>v.slug)).size).toBe(130)
-    expect(catalog.filter(v=>v.kind==='article').reduce((total,item)=>total+questions(item).length,0)).toBe(650)
+    expect(new Set(catalog.filter(v=>v.kind==='article').map(v=>v.slug)).size).toBe(150)
+    expect(catalog.filter(v=>v.kind==='article').reduce((total,item)=>total+questions(item).length,0)).toBe(750)
     for(const item of catalog){
-      expect(sources(item).every(v=>new URL(v.url).hostname.endsWith('.gov.br')||new URL(v.url).hostname.endsWith('.jus.br'))).toBe(true)
+      expect(sources(item).every(v=>{const hostname=new URL(v.url).hostname;return hostname.endsWith('.gov.br')||hostname.endsWith('.jus.br')||['detran.sp.gov.br','www.detran.sp.gov.br'].includes(hostname)})).toBe(true)
       if(item.kind==='article'){
         expect(questions(item)).toHaveLength(5)
         if(item.id.startsWith('motor-expansion-')||item.id.startsWith('transfer-expansion-')||item.id.startsWith('dispatcher-expansion-')){
@@ -46,6 +48,9 @@ describe('guia veicular',()=>{
     const dispatcherRendered=renderGuide({entries:live,path:entryPath(dispatcherArticle),brand,base,cta:{label:'Serviços',service:false}})
     expect(dispatcherRendered.html).toContain('/despachante-online')
     expect(dispatcherRendered.html).toContain('/guia-veicular')
+    const businessArticle=live.find(v=>v.slug==='franquia-de-despachante-conheca-uma-alternativa-sem-taxa-de-adesao')
+    const businessRendered=renderGuide({entries:live,path:entryPath(businessArticle),brand,base,cta:{label:'Conheça o programa',service:false}})
+    expect(businessRendered.html).toContain('/cadastro-parceiro')
   })
   it('respeita indexação, canonical, instalação, rastreadores e conteúdo fora do índice',async()=>{
     const entries=await library(null)

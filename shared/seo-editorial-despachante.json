@@ -1,4 +1,32 @@
 {
+  "/franquia-de-despachante": {
+    "title": "Alternativa digital à franquia de despachante | Despachante.Autos",
+    "description": "Conheça uma alternativa digital para atuar com documentação veicular, sem taxa de adesão à plataforma e com condições comerciais configuráveis.",
+    "h1": "Seu próprio negócio no ramo de despachante veicular",
+    "subtitle": "Uma alternativa digital à franquia tradicional, com operação online e apoio para apresentar serviços de documentação veicular.",
+    "body": "Se você pesquisa franquia de despachante, pode conhecer um modelo digital de atuação comercial. A plataforma não é apresentada como franquia empresarial formal: o cadastro está sujeito à análise, as condições dependem da configuração vigente e a operação comercial atualmente está concentrada em São Paulo.\n\nVocê pode apresentar serviços disponíveis a clientes e acompanhar encaminhamentos pelo painel, sem assumir a execução técnica dos procedimentos perante o órgão de trânsito. O escopo, os honorários e eventuais despesas externas aparecem conforme o serviço publicado e o caso concreto.\n\nNão há promessa de renda, aprovação de processos ou disponibilidade nacional imediata. A simulação de ganhos é matemática e depende de indicações elegíveis, pagamento, conclusão e regras de atribuição.",
+    "faq": [
+      {"question":"Isso é uma franquia empresarial?","answer":"Não. A página apresenta uma alternativa comercial digital à franquia tradicional; não substitui contrato de franquia nem anuncia uma franquia formal."},
+      {"question":"Existe taxa de adesão à plataforma?","answer":"O modelo apresentado não prevê taxa de adesão à plataforma, mas o empreendedor deve considerar suas próprias despesas operacionais."},
+      {"question":"Posso atuar de casa?","answer":"A atuação comercial pode ser feita online, conforme aprovação e regras vigentes, sem promessa de atendimento operacional em outros estados."},
+      {"question":"A plataforma garante ganhos?","answer":"Não. Qualquer projeção depende de atividade, atribuição, serviços elegíveis, pagamento e conclusão."},
+      {"question":"Como começo?","answer":"Conheça as condições, faça o cadastro adequado e aguarde a análise administrativa."}
+    ]
+  },
+  "/representantes-comerciais": {
+    "title": "Representante comercial automotivo | Despachante.Autos",
+    "description": "Construa uma rede de parceiros automotivos e acompanhe comissões por serviços elegíveis pagos e concluídos, conforme as regras vigentes.",
+    "h1": "Construa sua própria rede de parceiros automotivos",
+    "subtitle": "Apresente a plataforma, acompanhe indicações e consulte projeções com a comissão específica de representantes.",
+    "body": "O representante comercial automotivo apresenta a plataforma a oficinas, lojas, desmanches, autopeças e clientes que precisam de documentação veicular. A equipe operacional conduz o serviço contratado; o representante acompanha a origem comercial e os resultados conforme as regras de atribuição.\n\nA comissão usada na simulação é a comissão vigente retornada pelo programa de representantes, não o honorário de parceiros. O crédito depende de serviço elegível pago e concluído, e não existe garantia de renda ou de aprovação de cadastro.\n\nA operação comercial está disponível em São Paulo. Interessados de outros estados podem demonstrar interesse na expansão, sem promessa de disponibilidade operacional imediata.",
+    "faq": [
+      {"question":"O que faz um representante comercial automotivo?","answer":"Ele apresenta a plataforma e constrói relacionamentos comerciais; não executa automaticamente os procedimentos documentais."},
+      {"question":"Como a comissão é calculada?","answer":"A comissão é configurada pela plataforma e só é creditada para serviços elegíveis pagos e concluídos, conforme a atribuição."},
+      {"question":"Posso trabalhar pelo celular?","answer":"O acompanhamento e o compartilhamento podem ocorrer pelo celular, respeitando aprovação e condições do programa."},
+      {"question":"Preciso pagar para me cadastrar?","answer":"Não é anunciada taxa de adesão ao programa, mas o cadastro depende de análise administrativa."},
+      {"question":"Onde faço o cadastro?","answer":"O cadastro é feito pela página direta de representantes, preservando o formulário atual e sua aprovação obrigatória."}
+    ]
+  },
   "/": {
     "title": "Despachante veicular online em SP | Documentação e regularização | Despachante.Autos",
     "description": "Despachante de carro e atendimento digital para documentação, cadastro de motor, suspensão, modificações e transferência de veículos em São Paulo."

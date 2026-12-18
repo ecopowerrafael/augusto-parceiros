@@ -43,7 +43,7 @@ describe('política de SEO por instalação', () => {
     expect(social).toContain('Allow: /rep1')
     expect(social).toContain('Allow: /ref')
     expect(social).toContain('Disallow: /')
-    expect(social).not.toMatch(/Allow: \/(?:admin|api|cliente|representante)/)
+    expect(social.split('\n').some(line => /^Allow: \/(?:admin|api|cliente|representante)(?:[/$?]|$)/.test(line))).toBe(false)
     expect(defaults).toBe('User-agent: *\nDisallow: /')
   })
   it('valida o JSON, restringe rotas e respeita a chave global', async () => {
@@ -68,7 +68,11 @@ describe('política de SEO por instalação', () => {
     expect(resolveSeoPage('/guias', brand, 'default')).toBeNull()
     expect(isSeoPage('/transferencia-de-veiculo', 'despachante')).toBe(true)
     expect(isSeoPage('/transferencia-de-veiculo', 'default')).toBe(false)
+    expect(isSeoPage('/franquia-de-despachante', 'despachante')).toBe(true)
+    expect(isSeoPage('/franquia-de-despachante', 'default')).toBe(false)
     expect(isIndexable('/transferencia-de-veiculo', brand, 'despachante', true)).toBe(true)
+    expect(isIndexable('/franquia-de-despachante', brand, 'despachante', true)).toBe(true)
+    expect(isIndexable('/seja-representante', brand, 'despachante', true)).toBe(false)
     expect(resolveSeoPage('/transferencia-de-veiculo', brand, 'despachante')?.h1).toContain('Transferência de veículo')
     expect(isAppPage('/orcamento/transferencia-de-veiculo')).toBe(true)
     expect(isAppPage('/admin/servicos/transferencia')).toBe(true)
@@ -87,6 +91,8 @@ describe('política de SEO por instalação', () => {
     expect(sitemap).toContain(`<loc>${origin}/servicos</loc>`)
     expect(sitemap).toContain(`<loc>${origin}/despachante-online</loc>`)
     expect(sitemap).toContain(`<loc>${origin}/transferencia-de-veiculo</loc>`)
+    expect(sitemap).toContain(`<loc>${origin}/franquia-de-despachante</loc>`)
+    expect(sitemap).toContain(`<loc>${origin}/representantes-comerciais</loc>`)
     expect(sitemap).not.toContain(`${origin}/cadastro-parceiro`)
     expect(renderSitemap(brand, origin, false)).not.toContain('<loc>')
   })
@@ -160,7 +166,7 @@ describe('SEO no servidor HTTP com o build de produção', () => {
 
   it('publica canonicals próprios no head dos novos guias e mantém vazio o root', async () => {
     const titles = new Set()
-    for (const path of ['/guias', '/despachante-online', '/despachante-perto-de-mim', '/despachante-sp']) {
+    for (const path of ['/guias', '/despachante-online', '/despachante-perto-de-mim', '/despachante-sp', '/franquia-de-despachante', '/representantes-comerciais']) {
       const response = await crawler(path + '?ref=TESTE')
       expect(response.status).toBe(200)
       const html = await response.text()
@@ -171,7 +177,7 @@ describe('SEO no servidor HTTP com o build de produção', () => {
       expect(html).not.toContain('<h1')
       expect(html).toContain('"@type":"BreadcrumbList"')
     }
-    expect(titles.size).toBe(4)
+    expect(titles.size).toBe(6)
   })
 
   it('mantém os redirecionamentos e exclui parâmetros de indicação do canonical', async () => {

@@ -43,6 +43,7 @@ const PaymentPage = lazy(() => import('./orders/OrderPages').then((module) => ({
 const PublicPaymentPage = lazy(() => import('./orders/PublicPaymentPage').then((module) => ({ default: module.PublicPaymentPage })))
 const LegalPage = lazy(() => import('./legal/LegalPages').then((module) => ({ default: module.LegalPage })))
 const PartnerGrowthPage = lazy(() => import('./commercial/PartnerGrowthPages').then((module) => ({ default: module.PartnerGrowthPage })))
+const OpportunityPage = lazy(() => import('./commercial/OpportunityPages').then((module) => ({ default: module.OpportunityPage })))
 const PublicConsultationPage = lazy(() => import('./consultations/ConsultationPages').then((module) => ({ default: module.PublicConsultationPage })))
 const CommercialGuidePage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.CommercialGuidePage })))
 const SeoLandingPage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.SeoLandingPage })))
@@ -116,6 +117,8 @@ function App() {
   if (path === '/servicos') return <RouteBoundary><CommercialServicesPage /></RouteBoundary>
   if (path === '/consultas') return <RouteBoundary><PublicConsultationPage /></RouteBoundary>
   if (path === '/parceiros') return <RouteBoundary><PartnerGrowthPage variant="general" /></RouteBoundary>
+  if (isDespachanteSeo() && path === '/franquia-de-despachante') return <RouteBoundary><OpportunityPage kind="franchise" /></RouteBoundary>
+  if (isDespachanteSeo() && path === '/representantes-comerciais') return <RouteBoundary><OpportunityPage kind="representative" /></RouteBoundary>
   if (path === '/parceiros/desmanches') return <RouteBoundary><PartnerGrowthPage variant="desmanches" /></RouteBoundary>
   if (path === '/parceiros/oficinas') return <RouteBoundary><PartnerGrowthPage variant="oficinas" /></RouteBoundary>
   if (path === '/parceiros/comercios') return <RouteBoundary><PartnerGrowthPage variant="comercios" /></RouteBoundary>

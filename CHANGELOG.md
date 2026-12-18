@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.7 — Expansão SEO comercial e oportunidades automotivas
+
+- Criadas as landings públicas `/franquia-de-despachante` e `/representantes-comerciais`, exclusivas do preset Despachante.Autos e sem alterar `/seja-representante`.
+- Aprimorado o direcionamento comercial de `/parceiros`, reutilizando o simulador de parceiros e mantendo o calculador específico de representantes separado.
+- Publicados diretamente 20 novos artigos e 100 perguntas/respostas na categoria Negócios e oportunidades automotivas; o acervo passa a 150 artigos e 767 FAQs totais.
+- Mantidos canonical, breadcrumbs, HTML inicial, sitemap, `lastmod`, identidade multimarca e ausência de promessa de renda ou disponibilidade fora de São Paulo.
+- Nenhuma migration, alteração financeira, operação remota ou disparo foi criado ou executado.
+
 ## 0.20.6 — Quinto e último lote: despachante, vistorias e documentação especial
 
 - Publicados diretamente 20 novos artigos e 100 perguntas/respostas sobre serviços de despachante, vistorias e situações documentais especiais.

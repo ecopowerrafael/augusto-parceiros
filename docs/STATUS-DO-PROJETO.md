@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.20.7 — Expansão SEO comercial
+
+- Base: `4ba1c90ca0317f8e131fe019c5f8b7aa5f05dde0`; publicação prevista exclusivamente em `release/despachante-autos`.
+- Adicionadas as páginas públicas `/franquia-de-despachante` e `/representantes-comerciais`; `/seja-representante` e seu formulário direto permanecem preservados e fora do sitemap.
+- Publicados 20 artigos e 100 FAQs em Negócios e oportunidades automotivas. O catálogo local contém 150 artigos e 767 FAQs totais, incluindo FAQs das categorias.
+- CTAs apontam para cadastros, serviços e simuladores existentes; comissão de representante usa o endpoint próprio e não o endpoint de honorários de parceiros.
+- Auditoria local cobre slugs, metadados, sitemap, canonical, fontes oficiais, roteamento SPA e isolamento do preset; não são inferidas métricas de posicionamento.
+- Nenhuma migration, SQL remoto, alteração financeira ou mudança em `main`/Doc Motor foi realizada.
+
 ## 0.20.6 — Quinto e último lote editorial
 
 - Base: `4c3873642bd3a2bcf77008b5112823a9702affa4`; promoção exclusiva prevista para `release/despachante-autos`.
