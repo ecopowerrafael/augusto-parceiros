@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.8 — Refatoração qualitativa da central editorial
+
+- Reestruturados os 20 artigos comerciais existentes de Negócios e oportunidades automotivas, sem criar novos artigos, com formatos, seções, tabelas, CTAs e simuladores contextuais.
+- Separados simuladores de parceiros e representantes; projeções continuam condicionais e usam as configurações vigentes da plataforma.
+- Removida a identificação de revisão técnica oficial desses conteúdos, usando autoria institucional e revisão editorial interna.
+- Preservados os 150 artigos, 767 FAQs, URLs, canonical, sitemap, `lastmod` e personalizações; nenhum SQL, migration ou alteração financeira foi realizado.
+
 ## 0.20.7 — Expansão SEO comercial e oportunidades automotivas
 
 - Criadas as landings públicas `/franquia-de-despachante` e `/representantes-comerciais`, exclusivas do preset Despachante.Autos e sem alterar `/seja-representante`.

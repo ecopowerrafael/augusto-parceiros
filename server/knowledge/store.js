@@ -9,9 +9,11 @@ import modificationsExpansion from './initial-modifications-expansion.json' with
 import licensingExpansion from './initial-licensing-expansion.json' with { type: 'json' }
 import dispatcherExpansion from './initial-dispatcher-expansion.json' with { type: 'json' }
 import businessExpansion from './initial-business-expansion.json' with { type: 'json' }
+import businessOverhaul from './business-editorial-overhaul.json' with { type: 'json' }
 
 const slug = z.string().max(96).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-const field = z.string().trim().max(4000).default('')
+const field = z.string().trim().max(12000).default('')
+const editorialBlock = z.object({ title:z.string().trim().min(2).max(160), paragraphs:z.array(z.string().trim().min(1).max(12000)).default([]), bullets:z.array(z.string().trim().min(1).max(500)).default([]), image:z.string().regex(/^\/media\/brand\/[a-f0-9-]{36}\.(png|jpg|jpeg|webp)$/i).or(z.literal('')).default(''), cta:z.object({label:z.string().trim().min(2).max(120),path:z.string().regex(/^\/[a-z0-9][a-z0-9/-]*(?:\?[a-z0-9=&_%.-]+)?$/i)}).optional(), table:z.object({ headers:z.array(z.string().trim().min(1).max(120)).min(1).max(8), rows:z.array(z.array(z.string().trim().max(500)).max(8)).max(30) }).optional() })
 const schema = z.object({
   kind:z.enum(['category','article']), slug, category:slug.or(z.literal('')).default(''),
   title:z.string().trim().min(3).max(160), answer:field, body:field, requirements:field, documents:field,
@@ -20,6 +22,10 @@ const schema = z.object({
   primaryKeyword:field, semanticKeywords:field, date:z.string().max(30).default(''),
   seoTitle:field, description:field, canonical:z.string().regex(/^\/guia-veicular\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/).or(z.literal('')).default(''),
   image:z.string().regex(/^\/media\/brand\/[a-f0-9-]{36}\.(png|jpg|jpeg|webp)$/i).or(z.literal('')).default(''),
+  editorialFormat:z.enum(['technical-tutorial','informational-guide','commercial-article','comparison','business-opportunity','illustrative-case','regional-guide']).default('informational-guide'),
+  sections:z.array(editorialBlock).max(20).default([]),
+  ctaLabel:field, ctaPath:z.string().regex(/^\/[a-z0-9][a-z0-9/-]*(?:\?[a-z0-9=&_%.-]+)?$/i).or(z.literal('')).default(''),
+  simulator:z.enum(['none','partner','representative']).default('none'),
   indexable:z.boolean().default(true),
   service:z.enum(['ENGINE_REGISTRATION','LOWERED_SUSPENSION','OTHER_MODIFICATIONS','VEHICLE_TRANSFER','CONSULTATIONS','CATALOG']).default('CATALOG')
 })
@@ -53,7 +59,8 @@ const transfer=Object.fromEntries(transferExpansion.map((value,index)=>[`transfe
 const modifications=Object.fromEntries(modificationsExpansion.map((value,index)=>[`modifications-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
 const licensing=Object.fromEntries(licensingExpansion.map((value,index)=>[`licensing-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
 const dispatcher=Object.fromEntries(dispatcherExpansion.map((value,index)=>[`dispatcher-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
-const business=Object.fromEntries(businessExpansion.slice(0,21).map((value,index)=>[`business-expansion-${String(index+1).padStart(2,'0')}`,{...value,related:String(value.related||'').replace('como-oficinas-podem-ampliar-o-atendimento-documental','como-oferecer-servicos-de-documentacao-veicular-no-seu-comercio'),author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
+const businessEnhancements=Object.fromEntries(businessOverhaul.map(value=>[value.slug,value]))
+const business=Object.fromEntries(businessExpansion.slice(0,21).map((value,index)=>{const enhancement=businessEnhancements[value.slug]||{};return [`business-expansion-${String(index+1).padStart(2,'0')}`,{...value,...enhancement,related:String(value.related||'').replace('como-oficinas-podem-ampliar-o-atendimento-documental','como-oferecer-servicos-de-documentacao-veicular-no-seu-comercio'),author:'Equipe editorial Despachante.Autos',reviewer:'Revisão editorial interna'}]}))
 const base = Object.entries({...initial,...expansion,...transfer,...modifications,...licensing,...dispatcher,...business}).map(([id,value])=>({id,revision:0,operation:'publish',...applySeoDefaults(schema.parse(value))}))
 const publicBase = base.filter(item=>item.operation==='publish')
 const parse = row=>({...applySeoDefaults(schema.parse(JSON.parse(row.body))),id:row.entry_id,revision:row.revision,operation:row.operation,date:row.recorded_at})

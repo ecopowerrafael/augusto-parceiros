@@ -1,5 +1,14 @@
 # Status do projeto
 
+## 0.20.8 — Refatoração qualitativa da central editorial
+
+- Base local: `a29e1300231fa1822fdb3549c99565d4448f99e4`; promoção prevista exclusivamente para `release/despachante-autos`.
+- Os 20 artigos já existentes de Negócios e oportunidades automotivas receberam formato editorial explícito, seções personalizadas, tabelas quando pertinentes, CTAs e simuladores distintos de parceiros e representantes. Nenhum artigo novo foi criado.
+- O renderizador mantém fallback documental para os 130 artigos anteriores e passa a aceitar blocos com parágrafos, listas, tabelas, imagens e CTAs intermediários; a validação de conteúdo passou a suportar campos extensos por estrutura, preservando limites por item.
+- A autoria dos 20 conteúdos retrabalhados é institucional e a revisão é editorial interna; não há alegação de vínculo oficial com órgãos públicos.
+- Auditoria dos 130 artigos anteriores: foram preservados sem reescrita automática. A fila de prioridade é: (1) artigos com estrutura documental inadequada ao intento, (2) FAQs repetitivas ou predominantemente negativas, (3) referências e links a conferir, (4) conteúdos regionais que exigem evidência operacional. O relatório está em `docs/EDITORIAL-AUDIT-0.20.8.md`; não são inventadas métricas de posicionamento.
+- Acervo mantido: 150 artigos publicados e 767 FAQs totais. URLs, canonical, sitemap, `lastmod` baseado em datas persistidas, áreas privadas e personalizações permanecem preservados. Nenhuma migration ou SQL remoto foi criado/executado.
+
 ## 0.20.7 — Expansão SEO comercial
 
 - Base: `4ba1c90ca0317f8e131fe019c5f8b7aa5f05dde0`; publicação prevista exclusivamente em `release/despachante-autos`.

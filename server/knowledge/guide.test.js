@@ -21,6 +21,7 @@ describe('guia veicular',()=>{
     expect(catalog.filter(v=>v.kind==='article').every(v=>v.seoTitle&&v.description&&v.related&&v.sources)).toBe(true)
     expect(new Set(catalog.filter(v=>v.kind==='article').map(v=>v.slug)).size).toBe(150)
     expect(catalog.filter(v=>v.kind==='article').reduce((total,item)=>total+questions(item).length,0)).toBe(750)
+    expect(catalog.reduce((total,item)=>total+questions(item).length,0)).toBe(767)
     for(const item of catalog){
       expect(sources(item).every(v=>{const hostname=new URL(v.url).hostname;return hostname.endsWith('.gov.br')||hostname.endsWith('.jus.br')||['detran.sp.gov.br','www.detran.sp.gov.br'].includes(hostname)})).toBe(true)
       if(item.kind==='article'){
@@ -49,8 +50,16 @@ describe('guia veicular',()=>{
     expect(dispatcherRendered.html).toContain('/despachante-online')
     expect(dispatcherRendered.html).toContain('/guia-veicular')
     const businessArticle=live.find(v=>v.slug==='franquia-de-despachante-conheca-uma-alternativa-sem-taxa-de-adesao')
+    expect(businessArticle.editorialFormat).toBe('business-opportunity')
+    expect(businessArticle.sections.length).toBeGreaterThan(0)
+    expect(businessArticle.reviewer).toBe('Revisão editorial interna')
+    expect(businessArticle.simulator).toBe('partner')
     const businessRendered=renderGuide({entries:live,path:entryPath(businessArticle),brand,base,cta:{label:'Conheça o programa',service:false}})
     expect(businessRendered.html).toContain('/cadastro-parceiro')
+    expect(businessRendered.html).toContain('A oportunidade por trás da busca por franquia')
+    expect(businessRendered.html).toContain('editorial-simulator')
+    expect(businessRendered.html).toContain('/parceiros')
+    expect(rendered.html).toContain('Requisitos')
   })
   it('respeita indexação, canonical, instalação, rastreadores e conteúdo fora do índice',async()=>{
     const entries=await library(null)

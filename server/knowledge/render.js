@@ -19,6 +19,15 @@ const link=(path,name)=>`<a href="${e(path)}">${e(name)}</a>`
 const faqList=items=>items.map(({name,text})=>`<details><summary>${e(name)}</summary><p>${e(text)}</p></details>`).join('')
 const cards=items=>`<div class="cards">${items.map(v=>`<a href="${entryPath(v)}"><small>${v.kind==='category'?'Categoria':v.scope==='SP'?'São Paulo':'Brasil'} ↗</small><strong>${e(v.title)}</strong><span>${e(v.answer)}</span></a>`).join('')}</div>`
 const date=d=>new Date(d).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})
+const legacySections=entry=>[
+  {title:'Entenda o caso',paragraphs:lines(entry.body)},
+  {title:'Requisitos',paragraphs:lines(entry.requirements)},
+  {title:'Documentos para conferir',paragraphs:lines(entry.documents)},
+  {title:'Como proceder',paragraphs:lines(entry.steps)},
+  {title:'Possíveis impedimentos',paragraphs:lines(entry.blocks)},
+]
+const sectionAnchor=title=>String(title).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+const sectionHtml=section=>`<section id="${e(sectionAnchor(section.title))}" class="editorial-block"><h2>${e(section.title)}</h2>${section.image?`<img class="editorial-image" src="${e(section.image)}" alt="${e(section.title)}" loading="lazy">`:''}${(section.paragraphs||[]).map(value=>`<p>${e(value)}</p>`).join('')}${section.bullets?.length?`<ul>${section.bullets.map(value=>`<li>${e(value)}</li>`).join('')}</ul>`:''}${section.table?`<div class="editorial-table-wrap"><table><thead><tr>${section.table.headers.map(value=>`<th scope="col">${e(value)}</th>`).join('')}</tr></thead><tbody>${section.table.rows.map(row=>`<tr>${row.map(value=>`<td>${e(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}${section.cta?`<p class="editorial-inline-cta">${link(section.cta.path,section.cta.label)}</p>`:''}</section>`
 export function renderGuide({brand,entries,path,query='',base,cta,preview=false}){
   const entry=entries.find(v=>entryPath(v)===path)
   const categories=entries.filter(v=>v.kind==='category')
@@ -43,14 +52,17 @@ export function renderGuide({brand,entries,path,query='',base,cta,preview=false}
     const related=articles.filter(v=>v.id!==entry.id&&(lines(entry.related).includes(v.slug)||v.category===entry.category))
       .sort((a,b)=>Number(lines(entry.related).includes(b.slug))-Number(lines(entry.related).includes(a.slug))).slice(0,3)
     const stamp=entry.date||new Date()
-    graph.push({'@type':'Article',headline:name,description,mainEntityOfPage:url,author:{'@type':'Person',name:entry.author},publisher:{'@id':org['@id']},datePublished:entry.published||stamp,dateModified:stamp,...(entry.image?{image:canonicalUrl(base,entry.image)}:{})})
+    graph.push({'@type':'Article',headline:name,description,mainEntityOfPage:url,articleSection:entry.editorialFormat||'informational-guide',author:{'@type':'Organization',name:entry.author},publisher:{'@id':org['@id']},datePublished:entry.published||stamp,dateModified:stamp,...(entry.image?{image:canonicalUrl(base,entry.image)}:{})})
     graph.push({'@type':'FAQPage',mainEntity:questions(entry).map(q=>({'@type':'Question',name:q.name,acceptedAnswer:{'@type':'Answer',text:q.text}}))})
-    const section=(label,value)=>`<h2>${label}</h2>${lines(value).map(l=>'<p>'+e(l)+'</p>').join('')}`
-    content=`<article><small>Por ${e(entry.author)} · Revisão de ${e(entry.reviewer)} · ${preview?'Prévia':'Publicado em '+date(entry.published||stamp)+' · Atualizado em '+date(stamp)}</small>
+    const sections=entry.sections?.length?entry.sections:legacySections(entry)
+    const simulator=entry.simulator&&entry.simulator!=='none'?`<section class="editorial-simulator"><h2>Faça uma simulação</h2><p>Use o simulador específico para ${entry.simulator==='representative'?'representantes e comissões':'parceiros e condições comerciais'}. O resultado é uma projeção condicionada, não uma garantia de renda.</p><a href="${e(entry.simulator==='representative'?'/representantes-comerciais':'/parceiros')}">${entry.simulator==='representative'?'Abrir simulador de representantes':'Abrir simulador de parceiros'} →</a></section>`:''
+    const ctaPath=entry.ctaPath||'/servicos',ctaLabel=entry.ctaLabel||'Conhecer serviços disponíveis'
+    content=`<article class="editorial-article"><small>Por ${e(entry.author)} · ${e(entry.reviewer)} · ${preview?'Prévia':'Publicado em '+date(entry.published||stamp)+' · Atualizado em '+date(stamp)}</small>
       ${entry.image?`<img class="cover" src="${e(entry.image)}" alt="">`:''}
-      ${section('Entenda o caso',entry.body)}${section('Requisitos',entry.requirements)}${section('Documentos para conferir',entry.documents)}${section('Como proceder',entry.steps)}${section('Possíveis impedimentos',entry.blocks)}
+      <nav class="editorial-toc" aria-label="Índice do artigo"><strong>Neste conteúdo</strong><ol>${sections.map(section=>`<li><a href="#${e(sectionAnchor(section.title))}">${e(section.title)}</a></li>`).join('')}</ol></nav>
+      ${sections.map(section=>sectionHtml({...section,title:section.title})).join('')}${simulator}
       <h2>Perguntas sobre este caso</h2>${faqList(questions(entry))}</article>
-      <aside><small>Atendimento comercial · São Paulo</small><h2>${e(cta.label)}</h2><p>A orientação é gratuita. Vistorias necessárias são contratadas e pagas separadamente.</p>
+      <aside><small>Atendimento comercial · São Paulo</small><h2>${e(cta.label)}</h2><p>A orientação é gratuita. Vistorias necessárias são contratadas e pagas separadamente.</p>${entry.ctaPath?link(ctaPath,ctaLabel):''}
       ${preview?'Prévia sem contratação':link('/guia-veicular/ir/'+entry.id,cta.service?'Consultar serviço →':'Explorar catálogo →')}${cta.service?link(destinations[entry.service]||'/servicos','Abrir serviço →'):''}${entry.service==='VEHICLE_TRANSFER'?link('/transferencia-de-veiculo','Conheça o serviço →')+link('/guia/transferencia-sem-recibo','Guia relacionado →'):''}${entry.service==='LOWERED_SUSPENSION'?link('/suspensao-rebaixada','Suspensão rebaixada →')+link('/suspensao-elevada','Suspensão elevada →'):''}${entry.service==='OTHER_MODIFICATIONS'?link('/modificacoes-veiculares','Modificações veiculares →')+link('/rodas-e-pneus','Rodas e pneus →')+link('/parceiros/oficinas','Oficinas parceiras →'):''}${entry.service==='CONSULTATIONS'?link('/consultas','Consultar situação →')+link('/servicos','Ver serviços →'):''}${['licenciamento','documentacao','gravames','multas','veiculos-apreendidos'].includes(entry.category)?link('/despachante-online','Atendimento online →')+link('/despachante-sp','Despachante SP →'):''}${entry.service==='CATALOG'?link('/','Despachante.Autos →')+link('/despachante-online','Despachante online →')+link('/despachante-perto-de-mim','Despachante perto de mim →')+link('/despachante-sp','Despachante SP →')+link('/guia-veicular','Guia veicular →')+link('/cadastro-parceiro','Quero ser parceiro →')+link('/seja-representante/cadastro','Quero ser representante →'):''}</aside>
       ${related.length?'<h2>Continue a leitura</h2>'+cards(related):''}`
   }else if(faq){
