@@ -51,7 +51,7 @@ export function renderGuide({brand,entries,path,query='',base,cta,preview=false}
       ${section('Entenda o caso',entry.body)}${section('Requisitos',entry.requirements)}${section('Documentos para conferir',entry.documents)}${section('Como proceder',entry.steps)}${section('Possíveis impedimentos',entry.blocks)}
       <h2>Perguntas sobre este caso</h2>${faqList(questions(entry))}</article>
       <aside><small>Atendimento comercial · São Paulo</small><h2>${e(cta.label)}</h2><p>A orientação é gratuita. Vistorias necessárias são contratadas e pagas separadamente.</p>
-      ${preview?'Prévia sem contratação':link('/guia-veicular/ir/'+entry.id,cta.service?'Consultar serviço →':'Explorar catálogo →')}${cta.service?link(destinations[entry.service]||'/servicos','Abrir serviço →'):''}</aside>
+      ${preview?'Prévia sem contratação':link('/guia-veicular/ir/'+entry.id,cta.service?'Consultar serviço →':'Explorar catálogo →')}${cta.service?link(destinations[entry.service]||'/servicos','Abrir serviço →'):''}${entry.service==='VEHICLE_TRANSFER'?link('/transferencia-de-veiculo','Conheça o serviço →')+link('/guia/transferencia-sem-recibo','Guia relacionado →'):''}</aside>
       ${related.length?'<h2>Continue a leitura</h2>'+cards(related):''}`
   }else if(faq){
     const groups=entries.filter(v=>v.indexable&&(!v.canonical||v.canonical===entryPath(v))).map(v=>({v,items:questions(v).filter(q=>normalize(v.title+' '+q.name+' '+q.text).includes(normalize(query)))})).filter(g=>g.items.length)

@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.20.3 — Segundo lote: transferência, compra e venda
+
+- Base: `b72be61b3bb6025958d53e22541a5e45def10cdb`; branch de trabalho continua dedicada à publicação editorial e a promoção será somente em `release/despachante-autos`.
+- O acervo passa a 70 artigos e pelo menos 350 perguntas/respostas: 30 artigos iniciais, 20 de motor e 20 de transferência.
+- Os novos artigos entram publicados diretamente, com SEO individual, data editorial, referências oficiais, escopo SP, FAQs, links relacionados e CTA para o serviço existente.
+- O conteúdo esclarece que o honorário inicial corresponde à comunicação de venda, não à transferência completa; recibo verde e situação desconhecida permanecem fora do fluxo inicial de contratação.
+- Nenhuma migration, SQL remoto, alteração financeira ou mudança em `main`/Doc Motor foi realizada.
+
 ## 0.20.2 — Primeiro lote de conteúdo técnico de motor
 
 - Branch: `feature/0-20-1-content-publication`, evolução da publicação 0.20.1.

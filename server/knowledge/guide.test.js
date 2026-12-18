@@ -8,15 +8,16 @@ const brand={siteName:'Marca local',colors:{primary:'#192233'}}
 describe('guia veicular',()=>{
   it('separa a pauta editorial das categorias públicas e valida perguntas e fontes',async()=>{
     const catalog=await library(null,true),live=await library(null)
-    expect(live).toHaveLength(62)
-    expect(catalog.filter(v=>v.kind==='article')).toHaveLength(50)
-    expect(new Set(catalog.map(entryPath)).size).toBe(62)
+    expect(live).toHaveLength(82)
+    expect(catalog.filter(v=>v.kind==='article')).toHaveLength(70)
+    expect(new Set(catalog.map(entryPath)).size).toBe(82)
     expect(live.some(v=>v.slug==='carro-com-motor-trocado-nao-regularizado-o-que-fazer')).toBe(true)
+    expect(live.some(v=>v.slug==='como-fazer-a-comunicacao-de-venda-de-um-veiculo-pela-internet')).toBe(true)
     for(const item of catalog){
       expect(sources(item).every(v=>new URL(v.url).hostname.endsWith('.gov.br'))).toBe(true)
       if(item.kind==='article'){
         expect(questions(item)).toHaveLength(5)
-        if(item.id.startsWith('motor-expansion-')){
+        if(item.id.startsWith('motor-expansion-')||item.id.startsWith('transfer-expansion-')){
           expect(item.primaryKeyword).toBeTruthy()
           expect(item.semanticKeywords).toBeTruthy()
           expect(item.date).toMatch(/^2026-12-17$/)
@@ -26,6 +27,7 @@ describe('guia veicular',()=>{
         expect(live).toContainEqual(item)
       }
     }
+    expect(sitemapEntries(live).filter(item=>item.path.startsWith('/guia-veicular/transferencia/')).length).toBe(23)
   })
   it('respeita indexação, canonical, instalação, rastreadores e conteúdo fora do índice',async()=>{
     const entries=await library(null)

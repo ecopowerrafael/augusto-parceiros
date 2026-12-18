@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.3 — Segundo lote: transferência, compra e venda
+
+- Publicados diretamente 20 novos artigos e 100 perguntas/respostas sobre comunicação de venda, ATPV-e, transferência e situações posteriores à compra e venda.
+- Conteúdo limitado ao escopo comercial configurado para São Paulo, distinguindo comunicação de venda de transferência completa e separando taxas, débitos e vistorias.
+- Adicionados links contextuais para o serviço de transferência, orçamento e guia relacionado, preservando indicação, canonical, `lastmod` e sitemap dinâmico.
+- Nenhuma migration ou SQL remoto foi criado ou executado.
+
 ## 0.20.2 — Primeiro lote de conteúdo técnico de motor
 
 - Publicados diretamente 20 novos artigos técnicos sobre cadastro e regularização de motores, com 100 perguntas e respostas contextualizadas.
