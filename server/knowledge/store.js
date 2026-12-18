@@ -3,6 +3,7 @@ import { URL } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { getDatabasePool, withTransaction } from '../database.js'
 import initial from './initial.json' with { type: 'json' }
+import motorExpansion from './initial-motor-expansion.json' with { type: 'json' }
 
 const slug = z.string().max(96).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 const field = z.string().trim().max(4000).default('')
@@ -11,6 +12,7 @@ const schema = z.object({
   title:z.string().trim().min(3).max(160), answer:field, body:field, requirements:field, documents:field,
   steps:field, blocks:field, faq:field, sources:field, related:field,
   scope:z.enum(['SP','BR']).default('BR'), author:field, reviewer:field,
+  primaryKeyword:field, semanticKeywords:field, date:z.string().max(30).default(''),
   seoTitle:field, description:field, canonical:z.string().regex(/^\/guia-veicular\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/).or(z.literal('')).default(''),
   image:z.string().regex(/^\/media\/brand\/[a-f0-9-]{36}\.(png|jpg|jpeg|webp)$/i).or(z.literal('')).default(''),
   indexable:z.boolean().default(true),
@@ -41,7 +43,8 @@ export function applySeoDefaults(entry) {
 }
 // O acervo inicial foi preparado com autoria, referências e perguntas completas.
 // Ele entra publicado na primeira instalação; edições posteriores continuam versionadas.
-const base = Object.entries(initial).map(([id,value])=>({id,revision:0,operation:'publish',...applySeoDefaults(schema.parse(value))}))
+const expansion=Object.fromEntries(motorExpansion.slice(0,20).map((value,index)=>[`motor-expansion-${String(index+1).padStart(2,'0')}`,{...value,author:value.author||'Equipe editorial Despachante.Autos',reviewer:value.reviewer||'Revisão técnica oficial'}]))
+const base = Object.entries({...initial,...expansion}).map(([id,value])=>({id,revision:0,operation:'publish',...applySeoDefaults(schema.parse(value))}))
 const publicBase = base.filter(item=>item.operation==='publish')
 const parse = row=>({...applySeoDefaults(schema.parse(JSON.parse(row.body))),id:row.entry_id,revision:row.revision,operation:row.operation,date:row.recorded_at})
 export async function library(db=getDatabasePool(), admin=false) {

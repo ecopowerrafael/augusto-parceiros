@@ -8,13 +8,19 @@ const brand={siteName:'Marca local',colors:{primary:'#192233'}}
 describe('guia veicular',()=>{
   it('separa a pauta editorial das categorias públicas e valida perguntas e fontes',async()=>{
     const catalog=await library(null,true),live=await library(null)
-    expect(live).toHaveLength(42)
-    expect(catalog.filter(v=>v.kind==='article')).toHaveLength(30)
-    expect(new Set(catalog.map(entryPath)).size).toBe(42)
+    expect(live).toHaveLength(62)
+    expect(catalog.filter(v=>v.kind==='article')).toHaveLength(50)
+    expect(new Set(catalog.map(entryPath)).size).toBe(62)
+    expect(live.some(v=>v.slug==='carro-com-motor-trocado-nao-regularizado-o-que-fazer')).toBe(true)
     for(const item of catalog){
       expect(sources(item).every(v=>new URL(v.url).hostname.endsWith('.gov.br'))).toBe(true)
       if(item.kind==='article'){
         expect(questions(item)).toHaveLength(5)
+        if(item.id.startsWith('motor-expansion-')){
+          expect(item.primaryKeyword).toBeTruthy()
+          expect(item.semanticKeywords).toBeTruthy()
+          expect(item.date).toMatch(/^2026-12-17$/)
+        }
         expect(live.some(v=>item.category===v.slug)).toBe(true)
         expect(item.related.length).toBeGreaterThan(0)
         expect(live).toContainEqual(item)
@@ -43,6 +49,6 @@ describe('guia veicular',()=>{
     const entries=await library(null)
     const dated=sitemapEntries([{...entries[0],date:'2026-12-17T12:00:00.000Z'}])
     expect(dated).toContainEqual(expect.objectContaining({path:entryPath(entries[0]),lastmod:'2026-12-17T12:00:00.000Z'}))
-    expect(sitemapEntries(entries).some(item=>item.lastmod)).toBe(false)
+    expect(sitemapEntries(entries).some(item=>item.lastmod)).toBe(true)
   })
 })

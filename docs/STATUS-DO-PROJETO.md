@@ -1,5 +1,13 @@
 # Status do projeto
 
+## 0.20.2 — Primeiro lote de conteúdo técnico de motor
+
+- Branch: `feature/0-20-1-content-publication`, evolução da publicação 0.20.1.
+- O primeiro lote adiciona 20 artigos publicados diretamente e 100 perguntas/respostas; o acervo total passa a 50 artigos e 250 perguntas/respostas.
+- Os 20 artigos possuem autoria, revisão, referências HTTPS oficiais, escopo, data editorial e metadados SEO; defaults só preenchem campos vazios.
+- O sitemap usa as páginas públicas indexáveis e emite `lastmod` quando há data real; áreas privadas e conteúdos não indexáveis permanecem excluídos.
+- Nenhuma migration ou execução SQL foi necessária.
+
 ## 0.20.1 — Publicação direta do acervo editorial
 
 - Branch: `feature/0-20-1-content-publication`, baseada no commit 0.20.0 `202ec5090d5f04a790263f08a4b4fc10f35a5182`.

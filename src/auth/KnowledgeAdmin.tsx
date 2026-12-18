@@ -6,11 +6,11 @@ type Entry = {
   id?: string; revision: number; kind: 'article'|'category'; operation: string
   slug:string; category:string; title:string; scope:string; service:string; indexable:boolean
   answer:string; body:string; requirements:string; documents:string; steps:string; blocks:string
-  faq:string; sources:string; related:string; author:string; reviewer:string; seoTitle:string
+  faq:string; sources:string; related:string; author:string; reviewer:string; primaryKeyword:string; semanticKeywords:string; seoTitle:string
   description:string; canonical:string; image:string; views?:number; clicks?:number; editor?:string; date?:string
 }
 const empty:Entry={revision:0,kind:'article',operation:'draft',slug:'',category:'',title:'',scope:'SP',service:'CATALOG',indexable:true,
-  answer:'',body:'',requirements:'',documents:'',steps:'',blocks:'',faq:'',sources:'',related:'',author:'',reviewer:'',seoTitle:'',description:'',canonical:'',image:''}
+  answer:'',body:'',requirements:'',documents:'',steps:'',blocks:'',faq:'',sources:'',related:'',author:'',reviewer:'',primaryKeyword:'',semanticKeywords:'',seoTitle:'',description:'',canonical:'',image:''}
 type Catalog={entries:Entry[];live:{id:string;path:string}[]}
 type AuthorityReport={publishedCount:number;routes:Array<{intent:string;keyword:string;page:string;reason:string;knownRoute:boolean;hasEditorial:boolean}>;missingMetadata:Array<{path:string;title:string}>;duplicatedMetadataIds:string[];missingSources:Array<{path:string;title:string}>;brokenRelated:Array<{id:string;slug:string}>;searchConsole:{configured:boolean;note:string}}
 const endpoint='/api/admin/knowledge'
@@ -67,6 +67,7 @@ export function KnowledgeAdmin(){
       <legend>{article?'Artigo':'Categoria'} · v{entry.revision} · {labels[entry.operation]}</legend>
       <div className="kfields">
         {field('title','Título')}{field('slug','Slug (minúsculas e hífens)')}
+        {article&&<>{field('primaryKeyword','Palavra-chave principal')}{field('semanticKeywords','Variações semânticas')}</>}
         {article&&<label>Categoria<select value={entry.category} onChange={e=>change({category:e.target.value})}><option value="">Selecione</option>{catalog.entries.filter(v=>v.kind==='category').map(v=><option key={v.id} value={v.slug}>{v.title}</option>)}</select></label>}
         <label>Abrangência<select value={entry.scope} onChange={e=>change({scope:e.target.value})}><option value="BR">Nacional</option><option value="SP">São Paulo</option></select></label>
         {field('answer','Resposta inicial ou introdução',3)}{field('body','Explicação · separe regras nacionais de procedimentos estaduais',6)}

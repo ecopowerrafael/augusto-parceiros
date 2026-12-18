@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.2 — Primeiro lote de conteúdo técnico de motor
+
+- Publicados diretamente 20 novos artigos técnicos sobre cadastro e regularização de motores, com 100 perguntas e respostas contextualizadas.
+- Metadados SEO ausentes continuam recebendo sugestões automáticas sem sobrescrever títulos, descrições ou canonicals personalizados.
+- Conteúdos usam referências oficiais, escopo nacional ou de São Paulo, links relacionados e CTA para o serviço existente.
+- Nenhuma migration, SQL remoto ou alteração financeira foi criada.
+
 ## 0.20.1 — Publicação direta do acervo editorial
 
 - Os 30 artigos e 150 perguntas/respostas do acervo inicial passam a ser publicados diretamente, sem etapa editorial intermediária.
