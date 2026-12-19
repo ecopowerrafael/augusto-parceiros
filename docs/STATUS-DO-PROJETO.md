@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.20.10 — Fluxo de transferência veicular
+
+- Branch dedicada: `feature/0-20-10-vehicle-transfer-workflow`; promoção prevista exclusivamente para `release/despachante-autos`.
+- `VEHICLE_TRANSFER` agora usa jornada própria pós-pagamento, com abas de procuração digital e dados do comprador, sem bloquear por documentos genéricos ou endereço do requerente.
+- Dados do comprador são gravados na estrutura operacional existente, com autorização, CSRF, auditoria e tarefa de conferência; alterações após emissão da ATPV-e ficam sob revisão administrativa.
+- Não foi criada migration: a estrutura `service_order_operational_data` existente comporta o novo grupo operacional. SQL remoto, pagamentos e deploy não foram executados.
+
 ## 0.20.9 — SEO Authority 2.0
 
 - A central pública `/ferramentas` reúne simuladores de transferência, motor, potência, oficinas, parceiros e representantes. Os componentes de remuneração são os já existentes e usam endpoints distintos para honorários de parceiros e comissão de representantes.

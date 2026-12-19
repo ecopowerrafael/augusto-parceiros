@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.10 — Fluxo de transferência veicular
+
+- Separado o pós-pagamento de `VEHICLE_TRANSFER` do fluxo documental genérico, direcionando o cliente à procuração digital e aos dados do comprador.
+- Removidas as exigências genéricas de CRLV, identificação, ATPV-e, procuração física e endereço para transferência, preservando solicitações administrativas excepcionais.
+- Adicionado formulário protegido de dados do comprador, persistido na estrutura operacional existente, com revisão administrativa antes da emissão da ATPV-e.
+- Preservados pedidos, pagamentos, snapshots, demais serviços e o isolamento entre cliente, parceiro e administrador; nenhuma migration ou SQL remoto foi executado.
+
 ## 0.20.9 — SEO Authority 2.0 e central de ferramentas
 
 - Criada a rota pública `/ferramentas`, com seis experiências orientativas que reutilizam o catálogo, os simuladores e as comissões específicas já publicados.

@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { documentGenerationAvailability, documentRequestView, normalizeDocumentPurpose, normalizeDocumentRequest, normalizeOperationalData, operationalChecklist, operationalDocumentGroups, operationalDocumentJourney, operationalNextAction } from './operational-documents.js'
 
 describe('centro documental operacional', () => {
+  it('direciona a transferência paga para procuração e dados do comprador sem endereço genérico', () => {
+    const journey = operationalDocumentJourney({ order: { service_code: 'VEHICLE_TRANSFER', financial_status: 'PAID' }, configuredDocuments: [], requests: [], documents: [] })
+    expect(journey).toMatchObject({ pendingCount: 0, requiredCount: 0, complete: true, powerOfAttorney: { available: true } })
+    expect(operationalNextAction({ order: { service_code: 'VEHICLE_TRANSFER', financial_status: 'PAID' }, checklist: { pendingCount: 0 }, journey })).toMatchObject({ code: 'TRANSFER_BUYER_AND_POA', label: 'Continuar transferência' })
+  })
   it('aceita apenas finalidades documentais conhecidas', () => {
     expect(normalizeDocumentPurpose('FOR_SIGNATURE')).toBe('FOR_SIGNATURE')
     expect(normalizeDocumentPurpose('arquivo-interno')).toBeNull()

@@ -83,19 +83,20 @@ const isReceivedOperationalDocument = (item) => item && String(item.direction ||
  */
 export function operationalDocumentJourney({ order = {}, configuredDocuments = [], requests = [], documents = [] } = {}) {
   const paid = String(order.financial_status || order.financialStatus || '').toUpperCase() === 'PAID'
+  const transfer = String(order.service_code || order.serviceCode || '').toUpperCase() === 'VEHICLE_TRANSFER'
   const requestCodes = new Set([...configuredDocuments, ...requests].map(documentCodeOf).filter(Boolean))
   const hasReceived = (code) => {
     const normalized = String(code).toUpperCase()
     const request = requests.find((item) => documentCodeOf(item) === normalized)
     return documents.some((item) => documentCodeOf(item) === normalized && isReceivedOperationalDocument(item) && (!request || receivedOperationalStatuses.has(documentStatusOf(request))))
   }
-  const missingBase = [
+  const missingBase = transfer ? [] : [
     !hasReceived('VEHICLE_REGISTRATION') ? 'VEHICLE_REGISTRATION' : null,
     !hasReceived('OWNER_IDENTIFICATION') ? 'OWNER_IDENTIFICATION' : null,
   ].filter(Boolean)
   const hasEcv = hasReceived('ECV_REPORT') || hasReceived('INSPECTION_REPORT')
   const powerOfAttorneyAvailable = paid && missingBase.length === 0
-  const declarationAvailable = paid && missingBase.length === 0 && hasEcv
+  const declarationAvailable = !transfer && paid && missingBase.length === 0 && hasEcv
   const visibleStep = (code) => {
     if (code === 'POWER_OF_ATTORNEY') return powerOfAttorneyAvailable
     if (code === 'ENGINE_ORIGIN_DECLARATION') return declarationAvailable
@@ -105,8 +106,9 @@ export function operationalDocumentJourney({ order = {}, configuredDocuments = [
   const availableRequestCodes = pendingRequests.filter((item) => visibleStep(documentCodeOf(item))).map(documentCodeOf)
   const blockedRequestCodes = pendingRequests.filter((item) => !visibleStep(documentCodeOf(item))).map(documentCodeOf)
   const requiredRequests = requests.filter((item) => String(item.requirementType || item.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED')
-  const complete = requiredRequests.length > 0 && requiredRequests.every((item) => receivedOperationalStatuses.has(documentStatusOf(item)))
+  const complete = transfer ? true : requiredRequests.length > 0 && requiredRequests.every((item) => receivedOperationalStatuses.has(documentStatusOf(item)))
   return {
+    serviceCode: transfer ? 'VEHICLE_TRANSFER' : undefined,
     powerOfAttorney: { requested: requestCodes.has('POWER_OF_ATTORNEY'), available: powerOfAttorneyAvailable, missing: missingBase },
     declaration: { requested: requestCodes.has('ENGINE_ORIGIN_DECLARATION'), available: declarationAvailable, missing: [...missingBase, ...(!hasEcv ? ['ECV_REPORT'] : [])] },
     availableRequestCodes,
@@ -130,9 +132,10 @@ export function operationalChecklist({ configuredDocuments = [], requests = [], 
   const receivedRequests = requiredRequests.filter((request) => receivedOperationalStatuses.has(String(request.status || '').toUpperCase()))
   const rejectedRequests = requiredRequests.filter((request) => String(request.status || '').toUpperCase() === 'REJECTED')
   const availableCodes = journey ? new Set(journey.availableRequestCodes || []) : null
+  const transfer = String(journey?.serviceCode || '').toUpperCase() === 'VEHICLE_TRANSFER'
   const availablePendingRequests = availableCodes ? pendingRequests.filter((request) => availableCodes.has(documentCodeOf(request))) : pendingRequests
   const hasRequirements = configuredDocuments.length > 0
-  const complete = hasRequirements && requiredRequests.length > 0 && pendingRequests.length === 0 && rejectedRequests.length === 0 && receivedRequests.length === requiredRequests.length
+  const complete = transfer ? true : hasRequirements && requiredRequests.length > 0 && pendingRequests.length === 0 && rejectedRequests.length === 0 && receivedRequests.length === requiredRequests.length
   return {
     state: !hasRequirements ? 'NOT_REQUIRED' : requiredRequests.length === 0 ? 'UNAVAILABLE' : complete ? 'COMPLETE' : 'PENDING',
     hasRequirements,
@@ -149,8 +152,10 @@ export function operationalChecklist({ configuredDocuments = [], requests = [], 
 export function operationalNextAction({ order = {}, checklist = {}, requests = [], documents = [], address = {}, journey = null } = {}) {
   const financialStatus = String(order.financial_status || order.financialStatus || '').toUpperCase()
   const operationalStatus = String(order.operational_status || order.operationalStatus || '').toUpperCase()
+  const transfer = String(order.service_code || order.serviceCode || '').toUpperCase() === 'VEHICLE_TRANSFER'
   if (operationalStatus === 'COMPLETED') return { code: 'COMPLETED', label: 'Serviço concluído', detail: 'A regularização foi concluída pela equipe.' }
   if (financialStatus !== 'PAID') return { code: 'PAYMENT', label: 'Aguardando confirmação do pagamento', detail: 'Após a confirmação, as próximas etapas documentais serão liberadas.' }
+  if (transfer) return { code: 'TRANSFER_BUYER_AND_POA', label: 'Continuar transferência', detail: 'Autorize a procuração digital e informe os dados do comprador para iniciarmos o atendimento.' }
   const availableCodes = journey ? new Set(journey.availableRequestCodes || []) : null
   const pending = requests.filter((request) => ['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'].includes(String(request.status || '').toUpperCase()) && String(request.requirementType || request.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED' && (!availableCodes || availableCodes.has(documentCodeOf(request))) )
   const rejected = requests.filter((request) => ['REJECTED', 'REPLACEMENT_REQUIRED'].includes(String(request.status || '').toUpperCase()) && String(request.requirementType || request.requirement_type || 'REQUIRED').toUpperCase() === 'REQUIRED')
@@ -169,7 +174,7 @@ export function normalizeOperationalData(input = {}) {
   const source = input && typeof input === 'object' ? input : {}
   const data = source.data && typeof source.data === 'object' ? source.data : {}
   const sourceMetadata = source.sourceMetadata && typeof source.sourceMetadata === 'object' ? source.sourceMetadata : {}
-  const allowedGroups = ['partes', 'endereco', 'veiculo', 'motor', 'processo']
+  const allowedGroups = ['partes', 'endereco', 'veiculo', 'motor', 'processo', 'transfer']
   const normalizedData = Object.fromEntries(allowedGroups.filter((key) => data[key] && typeof data[key] === 'object').map((key) => [key, data[key]]))
   const normalizedSources = Object.fromEntries(Object.entries(sourceMetadata).filter(([key, value]) => allowedGroups.includes(key) && value && typeof value === 'object'))
   const serialized = JSON.stringify({ data: normalizedData, sourceMetadata: normalizedSources })

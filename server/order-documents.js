@@ -140,8 +140,16 @@ export function shouldRequireVehicleSaleDocument() {
   return false
 }
 
+export const TRANSFER_GENERIC_DOCUMENT_CODES = new Set(['SALE_DOCUMENT', 'VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY', 'PROOF_OF_ADDRESS'])
+const pendingTransferStatuses = new Set(['PENDING', 'PARTIALLY_RECEIVED', 'REPLACEMENT_REQUIRED'])
+export const isVehicleTransfer = (serviceCode) => String(serviceCode || '').toUpperCase() === 'VEHICLE_TRANSFER'
+export const filterTransferOperationalRequests = ({ serviceCode, requests = [], includePendingGeneric = false } = {}) => !isVehicleTransfer(serviceCode) || includePendingGeneric
+  ? requests
+  : requests.filter((request) => !(TRANSFER_GENERIC_DOCUMENT_CODES.has(String(request?.documentCode || request?.document_code || '').toUpperCase()) && pendingTransferStatuses.has(String(request?.status || '').toUpperCase())))
+
 export function basicOperationalDocumentsForService(serviceCode) {
   if (!isRegularizationServiceCode(serviceCode)) return []
+  if (isVehicleTransfer(serviceCode)) return []
   return [
     { documentCode: 'VEHICLE_REGISTRATION', documentName: 'CRLV — Documento do veículo', description: 'Envie o documento do veículo.', purpose: 'FOR_REVIEW' },
     { documentCode: 'OWNER_IDENTIFICATION', documentName: 'CNH — documento de identificação', description: 'Caso a ATPV-e ou o recibo de transferência já esteja preenchido, anexe a CNH da pessoa em cujo nome foi preenchido o recibo ou realizada a comunicação de venda.', purpose: 'FOR_REVIEW' },
@@ -155,13 +163,14 @@ export function operationalDocumentsForOrder({ serviceCode, snapshot, inputSnaps
   const requested = requestedDocumentSnapshot(snapshot)
   const preserveHistoricalSaleDocument = String(serviceCode || '').toUpperCase() === 'VEHICLE_TRANSFER' && requested.some((item) => item.documentCode === 'SALE_DOCUMENT')
   const snapshotDocuments = requested
+    .filter((item) => !isVehicleTransfer(serviceCode) || !TRANSFER_GENERIC_DOCUMENT_CODES.has(String(item.documentCode).toUpperCase()) || (preserveHistoricalSaleDocument && item.documentCode === 'SALE_DOCUMENT'))
     .filter((item) => item.documentCode !== 'SALE_DOCUMENT' || preserveHistoricalSaleDocument)
     .filter((item) => !['ENGINE_INVOICE', 'ENGINE_ORIGIN_DECLARATION'].includes(String(item.documentCode).toUpperCase()) || (item.documentCode === 'ENGINE_INVOICE' ? invoiceAnswer === 'YES' : invoiceAnswer === 'NO'))
     .map((item) => ({ documentCode: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }), documentName: canonicalOperationalDocumentCode({ serviceCode, documentCode: item.documentCode }) === 'ECV_REPORT' ? 'Laudo de vistoria veicular (ECV)' : item.name, description: item.description, purpose: item.purpose || 'FOR_REVIEW', requirementType: item.requirementType === 'REQUIRED' ? 'REQUIRED' : 'OPTIONAL' }))
   const conditionalOriginDocument = engineOriginDocumentForAnswer({ answer: invoiceAnswer })
   const all = [...snapshotDocuments, ...basicOperationalDocumentsForService(serviceCode), ...(conditionalOriginDocument ? [conditionalOriginDocument] : [])]
   const unique = all.filter((document, index, documents) => documents.findIndex((item) => item.documentCode === document.documentCode) === index)
-  const mandatoryCodes = new Set(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY'])
+  const mandatoryCodes = new Set(isVehicleTransfer(serviceCode) ? [] : ['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY'])
   if (preserveHistoricalSaleDocument) mandatoryCodes.add('SALE_DOCUMENT')
   return unique.map((document) => mandatoryCodes.has(document.documentCode) ? { ...document, requirementType: 'REQUIRED' } : document)
 }

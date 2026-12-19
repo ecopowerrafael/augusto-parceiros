@@ -55,16 +55,17 @@ describe('documentos privados de pedidos', () => {
     expect(engineOriginDocumentForAnswer({ answer: 'YES' })).toMatchObject({ documentCode: 'ENGINE_INVOICE', requirementType: 'REQUIRED' })
   })
 
-  it('não exige ATPV-e quando a comunicação de venda ainda precisa ser emitida', () => {
+  it('não exige documentos genéricos antes da operação de transferência', () => {
     expect(shouldRequireVehicleSaleDocument('UNKNOWN')).toBe(false)
     const documents = operationalDocumentsForOrder({ serviceCode: 'VEHICLE_TRANSFER', inputSnapshot: JSON.stringify({ 'transfer.document_type': 'UNKNOWN' }) })
     expect(documents.map((item) => item.documentCode)).not.toContain('SALE_DOCUMENT')
-    expect(documents.map((item) => item.documentCode)).toEqual(expect.arrayContaining(['VEHICLE_REGISTRATION', 'OWNER_IDENTIFICATION', 'POWER_OF_ATTORNEY']))
+    expect(documents).toEqual([])
   })
 
   it('mantém a ATPV-e fora da checklist inicial, inclusive para o recibo digital', () => {
     expect(operationalDocumentsForOrder({ serviceCode: 'VEHICLE_TRANSFER', inputSnapshot: JSON.stringify({ 'transfer.document_type': 'ATPV_E_DIGITAL' }) }).map((item) => item.documentCode)).not.toContain('SALE_DOCUMENT')
     expect(basicOperationalDocumentsForService('VEHICLE_TRANSFER', { transferDocumentType: 'CRV_PAPER' }).map((item) => item.documentCode)).not.toContain('SALE_DOCUMENT')
+    expect(basicOperationalDocumentsForService('VEHICLE_TRANSFER')).toEqual([])
   })
 
   it('preserva SALE_DOCUMENT em snapshots históricos', () => {
