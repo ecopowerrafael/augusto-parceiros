@@ -27,6 +27,15 @@
       {"question":"Onde faço o cadastro?","answer":"O cadastro é feito pela página direta de representantes, preservando o formulário atual e sua aprovação obrigatória."}
     ]
   },
+  "/ferramentas": {
+    "title": "Ferramentas gratuitas para documentação veicular | Despachante.Autos",
+    "description": "Faça simulações orientativas de transferência, motor, potência e oportunidades comerciais com dados publicados pela plataforma.",
+    "h1": "Ferramentas para organizar sua regularização veicular",
+    "subtitle": "Compare cenários, entenda os critérios e avance para o serviço adequado.",
+    "body": "As ferramentas desta página são orientativas. Custos dependem do catálogo publicado e da análise do veículo; taxas públicas, vistorias e despesas complementares podem ser separadas.",
+    "faq": [{"question":"As simulações são um orçamento?","answer":"Não. Elas organizam informações e apresentam referências; o orçamento válido é gerado pelo fluxo comercial do serviço."},{"question":"Preciso criar uma conta?","answer":"Não para usar as ferramentas públicas. O cadastro pode ser necessário para contratar e acompanhar um serviço."}],
+    "indexable": true
+  },
   "/": {
     "title": "Despachante veicular online em SP | Documentação e regularização | Despachante.Autos",
     "description": "Despachante de carro e atendimento digital para documentação, cadastro de motor, suspensão, modificações e transferência de veículos em São Paulo."

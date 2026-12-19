@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.20.9 — SEO Authority 2.0
+
+- A central pública `/ferramentas` reúne simuladores de transferência, motor, potência, oficinas, parceiros e representantes. Os componentes de remuneração são os já existentes e usam endpoints distintos para honorários de parceiros e comissão de representantes.
+- A rota é exclusiva do preset Despachante.Autos, indexável somente quando `ALLOW_INDEXING=true`, com canonical e sitemap derivados da configuração SEO. O HTML inicial contém a explicação pública sem textos ocultos ou conteúdo específico para robôs.
+- Não houve alteração de banco, valores financeiros, comissões, pedidos, main ou Doc Motor. O acervo editorial anterior foi preservado; os 20 conteúdos comerciais já aprimorados em 0.20.8 continuam sendo a primeira frente de autoridade desta versão.
+
 ## 0.20.8 — Refatoração qualitativa da central editorial
 
 - Base local: `a29e1300231fa1822fdb3549c99565d4448f99e4`; promoção prevista exclusivamente para `release/despachante-autos`.

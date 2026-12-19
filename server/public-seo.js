@@ -95,7 +95,7 @@ export function renderStructuredData(path, brand, publicBaseUrl, description) {
   if (Object.hasOwn(routes.servicePages, path)) graph.push({ '@type': 'Service', name: label, description, url, provider })
   if (path !== '/') {
     const items = [{ name: 'Início', item: origin }]
-    if (path.startsWith('/guia-veicular/') || routes.landingPages.includes(path) || path === '/guias') items.push({ name: 'Guias e informações', item: canonicalUrl(publicBaseUrl, '/guias') })
+    if (path.startsWith('/guia-veicular/') || routes.landingPages.includes(path) || path === '/guias' || path === '/ferramentas') items.push({ name: 'Guias e informações', item: canonicalUrl(publicBaseUrl, '/guias') })
     else if (Object.hasOwn(routes.servicePages, path)) items.push({ name: 'Serviços', item: canonicalUrl(publicBaseUrl, '/servicos') })
     if (path.startsWith('/parceiros/')) items.push({ name: 'Programa de parceiros', item: canonicalUrl(publicBaseUrl, '/parceiros') })
     items.push({ name: label, item: url })

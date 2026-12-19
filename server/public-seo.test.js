@@ -93,6 +93,7 @@ describe('política de SEO por instalação', () => {
     expect(sitemap).toContain(`<loc>${origin}/transferencia-de-veiculo</loc>`)
     expect(sitemap).toContain(`<loc>${origin}/franquia-de-despachante</loc>`)
     expect(sitemap).toContain(`<loc>${origin}/representantes-comerciais</loc>`)
+    expect(sitemap).toContain(`<loc>${origin}/ferramentas</loc>`)
     expect(sitemap).not.toContain(`${origin}/cadastro-parceiro`)
     expect(renderSitemap(brand, origin, false)).not.toContain('<loc>')
   })
@@ -166,18 +167,22 @@ describe('SEO no servidor HTTP com o build de produção', () => {
 
   it('publica canonicals próprios no head dos novos guias e mantém vazio o root', async () => {
     const titles = new Set()
-    for (const path of ['/guias', '/despachante-online', '/despachante-perto-de-mim', '/despachante-sp', '/franquia-de-despachante', '/representantes-comerciais']) {
+    for (const path of ['/guias', '/ferramentas', '/despachante-online', '/despachante-perto-de-mim', '/despachante-sp', '/franquia-de-despachante', '/representantes-comerciais']) {
       const response = await crawler(path + '?ref=TESTE')
       expect(response.status).toBe(200)
       const html = await response.text()
       titles.add(html.match(/<title>([^<]+)<\/title>/)?.[1])
       expect(html).toContain(`<link rel="canonical" href="${origin + path}"`)
       expect(html).toContain(`<meta property="og:title" content="${html.match(/<title>([^<]+)<\/title>/)?.[1]}"`)
-      expect(html).toContain('<div id="root"></div>')
-      expect(html).not.toContain('<h1')
+      if (path === '/ferramentas') {
+        expect(html).toContain('Ferramentas para organizar sua regularização veicular')
+      } else {
+        expect(html).toContain('<div id="root"></div>')
+        expect(html).not.toContain('<h1')
+      }
       expect(html).toContain('"@type":"BreadcrumbList"')
     }
-    expect(titles.size).toBe(6)
+    expect(titles.size).toBe(7)
   })
 
   it('mantém os redirecionamentos e exclui parâmetros de indicação do canonical', async () => {

@@ -1,3 +1,4 @@
+/* global innerWidth, document, console */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { library, entryPath } from '../server/knowledge/store.js'

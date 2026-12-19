@@ -938,7 +938,7 @@ export async function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_
   const pageMetadata = publicPartnerMetadata(brand)[request.path]
   const title = seo?.title || (request.path === '/' ? brand.seo.title : `${seoRoutes.pages[request.path]} | ${brand.siteName}`)
   const description = seo?.description || brand.seo.description
-  const landingPage = request.guide || seoRoutes.landingPages.includes(request.path) || request.path === '/guias'
+  const landingPage = request.guide || seoRoutes.landingPages.includes(request.path) || request.path === '/guias' || request.path === '/ferramentas'
   const values = {
     title: landingPage ? title : pageMetadata?.title || brand.seo.shareTitle || title,
     description: landingPage ? description : pageMetadata?.description || brand.seo.shareDescription || description,
@@ -965,17 +965,22 @@ export async function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_
   const structuredData = request.guide?.structured || renderStructuredData(request.path, brand, publicBaseUrl, description)
   return withoutDynamicTags.replace('</head>', () => `${seoTags}\n${tags}\n<script type="application/ld+json">${structuredData}</script>\n</head>`)
 }
+function toolsInitialHtml(brand) {
+  const name = escapeHtml(brand.siteName)
+  return `<main class="public-tools-initial"><p>FERRAMENTAS GRATUITAS</p><h1>Ferramentas para organizar sua regularização veicular</h1><p>Simulações orientativas de transferência, cadastro de motor, alteração de potência e oportunidades comerciais da ${name}. Os resultados dependem do catálogo publicado e da análise do caso concreto.</p><section><h2>Custo inicial de transferência</h2><p>Consulte a referência das cobranças publicadas para a comunicação de venda e avance para o orçamento.</p><h2>Cadastro e regularização de motor</h2><p>Organize os dados do motor instalado e confira a referência comercial publicada.</p><h2>Alteração percentual de potência</h2><p>Compare a potência original e atual com uma fórmula matemática orientativa.</p><h2>Simuladores comerciais</h2><p>Projete cenários de parceiros, oficinas e representantes usando as regras publicadas, sem promessa de renda.</p></section></main>`
+}
 app.get('*', asyncRoute(async (request, response, next) => {
   try {
     const requestPath = request.path.replace(/\/+$/, '') || '/'
     if (requestPath === '/api' || requestPath.startsWith('/api/') || requestPath === '/media' || requestPath.startsWith('/media/')) {
       return response.status(404).set('X-Robots-Tag', 'noindex, nofollow').end()
     }
-    const html = await fs.readFile(indexFile, 'utf8')
+    let html = await fs.readFile(indexFile, 'utf8')
     let brand = DEFAULT_BRAND_CONFIG
     try { brand = await readPublishedBrandConfig() } catch (error) { console.warn(JSON.stringify({ event: 'brand_config_html_fallback', code: error.code || 'BRAND_CONFIG_READ_FAILED' })) }
     const route = { path: requestPath }
     const found = isAppPage(requestPath) || resolveSeoPage(requestPath, brand, installationSeo.preset)
+    if (requestPath === '/ferramentas' && installationSeo.preset === 'despachante') html = html.replace('<div id="root"></div>', `<div id="root">${toolsInitialHtml(brand)}</div>`)
     const robots = isIndexable(requestPath, brand, installationSeo.preset, config.allowIndexing) ? 'index, follow' : 'noindex, nofollow'
     const runtimeConfig = JSON.stringify({ appEnv: config.appEnv, version: config.version, allowIndexing: config.allowIndexing, brand, seo: installationSeo, notFound: !found }).replace(/</g, '\\u003c')
     response.status(found ? 200 : 404).set('X-Robots-Tag', robots).set('Cache-Control', 'no-store').type('html').send(

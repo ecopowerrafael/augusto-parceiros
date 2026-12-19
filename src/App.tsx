@@ -48,6 +48,7 @@ const PublicConsultationPage = lazy(() => import('./consultations/ConsultationPa
 const CommercialGuidePage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.CommercialGuidePage })))
 const SeoLandingPage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.SeoLandingPage })))
 const GuidesIndexPage = lazy(() => import('./commercial/CommercialPages').then((module) => ({ default: module.GuidesIndexPage })))
+const ToolsPage = lazy(() => import('./commercial/ToolsPage').then((module) => ({ default: module.ToolsPage })))
 const DeclarativeSimulationPage = lazy(() => import('./auth/DeclarativeSimulationPage').then((module) => ({ default: module.DeclarativeSimulationPage })))
 
 function RouteLoading() { return <main className="route-loading" aria-live="polite">Carregando…</main> }
@@ -128,6 +129,7 @@ function App() {
   if (isDespachanteSeo() && guidanceRoutes.includes(path)) return <RouteBoundary><CommercialGuidePage path={path} /></RouteBoundary>
   if (isDespachanteSeo() && landingRoutes.includes(path)) return <RouteBoundary><SeoLandingPage path={path} /></RouteBoundary>
   if (isDespachanteSeo() && path === '/guias') return <RouteBoundary><GuidesIndexPage /></RouteBoundary>
+  if (isDespachanteSeo() && path === '/ferramentas') return <RouteBoundary><ToolsPage /></RouteBoundary>
   if (path === '/suspensao-rebaixada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Legalize a suspensão do seu veículo." description="Consulte as taxas e serviços para regularizar seu veículo." /></RouteBoundary>
   if (path === '/suspensao-elevada') return <RouteBoundary><CommercialServicePage serviceCode="LOWERED_SUSPENSION" title="Regularização de suspensão elevada" description="Avaliação orientativa para suspensão elevada ou kit lift, com encaminhamento especializado quando necessário." /></RouteBoundary>
   if (path === '/modificacoes-veiculares') return <RouteBoundary><CommercialServicePage serviceCode="OTHER_MODIFICATIONS" title="Regularize as modificações do seu veículo." description="Informe as modificações realizadas e consulte a viabilidade da regularização." /></RouteBoundary>

@@ -19,6 +19,7 @@
     "/representantes-comerciais": "Representantes comerciais automotivos",
     "/cadastro-parceiro": "Cadastro de parceiros",
     "/guias": "Guias e informações",
+    "/ferramentas": "Ferramentas gratuitas",
     "/despachante-online": "Despachante online",
     "/despachante-perto-de-mim": "Despachante perto de mim",
     "/despachante-sp": "Despachante em São Paulo",
@@ -29,13 +30,13 @@
   },
   "landingPages": ["/despachante-online", "/despachante-perto-de-mim", "/despachante-sp", "/franquia-de-despachante", "/representantes-comerciais"],
   "despachanteOnlyPages": [
-    "/guias", "/despachante-online", "/despachante-perto-de-mim", "/despachante-sp",
+    "/guias", "/ferramentas", "/despachante-online", "/despachante-perto-de-mim", "/despachante-sp",
     "/cadastro-de-motor-sem-nota-fiscal", "/transferencia-de-veiculo", "/guia/transferencia-sem-recibo", "/guia/baixa-definitiva",
     "/guia/veiculo-de-leilao", "/guia/baixa-de-gravame", "/franquia-de-despachante", "/representantes-comerciais"
   ],
   "metadataOnlyPages": [
     "/", "/servicos", "/consultas", "/parceiros", "/parceiros/desmanches", "/parceiros/oficinas",
-    "/parceiros/comercios", "/parceiros/empreendedores", "/cadastro-parceiro", "/franquia-de-despachante", "/representantes-comerciais"
+    "/parceiros/comercios", "/parceiros/empreendedores", "/cadastro-parceiro", "/ferramentas", "/franquia-de-despachante", "/representantes-comerciais"
   ],
   "servicePages": {
     "/cadastro-de-motor": "ENGINE_REGISTRATION",

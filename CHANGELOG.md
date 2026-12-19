@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.9 — SEO Authority 2.0 e central de ferramentas
+
+- Criada a rota pública `/ferramentas`, com seis experiências orientativas que reutilizam o catálogo, os simuladores e as comissões específicas já publicados.
+- Custos são derivados do editor público do serviço; quando não há valor determinável, a interface orienta a consulta sem inventar taxa ou comissão.
+- Incluídos metadados, canonical, sitemap e conteúdo explicativo no HTML inicial da central, preservando noindex das áreas privadas.
+- Mantidos os 150 artigos, FAQs, personalizações, regras comerciais e financeiro; nenhuma migration, SQL remoto ou pagamento foi executado.
+
 ## 0.20.8 — Refatoração qualitativa da central editorial
 
 - Reestruturados os 20 artigos comerciais existentes de Negócios e oportunidades automotivas, sem criar novos artigos, com formatos, seções, tabelas, CTAs e simuladores contextuais.
