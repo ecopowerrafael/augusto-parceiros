@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.11 — Jornada da procuração de transferência
+
+- A aba de procuração digital agora exibe carregamento, erro, configuração pendente e a configuração administrativa publicada, incluindo procurador, link oficial, poderes, validade e tutorial ilustrado.
+- A confirmação do cliente cria a pendência operacional existente de forma idempotente e os estados de procuração são apresentados sem aprovar automaticamente a documentação.
+- O status do pedido de transferência passou a refletir a procuração e os dados do comprador, sem exibir a pendência documental genérica quando ela não existe.
+- Preservados pagamentos, pedidos, snapshots, configurações administrativas e demais fluxos; não houve SQL remoto ou migration.
+
 ## 0.20.10 — Fluxo de transferência veicular
 
 - Separado o pós-pagamento de `VEHICLE_TRANSFER` do fluxo documental genérico, direcionando o cliente à procuração digital e aos dados do comprador.

@@ -1,5 +1,12 @@
 # Status do projeto
 
+## 0.20.11 — Correção da jornada de transferência
+
+- `VehicleTransferTutorial` não fica mais vazio: possui estados explícitos de carregamento, erro e configuração incompleta, além de renderizar procurador, link oficial, tutorial e confirmação persistida.
+- O endpoint do pedido informa o estado da tarefa operacional existente (`PENDING`, `SUBMITTED` ou `VALIDATED`) sem criar configuração paralela.
+- O acompanhamento de `VEHICLE_TRANSFER` exibe a próxima pendência real de procuração/dados do comprador em vez de `Aguardando documentos` genérico.
+- Validações autenticadas de navegador dependem de um ambiente local com sessão e configuração administrativa; não foram executadas em produção nem houve SQL remoto, pagamento ou deploy Hostinger.
+
 ## 0.20.10 — Fluxo de transferência veicular
 
 - Branch dedicada: `feature/0-20-10-vehicle-transfer-workflow`; promoção prevista exclusivamente para `release/despachante-autos`.
