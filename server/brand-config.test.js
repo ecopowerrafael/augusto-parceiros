@@ -13,6 +13,11 @@ describe('brand configuration', () => {
     expect(normalizeBrandConfig({ seo: { title: 'Título', description: 'Descrição' } }).seo).toMatchObject({ shareTitle: 'Título', shareDescription: 'Descrição' })
   })
 
+  it('separa o nome público do site da marca comercial Despachante.Autos', () => {
+    expect(normalizeBrandConfig({ siteName: 'Despachante.Autos' })).toMatchObject({ siteName: 'Despachante.Autos', publicSiteName: 'Despachante de Veículos' })
+    expect(normalizeBrandConfig({ siteName: 'Despachante.Autos', publicSiteName: 'Nome público personalizado' })).toMatchObject({ siteName: 'Despachante.Autos', publicSiteName: 'Nome público personalizado' })
+  })
+
   it('rejects unsafe public paths, domains, CSS-like values and external CTA targets', () => {
     const brand = normalizeBrandConfig({ logoPrimary: 'https://evil.test/logo.png', home: { ctaPath: 'https://evil.test', visibleSections: {} }, colors: { primary: 'red' }, fontFamily: 'url(javascript:)' })
     expect(brand.logoPrimary).toBe(DEFAULT_BRAND_CONFIG.logoPrimary)

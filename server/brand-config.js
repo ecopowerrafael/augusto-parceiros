@@ -10,6 +10,7 @@ import routes from '../shared/seo-routes.json' with { type: 'json' }
 
 export const DEFAULT_BRAND_CONFIG = Object.freeze({
   siteName: 'Doc Motor',
+  publicSiteName: 'Doc Motor',
   shortName: 'Doc Motor',
   slogan: 'Documentação Veicular',
   description: 'Análise e orientação para regularização veicular.',
@@ -165,8 +166,10 @@ export function normalizeBrandConfig(input = {}) {
   const seo = source.seo && typeof source.seo === 'object' ? source.seo : {}
   const pwa = source.pwa && typeof source.pwa === 'object' ? source.pwa : {}
   const ctaPath = typeof home.ctaPath === 'string' && INTERNAL_PATH.test(home.ctaPath) ? home.ctaPath : DEFAULT_BRAND_CONFIG.home.ctaPath
+  const siteName = text(source.siteName, DEFAULT_BRAND_CONFIG.siteName)
+  const publicSiteName = text(source.publicSiteName, siteName === 'Despachante.Autos' ? 'Despachante de Veículos' : siteName, 120)
   return {
-    siteName: text(source.siteName, DEFAULT_BRAND_CONFIG.siteName), shortName: text(source.shortName, DEFAULT_BRAND_CONFIG.shortName, 60),
+    siteName, publicSiteName, shortName: text(source.shortName, DEFAULT_BRAND_CONFIG.shortName, 60),
     slogan: text(source.slogan, DEFAULT_BRAND_CONFIG.slogan), description: text(source.description, DEFAULT_BRAND_CONFIG.description, 300),
     logoPrimary: publicPath(source.logoPrimary, DEFAULT_BRAND_CONFIG.logoPrimary), logoDark: publicPath(source.logoDark, DEFAULT_BRAND_CONFIG.logoDark), logoFooter: publicPath(source.logoFooter, DEFAULT_BRAND_CONFIG.logoFooter), heroDesktop: publicPath(source.heroDesktop, DEFAULT_BRAND_CONFIG.heroDesktop), heroMobile: publicPath(source.heroMobile, DEFAULT_BRAND_CONFIG.heroMobile), footerBanner: publicPath(source.footerBanner, DEFAULT_BRAND_CONFIG.footerBanner), favicon: publicPath(source.favicon, DEFAULT_BRAND_CONFIG.favicon), pwaIcon: publicPath(source.pwaIcon, DEFAULT_BRAND_CONFIG.pwaIcon), pwaIconMaskable: publicPath(source.pwaIconMaskable, DEFAULT_BRAND_CONFIG.pwaIconMaskable), socialImage: publicPath(source.socialImage, DEFAULT_BRAND_CONFIG.socialImage),
     colors: { primary: color(colors.primary, DEFAULT_BRAND_CONFIG.colors.primary), secondary: color(colors.secondary, DEFAULT_BRAND_CONFIG.colors.secondary), accent: color(colors.accent, DEFAULT_BRAND_CONFIG.colors.accent), background: color(colors.background, DEFAULT_BRAND_CONFIG.colors.background) },

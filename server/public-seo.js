@@ -88,9 +88,10 @@ export function renderSitemap(brand, publicBaseUrl, allowIndexing, published = [
 export function renderStructuredData(path, brand, publicBaseUrl, description) {
   const origin = canonicalUrl(publicBaseUrl, '/')
   const url = canonicalUrl(publicBaseUrl, path)
+  const publicSiteName = brand.publicSiteName || brand.siteName
   const organization = { '@type': 'Organization', '@id': `${origin}#organization`, name: brand.siteName, description: brand.description, url: origin, ...(brand.logoPrimary ? { logo: canonicalUrl(publicBaseUrl, brand.logoPrimary) } : {}) }
   const provider = { '@id': organization['@id'] }
-  const graph = [organization, { '@type': 'WebSite', '@id': `${origin}#website`, name: brand.siteName, url: origin, publisher: provider, potentialAction: { '@type': 'SearchAction', target: `${canonicalUrl(publicBaseUrl, '/guia-veicular')}?q={search_term_string}`, 'query-input': 'required name=search_term_string' } }]
+  const graph = [organization, { '@type': 'WebSite', '@id': `${origin}#website`, name: publicSiteName, alternateName: brand.siteName, url: origin, publisher: provider, potentialAction: { '@type': 'SearchAction', target: `${canonicalUrl(publicBaseUrl, '/guia-veicular')}?q={search_term_string}`, 'query-input': 'required name=search_term_string' } }]
   const label = routes.pages[path]
   if (Object.hasOwn(routes.servicePages, path)) graph.push({ '@type': 'Service', name: label, description, url, provider })
   if (path !== '/') {

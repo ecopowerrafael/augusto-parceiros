@@ -107,6 +107,8 @@ describe('política de SEO por instalação', () => {
     const brand = normalizeBrandConfig({ siteName: 'Despachante.Autos', logoPrimary: '/media/brand/logo.png', seo: { pages: { '/despachante-sp': { faq: [{ question: 'Onde?', answer: 'Em São Paulo.' }] } } } })
     const graph = JSON.parse(renderStructuredData('/despachante-sp', brand, origin, 'Descrição'))['@graph']
     expect(graph[0].logo).toBe(`${origin}/media/brand/logo.png`)
+    expect(graph[1].name).toBe('Despachante de Veículos')
+    expect(graph[1].alternateName).toBe('Despachante.Autos')
     expect(graph[1].potentialAction['@type']).toBe('SearchAction')
     expect(graph.at(-1)['@type']).toBe('FAQPage')
   })

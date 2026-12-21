@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.20.13 — Identidade pública separada da marca
+
+- `publicSiteName` representa o nome público indexável; `siteName` continua representando a marca comercial e o domínio não é alterado.
+- Para uma configuração existente com `siteName = Despachante.Autos` e sem `publicSiteName`, a normalização efetiva usa `Despachante de Veículos`. O painel permite persistir um nome público personalizado sem migration.
+- O HTML inicial usa `og:site_name = Despachante de Veículos`; o JSON-LD usa `WebSite.name = Despachante de Veículos` e `alternateName = Despachante.Autos`. PWA, ícones e logo permanecem independentes.
+
 ## 0.20.12 — SEO comercial da home
 
 - O preset Despachante.Autos usa `Despachante Online | Despachante de Veículos em SP` e a meta description solicitada somente na rota `/`.

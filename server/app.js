@@ -943,7 +943,7 @@ export async function renderPublicMetadata(html, request, brand = DEFAULT_BRAND_
     title: landingPage ? title : pageMetadata?.title || brand.seo.shareTitle || title,
     description: landingPage ? description : pageMetadata?.description || brand.seo.shareDescription || description,
     url: canonicalUrl(publicBaseUrl, request.guide?.canonical || request.path),
-    siteName: brand.siteName,
+    siteName: brand.publicSiteName || brand.siteName,
   }
   const withoutDynamicTags = html.replace(/<title>[^<]*<\/title>|<meta\s+[^>]*\b(?:name|property)=(?:"(?:description|og:[^"]+|twitter:[^"]+)"|'(?:description|og:[^']+|twitter:[^']+)')[^>]*>\s*|<link\s+[^>]*\brel=(?:"canonical"|'canonical')[^>]*>\s*/gi, '')
   const seoTags = `<title>${escapeHtml(title)}</title>\n<meta name="description" content="${escapeHtml(description)}" />`

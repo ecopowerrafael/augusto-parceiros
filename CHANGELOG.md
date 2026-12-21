@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.13 — Nome público do site
+
+- Separado o nome público do site da marca comercial no branding persistido.
+- No preset Despachante.Autos, o nome público efetivo passa a ser `Despachante de Veículos`, enquanto `Despachante.Autos`, o domínio, o logotipo e o nome curto do PWA permanecem preservados.
+- Atualizados `og:site_name` e `WebSite.name`/`alternateName` no HTML inicial e JSON-LD, com suporte a override administrativo persistido.
+- Nenhum banco, pagamento, migration ou deploy Hostinger foi executado.
+
 ## 0.20.12 — Posicionamento da home para despachante
 
 - Atualizados o título SEO e a meta description da home do preset Despachante.Autos para a intenção comercial de despachante online e documentação veicular em São Paulo.
