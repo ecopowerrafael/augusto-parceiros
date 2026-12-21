@@ -97,6 +97,12 @@ describe('política de SEO por instalação', () => {
     expect(sitemap).not.toContain(`${origin}/cadastro-parceiro`)
     expect(renderSitemap(brand, origin, false)).not.toContain('<loc>')
   })
+
+  it('usa o título e a descrição estratégicos da home Despachante.Autos por padrão', () => {
+    const page = resolveSeoPage('/', normalizeBrandConfig({ siteName: 'Despachante.Autos' }), 'despachante')
+    expect(page?.title).toBe('Despachante Online | Despachante de Veículos em SP')
+    expect(page?.description).toBe('Precisa de um despachante? Resolva a documentação do seu veículo online. Cadastro de motor, transferência, regularização de veículos e outros serviços em SP.')
+  })
   it('publica SearchAction, logo institucional e FAQ estruturados sem alterar a apresentação da home', () => {
     const brand = normalizeBrandConfig({ siteName: 'Despachante.Autos', logoPrimary: '/media/brand/logo.png', seo: { pages: { '/despachante-sp': { faq: [{ question: 'Onde?', answer: 'Em São Paulo.' }] } } } })
     const graph = JSON.parse(renderStructuredData('/despachante-sp', brand, origin, 'Descrição'))['@graph']

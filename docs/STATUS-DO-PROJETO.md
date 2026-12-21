@@ -1,5 +1,11 @@
 # Status do projeto
 
+## 0.20.12 — SEO comercial da home
+
+- O preset Despachante.Autos usa `Despachante Online | Despachante de Veículos em SP` e a meta description solicitada somente na rota `/`.
+- O H1/subtítulo são aplicados como fallback de instalação apenas quando os campos da home ainda são os defaults legados; valores salvos pelo administrador não são sobrescritos.
+- Canonical, Open Graph e JSON-LD institucional continuam sendo gerados no HTML inicial pelo servidor. Nenhuma migration ou SQL remoto foi executado.
+
 ## 0.20.11 — Correção da jornada de transferência
 
 - `VehicleTransferTutorial` não fica mais vazio: possui estados explícitos de carregamento, erro e configuração incompleta, além de renderizar procurador, link oficial, tutorial e confirmação persistida.

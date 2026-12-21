@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.12 — Posicionamento da home para despachante
+
+- Atualizados o título SEO e a meta description da home do preset Despachante.Autos para a intenção comercial de despachante online e documentação veicular em São Paulo.
+- A home passa a usar, somente quando ainda contém os defaults legados, o H1 e subtítulo comerciais de despachante; personalizações administrativas permanecem prioritárias.
+- A descrição institucional foi incluída no JSON-LD Organization, preservando canonical, Open Graph, sitemap, identidade visual e demais rotas.
+- Nenhum banco, regra comercial, pagamento ou conteúdo editorial existente foi alterado.
+
 ## 0.20.11 — Jornada da procuração de transferência
 
 - A aba de procuração digital agora exibe carregamento, erro, configuração pendente e a configuração administrativa publicada, incluindo procurador, link oficial, poderes, validade e tutorial ilustrado.

@@ -1,3 +1,4 @@
+/* global URL, document, innerWidth, console */
 import express from 'express'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'

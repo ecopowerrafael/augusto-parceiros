@@ -55,6 +55,22 @@ describe('frente comercial pública', () => {
     expect(screen.getByRole('img', { name: /Conteúdo editorial de Doc Motor/i }).getAttribute('src')).toBe('/assets/rodape.png')
   })
 
+  it('aplica o posicionamento padrão de despachante sem substituir uma personalização comercial', () => {
+    window.history.pushState({}, '', '/')
+    vi.stubGlobal('__DOC_MOTOR_CONFIG__', { seo: { preset: 'despachante' } })
+    render(<BrandProvider initialBrand={{ ...DEFAULT_BRAND, siteName: 'Despachante.Autos', home: { ...DEFAULT_BRAND.home } }}><CommercialHomePage /></BrandProvider>)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Seu despachante de veículos online')
+    expect(screen.getByText('Resolva a documentação do seu carro, moto ou caminhão sem sair de casa, com atendimento especializado em regularização veicular.')).toBeTruthy()
+  })
+
+  it('preserva título e subtítulo comerciais configurados pela instalação', () => {
+    window.history.pushState({}, '', '/')
+    vi.stubGlobal('__DOC_MOTOR_CONFIG__', { seo: { preset: 'despachante' } })
+    render(<BrandProvider initialBrand={{ ...DEFAULT_BRAND, siteName: 'Despachante.Autos', home: { ...DEFAULT_BRAND.home, title: 'Título comercial personalizado', subtitle: 'Subtítulo comercial personalizado' } }}><CommercialHomePage /></BrandProvider>)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Título comercial personalizado')
+    expect(screen.getByText('Subtítulo comercial personalizado')).toBeTruthy()
+  })
+
   it('renderiza o destaque opcional da marca em bloco separado do título', () => {
     render(<BrandProvider initialBrand={{ ...DEFAULT_BRAND, home: { ...DEFAULT_BRAND.home, highlightText: 'Despachante.Autos em destaque' } }}><CommercialHomePage /></BrandProvider>)
     expect(screen.getByRole('heading', { name: /Regularize seu veículo.*Despachante\.Autos em destaque/i })).toBeTruthy()
